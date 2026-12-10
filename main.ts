@@ -2,6 +2,7 @@ import { App, staticFiles } from "fresh";
 import { define, type State } from "./utils.ts";
 import { injectLauncherMarker } from "./lib/launcher-inject.ts";
 import { dirIndexRedirect } from "./lib/static-indexes.ts";
+import { forwardFor } from "./lib/forwards.ts";
 import {
   cloudLevelAliases,
   cloudLevelKeys,
@@ -85,6 +86,15 @@ app.use(async (ctx) => {
     res.headers.set("Cross-Origin-Embedder-Policy", "require-corp");
   }
   return res;
+});
+
+// Short links (codemonkey.games/dp → easierbycode.com/dp.png): a 302 to the
+// address lib/forwards.ts lists for the path. GET and HEAD only.
+app.use((ctx) => {
+  if (ctx.req.method !== "GET" && ctx.req.method !== "HEAD") return ctx.next();
+  const to = forwardFor(new URL(ctx.req.url).pathname);
+  if (to === null) return ctx.next();
+  return new Response(null, { status: 302, headers: { location: to } });
 });
 
 // Send a static directory index to its trailing-slash form before staticFiles()
