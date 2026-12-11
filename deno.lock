@@ -2136,6 +2136,15 @@
       ]
     },
     "members": {
+      "packages/launcher-ps2": {
+        "dependencies": [
+          "jsr:@shmupx/shmup-harbor@0.1",
+          "jsr:@std/assert@1",
+          "jsr:@std/cli@1",
+          "jsr:@std/fs@1",
+          "jsr:@std/path@1"
+        ]
+      },
       "packages/shmup-harbor": {
         "dependencies": [
           "jsr:@easierbycode/svelte-ps2@^1.1.1",
