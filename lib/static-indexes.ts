@@ -29,6 +29,9 @@ export const STATIC_INDEXES = [
   "/daltonius",
   "/desktop",
   "/editor",
+  // every maker: the S0 music video and the timeline its productions run on.
+  // Its art, productions and timeline.js are relative URLs.
+  "/every-maker",
   "/extension",
   // gs's PS2 page under its first name: a redirect to /games/squad/ now.
   "/games/gs-ps2",

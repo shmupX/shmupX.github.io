@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" style="--h: 350">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#07040c">
+    <title>EVERY MAKER · S0</title>
+    <meta name="description" content="every maker, S0: Pink Bear, the first asset in the library, in a short music video driven by timeline events — subtitles, time and BPM.">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #07040c;
+        overscroll-behavior: none;
+      }
+    </style>
+    <script src="/firebase-config.js"></script>
+  </head>
+  <body>
+    <!-- Svelte 5 UI: svelte-src/every-maker, built by `deno task every-maker:build`.
+         It plays productions/s0.json through timeline.js, which fires its
+         events on `document` as em:beat, em:subtitle, em:BPM14 and so on. -->
+    <div id="app"></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
