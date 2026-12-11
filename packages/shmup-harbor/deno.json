@@ -7,6 +7,7 @@
     "./ps2": "./lib/ps2/build.ts",
     "./ps2/assets": "./lib/ps2/assets.ts",
     "./ps2/athena": "./lib/ps2/athena.ts",
+    "./ps2/freedvdboot": "./lib/ps2/freedvdboot.ts",
     "./ps2/atlas": "./lib/ps2/atlas.ts",
     "./ps2/sav": "./lib/ps2/sav.ts",
     "./ps2/adpcm": "./lib/ps2/adpcm.ts",

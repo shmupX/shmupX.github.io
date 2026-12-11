@@ -1,0 +1,24 @@
+{
+  "name": "@shmupx/launcher-ps2",
+  "version": "0.1.0",
+  "license": "MIT",
+  "exports": {
+    ".": "./mod.ts",
+    "./build": "./lib/build.ts",
+    "./skin": "./lib/skin.ts",
+    "./catalog": "./lib/catalog.ts"
+  },
+  "imports": {
+    "@shmupx/shmup-harbor": "jsr:@shmupx/shmup-harbor@^0.1.0",
+    "@std/assert": "jsr:@std/assert@^1.0.0",
+    "@std/cli": "jsr:@std/cli@^1.0.0",
+    "@std/fs": "jsr:@std/fs@^1.0.0",
+    "@std/path": "jsr:@std/path@^1.0.0"
+  },
+  "tasks": {
+    "build": "deno run -A scripts/build.ts"
+  },
+  "publish": {
+    "exclude": ["tests/"]
+  }
+}
