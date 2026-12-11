@@ -7376,13 +7376,19 @@ deploying a build of this tree.
 
 ## Friday meeting flyers
 
-Each Friday's meeting is one ASCII flyer, `static/gamemakers/<MMDDYY>.md`
-(`121126.md` is Fri Dec 11, 2026). It is served as plain text so a phone shows
-it, at `gamemakers.codemonkey.games/<MMDDYY>.md` and
-`codemonkey.games/gamemakers/<MMDDYY>.md`; either root goes to the newest one.
-To add a week, drop the file in `static/gamemakers/` and append its id to
-`GAMEMAKERS_FLYERS` in `lib/gamemakers.ts` (`tests/gamemakers_test.ts` fails if
-the two disagree).
+Each Friday's meeting is one ASCII flyer, `static/gamemakers/<MMDDYY>/README.md`
+(`121126` is Fri Dec 11, 2026), so GitHub renders it in its folder.
+`lib/gamemakers.ts` serves the weeks in the house style:
+
+- `gamemakers.codemonkey.games/` (or `codemonkey.games/gamemakers/`): every week,
+  newest first, each row with a `#<MMDDYY>` link to itself.
+- `/<MMDDYY>`: that week as a page, each section heading with a `#` link.
+- `/<MMDDYY>.md`: the README itself, as plain text.
+
+The server never reads the folder: Deploy runs a bundled server, so the flyers
+are embedded in `lib/gamemakers-flyers.ts`. To add a week, write its README and
+run `deno task gamemakers:build`; `tests/gamemakers_test.ts` fails when the two
+disagree.
 
 ## Deploy
 

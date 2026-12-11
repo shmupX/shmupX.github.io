@@ -2,7 +2,7 @@ import { App, staticFiles } from "fresh";
 import { define, type State } from "./utils.ts";
 import { injectLauncherMarker } from "./lib/launcher-inject.ts";
 import { dirIndexRedirect } from "./lib/static-indexes.ts";
-import { gamemakersRoute, serveGamemakers } from "./lib/gamemakers.ts";
+import { handleGamemakers } from "./lib/gamemakers.ts";
 import {
   cloudLevelAliases,
   cloudLevelKeys,
@@ -101,22 +101,10 @@ app.use((ctx) => {
 });
 
 // The Friday meeting flyers (lib/gamemakers.ts): gamemakers.codemonkey.games
-// and codemonkey.games/gamemakers/ serve static/gamemakers/<MMDDYY>.md as
-// plain text, and their roots go to the newest one. Ahead of the level
-// subdomains, so the gamemakers root is never a NEW GAME. GET and HEAD only.
-app.use(async (ctx) => {
-  if (ctx.req.method !== "GET" && ctx.req.method !== "HEAD") return ctx.next();
-  const url = new URL(ctx.req.url);
-  // The same host lookup as subdomainRedirect: on Deploy the request may carry
-  // no Host header, and only its URL names the subdomain.
-  const route = gamemakersRoute(
-    ctx.req.headers.get("x-forwarded-host") ?? ctx.req.headers.get("host") ??
-      url.host,
-    url.pathname,
-  );
-  if (route === null) return ctx.next();
-  return (await serveGamemakers(route, ctx.req.method)) ?? ctx.next();
-});
+// and codemonkey.games/gamemakers/ list the weeks, show each week's README.md
+// as a house-style page at /<MMDDYY>, and serve it raw at /<MMDDYY>.md. Ahead
+// of the level subdomains, so the gamemakers root is never a NEW GAME.
+app.use((ctx) => handleGamemakers(ctx.req) ?? ctx.next());
 
 // `<name>.codemonkey.games/` is the level called <name>: its root goes to
 // the game with that level, or — when no level has the name but the Dezaemon

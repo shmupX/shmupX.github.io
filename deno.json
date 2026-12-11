@@ -99,6 +99,7 @@
     "ps2:page": "deno run -A scripts/ps2-page.ts",
     "dashboard:build": "deno run -A scripts/build-dashboard.ts",
     "every-maker:build": "deno run -A scripts/build-every-maker.ts",
+    "gamemakers:build": "deno run -A scripts/build-gamemakers.ts",
     "engine:bundle": "deno run -A scripts/build-engine.ts",
     "netplay:bundle": "deno run -A scripts/build-netplay.ts",
     "netplay:generate": "cd spacetimedb && spacetime generate --lang typescript --out-dir ../static/netplay/bindings --module-path module",
