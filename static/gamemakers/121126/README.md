@@ -32,6 +32,3 @@
 - 🎮 First boot of the PS2 skin in PCSX2, then on the console
 
 <!-- weekly template: keep header + 4 sections; notebook/pictograph panel slots in below -->
-```text
-◀ PREV  first issue                       FRI 12.18.26  ▶
-```
