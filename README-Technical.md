@@ -6786,6 +6786,66 @@ and the tag, its beam and barrier, `RAM_0` and the laptops cut from gs's atlas
 them; `tests/daltonius_precinct_test.ts` fails if the folder and the list
 drift apart, or if a Daltonius frame there differs from the script's.
 
+## every maker
+
+[codemonkey.games/every-maker](https://codemonkey.games/every-maker/) is every
+maker's first production, **S0**: a 43-second music video starring Pink Bear,
+the first asset in the library, with subtitles, a tempo change at 0:24 (120 →
+140 BPM), and the roster (THREMBO, BZZZ, OCTO16x16) waiting for art. It is the
+groundwork for the timeline editor, so the part to build on is the timeline, not
+the scene.
+
+**`static/every-maker/timeline.js`** turns a production into ordinary DOM
+events. It has no dependencies and no build step; any page can import it, or not
+import it at all and just listen on `document`:
+
+```js
+document.addEventListener("em:beat", (e) => pulse(e.detail.beatInBar));
+document.addEventListener("em:subtitle", (e) => caption(e.detail.text));
+document.addEventListener("em:BPM14", () => goTurbo()); // 140–149 BPM
+```
+
+It fires `time` (every frame), `step` (16ths), `beat`, `bar`, `tempo`, `BPM<n>`
+(10-BPM bands), `cueenter` / `cueexit` / `subtitle`, every production event
+under its own `type`, and `play` / `pause` / `seek` / `end` — on the timeline
+and again on `document` with an `em:` prefix. Playback fires everything it
+passes, in order; a seek fires `seek` and brings subtitles, tempo and time up to
+date but does not replay one-shots, so on-screen state should be worked out from
+the time (`eventsBefore(t)`), which is how the S0 scene scrubs exactly. CSS can
+follow the music with no script: the page root gets `--em-beat-phase`,
+`--em-bar-phase`, `--em-beat`, `--em-time` and `--em-bpm` every frame (Pink
+Bear's hop is one `translate` on `--em-beat-phase`). `timeline.emit()` sends a
+live event (a tap in the library) through the same channels, `parseVTT()` reads
+WebVTT subtitles with `<v NAME>` or `NAME:` speakers, `setClock()` swaps the
+clock without a jump, and `attachMedia(audio)` makes an `<audio>`/`<video>`
+element the clock for a production with a real track.
+
+**A production** is JSON (`productions/s0.json`): `duration`, a `tempo` map
+(`[{ at, bpm }]`), `offset` (when beat 0 lands), `cues` (`start`, `end`, `who`,
+`text`), `events` (`at`, `type`, anything else), plus the scene's own `cast`,
+`roster` and `credits`. S0 has no audio file: its loop is synthesised with Web
+Audio by `svelte-src/every-maker/chip.js`, and while sound is on the timeline
+runs on that AudioContext's clock, so notes are scheduled ahead on the beat grid
+rather than fired late from a frame.
+
+**The UI is Svelte 5** (`svelte-src/every-maker/App.svelte`), built by
+`deno task every-maker:build` into `static/every-maker/app.js` (committed, and
+part of `deno task build`). The build leaves `./timeline.js` as an import, so
+the page and anyone else share the one copy; the test checks it stays that way.
+For the console, `globalThis.everyMaker` holds the running `timeline`, the
+`production`, `Timeline` and `parseVTT`.
+
+**The asset library** is the shared `sprites/` store at the database root — the
+one spriteX's packer and the pixel editor write — read over REST (no SDK) from
+the URL in `/firebase-config.js`. Frame keys `name_0`, `name_1`, … are grouped
+back into assets. Pink Bear is there as `pinkBear_0` … `pinkBear_3` (148×125,
+130 ms a frame); the page draws its own copy from `art/pink-bear.png` so it
+never waits on the network. LIB opens the library, and tapping an asset drops it
+into the shot and fires a live `drop`.
+
+`tests/every_maker_timeline_test.ts` pins the tempo math, the firing order, what
+a seek does, `parseVTT`, and S0's cues, events and art sizes.
+
 ## EVIL INVADERS '95 as a cloud game
 
 `95-demo` is [EVIL INVADERS '95](https://github.com/easierbycode/95-demo-sp), a

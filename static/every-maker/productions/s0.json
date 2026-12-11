@@ -1,0 +1,49 @@
+{
+  "id": "s0",
+  "title": "EVERY MAKER",
+  "subtitle": "(ANOTHER_UNTITLED_EXPERIENCE)",
+  "stage": "S0",
+  "tagline": "toastr::webKit",
+  "duration": 43,
+  "offset": 0,
+  "beatsPerBar": 4,
+  "stepsPerBeat": 4,
+  "tempo": [
+    { "at": 0, "bpm": 120 },
+    { "at": 24, "bpm": 140 }
+  ],
+  "cast": {
+    "pinkBear": { "name": "PINK BEAR", "art": "art/pink-bear.png", "frameW": 148, "frameH": 125, "frames": 4, "frameMs": 130 }
+  },
+  "roster": ["THREMBO", "BZZZ", "OCTO16x16"],
+  "credits": [
+    ["DIRECTED BY", "EMMA · AI_MADE_BY_NUANCE_LABS"],
+    ["STARRING", "PINK BEAR"],
+    ["CUT FROM THE ROSTER", "BULGARDONG · BULLETGARDEN · *0CT016&"],
+    ["A CODEMONKEY.GAMES PRODUCTION", "GENIUS AVENUE"]
+  ],
+  "cues": [
+    { "start": 0.6, "end": 3.6, "who": "BOOT", "text": "toastr::webKit" },
+    { "start": 4.2, "end": 7.6, "who": "EMMA", "text": "Stage zero. The library has one asset in it." },
+    { "start": 7.8, "end": 11.4, "who": "EMMA", "text": "You, Pink Bear. Stitched up the middle." },
+    { "start": 12.2, "end": 15.6, "who": "EMMA", "text": "The roster says THREMBO, BZZZ, OCTO16x16. None of them have art yet." },
+    { "start": 16.0, "end": 19.6, "who": "PINK BEAR", "text": "Then borrow some. Every maker starts with somebody else's sprites." },
+    { "start": 20.0, "end": 23.6, "who": "EMMA", "text": "The library lives in Firebase. Anything in it can join the shot." },
+    { "start": 24.2, "end": 27.2, "who": "EMMA", "text": "Tempo up. 140 BPM." },
+    { "start": 27.4, "end": 30.6, "who": "EMMA", "text": "Every beat, bar and subtitle is an event. Any page can listen." },
+    { "start": 30.9, "end": 34.0, "who": "PINK BEAR", "text": "Then this is a music video." }
+  ],
+  "events": [
+    { "at": 0.5, "type": "boot" },
+    { "at": 4.0, "type": "spawn", "cast": "pinkBear" },
+    { "at": 12.0, "type": "roster" },
+    { "at": 14.5, "type": "glitch", "slot": "OCTO16x16", "text": "*0CT016&", "for": 0.6 },
+    { "at": 16.0, "type": "drop", "sprite": "codeMonkey_0", "x": 0.16 },
+    { "at": 17.0, "type": "drop", "sprite": "computer_0", "x": 0.84 },
+    { "at": 18.0, "type": "drop", "sprite": "space-monkey_0", "x": 0.3 },
+    { "at": 19.0, "type": "drop", "sprite": "drone_0", "x": 0.7, "fly": true },
+    { "at": 24.0, "type": "turbo" },
+    { "at": 34.286, "type": "title" },
+    { "at": 37.714, "type": "credits" }
+  ]
+}
