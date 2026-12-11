@@ -7374,6 +7374,16 @@ preview-verify CI gate, which clones `shmupX/characters/dezaBoss0`, goes red.
 Only a plain visit is unaffected — it plays the baked `foo.json`. Seed it before
 deploying a build of this tree.
 
+## Friday meeting flyers
+
+Each Friday's meeting is one ASCII flyer, `static/gamemakers/<MMDDYY>.md`
+(`121126.md` is Fri Dec 11, 2026). It is served as plain text so a phone shows
+it, at `gamemakers.codemonkey.games/<MMDDYY>.md` and
+`codemonkey.games/gamemakers/<MMDDYY>.md`; either root goes to the newest one.
+To add a week, drop the file in `static/gamemakers/` and append its id to
+`GAMEMAKERS_FLYERS` in `lib/gamemakers.ts` (`tests/gamemakers_test.ts` fails if
+the two disagree).
+
 ## Deploy
 
 Deno Deploy git integration: the app is linked to this repo in the Deploy
