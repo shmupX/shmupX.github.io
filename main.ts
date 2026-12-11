@@ -2,6 +2,7 @@ import { App, staticFiles } from "fresh";
 import { define, type State } from "./utils.ts";
 import { injectLauncherMarker } from "./lib/launcher-inject.ts";
 import { dirIndexRedirect } from "./lib/static-indexes.ts";
+import { gamemakersRoute, serveGamemakers } from "./lib/gamemakers.ts";
 import {
   cloudLevelAliases,
   cloudLevelKeys,
@@ -97,6 +98,20 @@ app.use((ctx) => {
   const to = dirIndexRedirect(url.pathname + url.search);
   if (to === null) return ctx.next();
   return new Response(null, { status: 301, headers: { location: to } });
+});
+
+// The Friday meeting flyers (lib/gamemakers.ts): gamemakers.codemonkey.games
+// and codemonkey.games/gamemakers/ serve static/gamemakers/<MMDDYY>.md as
+// plain text, and their roots go to the newest one. Ahead of the level
+// subdomains, so the gamemakers root is never a NEW GAME. GET and HEAD only.
+app.use(async (ctx) => {
+  if (ctx.req.method !== "GET" && ctx.req.method !== "HEAD") return ctx.next();
+  const route = gamemakersRoute(
+    ctx.req.headers.get("x-forwarded-host") ?? ctx.req.headers.get("host"),
+    new URL(ctx.req.url).pathname,
+  );
+  if (route === null) return ctx.next();
+  return (await serveGamemakers(route, ctx.req.method)) ?? ctx.next();
 });
 
 // `<name>.codemonkey.games/` is the level called <name>: its root goes to
