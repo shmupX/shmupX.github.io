@@ -3,11 +3,12 @@
   "nodeModulesDir": "manual",
   "workspace": [
     "./packages/shmup-engine",
-    "./packages/shmup-harbor"
+    "./packages/shmup-harbor",
+    "./packages/launcher-ps2"
   ],
   "tasks": {
     "check": "deno fmt --check . && deno lint . && deno check --allow-import=jsr.io,esm.sh",
-    "test": "deno test -A packages/shmup-engine packages/shmup-harbor tests",
+    "test": "deno test -A packages/shmup-engine packages/shmup-harbor packages/launcher-ps2 tests",
     "dev": "deno run -A scripts/dev.ts",
     "dev:vite": "vite",
     "build": "deno task games:manifest && deno task deza:manifest && deno task 2028-ai:bgm && deno task sfc:stage && deno task n64:stage && deno task switch:manifest && deno task 2019:zip && deno task 95-demo:zip && deno task evil-invaders:zip && deno task hellophaser:zip && deno task extension:zip && deno task dashboard:build && deno task engine:bundle && deno task netplay:bundle && vite build",
@@ -29,6 +30,9 @@
     "build:ps2": "deno run -A packages/shmup-harbor/scripts/build-ps2.ts",
     "build:ps2:zip": "deno run -A packages/shmup-harbor/scripts/build-ps2.ts --zip",
     "build:ps2:iso": "deno run -A packages/shmup-harbor/scripts/build-ps2.ts --iso",
+    "build:ps2:launcher": "deno run -A packages/launcher-ps2/scripts/build.ts",
+    "build:ps2:launcher:zip": "deno run -A packages/launcher-ps2/scripts/build.ts --zip",
+    "build:ps2:launcher:iso": "deno run -A packages/launcher-ps2/scripts/build.ts --iso",
     "build:ps5:iso": "deno run -A packages/shmup-harbor/scripts/build-ps5.ts",
     "build:sav": "deno run -A packages/shmup-harbor/scripts/build-sav.ts",
     "bgm:tone": "deno run -A packages/shmup-harbor/scripts/bgm-to-tone.ts",

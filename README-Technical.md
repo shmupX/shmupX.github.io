@@ -32,6 +32,9 @@ they are written out in full.
   below).
 - `lib/ps2/`, `scripts/build-ps2.ts` — the PlayStation 2 export
   (`deno task build:ps2`, see below). Pure Deno, no toolchain to install.
+- `packages/launcher-ps2/` — the launcher itself as a PS2 skin on AthenaEnv
+  (`deno task build:ps2:launcher`, see its README): the dashboard, Games, eShop,
+  Settings and System, run from a USB stick or a disc.
 - `scripts/build-sav.ts` — the **Dezaemon 2 cart export**
   (`deno task
   build:sav`, see **Writing a .sav** below): a cloud level as the
@@ -76,61 +79,60 @@ they are written out in full.
   **FIGHT ON STAGE nn** (A APPLY trades the two records' slots, keeping the
   stage's parking row with the slot), and PLAY from the lab with another chip
   lit asks before moving it. SAVE — the toolbar badge, the drawer row, Y on a
-  pad — shows for any loaded game: an unnamed one is asked for its cloud name
-  on the first press. The Atlas Manager's atlas selector keeps each atlas's
-  working state (`atlasStash`): a trip to `game_ui` and back no longer drops
-  the level's custom frames, and the cloud save, the `.sav` writer and the app
-  export always read the level atlas (`levelAtlasState`), plus every frame a
-  record names that the hosted stock atlas lacks. The UI atlases ship too: a
-  frame replaced or added in `game_ui` or `title_ui` (titleG.gif, the
-  wordmark the title draws, say) is packed like the level's custom frames and
-  carried as `uiAtlases: { <atlasKey>: { imageDataURL, frames } }` by the
-  cloud save, PLAY and the exports (`uiAtlasesForSave`); a cloud load keeps
-  the record's sets and folds them into the atlas when the Atlas Manager opens
-  it (`foldCloudUiAtlas`). A record saved before `uiAtlases` existed can
-  carry such a frame in its level atlas instead (the cloud game `contra`'s
-  titleG.gif, which the Atlas Manager showed and the title never did): the
-  load moves it into the record's sets (`liftUiFramesFromLevelAtlas`), so it
-  shows under `game_ui` and PLAY and the next save carry it there. Upload
-  Sprites replaces a frame whose name it
-  matches instead of adding a second frame under the same name. A record whose art the atlas
-  has lost is healed on load: the library answers by frame name, then by
-  replaying `+ LIBRARY`'s `<name>_<n>.png` renames over the library record,
-  then the editor's own banks (Duke, the trooper, the roster sheet's ships);
-  a set that still has one frame plays it in place of the lost ones, and only
-  a set with none reaches the MISSING TEXTURES panel. ADVANCED EDITORS →
-  TILEMAP and PIXELS, and the map badge on the toolbar, open the two tools
-  below on the open game. A game whose stages carry no tile scenery — one that
-  scrolls the runtime's `stage_loop<N>.png` behind each stage and shows
-  `stage_end<N>.png` under its boss, which is every game that is not a
-  Dezaemon import — gets the **Background Manager** in the map badge's place
-  (ADVANCED EDITORS → BACKGROUNDS on a phone): the current art of the stage's
-  set (sets 0–4; stage 5 and up reuse set N % 5), UPLOAD FILE or FROM URL in
-  its place, and the stock art back. Replacements are PNG data URLs on
-  `gameData.stageBackgrounds`, which ride the cloud save and PLAY's recipe;
-  the runtime's level loader puts them over its own art and over the
-  starfield it draws for a level with custom enemies. ADVANCED EDITORS →
-  **CABINET** is the page _around_ the game, as the 2019 game's own page had
-  it: a BACKDROP over the page behind everything (its `img/bg.jpg`, an
-  arcade — drawn as wide as the page and as tall as the game, centered on
-  it: covering the viewport instead showed its edge rows as two lines above
-  and below the game on a phone), a FRAME around the screen (its
-  `img/frame.jpg`, a bezel: scaled to the game's height and centered on it,
-  unless a SCREEN rect — X Y W H in the picture's pixels — says where the
-  game draws), the HOW TO PLAY card the
+  pad — shows for any loaded game: an unnamed one is asked for its cloud name on
+  the first press. The Atlas Manager's atlas selector keeps each atlas's working
+  state (`atlasStash`): a trip to `game_ui` and back no longer drops the level's
+  custom frames, and the cloud save, the `.sav` writer and the app export always
+  read the level atlas (`levelAtlasState`), plus every frame a record names that
+  the hosted stock atlas lacks. The UI atlases ship too: a frame replaced or
+  added in `game_ui` or `title_ui` (titleG.gif, the wordmark the title draws,
+  say) is packed like the level's custom frames and carried as
+  `uiAtlases: { <atlasKey>: { imageDataURL, frames } }` by the cloud save, PLAY
+  and the exports (`uiAtlasesForSave`); a cloud load keeps the record's sets and
+  folds them into the atlas when the Atlas Manager opens it
+  (`foldCloudUiAtlas`). A record saved before `uiAtlases` existed can carry such
+  a frame in its level atlas instead (the cloud game `contra`'s titleG.gif,
+  which the Atlas Manager showed and the title never did): the load moves it
+  into the record's sets (`liftUiFramesFromLevelAtlas`), so it shows under
+  `game_ui` and PLAY and the next save carry it there. Upload Sprites replaces a
+  frame whose name it matches instead of adding a second frame under the same
+  name. A record whose art the atlas has lost is healed on load: the library
+  answers by frame name, then by replaying `+ LIBRARY`'s `<name>_<n>.png`
+  renames over the library record, then the editor's own banks (Duke, the
+  trooper, the roster sheet's ships); a set that still has one frame plays it in
+  place of the lost ones, and only a set with none reaches the MISSING TEXTURES
+  panel. ADVANCED EDITORS → TILEMAP and PIXELS, and the map badge on the
+  toolbar, open the two tools below on the open game. A game whose stages carry
+  no tile scenery — one that scrolls the runtime's `stage_loop<N>.png` behind
+  each stage and shows `stage_end<N>.png` under its boss, which is every game
+  that is not a Dezaemon import — gets the **Background Manager** in the map
+  badge's place (ADVANCED EDITORS → BACKGROUNDS on a phone): the current art of
+  the stage's set (sets 0–4; stage 5 and up reuse set N % 5), UPLOAD FILE or
+  FROM URL in its place, and the stock art back. Replacements are PNG data URLs
+  on `gameData.stageBackgrounds`, which ride the cloud save and PLAY's recipe;
+  the runtime's level loader puts them over its own art and over the starfield
+  it draws for a level with custom enemies. ADVANCED EDITORS → **CABINET** is
+  the page _around_ the game, as the 2019 game's own page had it: a BACKDROP
+  over the page behind everything (its `img/bg.jpg`, an arcade — drawn as wide
+  as the page and as tall as the game, centered on it: covering the viewport
+  instead showed its edge rows as two lines above and below the game on a
+  phone), a FRAME around the screen (its `img/frame.jpg`, a bezel: scaled to the
+  game's height and centered on it, unless a SCREEN rect — X Y W H in the
+  picture's pixels — says where the game draws), the HOW TO PLAY card the
   title's button opens (its `howto_en.jpg`; without a card the title has no
-  button, where it used to have one that did nothing), and the LOADING
-  SCREEN — the spinner's frames, 120 ms each, over the picture drawn faintly
-  under them (its `loading0..2.gif`, which are _not_ the runtime's). Each slot
-  takes UPLOAD FILE or FROM URL (the loading slot takes several frames at
-  once, sorted by name) and clears back to nothing or the stock spinner. The
-  pictures are data URLs on `gameData.cabinet` (`{ backdrop, frame: { image,
-  screen? }, howto, loading: { frames, bg? } }`, `normalizeCabinet` in
-  `level-loader.js`, which drops anything else); a JPEG over 600 KB is
-  re-encoded at 82% on its way in, since every boot fetches the record whole
-  (the 2019 poster: 1.3 MB → 0.4 MB). The runtime's level loader puts them
-  up on both roads in (`applyCabinet`) and reads the loading screen ahead of
-  the level (`loadingArt`); the originals are kept in
+  button, where it used to have one that did nothing), and the LOADING SCREEN —
+  the spinner's frames, 120 ms each, over the picture drawn faintly under them
+  (its `loading0..2.gif`, which are _not_ the runtime's). Each slot takes UPLOAD
+  FILE or FROM URL (the loading slot takes several frames at once, sorted by
+  name) and clears back to nothing or the stock spinner. The pictures are data
+  URLs on `gameData.cabinet`
+  (`{ backdrop, frame: { image,
+  screen? }, howto, loading: { frames, bg? } }`,
+  `normalizeCabinet` in `level-loader.js`, which drops anything else); a JPEG
+  over 600 KB is re-encoded at 82% on its way in, since every boot fetches the
+  record whole (the 2019 poster: 1.3 MB → 0.4 MB). The runtime's level loader
+  puts them up on both roads in (`applyCabinet`) and reads the loading screen
+  ahead of the level (`loadingArt`); the originals are kept in
   `static/games/2019/cabinet/` and the cloud game 2019 carries them.
   `tests/cabinet_test.ts` pins all of it.
 - `static/palette.png` — the 288 Dezaemon 2 palette colours, one pixel each (see
@@ -195,212 +197,202 @@ they are written out in full.
     roads in (`mergeAtlas` and `mergeEditorAtlas`), since a `?level=` visit goes
     straight into the stage. `tests/stage_backgrounds_test.ts` checks the two
     copies carry it.
-  - **A stage's music by how long the stage runs.** A level's
-    `customAudioURLs` may name its stage music by length instead of by boss:
-    `stage_bgm` for every stage and `stage_bgm_<N>min` for a stage that runs
-    N minutes or longer. `playBossBgm` plays the longest one the stage fills
-    (`stageBgmKey`, `stageBgmTrack`), from the top at every stage start, where
-    a theme two stages share still pauses at the clear and resumes; a level
-    that names none plays its stage themes (`boss_<name>_bgm`) as before. The
-    hidden boss swaps to his own theme (`boss_goki_bgm`) from either, unless
-    his is the very track already playing, which then plays on
-    (`sameBgmTrack`). A boss of the stage list can have a track of his own
-    too: `boss<N>_bgm`, numbered as `bossData` numbers him, takes over from
-    the stage's music as he arrives (`playBossFightBgm`, from `bossAdd`), and
-    a level that names none keeps the stage's music through the fight. One
-    stage can have a track of its own as well: `stage<N>_bgm`, numbered the
-    same way, wins over the length cuts for that stage alone (`stageBgmKey`),
-    and is downloaded like any key that is no cut. A
-    stage's length (`stageRunSeconds`) is its wave list at
-    80 ticks a row of the 120 Hz step, or an import's last row on its scroll,
-    plus half a minute where the stage has a boss, so 2028.Ai's own stages
-    measure 50 to 61 seconds. The loader downloads only the cuts some stage of
-    the game picks: the game hands it `audio.wants` (`stagePlaysAudioKey`),
-    and `_queueAudioOverrides` still names a skipped track in the level's
-    source map. That is in the plugin and the inlined copy alike. `title_bgm`
-    is the title's music where the level has no title tape (`playTitleBgm`).
-    2028.Ai uses all five: see
+  - **A stage's music by how long the stage runs.** A level's `customAudioURLs`
+    may name its stage music by length instead of by boss: `stage_bgm` for every
+    stage and `stage_bgm_<N>min` for a stage that runs N minutes or longer.
+    `playBossBgm` plays the longest one the stage fills (`stageBgmKey`,
+    `stageBgmTrack`), from the top at every stage start, where a theme two
+    stages share still pauses at the clear and resumes; a level that names none
+    plays its stage themes (`boss_<name>_bgm`) as before. The hidden boss swaps
+    to his own theme (`boss_goki_bgm`) from either, unless his is the very track
+    already playing, which then plays on (`sameBgmTrack`). A boss of the stage
+    list can have a track of his own too: `boss<N>_bgm`, numbered as `bossData`
+    numbers him, takes over from the stage's music as he arrives
+    (`playBossFightBgm`, from `bossAdd`), and a level that names none keeps the
+    stage's music through the fight. One stage can have a track of its own as
+    well: `stage<N>_bgm`, numbered the same way, wins over the length cuts for
+    that stage alone (`stageBgmKey`), and is downloaded like any key that is no
+    cut. A stage's length (`stageRunSeconds`) is its wave list at 80 ticks a row
+    of the 120 Hz step, or an import's last row on its scroll, plus half a
+    minute where the stage has a boss, so 2028.Ai's own stages measure 50 to 61
+    seconds. The loader downloads only the cuts some stage of the game picks:
+    the game hands it `audio.wants` (`stagePlaysAudioKey`), and
+    `_queueAudioOverrides` still names a skipped track in the level's source
+    map. That is in the plugin and the inlined copy alike. `title_bgm` is the
+    title's music where the level has no title tape (`playTitleBgm`). 2028.Ai
+    uses all five: see
     [the soundtrack converter](#a-soundtrack-off-the-tone-bank).
     `tests/stage_bgm_by_length_test.ts` runs the helpers out of the bundle.
   - **Loop 2: a track the bonus level unlocks.** A game that names a secret
     level is on its second loop once a run has beaten that level: the ending
     that follows the secret level's last stage (`beatBonusLevel`) calls
-    `unlockLoop2`, which keeps the game's id under `cmg-loop2` in
-    localStorage, and the boot reads it back (`syncLoop2`, once
-    `startGameScores` has named the game). A music key the level also names
-    with `_loop2` (`stage_bgm_loop2`) is the track that loop unlocks, and on
-    loop 2 `stageBgmKey` plays it in the key's place (`loop2BgmKey`) — the
-    stage track or a `stage<N>_bgm`, never the secret level's own music. It
-    restarts with every stage, as the stage track it replaces does
-    (`loop1BgmKey` at the clear). The loader never downloads a `_loop2` key
-    (`stagePlaysAudioKey` says no); `loadLoop2Bgm` fetches it behind the game
-    once the loop is on — the downloaded copy in `assets/custom-bgm/` where
-    the manifest has the file, else the URL — and a stage still on the old
-    track when it lands switches to it from the top (`loop2TakeOver`). The
-    run that unlocks it gets a NEW BGM UNLOCKED line under the score card,
-    the launcher a `{ type: "cmg-bgm-unlock", urls }` (again at every boot on
-    loop 2), and the docked deck's album leaves the track out until then.
-    This is not `gameState.secondLoop`, the original game's flag for the run
-    after a game over. `tests/loop2_bgm_test.ts` runs the helpers out of the
-    bundle.
-  - **A level's custom music is its own.** The site keeps a folder of
-    downloaded tracks, `assets/custom-bgm/`, which the build fills from
-    2028.Ai's `foo.json` (`deno task 2028-ai:bgm`) and lists in a manifest of
-    audio key to file. The loader took a key's listing for the copy of
-    whatever a level named under that key, so RonaGun, whose own song is its
-    `boss_bison_bgm`, played 2028.Ai's track on the site, and a key the cloud
-    record had pointed elsewhere played the baked record's file.
-    `_queueAudioOverrides` now asks the folder for the file named after the
-    track's own URL (`customBgmFileName`: the first sixteen hex digits of the
-    URL's SHA-1 and `.mp3`, as the site's download step, build-level and the
-    in-game forge all name a file), whichever key lists it, and otherwise
-    streams the track from its URL with the key's stock sound as the
-    fallback. In the plugin and the inlined copy alike;
-    `tests/custom_bgm_own_copy_test.ts` runs both.
-  - **Canvases that come back after a GPU reset.** A GPU reset — the GPU
-    process restarting, which Android does under memory pressure — clears
-    _every_ 2D canvas: Chromium fires `contextlost` on each, then
-    `contextrestored` with an empty bitmap, and `willReadFrequently` (a canvas
-    kept in CPU memory) does not exempt one. Measured with CDP's
-    `Browser.crashGpuProcess` on a bare page: plain and `willReadFrequently`
-    canvases alike read 0 opaque pixels afterwards. Phaser rebuilds each
-    texture from the canvas it was cut from when the WebGL context is
-    restored, so a phone playing a level lost the ship, the enemies, their
-    shots and the stage in one go (all cut from the stacked `game_asset`
-    canvas, with the scenery strips, SP faces and HUD line) and kept only what
-    is drawn from images or redrawn every frame — a black playfield under a
-    live HP / SCORE / COMBO band, kills still scoring. (An earlier fix kept
-    these canvases off the GPU with `willReadFrequently`, on the theory that a
-    reset cannot reach them; it can, which is why the black screen stayed.)
-    `stableCanvas(w, h)` — in the loader, so in both copies — still asks for
-    `willReadFrequently` on its first `getContext`, and now keeps the canvas's
-    _recipe_: its `getContext("2d")` (which Phaser's `CanvasTexture` calls
-    too) is a pass-through that logs every call and property set, holding the
-    images, gradients and `ImageData` used by reference. When a canvas is
-    restored the log is played back onto it (`rememberCanvas`,
-    `repaintLostCanvases`), oldest canvas first because a later one draws from
-    an earlier one, and not until every lost canvas is back. Only a canvas
-    that was lost is replayed, so a bare WebGL context loss paints nothing
-    twice. A canvas is built in the task that makes it (up to
+    `unlockLoop2`, which keeps the game's id under `cmg-loop2` in localStorage,
+    and the boot reads it back (`syncLoop2`, once `startGameScores` has named
+    the game). A music key the level also names with `_loop2`
+    (`stage_bgm_loop2`) is the track that loop unlocks, and on loop 2
+    `stageBgmKey` plays it in the key's place (`loop2BgmKey`) — the stage track
+    or a `stage<N>_bgm`, never the secret level's own music. It restarts with
+    every stage, as the stage track it replaces does (`loop1BgmKey` at the
+    clear). The loader never downloads a `_loop2` key (`stagePlaysAudioKey` says
+    no); `loadLoop2Bgm` fetches it behind the game once the loop is on — the
+    downloaded copy in `assets/custom-bgm/` where the manifest has the file,
+    else the URL — and a stage still on the old track when it lands switches to
+    it from the top (`loop2TakeOver`). The run that unlocks it gets a NEW BGM
+    UNLOCKED line under the score card, the launcher a
+    `{ type: "cmg-bgm-unlock", urls }` (again at every boot on loop 2), and the
+    docked deck's album leaves the track out until then. This is not
+    `gameState.secondLoop`, the original game's flag for the run after a game
+    over. `tests/loop2_bgm_test.ts` runs the helpers out of the bundle.
+  - **A level's custom music is its own.** The site keeps a folder of downloaded
+    tracks, `assets/custom-bgm/`, which the build fills from 2028.Ai's
+    `foo.json` (`deno task 2028-ai:bgm`) and lists in a manifest of audio key to
+    file. The loader took a key's listing for the copy of whatever a level named
+    under that key, so RonaGun, whose own song is its `boss_bison_bgm`, played
+    2028.Ai's track on the site, and a key the cloud record had pointed
+    elsewhere played the baked record's file. `_queueAudioOverrides` now asks
+    the folder for the file named after the track's own URL
+    (`customBgmFileName`: the first sixteen hex digits of the URL's SHA-1 and
+    `.mp3`, as the site's download step, build-level and the in-game forge all
+    name a file), whichever key lists it, and otherwise streams the track from
+    its URL with the key's stock sound as the fallback. In the plugin and the
+    inlined copy alike; `tests/custom_bgm_own_copy_test.ts` runs both.
+  - **Canvases that come back after a GPU reset.** A GPU reset — the GPU process
+    restarting, which Android does under memory pressure — clears _every_ 2D
+    canvas: Chromium fires `contextlost` on each, then `contextrestored` with an
+    empty bitmap, and `willReadFrequently` (a canvas kept in CPU memory) does
+    not exempt one. Measured with CDP's `Browser.crashGpuProcess` on a bare
+    page: plain and `willReadFrequently` canvases alike read 0 opaque pixels
+    afterwards. Phaser rebuilds each texture from the canvas it was cut from
+    when the WebGL context is restored, so a phone playing a level lost the
+    ship, the enemies, their shots and the stage in one go (all cut from the
+    stacked `game_asset` canvas, with the scenery strips, SP faces and HUD line)
+    and kept only what is drawn from images or redrawn every frame — a black
+    playfield under a live HP / SCORE / COMBO band, kills still scoring. (An
+    earlier fix kept these canvases off the GPU with `willReadFrequently`, on
+    the theory that a reset cannot reach them; it can, which is why the black
+    screen stayed.) `stableCanvas(w, h)` — in the loader, so in both copies —
+    still asks for `willReadFrequently` on its first `getContext`, and now keeps
+    the canvas's _recipe_: its `getContext("2d")` (which Phaser's
+    `CanvasTexture` calls too) is a pass-through that logs every call and
+    property set, holding the images, gradients and `ImageData` used by
+    reference. When a canvas is restored the log is played back onto it
+    (`rememberCanvas`, `repaintLostCanvases`), oldest canvas first because a
+    later one draws from an earlier one, and not until every lost canvas is
+    back. Only a canvas that was lost is replayed, so a bare WebGL context loss
+    paints nothing twice. A canvas is built in the task that makes it (up to
     `CANVAS_LOG_LIMIT` calls: a scenery strip is one `drawImage` per tile) and
     may log only `CANVAS_LATER_LIMIT` more afterwards; past that it is one the
     game repaints every frame (the SP lens) and stops logging, so a per-frame
-    canvas costs a couple of thousand entries and no more. `armCanvasRepaint`
-    — called for the game in `create2028Game` and from the plugin's
-    constructor — repaints on `restorewebgl` too, and once canvases are back
-    uploads every canvas-sourced texture again if WebGL is live (Phaser's own
-    restore read them blank when the 2D context came back later than
-    WebGL's). Every canvas that becomes a texture's source goes through
-    `stableCanvas`: `_stackAtlas`, `applyCustomCutin` and `cutFrames` in the
-    loader; `mergeAtlasIntoGameAsset`, the title plates, and, through
-    `stableCanvasTexture` (which replaces `textures.createCanvas`, whose pool
-    would hand back a canvas that is not logged), the Dezaemon scenery strips,
-    the zako bullet, the SP faces, the lens and the kernel's HUD line.
-    Phaser's own `Text` canvases still come from the pool, so
-    `retypeTextsAfterGpuReset` types every `Text` again on `restorewebgl`.
-    Checked with `Browser.crashGpuProcess` against the running game: before,
-    `game_asset` and `game_ui` read 0 opaque pixels and the playfield was
-    empty; after, every canvas reads the pixels it had before (Master Arena
-    Mod with its scenery strips, 2028.Ai's own `foo.json`, a cloud web game in
-    MOD, on the title screen and mid-stage, and across two crashes).
+    canvas costs a couple of thousand entries and no more. `armCanvasRepaint` —
+    called for the game in `create2028Game` and from the plugin's constructor —
+    repaints on `restorewebgl` too, and once canvases are back uploads every
+    canvas-sourced texture again if WebGL is live (Phaser's own restore read
+    them blank when the 2D context came back later than WebGL's). Every canvas
+    that becomes a texture's source goes through `stableCanvas`: `_stackAtlas`,
+    `applyCustomCutin` and `cutFrames` in the loader; `mergeAtlasIntoGameAsset`,
+    the title plates, and, through `stableCanvasTexture` (which replaces
+    `textures.createCanvas`, whose pool would hand back a canvas that is not
+    logged), the Dezaemon scenery strips, the zako bullet, the SP faces, the
+    lens and the kernel's HUD line. Phaser's own `Text` canvases still come from
+    the pool, so `retypeTextsAfterGpuReset` types every `Text` again on
+    `restorewebgl`. Checked with `Browser.crashGpuProcess` against the running
+    game: before, `game_asset` and `game_ui` read 0 opaque pixels and the
+    playfield was empty; after, every canvas reads the pixels it had before
+    (Master Arena Mod with its scenery strips, 2028.Ai's own `foo.json`, a cloud
+    web game in MOD, on the title screen and mid-stage, and across two crashes).
     Chromium stops restoring WebGL after repeated GPU crashes in quick
-    succession, which no canvas can fix.
-    `tests/gpu_reset_canvas_test.ts` runs both copies of the recipe against a
-    fake canvas and pins every builder.
-    The replay was still not enough on a phone: Image Seal (a Dezaemon shelf
-    cart PLAYed from the editor) kept scoring with no ship, enemies, shots or
-    scenery, while the score popups (cut from `game_ui`, an `<img>`) and the
-    SP button's rim and ground (a canvas painted from shapes alone) came
-    through. What a canvas had drawn from an image did not come back; image
-    textures, which Phaser re-uploads from the image itself on restore, did.
-    So a canvas texture that is finished is now handed to Phaser as an image:
+    succession, which no canvas can fix. `tests/gpu_reset_canvas_test.ts` runs
+    both copies of the recipe against a fake canvas and pins every builder. The
+    replay was still not enough on a phone: Image Seal (a Dezaemon shelf cart
+    PLAYed from the editor) kept scoring with no ship, enemies, shots or
+    scenery, while the score popups (cut from `game_ui`, an `<img>`) and the SP
+    button's rim and ground (a canvas painted from shapes alone) came through.
+    What a canvas had drawn from an image did not come back; image textures,
+    which Phaser re-uploads from the image itself on restore, did. So a canvas
+    texture that is finished is now handed to Phaser as an image:
     `bakeCanvasTexture(textures, key)` (in the loader, so in both copies)
-    encodes the canvas to a PNG, loads it with `loadImage` (which keeps the
-    blob URL) and swaps the texture's source to it with Phaser's
+    encodes the canvas to a PNG, loads it with `loadImage` (which keeps the blob
+    URL) and swaps the texture's source to it with Phaser's
     `TextureSource.updateSource`, which keeps every `Frame` and the GL texture
     it uploads into. `_stackAtlas`, `applyCustomCutin`,
     `mergeAtlasIntoGameAsset`, the scenery strips, the SP faces and the zako
     bullet call it. It changes nothing where it cannot (no `toBlob`, a Phaser
     without `updateSource`, a texture re-stacked or removed while the PNG was
-    made), and until the PNG lands the canvas and its recipe stand in.
-    Canvases the game types again itself (the HUD line, the lens, `Text`)
-    stay canvases. `tests/gpu_reset_baked_texture_test.ts` pins the helper and
-    its callers. On a Pixel 9 it did not bring Image Seal back: the art was
-    missing from the first frame, not after a reset, and the game played
-    normally on a MacBook.
+    made), and until the PNG lands the canvas and its recipe stand in. Canvases
+    the game types again itself (the HUD line, the lens, `Text`) stay canvases.
+    `tests/gpu_reset_baked_texture_test.ts` pins the helper and its callers. On
+    a Pixel 9 it did not bring Image Seal back: the art was missing from the
+    first frame, not after a reset, and the game played normally on a MacBook.
   - `stackedAtlasCanvas`, `packStackedFrames` and `atlasSideLimit` (in the
     loader, so in both copies): the size a stacked atlas may reach. Stacking
     puts a level's atlas under the 2048 x 2128 game_asset, and the editor's
-    atlas for an imported cart repacks the stock frames with the cart's at
-    2048 wide, so a shelf cart's sheet runs thousands of pixels taller. A
-    texture over the GPU's limit uploads as nothing, and on the phone that
-    was every frame of game_asset and the scenery and title art cut from it.
-    `_stackAtlas` and `mergeAtlasIntoGameAsset` keep the old layout while it
-    is within `atlasSideLimit` (4096, or the renderer's `getMaxTextureSize()`
-    if lower) and otherwise copy each distinct frame rect into a sheet
-    shelf-packed within it, dropping local frames the level took over by
-    name. Frames too big to fit even then are stacked as before. The cloud
-    browser this was written in has no WebGL (the game runs on Phaser's
-    canvas renderer there), so only a phone can show it works.
-    `tests/atlas_side_limit_test.ts` pins it. It did not bring Image Seal
-    back in Chrome on the Pixel 9 either (Brave and Canary there draw the
-    stock game, which has no editor hand-off to stack).
+    atlas for an imported cart repacks the stock frames with the cart's at 2048
+    wide, so a shelf cart's sheet runs thousands of pixels taller. A texture
+    over the GPU's limit uploads as nothing, and on the phone that was every
+    frame of game_asset and the scenery and title art cut from it. `_stackAtlas`
+    and `mergeAtlasIntoGameAsset` keep the old layout while it is within
+    `atlasSideLimit` (4096, or the renderer's `getMaxTextureSize()` if lower)
+    and otherwise copy each distinct frame rect into a sheet shelf-packed within
+    it, dropping local frames the level took over by name. Frames too big to fit
+    even then are stacked as before. The cloud browser this was written in has
+    no WebGL (the game runs on Phaser's canvas renderer there), so only a phone
+    can show it works. `tests/atlas_side_limit_test.ts` pins it. It did not
+    bring Image Seal back in Chrome on the Pixel 9 either (Brave and Canary
+    there draw the stock game, which has no editor hand-off to stack).
   - `armAtlasInfo` (game.bundle.js) and `atlasInfoNote` (the loader, both
     copies): a readout over the game, only with `?atlasInfo=1`, for a device
     this cloud browser cannot stand in for. It lists the WebGL renderer and
     `MAX_TEXTURE_SIZE`, context losses and GL errors, what the editor handed
     over (`handoff`: the atlas's size, or that none was stored or it did not
     decode), how each sheet was stacked (`stack`: sizes, the limit, stacked,
-    packed or repack failed), and for the seven largest textures whether a
-    pixel the source has is also in the GPU's copy, read back through a
-    throwaway framebuffer: `EMPTY on GPU` means the upload failed. It never
-    takes input and puts the game's framebuffer back after each read.
-    `tests/atlas_info_readout_test.ts` pins it. Version 2 adds how much of
-    each sheet is drawn (`atlasInfoOpaque`, the non-transparent share of a
-    256 x 256 reduction): the editor's hand-off image, the incoming and the
-    stacked or packed sheet, and every texture listed. On the Pixel 9 in
-    Chrome the v1 readout showed MAX_TEXTURE_SIZE 8192, no context loss and
-    no GL errors, but Image Seal's game_asset and its Dezaemon scenery strips
-    blank in the source itself, so the art is lost before the GPU sees it.
-    The v2 readout there put it in the editor: the sheet it handed over
-    (2048 x 2056, 1682 frames) was 0% drawn, where the same hand-off from
-    the cloud browser is 62% drawn. So the editor now builds and publishes
-    its atlas on canvases the CPU draws (`atlasWorkCanvas`, with
-    `willReadFrequently`), copies a stock frame by its rect instead of
-    through a canvas of its own, checks the sheet it built
-    (`atlasOpaquePercent`) and builds it once more when it came out blank,
-    and redraws the published copy once when that reads blank. What it
-    measured (`editorAtlasDiag`: the stock atlas, a sample of the cart's
-    sprite canvases, the built and the stored sheet) rides with the sheet
-    in the bridge record as `diag`, and the readout lists it as `editor`.
+    packed or repack failed), and for the seven largest textures whether a pixel
+    the source has is also in the GPU's copy, read back through a throwaway
+    framebuffer: `EMPTY on GPU` means the upload failed. It never takes input
+    and puts the game's framebuffer back after each read.
+    `tests/atlas_info_readout_test.ts` pins it. Version 2 adds how much of each
+    sheet is drawn (`atlasInfoOpaque`, the non-transparent share of a 256 x 256
+    reduction): the editor's hand-off image, the incoming and the stacked or
+    packed sheet, and every texture listed. On the Pixel 9 in Chrome the v1
+    readout showed MAX_TEXTURE_SIZE 8192, no context loss and no GL errors, but
+    Image Seal's game_asset and its Dezaemon scenery strips blank in the source
+    itself, so the art is lost before the GPU sees it. The v2 readout there put
+    it in the editor: the sheet it handed over (2048 x 2056, 1682 frames) was 0%
+    drawn, where the same hand-off from the cloud browser is 62% drawn. So the
+    editor now builds and publishes its atlas on canvases the CPU draws
+    (`atlasWorkCanvas`, with `willReadFrequently`), copies a stock frame by its
+    rect instead of through a canvas of its own, checks the sheet it built
+    (`atlasOpaquePercent`) and builds it once more when it came out blank, and
+    redraws the published copy once when that reads blank. What it measured
+    (`editorAtlasDiag`: the stock atlas, a sample of the cart's sprite canvases,
+    the built and the stored sheet) rides with the sheet in the bridge record as
+    `diag`, and the readout lists it as `editor`.
     `tests/editor_atlas_cpu_canvas_test.ts` pins it.
   - `applyCabinet` and `loadingArt`, with the helpers they share
     (`normalizeCabinet`, `cabinetScreenRect`, `cabinetFrameBox`,
     `cabinetBackdropBox`, `installCabinetBackdrop`, `installCabinetFrame`,
     `installCabinetHowto`): a level's **cabinet** — the page around the game,
-    see the editor's CABINET above. `applyCabinet` runs first on both roads
-    in: the backdrop goes over the body, sized by `cabinetBackdropBox` (the
-    page's width, the game's height), the frame into `#phaser-canvas` behind
-    the canvas, placed by `cabinetFrameBox` from the canvas's client rect
-    (offsetTop rounds away the half pixel the page's flex centering leaves,
-    and a frame laid at the rounded offset overhangs the canvas by it), both
-    re-laid by a ResizeObserver whenever the page's `fitCanvas` re-sizes the
-    canvas, and the HOW TO PLAY card becomes an
-    overlay that defines `window.howtoModalOpen`, stopping its pointer events
-    at its edge so a tap on it never reaches Phaser's window listeners (the
-    title's tap zone would start the game). `loadingArt` reads the level's
-    loading screen ahead of the level itself, since `loadLevel` runs in
-    `create()` and the spinner is over by then: the editor's PLAY recipe or
-    the baked record at hand, else the one `cabinet/loading` node off the
-    database (through the alias index). `PluginBootScene.preload` calls it,
-    never awaiting; `BootScene.applyLoadingArt` decodes what comes back into
-    `loading_custom<N>` / `loading_bg_custom` textures and the spinner reads
-    its keys from `loadingKeys` / `loadingBgKey` from then on, mid-animation
-    if it is already up (it used to count three fixed stock frames).
-    `TitleScene` shows its HOW TO PLAY button only when
-    `window.howtoModalOpen` exists — it used to show one that did nothing on
-    every page but 2019-es7's own. `tests/cabinet_test.ts` pins both copies
-    and the bundle's two scenes.
+    see the editor's CABINET above. `applyCabinet` runs first on both roads in:
+    the backdrop goes over the body, sized by `cabinetBackdropBox` (the page's
+    width, the game's height), the frame into `#phaser-canvas` behind the
+    canvas, placed by `cabinetFrameBox` from the canvas's client rect (offsetTop
+    rounds away the half pixel the page's flex centering leaves, and a frame
+    laid at the rounded offset overhangs the canvas by it), both re-laid by a
+    ResizeObserver whenever the page's `fitCanvas` re-sizes the canvas, and the
+    HOW TO PLAY card becomes an overlay that defines `window.howtoModalOpen`,
+    stopping its pointer events at its edge so a tap on it never reaches
+    Phaser's window listeners (the title's tap zone would start the game).
+    `loadingArt` reads the level's loading screen ahead of the level itself,
+    since `loadLevel` runs in `create()` and the spinner is over by then: the
+    editor's PLAY recipe or the baked record at hand, else the one
+    `cabinet/loading` node off the database (through the alias index).
+    `PluginBootScene.preload` calls it, never awaiting;
+    `BootScene.applyLoadingArt` decodes what comes back into `loading_custom<N>`
+    / `loading_bg_custom` textures and the spinner reads its keys from
+    `loadingKeys` / `loadingBgKey` from then on, mid-animation if it is already
+    up (it used to count three fixed stock frames). `TitleScene` shows its HOW
+    TO PLAY button only when `window.howtoModalOpen` exists — it used to show
+    one that did nothing on every page but 2019-es7's own.
+    `tests/cabinet_test.ts` pins both copies and the bundle's two scenes.
   - Every font stack that read `Orbitron` — the Dezaemon title prompt
     (`dezaCellText`), the STAFF ROLL card's thanks and credit labels, and the
     standalone PAUSE panel — reads `athenaFont`: Dezaemon 2's own 8×8 game font,
@@ -434,8 +426,8 @@ they are written out in full.
     the page advertises it with `cmg-turbo` beside the pause listener, and
     `create2028Game` wraps the game loop's callback so every scene gets its
     delta times the factor. Standalone there is no Guide, so the PAUSE panel
-    carries a TURBO switch of its own (`cmgToggleRow`, between the sliders
-    and RESUME): an exported app's pause, a direct visit's.
+    carries a TURBO switch of its own (`cmgToggleRow`, between the sliders and
+    RESUME): an exported app's pause, a direct visit's.
     `tests/turbo_pause_panel_test.ts`.
   - The haptics module (`triggerHaptic` and its presets, a copy of
     `2019-es7/src/haptics.js`) is extended by hand, and `cmgSetHaptics` is the
@@ -452,42 +444,40 @@ they are written out in full.
     see **A Dezaemon save is not 2028.Ai** below. `routes/games/2028-ai.tsx`
     used to send a fixed list from its `<head>` and no longer does.
   - `isImportedLevel` trusts a record's `meta` when it has one: only a record
-    older than the meta stamp is judged by whether its enemies carry
-    `dezaemon` blocks. The shared library's characters keep those blocks, so a
-    NEW GAME built out of them (`meta.version`, no `source`) used to be taken
-    for a cart — its story switched off in OG mode, no CONTINUE? prompt, the
-    cart's title fallback.
+    older than the meta stamp is judged by whether its enemies carry `dezaemon`
+    blocks. The shared library's characters keep those blocks, so a NEW GAME
+    built out of them (`meta.version`, no `source`) used to be taken for a cart
+    — its story switched off in OG mode, no CONTINUE? prompt, the cart's title
+    fallback.
   - `loadLevel` opens a `?level=` visit through the title when the record is a
-    whole game — `recordIsAGame`: a story, its own title art, or a second
-    stage — and the URL names no stage; a bare level still opens in its stage.
-    Before, every named level booted straight into `PhaserGameScene`, so a
-    cloud game's own title screen and its stage-0 story were never seen on the
-    web. Mirrors `static/phaser-plugins/level-loader.js`.
-  - `mergeRecipe` takes a record's `stages` as the whole game: a base stage
-    the record does not name is dropped from the recipe, so a two-stage cloud
-    game ends after its second on the web as it does from the editor's PLAY,
-    instead of running on into 2028.Ai's stages 2-4. The editor hand-off
-    (`?editorPlay=1`) also applies the record's title art now (the editor
-    sends it in the recipe): PLAY opens in the stage, but the ending returns
-    to the title, and that title was the base game's. Both mirror
-    `level-loader.js`.
+    whole game — `recordIsAGame`: a story, its own title art, or a second stage
+    — and the URL names no stage; a bare level still opens in its stage. Before,
+    every named level booted straight into `PhaserGameScene`, so a cloud game's
+    own title screen and its stage-0 story were never seen on the web. Mirrors
+    `static/phaser-plugins/level-loader.js`.
+  - `mergeRecipe` takes a record's `stages` as the whole game: a base stage the
+    record does not name is dropped from the recipe, so a two-stage cloud game
+    ends after its second on the web as it does from the editor's PLAY, instead
+    of running on into 2028.Ai's stages 2-4. The editor hand-off
+    (`?editorPlay=1`) also applies the record's title art now (the editor sends
+    it in the recipe): PLAY opens in the stage, but the ending returns to the
+    title, and that title was the base game's. Both mirror `level-loader.js`.
   - `applyUiAtlases` stacks a record's `uiAtlases` sets (the editor's
     replacements in `game_ui` / `title_ui`) onto those textures the way the
     level's own atlas goes onto `game_asset`, on both the cloud path and the
-    editor hand-off, so a replaced title plate draws from the game's art.
-    A UI frame an older save left in the level atlas goes up too
-    (`_liftUiFrames`): the three atlases share no frame name, so a level
-    frame `game_asset` lacks and `game_ui` has is that frame, cut out and
-    stacked onto `game_ui` before the level atlas lands on `game_asset`. That
-    is what kept `contra`'s titleG.gif off its title, with no re-save needed.
-    Mirrors `level-loader.js`.
+    editor hand-off, so a replaced title plate draws from the game's art. A UI
+    frame an older save left in the level atlas goes up too (`_liftUiFrames`):
+    the three atlases share no frame name, so a level frame `game_asset` lacks
+    and `game_ui` has is that frame, cut out and stacked onto `game_ui` before
+    the level atlas lands on `game_asset`. That is what kept `contra`'s
+    titleG.gif off its title, with no re-save needed. Mirrors `level-loader.js`.
   - `applyStoryImages` decodes a game's own story pictures
     (`storyData.customImages`) into the `advCustom_<key>` textures AdvScene
     reads, on both roads in, before the first scene starts. AdvScene used to
-    decode each as its part came up, over 2028.Ai's stock portrait for the
-    part, which showed until the decode finished: a flicker of the stock story
-    in an Android export (`rando.apk`). `_applyCustomImage` also keeps the
-    backdrop hidden, never stock, while a picture is still decoding.
+    decode each as its part came up, over 2028.Ai's stock portrait for the part,
+    which showed until the decode finished: a flicker of the stock story in an
+    Android export (`rando.apk`). `_applyCustomImage` also keeps the backdrop
+    hidden, never stock, while a picture is still decoding.
     `tests/story_images_test.ts` pins both. Mirrors `level-loader.js`.
   - A custom game — a level named on the URL, an exported app's record, the
     editor's PLAY of a saved game — wears 2028.Ai's title plates only where it
@@ -503,189 +493,185 @@ they are written out in full.
     cloud game `rando` drew — for the subtitle, the game's own ship, frame 0,
     where G stands (`shipTitleGTexture`), and `rando`'s gold 2028 for the
     scrolling backdrop in place of `title_bg.jpg`'s blue 2019 —
-    `assets/img/titleBgCustom.jpg`, `rando`'s plate redrawn as an 845x480
-    tile (see the scrolling backdrop below). The Android forge's
-    `KEEP_FILES` stages both plates. A title plate of its own also makes the
-    record a game (`recordIsAGame`), so a `?level=` visit opens on that title.
-    The default visit is 2028.Ai itself and carries no `customTitle`; a cart's
-    own title and an import's ship logo are settled first.
-    `tests/custom_title_test.ts` pins the three copies. Mirrors
-    `level-loader.js`.
-  - The title's backdrop scrolls sideways without end. Its offset is kept
-    within one width of its texture (`wrapTilePositionX`, folded in
-    TitleScene's `update` before a frame's steps, and only on a frame that
-    runs one, so the refresh blend never straddles the fold). A backdrop
-    wraps without a seam only where its width is a period of its pattern.
-    `rando`'s upload (the top 768x480 of it, kept as
-    `scripts/2028-ai/art/titleBgCustom-rando.jpg`) is not: 768 is no period
-    of its lattice, so it showed a seam at every wrap. The shared plate is
-    that gold 2028 redrawn by `scripts/2028-ai/draw_2028_backdrop.py`: the
-    same words, emboss, gold and grain, measured off the upload, as an
-    845x480 tile, three rows of the lattice across, so it repeats exactly
-    every 845 pixels; its words sit where the upload's do. The records that
-    carried the whole upload (a 768x1376 PNG, kept as
-    `scripts/2028-ai/art/titleBgUpload-rando.png`) as their own
+    `assets/img/titleBgCustom.jpg`, `rando`'s plate redrawn as an 845x480 tile
+    (see the scrolling backdrop below). The Android forge's `KEEP_FILES` stages
+    both plates. A title plate of its own also makes the record a game
+    (`recordIsAGame`), so a `?level=` visit opens on that title. The default
+    visit is 2028.Ai itself and carries no `customTitle`; a cart's own title and
+    an import's ship logo are settled first. `tests/custom_title_test.ts` pins
+    the three copies. Mirrors `level-loader.js`.
+  - The title's backdrop scrolls sideways without end. Its offset is kept within
+    one width of its texture (`wrapTilePositionX`, folded in TitleScene's
+    `update` before a frame's steps, and only on a frame that runs one, so the
+    refresh blend never straddles the fold). A backdrop wraps without a seam
+    only where its width is a period of its pattern. `rando`'s upload (the top
+    768x480 of it, kept as `scripts/2028-ai/art/titleBgCustom-rando.jpg`) is
+    not: 768 is no period of its lattice, so it showed a seam at every wrap. The
+    shared plate is that gold 2028 redrawn by
+    `scripts/2028-ai/draw_2028_backdrop.py`: the same words, emboss, gold and
+    grain, measured off the upload, as an 845x480 tile, three rows of the
+    lattice across, so it repeats exactly every 845 pixels; its words sit where
+    the upload's do. The records that carried the whole upload (a 768x1376 PNG,
+    kept as `scripts/2028-ai/art/titleBgUpload-rando.png`) as their own
     `titleBgDataURL` carry the tile instead, as a PNG
     (`scripts/2028-ai/art/titleBg2028.png`, since the PS2, Saturn and SFC
-    exporters read only PNG and GIF title art): 2028.Ai's `foo.json`, which
-    a plain visit bakes, and the database's `rando` and `foo`, written by
-    `scripts/2028-ai/title-backdrop.ts` (a dry run unless `--apply`;
-    `--revert` puts the upload back). The cloud game `gs` brings its own:
-    the same gold plate reading 869, also 845x480, drawn the same way by
+    exporters read only PNG and GIF title art): 2028.Ai's `foo.json`, which a
+    plain visit bakes, and the database's `rando` and `foo`, written by
+    `scripts/2028-ai/title-backdrop.ts` (a dry run unless `--apply`; `--revert`
+    puts the upload back). The cloud game `gs` brings its own: the same gold
+    plate reading 869, also 845x480, drawn the same way by
     `scripts/gs/draw_869_backdrop.py` and written as the level's
-    `titleBgDataURL` by `scripts/gs/title-backdrop.ts` (`--revert` takes it
-    back out). `tests/refresh_interpolation_test.ts`,
-    `tests/custom_title_test.ts`, `tests/seamless_2028_backdrop_test.ts` and
-    `tests/gs_title_backdrop_test.ts` pin them.
+    `titleBgDataURL` by `scripts/gs/title-backdrop.ts` (`--revert` takes it back
+    out). `tests/refresh_interpolation_test.ts`, `tests/custom_title_test.ts`,
+    `tests/seamless_2028_backdrop_test.ts` and `tests/gs_title_backdrop_test.ts`
+    pin them.
   - The STAFF ROLL (the title's panel and the ending's) sets shmupX's own
-    credits as text, `SHMUPX_STAFF_ROLL`, unless the custom game's `game_ui`
-    set carries a `staffrollName.gif`: then `ownStaffrollPlate` draws that
-    plate at (15, 90) instead, as 2028.Ai's roll did, without the handles and
-    tie-in links it put over it. `customTitleArt` reports it as `staffroll`.
-    `2019-PS2` carries 2019's SGT plate. `tests/custom_title_test.ts` pins it.
+    credits as text, `SHMUPX_STAFF_ROLL`, unless the custom game's `game_ui` set
+    carries a `staffrollName.gif`: then `ownStaffrollPlate` draws that plate at
+    (15, 90) instead, as 2028.Ai's roll did, without the handles and tie-in
+    links it put over it. `customTitleArt` reports it as `staffroll`. `2019-PS2`
+    carries 2019's SGT plate. `tests/custom_title_test.ts` pins it.
   - A custom game's SP cut-in is `rando`'s where it drew none of its own.
     `assets/img/cutinCustom.png` is `rando`'s nine frames, a 3x3 spritesheet
     (`cutin_custom`, loaded with the subtitle plate), and `applyCustomCutin`
     paints them over `cutin0.gif`..`cutin8.gif` in `game_asset`, in place, so
-    the atlas keeps its size (stacking them would add 426 rows toward a
-    phone's 4096 texture limit). It runs before the game's own atlas stacks,
-    so a cut-in the game drew still wins its names. A game's atlas often
-    carries the stock cut-in back frame for frame — `akuma`, `hell` and
-    `turbo` all do, copies the editor saved — so the paint fingerprints the
-    frames it covers, and `_withoutStockCutins` leaves a copy out of the stack
-    on both roads (the cloud level's atlas, the editor's working one). Custom
-    here is narrower than for the title: a level named on the URL, a saved
-    game's PLAY, or an exported app (`__EXPORTED_LEVEL_APP__` from the
-    export's shell, `__OFFLINE_LEVEL_NAME__` from the in-game forge's). Being
-    offline is not enough, because a plain visit bakes 2028.Ai's own
-    `foo.json` in as its offline level, and that is the stock game, which
-    keeps its cut-in. A level with `ownCutin: true` keeps the cut-in it has
-    and is never painted: `2019-PS2` carries the 2019 game's nine frames in
-    its atlas, which are 2028.Ai's pixel for pixel and would otherwise be left
-    out as a copy. The editor loads and saves the flag beside `noStory`.
-    `95-demo` carries rando's nine itself, in its own atlas under the stock
-    names, with `ownCutin: true`: its eShop web build is a standalone page
-    that bakes its `foo.json` in as the offline level, neither a `?level=`
-    visit nor an exported app, so the loader would not paint them there
-    (`scripts/95-demo/build-level.ts`, `CUTIN_SHEET`).
-    `tests/custom_cutin_test.ts` pins both copies. Mirrors
+    the atlas keeps its size (stacking them would add 426 rows toward a phone's
+    4096 texture limit). It runs before the game's own atlas stacks, so a cut-in
+    the game drew still wins its names. A game's atlas often carries the stock
+    cut-in back frame for frame — `akuma`, `hell` and `turbo` all do, copies the
+    editor saved — so the paint fingerprints the frames it covers, and
+    `_withoutStockCutins` leaves a copy out of the stack on both roads (the
+    cloud level's atlas, the editor's working one). Custom here is narrower than
+    for the title: a level named on the URL, a saved game's PLAY, or an exported
+    app (`__EXPORTED_LEVEL_APP__` from the export's shell,
+    `__OFFLINE_LEVEL_NAME__` from the in-game forge's). Being offline is not
+    enough, because a plain visit bakes 2028.Ai's own `foo.json` in as its
+    offline level, and that is the stock game, which keeps its cut-in. A level
+    with `ownCutin: true` keeps the cut-in it has and is never painted:
+    `2019-PS2` carries the 2019 game's nine frames in its atlas, which are
+    2028.Ai's pixel for pixel and would otherwise be left out as a copy. The
+    editor loads and saves the flag beside `noStory`. `95-demo` carries rando's
+    nine itself, in its own atlas under the stock names, with `ownCutin: true`:
+    its eShop web build is a standalone page that bakes its `foo.json` in as the
+    offline level, neither a `?level=` visit nor an exported app, so the loader
+    would not paint them there (`scripts/95-demo/build-level.ts`,
+    `CUTIN_SHEET`). `tests/custom_cutin_test.ts` pins both copies. Mirrors
     `level-loader.js`.
-  - `DEZA_ROLL_STRIP_DROP`: the staff roll's credit plates land with their
-    TOP edge at the traced y, not their centre, so a name sits under its label
+  - `DEZA_ROLL_STRIP_DROP`: the staff roll's credit plates land with their TOP
+    edge at the traced y, not their centre, so a name sits under its label
     instead of under the typed PRESENTED BY (see the comment on the constant,
     and FORMAT.md's staff-roll row).
   - `PhaserAdvScene` past the last stage is the epilogue, and a game has one
     only if its author wrote it (`authoredEpilogue`: words or a picture under
-    `stage<last+1>` that are not one of the base game's five stories the
-    editor seeds a game with). A two-stage game used to play the base game's
-    third-stage text before its ending, and a game whose story had no entry
-    for the stage replayed its first one. The base game's own epilogue is its
+    `stage<last+1>` that are not one of the base game's five stories the editor
+    seeds a game with). A two-stage game used to play the base game's
+    third-stage text before its ending, and a game whose story had no entry for
+    the stage replayed its first one. The base game's own epilogue is its
     hardcoded `stage5`, which stays.
   - `PhaserAdvScene` fits a game's own story picture inside the 256×240 above
     the story box at its own shape and centres it there (`storyPictureFit`,
     `_placeBackdrop`), as the PS2's story scene does. It used to draw it at its
     own size from the top-left corner: gs's 180×240 sat 38 px left of centre,
-    and the default level's 642×547 showed only its top-left quarter. The
-    stock 256×220 portraits stay at 0,0. `tests/story_images_test.ts`.
+    and the default level's 642×547 showed only its top-left quarter. The stock
+    256×220 portraits stay at 0,0. `tests/story_images_test.ts`.
   - The third-stage story of gs, and of `rando` (the game the SAVE SHELF's
     exports play), carries the glitter bunny pin on its second part:
-    `storyData/customImages/stage2_part1` is the pin alone, cut out of its
-    photo (`scripts/gs/art/bunnyPinUpload.jpg`: the pin on black among a
-    scatter of stars) by `scripts/gs/cut_bunny_pin.py` onto a transparent
-    180×240 (`scripts/gs/art/bunnyPin.png`), the size the game's other story
-    pictures are, and written by `scripts/gs/story-bunny-pin.ts` (`--level
-    rando` for rando; a dry run unless `--apply`; `--revert` puts back what
-    the slot held: rando's raw upload, nothing on gs). gs has two stages, so
-    its entry is the one past its last, and the pin makes it an authored
-    epilogue: its seeded words and the pin play after stage 2, where the game
-    went straight to its ending. `tests/gs_story_bunny_pin_test.ts`.
+    `storyData/customImages/stage2_part1` is the pin alone, cut out of its photo
+    (`scripts/gs/art/bunnyPinUpload.jpg`: the pin on black among a scatter of
+    stars) by `scripts/gs/cut_bunny_pin.py` onto a transparent 180×240
+    (`scripts/gs/art/bunnyPin.png`), the size the game's other story pictures
+    are, and written by `scripts/gs/story-bunny-pin.ts` (`--level
+    rando` for
+    rando; a dry run unless `--apply`; `--revert` puts back what the slot held:
+    rando's raw upload, nothing on gs). gs has two stages, so its entry is the
+    one past its last, and the pin makes it an authored epilogue: its seeded
+    words and the pin play after stage 2, where the game went straight to its
+    ending. `tests/gs_story_bunny_pin_test.ts`.
   - rando's first boss fires a beam and a Hadoken. Its slot
-    (`shmupX/levels/rando/bossData/boss0`) is the Character Library's
-    dezaBoss0 — Ryu riding a Hadoken, on his Dezaemon record — and out of
-    both of his weapons he threw the cart's stock bullets (dezaBullet0 and
-    dezaBullet2, carried as `dezaBoss0_4..11`): small red and cyan dots.
-    `scripts/rando/first-boss-arms.ts` arms weapon A, his aimed shots, with
-    the library's `hadouken` (the two-frame flicker hadoukenBoss fires, the
-    comet of his own part 37) and weapon C, the spread and the spiral, with
-    its `beam` — six frames packed under the level's sheet; the record's hp,
-    patterns, parts, flame, speeds and damage stay as they are. A dry run
-    unless `--apply` (`--out` writes the level as it would be, for a
-    play-through on `window.__OFFLINE_LEVEL__`); `--revert` puts the stock
-    bullets back and takes the frames out. Akuma (purple and red fireballs)
-    and Trump (green laser, gold fireball) already fire what their records
-    name. `tests/rando_first_boss_arms_test.ts`.
+    (`shmupX/levels/rando/bossData/boss0`) is the Character Library's dezaBoss0
+    — Ryu riding a Hadoken, on his Dezaemon record — and out of both of his
+    weapons he threw the cart's stock bullets (dezaBullet0 and dezaBullet2,
+    carried as `dezaBoss0_4..11`): small red and cyan dots.
+    `scripts/rando/first-boss-arms.ts` arms weapon A, his aimed shots, with the
+    library's `hadouken` (the two-frame flicker hadoukenBoss fires, the comet of
+    his own part 37) and weapon C, the spread and the spiral, with its `beam` —
+    six frames packed under the level's sheet; the record's hp, patterns, parts,
+    flame, speeds and damage stay as they are. A dry run unless `--apply`
+    (`--out` writes the level as it would be, for a play-through on
+    `window.__OFFLINE_LEVEL__`); `--revert` puts the stock bullets back and
+    takes the frames out. Akuma (purple and red fireballs) and Trump (green
+    laser, gold fireball) already fire what their records name.
+    `tests/rando_first_boss_arms_test.ts`.
   - **Master Arena Mod** is the community cart Master Arena (MA Project,
     Dezaemon 2) as the cloud game `shmupX/levels/Master Arena Mod`: its ten
     stages, enemies, scenery, bullets, items, tunes, title page and drawn
-    credits exactly as the cart decodes (the harbor's shelf, as
-    `level:reimport` decodes one; `--sav` reads a cart on disk), with two
-    slots replaced. `bossData/boss0` is Mike Tyson — the thirteen 55×122
-    cells of monkey-kombat's `tyson.png` (`scripts/master-arena-mod/art/`),
-    named for the animations monkey-kombat plays them in — pinned to
-    Barlog's routine (`attackPattern: "boss1"`), throwing Barlog's shot from
-    the bare `bulletData` slot that routine fires, on the cart's first
-    boss's own bar, score and gauge. The routine shows a boss's idle set and
-    nothing else, so his idle is the shuffle and the wink in Barlog's own
-    idle rhythm, with the wind-up, punch and uppercut on charge, shoot and
-    attack for the Boss Lab and the cart. His `dezaemon` trailer is the
-    slot's — entrance, death, hp stages, the cart's hp and score — with the
-    four patterns and playlist replaced by movement scripts and fire points
-    that play Barlog's moves on a Saturn (`TYSON_PATTERNS`: script 22's
-    swoop across the upper field and a straight shot, script 31's advance on
-    the ship with an aimed one, script 28's rise, 192 px power dive and
-    return, and 22's mirror 23), encoded and decoded through the engine so
-    the record carries what a reader of the written cart gets back, byte
-    for byte. On the Saturn he throws the cart's own first bullet (its bank
-    fills all three bullet types, so Barlog's art claims none), the
-    routine's random choice is a fixed loop, and his core and Ryuda's (25
-    and 14 CG cells) fit a cart that re-encodes 994 of 1024 full only by
-    leaving the last 9 cells of the eighth stage's scenery unpainted — the
-    web level has every cell. `bossData/boss1` is the
-    Character Library's `ryuda`, placed as `shmupx_place_character` places
-    one — her record on her own Dezaemon trailer, her frames packed under
-    the level's sheet, renamed to the level's spelling (`ryuda_` in front of
-    a name the cart spells for other art, its `dezaBullet2_*`), no stage-end
-    backdrop since every stage has scenery — at the row and column the
-    cart's second boss had; on the Saturn her two parts are the stage's
-    records 37 and 38, as a placed Dezaemon boss's always are. A dry run
-    unless `--apply` (an empty slot only; `--force` replaces it, keeping the
-    board); `--out` writes the record for a play-through on
-    `window.__OFFLINE_LEVEL__`, `--serve` plays it (`?stage=0&bossRush=1`
-    opens on Tyson, `?stage=1&bossRush=1` on Ryuda); `--revert` deletes the
-    level, only if `meta.mod` says it is this one. The eShop lists it as a
-    cart: `deno task eshop:publish "Master Arena Mod" --name "Master Arena
-    Mod"`, no `--author`, so MA Project's drawn staff roll stays.
+    credits exactly as the cart decodes (the harbor's shelf, as `level:reimport`
+    decodes one; `--sav` reads a cart on disk), with two slots replaced.
+    `bossData/boss0` is Mike Tyson — the thirteen 55×122 cells of
+    monkey-kombat's `tyson.png` (`scripts/master-arena-mod/art/`), named for the
+    animations monkey-kombat plays them in — pinned to Barlog's routine
+    (`attackPattern: "boss1"`), throwing Barlog's shot from the bare
+    `bulletData` slot that routine fires, on the cart's first boss's own bar,
+    score and gauge. The routine shows a boss's idle set and nothing else, so
+    his idle is the shuffle and the wink in Barlog's own idle rhythm, with the
+    wind-up, punch and uppercut on charge, shoot and attack for the Boss Lab and
+    the cart. His `dezaemon` trailer is the slot's — entrance, death, hp stages,
+    the cart's hp and score — with the four patterns and playlist replaced by
+    movement scripts and fire points that play Barlog's moves on a Saturn
+    (`TYSON_PATTERNS`: script 22's swoop across the upper field and a straight
+    shot, script 31's advance on the ship with an aimed one, script 28's rise,
+    192 px power dive and return, and 22's mirror 23), encoded and decoded
+    through the engine so the record carries what a reader of the written cart
+    gets back, byte for byte. On the Saturn he throws the cart's own first
+    bullet (its bank fills all three bullet types, so Barlog's art claims none),
+    the routine's random choice is a fixed loop, and his core and Ryuda's (25
+    and 14 CG cells) fit a cart that re-encodes 994 of 1024 full only by leaving
+    the last 9 cells of the eighth stage's scenery unpainted — the web level has
+    every cell. `bossData/boss1` is the Character Library's `ryuda`, placed as
+    `shmupx_place_character` places one — her record on her own Dezaemon
+    trailer, her frames packed under the level's sheet, renamed to the level's
+    spelling (`ryuda_` in front of a name the cart spells for other art, its
+    `dezaBullet2_*`), no stage-end backdrop since every stage has scenery — at
+    the row and column the cart's second boss had; on the Saturn her two parts
+    are the stage's records 37 and 38, as a placed Dezaemon boss's always are. A
+    dry run unless `--apply` (an empty slot only; `--force` replaces it, keeping
+    the board); `--out` writes the record for a play-through on
+    `window.__OFFLINE_LEVEL__`, `--serve` plays it (`?stage=0&bossRush=1` opens
+    on Tyson, `?stage=1&bossRush=1` on Ryuda); `--revert` deletes the level,
+    only if `meta.mod` says it is this one. The eShop lists it as a cart:
+    `deno task eshop:publish "Master Arena Mod" --name "Master Arena
+    Mod"`,
+    no `--author`, so MA Project's drawn staff roll stays.
     `tests/master_arena_mod_test.ts`.
-  - A weapon record's `facing` turns its bullets to their heading: the
-    direction the art is drawn flying, in degrees clockwise from right (0 =
-    right, 90 = down). `faceBulletHeading` rotates each bullet of such a
-    record to its flight direction, from every boss spawner that knows it — a
-    Dezaemon boss's fire points (`spawnDezaBossBullet`) and a stock routine's
-    straight and aimed shots — so rando's beam, a horizontal bar, flies
-    point-first wherever it is aimed. A record without it is never turned, as
-    before: a fireball reads the same at any angle.
-    `tests/boss_bullet_facing_test.ts`.
+  - A weapon record's `facing` turns its bullets to their heading: the direction
+    the art is drawn flying, in degrees clockwise from right (0 = right, 90 =
+    down). `faceBulletHeading` rotates each bullet of such a record to its
+    flight direction, from every boss spawner that knows it — a Dezaemon boss's
+    fire points (`spawnDezaBossBullet`) and a stock routine's straight and aimed
+    shots — so rando's beam, a horizontal bar, flies point-first wherever it is
+    aimed. A record without it is never turned, as before: a fireball reads the
+    same at any angle. `tests/boss_bullet_facing_test.ts`.
   - A shot turned a quarter turn is snapped onto the pixel grid
-    (`snapQuarterTurn`). `pixelArt: true` has Phaser 4 round a sprite's
-    corners before it draws them, but only a sprite that is merely translated
-    (`vertexRoundMode` "safeAuto"); anything rotated keeps its corners
-    wherever its position and its frame put them. Every stock player shot
-    flies a quarter turn from its art (`shootBullets`), so a shot whose frame
-    is an odd number of pixels tall — 95-demo's dart is packed 12×5 — sat
-    with both long edges on half pixels while the ship rested on an integer
-    x, and every pixel centre across its width landed exactly on a texel
-    boundary. Nearest sampling on a boundary is the GPU's call: desktop
-    rasterisers happen to answer consistently, but a phone GPU answering
-    differently for the quad's two triangles dropped the dart's 1 px stem
-    and tail and drew only its 5 px band, until the ship moved to a
-    fractional x. A quarter-turned quad is still an axis-aligned rectangle
-    whose corners share one fractional part, so rounding them keeps its
-    size: an exact quarter turn at unit scale gets "fullAuto", the rounding
-    straight sprites already have, from every spawner that turns a shot (the
-    stock shots, `spawnDezaPlayerShot` and the homing, growing and deflected
-    steps that re-turn or resize one, `faceBulletHeading`, `bossShootBeam`);
-    any other angle, or a scaled shot, keeps the default, where rounding
-    would make the quad flicker. `tests/quarter_turn_shot_test.ts`.
+    (`snapQuarterTurn`). `pixelArt: true` has Phaser 4 round a sprite's corners
+    before it draws them, but only a sprite that is merely translated
+    (`vertexRoundMode` "safeAuto"); anything rotated keeps its corners wherever
+    its position and its frame put them. Every stock player shot flies a quarter
+    turn from its art (`shootBullets`), so a shot whose frame is an odd number
+    of pixels tall — 95-demo's dart is packed 12×5 — sat with both long edges on
+    half pixels while the ship rested on an integer x, and every pixel centre
+    across its width landed exactly on a texel boundary. Nearest sampling on a
+    boundary is the GPU's call: desktop rasterisers happen to answer
+    consistently, but a phone GPU answering differently for the quad's two
+    triangles dropped the dart's 1 px stem and tail and drew only its 5 px band,
+    until the ship moved to a fractional x. A quarter-turned quad is still an
+    axis-aligned rectangle whose corners share one fractional part, so rounding
+    them keeps its size: an exact quarter turn at unit scale gets "fullAuto",
+    the rounding straight sprites already have, from every spawner that turns a
+    shot (the stock shots, `spawnDezaPlayerShot` and the homing, growing and
+    deflected steps that re-turn or resize one, `faceBulletHeading`,
+    `bossShootBeam`); any other angle, or a scaled shot, keeps the default,
+    where rounding would make the quad flicker.
+    `tests/quarter_turn_shot_test.ts`.
   - CONTINUE? → YES resumes on the stage that killed you, for every game. The
     Phaser port reset `stageId` to 0 there (2019-es7 275fab6, with the title's
     and the ending's resets, which stay), so a continue on gs's second stage
@@ -694,25 +680,24 @@ they are written out in full.
   - A cheat opens the level where it asks, and holds. The Guide writes its
     Cheats into the frame's URL (`?stage=N`, `?bossRush=1`, `?boss=goki`,
     `?finalBoss=1`) and reloads it, and `PluginBootScene` read them into
-    `gameState` — then showed the title, whose START (`goToAdvScene`)
-    begins a fresh run: stage 0, no boss rush, no Akuma. The editor's hand-off
-    never saw it (`?editorPlay=1` skips the title); the eShop's 2019 web
-    build always did, since it boots like a plain visit. `cmgCheatStart` now
-    reads the four off the URL in one place, a boot that asks for one goes
-    straight to `PhaserGameScene` as the game's own `BootScene` always did
-    (no title, no story), and `goToAdvScene` lays them back over the fresh
-    state (`cmgApplyCheatStart`), so GO TO TITLE → START replays them while
-    the Guide still shows them on. Mod Mode is not one of them: it changes
-    which parts play, not where the run starts. `tests/cheat_boot_test.ts`
-    pins all three. Upstream homes: `scripts/2028-ai/boot-entry.js` and
-    `2019-es7/src/phaser/TitleScene.js`. The editor's two PLAY rows put the
-    open stage on the URL as `?stage=` too, so a game saved on its second
-    stage (the cloud game `rando`) read as a Start Stage cheat: PLAY GAME
-    opened in that stage with no title, and either row's title then STARTed
-    straight back into it. PLAY IN PHASER now hands its stage over in
-    localStorage alone (`editorStageKey`, which `readEditorPlayRequest` already
-    reads), and PLAY GAME opens the saved game at its title
-    (`tests/editor_play_urls_test.ts`).
+    `gameState` — then showed the title, whose START (`goToAdvScene`) begins a
+    fresh run: stage 0, no boss rush, no Akuma. The editor's hand-off never saw
+    it (`?editorPlay=1` skips the title); the eShop's 2019 web build always did,
+    since it boots like a plain visit. `cmgCheatStart` now reads the four off
+    the URL in one place, a boot that asks for one goes straight to
+    `PhaserGameScene` as the game's own `BootScene` always did (no title, no
+    story), and `goToAdvScene` lays them back over the fresh state
+    (`cmgApplyCheatStart`), so GO TO TITLE → START replays them while the Guide
+    still shows them on. Mod Mode is not one of them: it changes which parts
+    play, not where the run starts. `tests/cheat_boot_test.ts` pins all three.
+    Upstream homes: `scripts/2028-ai/boot-entry.js` and
+    `2019-es7/src/phaser/TitleScene.js`. The editor's two PLAY rows put the open
+    stage on the URL as `?stage=` too, so a game saved on its second stage (the
+    cloud game `rando`) read as a Start Stage cheat: PLAY GAME opened in that
+    stage with no title, and either row's title then STARTed straight back into
+    it. PLAY IN PHASER now hands its stage over in localStorage alone
+    (`editorStageKey`, which `readEditorPlayRequest` already reads), and PLAY
+    GAME opens the saved game at its title (`tests/editor_play_urls_test.ts`).
   - **`?bfg=1` — max weapon power**, on any game: the web shot at its strongest
     (BIG, 2 damage and piercing, at the R drop's rapid cadence) and, wherever
     the Dezaemon weapons run (a cart, or a web game in MOD), the shot level at
@@ -770,13 +755,12 @@ they are written out in full.
     hides the SP button but left it live, and a bomb tapped inside the hold
     would have held the ship invincible through the hit.
     `tests/boss_goki_pattern_test.ts`.
-  - A dying enemy's successor is drawn from a pool of its own.
-    `spawnDeathChild` counted everything in the air against
-    `DEZA_MAX_LIVE_ZAKO` — the zako, a boss's parts (`spawnDezaPart`, up to
-    the same cap), the successors themselves — so once rando's first boss had
-    its parts out, a shot motorcycle died without throwing its rider. It
-    counts the successors alone now, tagged `dezaSuccessor` as they spawn.
-    `tests/deza_successor_pool_test.ts`.
+  - A dying enemy's successor is drawn from a pool of its own. `spawnDeathChild`
+    counted everything in the air against `DEZA_MAX_LIVE_ZAKO` — the zako, a
+    boss's parts (`spawnDezaPart`, up to the same cap), the successors
+    themselves — so once rando's first boss had its parts out, a shot motorcycle
+    died without throwing its rider. It counts the successors alone now, tagged
+    `dezaSuccessor` as they spawn. `tests/deza_successor_pool_test.ts`.
   - `create()` drops the boss-arrival slide (`bossAppearBgFlg`,
     `bossAppearBgScroll`). The Scene instance outlives a scene.stop/start, so a
     run that ended inside the boss's first seconds — GAME OVER, GO TO TITLE,
@@ -794,11 +778,11 @@ they are written out in full.
     `tests/contra_bomb_test.ts`.
   - A game's own face is lit across its whole disc. `updateSpGauge` crops the
     lit face over the dim one as the meter fills, to the 51x50 inside which the
-    shipped meter's lit art lies; a game's own face (`drawSpFace`) lights a
-    56 px disc, so cropped the same way its warm ground showed as a square
-    inside the dim disc, the eagle on it. A face of the game's own
-    (`spOwnFace`) is cropped to the whole disc at full, and fills from the top
-    as the shipped meter does. `tests/contra_bomb_test.ts`.
+    shipped meter's lit art lies; a game's own face (`drawSpFace`) lights a 56
+    px disc, so cropped the same way its warm ground showed as a square inside
+    the dim disc, the eagle on it. A face of the game's own (`spOwnFace`) is
+    cropped to the whole disc at full, and fills from the top as the shipped
+    meter does. `tests/contra_bomb_test.ts`.
   - The true ending is 2028.Ai's too. `decideEnding` sent any run whose last
     stage is index 4 to the credits from stage 3's clear unless four akebono
     finishes and no continue had unlocked it. NO STORY, which every import
@@ -836,15 +820,15 @@ they are written out in full.
     ×3 on its first frame; and an enemy flagged `dezaNoContact` (scale off unity
     — status bit15 in FORMAT.md) no longer fires, as it already did not collide.
     Upstream home for both is `2019-es7/src/phaser/game-objects/Enemy.js`.
-  - The change-channel triggers as the Saturn resolves them: the spawn packs
-    the four channels' trigger bits into one status word as four independent
-    3-bit fields, and the arm pass resolves each through `+0x4C8C` — a
-    62/112/164 px line shifted by a signed byte indexed by the record's art
-    band (±8 or 16 px, band 7 alone unshifted; air subtracts, ground adds), an
-    air object arming once it has reached its line and a ground one once it
-    has fallen back to it. `channelTrigger`/`armChannels` now carry the band
-    (from `dezaemon.placementId`) and the ground sense; the per-channel arming
-    was already there. A zoom or scale channel still waiting on its line now
+  - The change-channel triggers as the Saturn resolves them: the spawn packs the
+    four channels' trigger bits into one status word as four independent 3-bit
+    fields, and the arm pass resolves each through `+0x4C8C` — a 62/112/164 px
+    line shifted by a signed byte indexed by the record's art band (±8 or 16 px,
+    band 7 alone unshifted; air subtracts, ground adds), an air object arming
+    once it has reached its line and a ground one once it has fallen back to it.
+    `channelTrigger`/`armChannels` now carry the band (from
+    `dezaemon.placementId`) and the ground sense; the per-channel arming was
+    already there. A zoom or scale channel still waiting on its line now
     contributes ×1 (`applyDezaScale`), as the spawn-seeded registers do on
     hardware — it used to apply the channel's start value at once, so a record
     authored to appear at ×0 and grow once past its line was deleted on its
@@ -936,13 +920,13 @@ they are written out in full.
     button, under the score popups) that takes no input, so the button keeps the
     tap — the same under WebGL and the Canvas renderer `Phaser.AUTO` may pick.
     The parts that never move (the field, the rim, the trail and scan line, the
-    flare, the hologram's scanlines) are baked once into strips the paint
-    stamps (`spLensBakeStrips`, `spLensBakeField`), and a frame with nothing
-    behind the disc whose scan line is still on the same row is neither
-    repainted nor uploaded: measured in the real game on a CPU slowed 4×, the
-    lens went from 3.0–3.7 ms a frame to 2.3 with the ship parked behind the
-    disc, and from 1.5 to 0.9 in play. `tests/sp_lens_test.ts` holds the ramp,
-    the hookup and the skipped frames.
+    flare, the hologram's scanlines) are baked once into strips the paint stamps
+    (`spLensBakeStrips`, `spLensBakeField`), and a frame with nothing behind the
+    disc whose scan line is still on the same row is neither repainted nor
+    uploaded: measured in the real game on a CPU slowed 4×, the lens went from
+    3.0–3.7 ms a frame to 2.3 with the ship parked behind the disc, and from 1.5
+    to 0.9 in play. `tests/sp_lens_test.ts` holds the ramp, the hookup and the
+    skipped frames.
   - `GameScene.playSound` plays a one-shot effect from up to four standing
     voices per key (`playSfxVoice`), re-striking the oldest when all four are
     sounding, and drops a second strike of the same key inside one 16 ms frame
@@ -950,9 +934,9 @@ they are written out in full.
     used `sound.play(key)`, which builds a whole Phaser sound per call; the hit
     loop calls once per shot per enemy per 120 Hz step, so `rando`'s piercing
     shot raking stage 1's stacked wave asked for 86 `se_damage` in a quarter
-    second and had 200+ copies of the 0.94 s sample alive at once, which is
-    what stuttered its Android export. The same play now peaks at 22 live
-    sounds in all. `tests/sfx_voices_test.ts`.
+    second and had 200+ copies of the 0.94 s sample alive at once, which is what
+    stuttered its Android export. The same play now peaks at 22 live sounds in
+    all. `tests/sfx_voices_test.ts`.
   - The level loader reads `shmupX/levels` and `shmupX/levelAliases` (its
     `DEFAULTS`, and the in-game Android forge's `LEVELS_PATH` / `ALIASES_PATH`,
     which now follows an alias too), and the high scores are one board and one
@@ -997,27 +981,26 @@ they are written out in full.
     `95-demo`'s CoolInvader, RainbowInvader and butt-devil trio carry it;
     `tests/95_demo_test.ts` pins the helper and the three clamps. Upstream home
     is `2019-es7/src/phaser/bosses/BossBarlog.js`.
-  - God mode wears the Saturn's TEST PLAY watermark and keeps a best of its
-    own. `?god=1` (the editor's GOD MODE toggle; an exported app's baked
-    `godMode`) is what Dezaemon 2's TEST PLAY panel calls MUTEKI, so the stage
-    shows what that panel's run shows: **TESTING** in the kernel font
-    (`dezaHudLine`, the same glyph sheet as the SCORE and BOMB lines), on
-    SCORE's row at the right edge, in the column BOMB has at the bottom
-    (`DEZA_HUD_TESTING`: Saturn (216, 8), 48 px in from the right as SCORE is
-    from the left) — drawn over the web band too, which has no row of its own
-    for it, and set in the face's TrueType (`dezaCellText`) if the glyph sheet
-    never loaded. A god run reaches no board and never the local best, so it
-    gets **TODAY'S GOD BEST** (`keepGodBest`, see **WORLD BEST and TODAY'S
-    BEST, per game** below): the highest score reached while the flag was on,
-    fed by `updateHUD` every frame, shown on a line of its own under WORLD BEST
-    in the HUD (under the kernel's SCORE line when the band is off), under the
-    sync line on the title, and on the ending's score card — and only while
-    the flag is on. The continue card carries nothing of it: nothing kills the
-    ship under the flag (`playerDamage`, the Goki KO), so a god run never gets
-    there. `tests/god_mode_test.ts` pins the watermark and the lines,
-    `tests/game_scores_test.ts` the score. Upstream homes are
-    `2019-es7/src/firebaseScores.js`, `highScoreUi.js`, `TitleScene.js`,
-    `GameScene.js` and `EndingScene.js`.
+  - God mode wears the Saturn's TEST PLAY watermark and keeps a best of its own.
+    `?god=1` (the editor's GOD MODE toggle; an exported app's baked `godMode`)
+    is what Dezaemon 2's TEST PLAY panel calls MUTEKI, so the stage shows what
+    that panel's run shows: **TESTING** in the kernel font (`dezaHudLine`, the
+    same glyph sheet as the SCORE and BOMB lines), on SCORE's row at the right
+    edge, in the column BOMB has at the bottom (`DEZA_HUD_TESTING`: Saturn (216,
+    8), 48 px in from the right as SCORE is from the left) — drawn over the web
+    band too, which has no row of its own for it, and set in the face's TrueType
+    (`dezaCellText`) if the glyph sheet never loaded. A god run reaches no board
+    and never the local best, so it gets **TODAY'S GOD BEST** (`keepGodBest`,
+    see **WORLD BEST and TODAY'S BEST, per game** below): the highest score
+    reached while the flag was on, fed by `updateHUD` every frame, shown on a
+    line of its own under WORLD BEST in the HUD (under the kernel's SCORE line
+    when the band is off), under the sync line on the title, and on the ending's
+    score card — and only while the flag is on. The continue card carries
+    nothing of it: nothing kills the ship under the flag (`playerDamage`, the
+    Goki KO), so a god run never gets there. `tests/god_mode_test.ts` pins the
+    watermark and the lines, `tests/game_scores_test.ts` the score. Upstream
+    homes are `2019-es7/src/firebaseScores.js`, `highScoreUi.js`,
+    `TitleScene.js`, `GameScene.js` and `EndingScene.js`.
 - `lib/rtdb-root.ts` — where shmupX's own games sit in the Realtime Database it
   shares with cmg: `levels`, `levelAliases`, `atlases` and `characters` under
   `shmupX/`, beside cmg's root copies (see **shmupX's corner of the shared
@@ -1046,31 +1029,31 @@ they are written out in full.
   kinds (arcade, SFC, PS2) live in that page's own Cache Storage and IndexedDB
   and cannot be started from a shell at all. The rules that decide whether to
   act on an incoming record are pure and tested in `tests/watch_launch_test.ts`.
-- `static/music-player/` — the **music player**: AZLegendGolden's cassette
-  deck (cmg's docked "AZ Legend" music app), vendored with no artist tracks so
-  the launcher serves its own copy at `/music-player/`. The Guide docks it in a
+- `static/music-player/` — the **music player**: AZLegendGolden's cassette deck
+  (cmg's docked "AZ Legend" music app), vendored with no artist tracks so the
+  launcher serves its own copy at `/music-player/`. The Guide docks it in a
   sidebar beside a running game, a game hands it its music (`?bgm=` on the URL,
   `music-player:add-albums` over postMessage, or the `cmg-music-album` the
-  2028-ai runtime posts once its level resolves), and `game-bgm.js` there is
-  the module a game routes its own BGM through. Its
+  2028-ai runtime posts once its level resolves), and `game-bgm.js` there is the
+  module a game routes its own BGM through. Its
   [README](static/music-player/README.md) has the protocol. See **The music
   player and the watch remote** below.
-- `static/watch-music.js` — the launcher's half of the **watch music remote**:
-  a paired watchAmp lists the deck's albums and switches the song. Same
-  database and pairing code as `watch-launch.js`, its own `music` subtree;
-  tested in `tests/watch_music_test.ts`.
+- `static/watch-music.js` — the launcher's half of the **watch music remote**: a
+  paired watchAmp lists the deck's albums and switches the song. Same database
+  and pairing code as `watch-launch.js`, its own `music` subtree; tested in
+  `tests/watch_music_test.ts`.
 - `static/osd-bgm.js` — the Guide's **background-music selector** (Sound → BGM
   track): the four recordings on offer, the pick as it is remembered, and the
   looping `<audio>` that plays it in place of the running game's own music.
   Bundled into the dashboard; the player's states and what each holds the game's
   BGM for are tested in `tests/osd_bgm_test.ts`. See **A track picked in the
   Guide** under the music player, below.
-- `tools/watchamp/` — **watchAmp**, the Wear OS MP3 player whose ♪ Desktop
-  music screen is that remote's wrist end, vendored from
+- `tools/watchamp/` — **watchAmp**, the Wear OS MP3 player whose ♪ Desktop music
+  screen is that remote's wrist end, vendored from
   [shmupX/watchAmp](https://github.com/shmupX/watchAmp) so the two halves live
   together (`deno task watchamp:build` / `watchamp:install` / `watchamp:test`).
-  GPL-3.0, package `com.emre.aloud` — its own
-  [README](tools/watchamp/README.md) says why neither changes.
+  GPL-3.0, package `com.emre.aloud` — its own [README](tools/watchamp/README.md)
+  says why neither changes.
 - `packages/shmup-engine/` — the JSR module: everything for editing/exporting
   `.sav` and `game.json` games.
 - `packages/shmup-harbor/` — the other JSR module: everything for **porting**
@@ -1110,6 +1093,7 @@ deno task steam:waydroid  # that .apk into Waydroid, as a Lutris game and a Stea
 deno task build:ps2       # a level as a PlayStation 2 USB folder
 deno task build:ps2:zip   # …as one .zip of that folder
 deno task build:ps2:iso   # …plus a bootable disc image
+deno task build:ps2:launcher  # the launcher as a PS2 skin (AthenaEnv): USB folder, --zip, --iso, --freedvdboot
 deno task build:sav       # a level as a Dezaemon 2 cart save (.sav) for MiSTer / hardware
 deno task sav:run         # …then launch it in Mednafen, cart preloaded (Windows / Linux / WSL→Windows)
 deno task sav:inject      # …or merge it into one of the five save slots on the cart this machine's emulator keeps
@@ -1493,30 +1477,29 @@ switch under DEZAEMON 2 (SATURN) picks it.
 past 64×64), the boss core (class F0–F3 by size), the ship (the level's own,
 else Duke), the eight item icons (**Item icons** below) and two blast anims
 (drawn procedurally), the three bullet types — an import's own bank first, at
-the indices its verbatim zako records name, then each stage boss's weapon A,
-one type per boss, then the web enemies' projectiles, then each boss's
-weapons B and C, with its fire points pointed at wherever they landed; a
-weapon that does not fit the three is dropped with a warning, and a boss's
-weapon that was dropped fires its weapon A's type. The zako used to claim
-before any boss and a boss's second weapon before the next boss's first, so
-the cloud game `rando`'s cart gave its three types to a flirty girl's lips and
-its first boss's two bullets, and Akuma and Trump, with nothing of their own,
-threw those on the SAVE SHELF — the
-logo and subtitle as the drawn TITLE 1/2, an import's scenery — is packed into
-the 1024 shared CG cells (mirrors and duplicates cost nothing). Each stage gets
-its placement grid (json rows spawn last-first, so they are reversed into scroll
-order; an import's `waveRows` puts waves back on their rows, an authored level
-spaces them 12 rows apart across the 14-column playfield), its 60 enemy records
-(an import's 18 bytes verbatim in their own slot; an authored enemy encoded from
-hp/score/interval/speed as a straight-down flier that fires aimed shots; a
-cell's drop digit becomes the record's death word — one record per digit an
-enemy's cells carry, sharing the art, since a record has one drop and a web
-game's B0/B1/B9 cells are three; only a stage out of records collapses them to
-the most common digit; and a verbatim record whose own word spawns a child
-— rando's motorcycle throwing its rider — brings the child along, written as
-a record of its own that is placed nowhere, the word pointed at the slot it
-got, a child's child after it, since the rider is placed on no cell and the
-shelf's bike used to explode with nobody falling off it), the boss trailer (re-encoded
+the indices its verbatim zako records name, then each stage boss's weapon A, one
+type per boss, then the web enemies' projectiles, then each boss's weapons B and
+C, with its fire points pointed at wherever they landed; a weapon that does not
+fit the three is dropped with a warning, and a boss's weapon that was dropped
+fires its weapon A's type. The zako used to claim before any boss and a boss's
+second weapon before the next boss's first, so the cloud game `rando`'s cart
+gave its three types to a flirty girl's lips and its first boss's two bullets,
+and Akuma and Trump, with nothing of their own, threw those on the SAVE SHELF —
+the logo and subtitle as the drawn TITLE 1/2, an import's scenery — is packed
+into the 1024 shared CG cells (mirrors and duplicates cost nothing). Each stage
+gets its placement grid (json rows spawn last-first, so they are reversed into
+scroll order; an import's `waveRows` puts waves back on their rows, an authored
+level spaces them 12 rows apart across the 14-column playfield), its 60 enemy
+records (an import's 18 bytes verbatim in their own slot; an authored enemy
+encoded from hp/score/interval/speed as a straight-down flier that fires aimed
+shots; a cell's drop digit becomes the record's death word — one record per
+digit an enemy's cells carry, sharing the art, since a record has one drop and a
+web game's B0/B1/B9 cells are three; only a stage out of records collapses them
+to the most common digit; and a verbatim record whose own word spawns a child —
+rando's motorcycle throwing its rider — brings the child along, written as a
+record of its own that is placed nowhere, the word pointed at the slot it got, a
+child's child after it, since the rider is placed on no cell and the shelf's
+bike used to explode with nobody falling off it), the boss trailer (re-encoded
 from an import's decoded record, else four default patterns), scroll curve and
 extents, and the settings block (mode from the grid's VERT/HORIZ switch,
 loadouts, item slots, bullet configs, BGM table). An import's `dezaemonBgm`
@@ -1602,23 +1585,22 @@ is stored blown up, and the factor is measured rather than assumed — and centr
 it there, so nothing is ever resampled; a letter this small does not survive it.
 ([`lib/ps2/gif.ts`](packages/shmup-harbor/lib/ps2/gif.ts) decodes every frame of
 a GIF, disposal methods and loop count included, rather than only the first.)
-The GIFs themselves are **not in the repo** — `dev-fixtures/` is gitignored — but
-the runtime's atlas cut from them is (below), and its `emblemStill<L>.gif`
+The GIFs themselves are **not in the repo** — `dev-fixtures/` is gitignored —
+but the runtime's atlas cut from them is (below), and its `emblemStill<L>.gif`
 frames are exactly those stills, so a checkout without the GIFs takes the
 letters from `static/games/2028-ai/assets/powerups.json` instead
 (`loadAtlasEmblems`) and its carts' pickups still look like the game's. The
 build reports which letters wear an emblem and where they came from; a GIF that
 will not decode costs only its own letter, and only a checkout with neither the
-GIFs nor the atlas draws the squares. Import the cart
-back and its icons dress its drops again (`dezaemonItems.iconByDrop`), which is
-what the runtime then draws for its pickups — the same path a community save's
-own icons take. The drops themselves come back through the records' death
-words: `projectForEditor` stamps a mode-1 record's item slot onto every cell it
-is placed in (`deathDrop`, the slot's type → the runtime's drop digit, a cycling
-record taking the slots in turn), which is how a cart's enemies drop on the
-Saturn and how the shelf's web run of one drops too — before, only a pickup
-placed on the map survived the import, so a web game's items were gone from its
-shelf cart.
+GIFs nor the atlas draws the squares. Import the cart back and its icons dress
+its drops again (`dezaemonItems.iconByDrop`), which is what the runtime then
+draws for its pickups — the same path a community save's own icons take. The
+drops themselves come back through the records' death words: `projectForEditor`
+stamps a mode-1 record's item slot onto every cell it is placed in (`deathDrop`,
+the slot's type → the runtime's drop digit, a cycling record taking the slots in
+turn), which is how a cart's enemies drop on the Saturn and how the shelf's web
+run of one drops too — before, only a pickup placed on the map survived the
+import, so a web game's items were gone from its shelf cart.
 
 **Animated pickups in the runtime.** What a cart cannot hold, the game can.
 `deno task powerups:atlas` cuts the same four GIFs into
@@ -1636,13 +1618,12 @@ art. In OG the drops do what the 2019 game's did: S switches the shot to 3-way,
 R shortens the shot interval (rapid fire). On the Dezaemon kit — MOD, or a cart
 — S and R are shot levels, the same as F. A cart's drop flaps whichever letter
 its own slot icon is the still of, so the three shot-level slots a web game
-exports stay F, S and R when the cart comes back. A level with
-`ownItems: true` flies none of them: `dropItem` draws the drop's own
-`game_asset` icon and blinks it between its `0` and `1` frames at 2019's 4.8
-fps. `2019-PS2` has it, with 2019's B SHOT, W SHOT, POW and G BARRIER in its
-atlas (the stock frames pixel for pixel). `mergeRecipe` carries the flag, the
-editor loads and saves it beside `ownCutin`, and `tests/own_items_test.ts`
-pins it.
+exports stay F, S and R when the cart comes back. A level with `ownItems: true`
+flies none of them: `dropItem` draws the drop's own `game_asset` icon and blinks
+it between its `0` and `1` frames at 2019's 4.8 fps. `2019-PS2` has it, with
+2019's B SHOT, W SHOT, POW and G BARRIER in its atlas (the stock frames pixel
+for pixel). `mergeRecipe` carries the flag, the editor loads and saves it beside
+`ownCutin`, and `tests/own_items_test.ts` pins it.
 
 A cart that drew its own item icons keeps them, because that art is its author's
 — **unless the icon is one of these emblems**, which is exactly what a
@@ -1669,8 +1650,9 @@ so the launcher never plays a cart older than the game it was built from. PLAY,
 SAVE and the exports wait for a cloud game that is still on its way
 (`awaitCloudLoad`): a `?level=` visit opens on the stock game and fetches the
 named one behind it, and a PLAY in that gap used to hand the stock game to the
-new tab — a SAVE would have written it under the cloud game's name. Both work on an imported cart as well as an authored level, which is
-how a community game can be edited and written back out. The store is
+new tab — a SAVE would have written it under the cloud game's name. Both work on
+an imported cart as well as an authored level, which is how a community game can
+be edited and written back out. The store is
 [`static/deza-shelf.js`](static/deza-shelf.js), shared with the launcher: its
 SAVED GAMES coverflow shelves the same builds ahead of the collection under the
 ⬇ stop on the rail, finds them by search, re-reads the shelf whenever the editor
@@ -1722,11 +1704,10 @@ the pixels it draws and fitted to the 128×64 slot: gs's Geek Squad badge,
 Saturn's own PRESS START line, where the cart used to show a blank page. The
 Saturn's title has no backdrop, so gs's gold scrolling one stays a browser and
 PS2 thing. `build-sav.ts` (`ownLogoPlates`, `ownTitleG`) and the editor's SATURN
-row (`dezaUiPlate`) both pass them. `report.title.source` says which
-the cart came out wearing — `"cart"`, `"uploaded"`, `"titleG"` or `"none"` — and
-`deno task build:sav` prints it. Story scenes were already right:
-every import carries `noStory`, so the runtime's AdvScene hands straight on to
-the stage.
+row (`dezaUiPlate`) both pass them. `report.title.source` says which the cart
+came out wearing — `"cart"`, `"uploaded"`, `"titleG"` or `"none"` — and
+`deno task build:sav` prints it. Story scenes were already right: every import
+carries `noStory`, so the runtime's AdvScene hands straight on to the stage.
 
 **Attribution: who the cart says made the game.** A Dezaemon 2 save has one
 place for a name — the ending's **staff roll**: three role labels picked from
@@ -1931,33 +1912,32 @@ Shun Goku Satsu grab when a ship touches him goes with the routine instead
 (`bossGrabs`, which reads the record `bossShootStart` flies, stage 2's once it
 has begun): rando's trump and gs's Daltonius, pinned to `"bossExtra"`, catch a
 ship on their Ashura dive in their own `syngoku` / `syngokuFinishTen` stances,
-where they used to scrape it for 1 hp. The Boss Lab, the editor's boss
-strip and `modOverlay()` name the same default (`BossLab.ownPattern`).
+where they used to scrape it for 1 hp. The Boss Lab, the editor's boss strip and
+`modOverlay()` name the same default (`BossLab.ownPattern`).
 `tests/boss_goki_pattern_test.ts` pins it.
 
-The Boss Lab's sim throws the weapon the runtime would: each slot under
-either spelling, `bulletDataX` or `projectileDataX`, in the order
-`bossWeaponSlots` reads them (`projData`), the bare slot standing in for a
-missing A and A for a missing B. It read only the `bulletData` spelling, so a
-boss armed as `foo.json` spells its bosses — rando's Trump, `projectileDataA`
-a green laser and `projectileDataB` a gold fireball — had no weapon in the
-lab's eyes, borrowed the next record's and threw Akuma's purple fireball.
-Only a boss with no weapon at all borrows one now.
-`tests/boss_lab_weapons_test.ts`.
+The Boss Lab's sim throws the weapon the runtime would: each slot under either
+spelling, `bulletDataX` or `projectileDataX`, in the order `bossWeaponSlots`
+reads them (`projData`), the bare slot standing in for a missing A and A for a
+missing B. It read only the `bulletData` spelling, so a boss armed as `foo.json`
+spells its bosses — rando's Trump, `projectileDataA` a green laser and
+`projectileDataB` a gold fireball — had no weapon in the lab's eyes, borrowed
+the next record's and threw Akuma's purple fireball. Only a boss with no weapon
+at all borrows one now. `tests/boss_lab_weapons_test.ts`.
 
 **A boss can have a second stage.** A `stage2` block on a boss record is laid
 over the record once the boss's hp falls below `hpBelow` of its bar (`0.5`
 unless the block says otherwise): its `anim` sets and its weapon slots
 (`bulletData`/`bulletDataA`–`C`, either spelling) replace the boss's own key by
 key, an `attackPattern` there changes the routine, and `anim.morph` plays once
-on the way in while the old pose fades out over it. The hp pool is the same
-one: stage 2 is the bottom of the bar, not a refill. `bossShootStart` makes the
+on the way in while the old pose fades out over it. The hp pool is the same one:
+stage 2 is the bottom of the bar, not a refill. `bossShootStart` makes the
 change between two moves (`bossStage2Due` / `bossStage2Start`), so the move in
-flight finishes first and only one chain of moves ever runs; a taller body
-keeps the rest line's top edge. The cloud game `gs` turns its second boss,
-Daltonius, into Liu Kang's dragon (the `liuKangDragon0`–`12` cells of
-monkey-kombat's `liu-kang.png`, packed into the level's atlas) spitting the
-Character Library's `deza_dragon` heads (`deza1_52_0.gif`, `deza1_52_1.gif`).
+flight finishes first and only one chain of moves ever runs; a taller body keeps
+the rest line's top edge. The cloud game `gs` turns its second boss, Daltonius,
+into Liu Kang's dragon (the `liuKangDragon0`–`12` cells of monkey-kombat's
+`liu-kang.png`, packed into the level's atlas) spitting the Character Library's
+`deza_dragon` heads (`deza1_52_0.gif`, `deza1_52_1.gif`).
 `tests/boss_stage2_test.ts` pins it.
 
 **A boss can wear parts that come off as shots.** An `overlay` block on a boss
@@ -1967,72 +1947,70 @@ update): `parts: [{frame, x, y}]`, each placed by its top-left in the boss's
 frame and filled with `cover`. With a `shot` block, every `shot.every` ms one
 part, picked at random, comes alive: a copy fades in over its slot in
 `shot.chargeMs`, flashing through `shot.colors` every `shot.flashMs`, and at
-full opacity leaves as an aimed shot (`speed`, `damage`, `hp`, `score`,
-`spgage` as any bullet record) that keeps flashing. The covered slot stays
-covered. A `glow: {x, y, frames}` block maps each boss frame to a cut of the
-boss laid at one place under the parts and shown only while a part charges,
-tinted that part's current colour. `armBossOverlay` builds it in `bossAdd`; a
-part frame the atlas lacks drops the whole overlay rather than drawing
-`duke_0` over the boss. The cloud game `gs` uses it for its first boss,
-Geekstar: the white "Geek" across his logo is squad-game's `geek-g`/`geek-e`/
-`geek-k` explosion letters pixel for pixel, so the letters sit over it in
-black, one at a time flashes neon and flies at the ship, and the red flame in
-his mask's eyes and mouth burns in the letter's colour while it charges
-(`scripts/gs/geek-letters.ts` packs the letters and cuts the flame out of each
-of his frames; it covers the title G's letters the same way, since gs's own
-`titleG.gif` is his `geekstar0` pixel for pixel; `--revert` takes it all back
-out). The character tools carry the overlay's art with the boss:
-`referencedFrames` and `remapFrames` walk its parts and its glow, keys
-included. `tests/gs_geek_letters_test.ts` pins it. The PS2 export carries it
-too (`lib/ps2/runtime-patches.ts` patches it into the port, `lib/ps2/assets.ts`
-packs the parts and the glow of the frames the port draws): a fill or a flash
-is one AthenaEnv draw colour, the record's milliseconds count in logic steps at
-the build's game speed, and the port picks the part from a fixed sequence
-rather than at random, so a run replays the same. `tests/ps2_boss_overlay_test.ts`
-pins it. The console exporters do not carry it.
+full opacity leaves as an aimed shot (`speed`, `damage`, `hp`, `score`, `spgage`
+as any bullet record) that keeps flashing. The covered slot stays covered. A
+`glow: {x, y, frames}` block maps each boss frame to a cut of the boss laid at
+one place under the parts and shown only while a part charges, tinted that
+part's current colour. `armBossOverlay` builds it in `bossAdd`; a part frame the
+atlas lacks drops the whole overlay rather than drawing `duke_0` over the boss.
+The cloud game `gs` uses it for its first boss, Geekstar: the white "Geek"
+across his logo is squad-game's `geek-g`/`geek-e`/ `geek-k` explosion letters
+pixel for pixel, so the letters sit over it in black, one at a time flashes neon
+and flies at the ship, and the red flame in his mask's eyes and mouth burns in
+the letter's colour while it charges (`scripts/gs/geek-letters.ts` packs the
+letters and cuts the flame out of each of his frames; it covers the title G's
+letters the same way, since gs's own `titleG.gif` is his `geekstar0` pixel for
+pixel; `--revert` takes it all back out). The character tools carry the
+overlay's art with the boss: `referencedFrames` and `remapFrames` walk its parts
+and its glow, keys included. `tests/gs_geek_letters_test.ts` pins it. The PS2
+export carries it too (`lib/ps2/runtime-patches.ts` patches it into the port,
+`lib/ps2/assets.ts` packs the parts and the glow of the frames the port draws):
+a fill or a flash is one AthenaEnv draw colour, the record's milliseconds count
+in logic steps at the build's game speed, and the port picks the part from a
+fixed sequence rather than at random, so a run replays the same.
+`tests/ps2_boss_overlay_test.ts` pins it. The console exporters do not carry it.
 
-**A Dezaemon zako leaves with its squad.** The Ambition of Valkyrie's
-motorcycle is four records. The upright bike (stage 3, record 32) rides
-straight down; 33 and 34 are the same bike leaning into a bend, on a diagonal
-entry path of their own; and a shot bike's death word spawns 35, the rider
-tumbling down the road. The mapper links that rider by roster key
-(`dezaemon.deathChild: "enemyAZ"`), which means nothing outside the game that
-issued it. So the motorcycle, published to the Character Library and imported
-into rando's first stage, pointed at an enemyAZ rando does not have. A shot
-bike left no rider, and nothing carried the lean poses at all. Publishing
-(EXTRACT MODE, the editor's PUBLISH TO LIBRARY and the character sheet's
-EXTRACT TO LIBRARY) now goes
+**A Dezaemon zako leaves with its squad.** The Ambition of Valkyrie's motorcycle
+is four records. The upright bike (stage 3, record 32) rides straight down; 33
+and 34 are the same bike leaning into a bend, on a diagonal entry path of their
+own; and a shot bike's death word spawns 35, the rider tumbling down the road.
+The mapper links that rider by roster key (`dezaemon.deathChild: "enemyAZ"`),
+which means nothing outside the game that issued it. So the motorcycle,
+published to the Character Library and imported into rando's first stage,
+pointed at an enemyAZ rando does not have. A shot bike left no rider, and
+nothing carried the lean poses at all. Publishing (EXTRACT MODE, the editor's
+PUBLISH TO LIBRARY and the character sheet's EXTRACT TO LIBRARY) now goes
 through `ShmupExtract.zakoTravelRecord`, which writes a `squad` onto the record
-under the keys its members had. The squad holds the zako's poses (records of
-its stage identical to it in every byte but the appearance id, drawn in art of
-their own) and every record a death word of theirs spawns, to the end of the
-chain. `+ LIBRARY` re-keys the squad into the new roster and rewrites the links
+under the keys its members had. The squad holds the zako's poses (records of its
+stage identical to it in every byte but the appearance id, drawn in art of their
+own) and every record a death word of theirs spawns, to the end of the chain.
+`+ LIBRARY` re-keys the squad into the new roster and rewrites the links
 (`adoptSquad`). A link the squad cannot answer is dropped rather than left
 naming whatever the new game calls that key. The squad is numbered after the
-record's own frames, so a game that imported the record before it had one (rando's
-`motorcycle_deza2_32_<n>.png`) still finds its art. `motorcycle_deza2_32` in
-the library carries the two lean poses and the rider.
-`tests/zako_squad_test.ts` pins it. The SAVE SHELF's cart carries the chain
-too: `game-to-save.js` writes a record for every child a placed record's
-death word spawns and points the word at it (its cells with a drop digit
-keep the drop, a record having one death word), so a shelf bike throws its
-rider as the web one does. `packages/shmup-engine/test/game-to-save.test.js`.
+record's own frames, so a game that imported the record before it had one
+(rando's `motorcycle_deza2_32_<n>.png`) still finds its art.
+`motorcycle_deza2_32` in the library carries the two lean poses and the rider.
+`tests/zako_squad_test.ts` pins it. The SAVE SHELF's cart carries the chain too:
+`game-to-save.js` writes a record for every child a placed record's death word
+spawns and points the word at it (its cells with a drop digit keep the drop, a
+record having one death word), so a shelf bike throws its rider as the web one
+does. `packages/shmup-engine/test/game-to-save.test.js`.
 
-**EXTRACT MODE's card and atlas skip the keys the editor set aside, and a
-placed boss wears her routine's poses.** A key the editor prefixes with `_` is
-a variant it kept rather than deleted — the art a re-skinned boss was made from
+**EXTRACT MODE's card and atlas skip the keys the editor set aside, and a placed
+boss wears her routine's poses.** A key the editor prefixes with `_` is a
+variant it kept rather than deleted — the art a re-skinned boss was made from
 (`anim._idle`), the projectile list it replaced (`projectileData._texture`) —
 and the runtime, the level loader and the editor's own frame walks all skip
 them. `collectFrameNames` did not: 2028.Ai's fourth boss, re-skinned from
 Barlog, previewed on the card as Barlog's dive, counted his twelve frames and
-carried them into the library. The walk and `pruneFrameNames` now skip `_`
-keys, and the card leads with the frame the library leads with
-(`previewFrameName`: idle, then the texture list, then the first name found).
-In the bundle, the stance sets a routine switches between follow the same slot
-as the routine: a boss pinned to `boss3` and placed in another slot ran Vega's
-warps and fields but never left her idle pose, because `bossAdd` built the Vega
-and Fang sets for the slot she sat in rather than the one she plays
-(`bossPatternSlot`, shared with `bossShootStart`).
+carried them into the library. The walk and `pruneFrameNames` now skip `_` keys,
+and the card leads with the frame the library leads with (`previewFrameName`:
+idle, then the texture list, then the first name found). In the bundle, the
+stance sets a routine switches between follow the same slot as the routine: a
+boss pinned to `boss3` and placed in another slot ran Vega's warps and fields
+but never left her idle pose, because `bossAdd` built the Vega and Fang sets for
+the slot she sat in rather than the one she plays (`bossPatternSlot`, shared
+with `bossShootStart`).
 
 **An enemy that never fires is published without a projectile.** The mapper
 starts every zako from the starter enemy, so each one carries the stock purple
@@ -2129,82 +2107,82 @@ talks to `/editor/`.
 **Installing it.** <https://codemonkey.games/extension> is the download page
 (`static/extension/index.html`, in the launcher's skin with the install and use
 steps inline); the zip it hands out is `deno task extension:zip`'s — part of
-`deno task build`, gitignored, packed fresh from `tools/sprite-picker-extension/`
-for every deploy, without the tests and the README. There is no build step on
-the receiving end: unpack, open `chrome://extensions`, turn on **Developer
-mode**, **Load unpacked** and pick the folder (or, from a checkout, the
-`tools/sprite-picker-extension/` directory itself).
-The extension's own [README](tools/sprite-picker-extension/README.md) is the
-full manual; the short form:
+`deno task build`, gitignored, packed fresh from
+`tools/sprite-picker-extension/` for every deploy, without the tests and the
+README. There is no build step on the receiving end: unpack, open
+`chrome://extensions`, turn on **Developer mode**, **Load unpacked** and pick
+the folder (or, from a checkout, the `tools/sprite-picker-extension/` directory
+itself). The extension's own [README](tools/sprite-picker-extension/README.md)
+is the full manual; the short form:
 
 1. Open the level editor somewhere Chrome can see it — `/editor/` (or
    `/editor/?game=…`) on `codemonkey.games`, a level subdomain,
    `shmupx.github.io`, or local dev (`localhost:5173`, `:8000`, the Windows
-   desktop binary on `:8787`), as its own tab, the dashboard's **Level
-   Editor** tile, or the installed PWA. The popup reads **EDITOR ONLINE · TAB
-   n · atlas** once it finds one; it also learns that editor's PICKER CODE
-   for later, so the inbox works without typing anything.
+   desktop binary on `:8787`), as its own tab, the dashboard's **Level Editor**
+   tile, or the installed PWA. The popup reads **EDITOR ONLINE · TAB n · atlas**
+   once it finds one; it also learns that editor's PICKER CODE for later, so the
+   inbox works without typing anything.
 2. Browse to a sprite sheet. spriters-resource.com is wired in; on any other
-   site press the popup's **Inject picker on this tab** (Chrome asks once to
-   let the extension read that site's images).
+   site press the popup's **Inject picker on this tab** (Chrome asks once to let
+   the extension read that site's images).
 3. Press **⊕** at the bottom right, click the sheet; detected sprites get lime
    boxes. Click boxes to select (yellow), review the thumbnails in the panel,
-   set the **SPRITE NAME** base, the **TARGET ATLAS** (the editor's current
-   one is selected) and **ADD** or **REPLACE FRAME** (one sprite, picked from
-   that atlas's frame list).
-4. **SEND TO SHMUPX**. The editor tab comes to the front with the sprites on
-   top of its Atlas Manager — or, with no editor tab in reach, the panel says
-   **SENT … → INBOX ABCD-EFGH** and the editor that owns the code takes them
-   the moment it is open.
+   set the **SPRITE NAME** base, the **TARGET ATLAS** (the editor's current one
+   is selected) and **ADD** or **REPLACE FRAME** (one sprite, picked from that
+   atlas's frame list).
+4. **SEND TO SHMUPX**. The editor tab comes to the front with the sprites on top
+   of its Atlas Manager — or, with no editor tab in reach, the panel says **SENT
+   … → INBOX ABCD-EFGH** and the editor that owns the code takes them the moment
+   it is open.
 
-`deno task sprite-picker:test` runs the extension's 36 node tests (the pure
-core in `lib/picker-core.js` and the manifest against the files beside it);
-there is no Deno in the extension itself. What the picker does on the editor's
-side, and why there are two roads:
+`deno task sprite-picker:test` runs the extension's 36 node tests (the pure core
+in `lib/picker-core.js` and the manifest against the files beside it); there is
+no Deno in the extension itself. What the picker does on the editor's side, and
+why there are two roads:
 
 - **An open editor is the first choice.** The extension looks through every tab
   on the editor's origins — `codemonkey.games` and its level subdomains,
-  `shmupx.github.io`, the dev server on `localhost` / `127.0.0.1`, the
-  installed PWA (a Chrome window like any other) — for a frame that is the
-  editor (the page says so with a `shmupx-editor` meta tag), standalone or inside the
+  `shmupx.github.io`, the dev server on `localhost` / `127.0.0.1`, the installed
+  PWA (a Chrome window like any other) — for a frame that is the editor (the
+  page says so with a `shmupx-editor` meta tag), standalone or inside the
   dashboard's game frame, and its bridge posts `SPRITE_PICKER_INJECT` into that
   window. The panel's TARGET row says which tab it found; TARGET ATLAS picks
   `game_asset` / `game_ui` / `title_ui` (the editor's current one first), and
-  REPLACE FRAME, with a single sprite selected, swaps one named frame instead
-  of adding.
+  REPLACE FRAME, with a single sprite selected, swaps one named frame instead of
+  adding.
 - **The inbox is the second.** The desktop app's own window is a browser no
   extension can enter, and a phone is another machine. For those the editor
   mints an eight-letter **PICKER CODE** (shown in the Atlas Manager's title,
   click to copy; `shmupx-picker-code` in localStorage, the BUILD CODE's
   alphabet) and watches `spritePicker/inbox/<code>` in the database over
-  server-sent events, the way the export queue watches a job. Type the code
-  into the extension's popup once; when no editor tab is in reach, SEND leaves
-  the batch there, and the editor that owns the code applies it the moment it
-  sees it and deletes it — the inbox is a hand-off, not a store. SEND refuses
-  an inbox batch over 4 MiB of sprites (the extension's limit; a direct inject
-  has no batch cap, and the editor only drops a single data URL of 8 MiB or
-  more). The inbox is a public, unauthenticated hand-off, like the export
-  queue: anyone who knows the code can push sprites into that editor, which
-  applies them on sight — treat it like the BUILD CODE, and clear
-  `shmupx-picker-code` from localStorage to mint a new one.
+  server-sent events, the way the export queue watches a job. Type the code into
+  the extension's popup once; when no editor tab is in reach, SEND leaves the
+  batch there, and the editor that owns the code applies it the moment it sees
+  it and deletes it — the inbox is a hand-off, not a store. SEND refuses an
+  inbox batch over 4 MiB of sprites (the extension's limit; a direct inject has
+  no batch cap, and the editor only drops a single data URL of 8 MiB or more).
+  The inbox is a public, unauthenticated hand-off, like the export queue: anyone
+  who knows the code can push sprites into that editor, which applies them on
+  sight — treat it like the BUILD CODE, and clear `shmupx-picker-code` from
+  localStorage to mint a new one.
 
-**What arrives is on top.** Either road ends in `applyPickedSprites`, one
-batch at a time: the frames are folded straight into the working atlas
+**What arrives is on top.** Either road ends in `applyPickedSprites`, one batch
+at a time: the frames are folded straight into the working atlas
 (`mergeExtraSpritesIntoAtlas`, no file download, so SELECT ENEMY and the
 Character Editor can draw them at once; a batch that beats the editor's boot
-waits for the atlas), a name already taken gets `_2`, `_3`… rather than
-silently replacing an earlier batch, a replace that names a frame the atlas
-lacks is added instead and says so, the toast says how many came and by which
-road, and the Atlas Manager opens with them first. The editor remembers its
-arrivals (`shmupx-picker-recent`, newest first, per browser) and four surfaces
-read that list: the Atlas Manager grid and the SELECT ENEMY picker put them —
-and the records standing on them — ahead of everything else, the latest batch
-tagged **NEW** in yellow and earlier ones **RECENT** in lime; the CHARACTER
-EDITOR shows a RECENT FRAMES strip whose INSERT writes a frame's quoted name
-where the cursor stands in the record's JSON (or copies it when no cursor has
-been placed); and the Background Manager's RECENT PICKS strip makes any
-arrival the stage or boss backdrop of the open set with one button, since the
-picker cuts a background panel off a sheet as readily as a sprite.
+waits for the atlas), a name already taken gets `_2`, `_3`… rather than silently
+replacing an earlier batch, a replace that names a frame the atlas lacks is
+added instead and says so, the toast says how many came and by which road, and
+the Atlas Manager opens with them first. The editor remembers its arrivals
+(`shmupx-picker-recent`, newest first, per browser) and four surfaces read that
+list: the Atlas Manager grid and the SELECT ENEMY picker put them — and the
+records standing on them — ahead of everything else, the latest batch tagged
+**NEW** in yellow and earlier ones **RECENT** in lime; the CHARACTER EDITOR
+shows a RECENT FRAMES strip whose INSERT writes a frame's quoted name where the
+cursor stands in the record's JSON (or copies it when no cursor has been
+placed); and the Background Manager's RECENT PICKS strip makes any arrival the
+stage or boss backdrop of the open set with one button, since the picker cuts a
+background panel off a sheet as readily as a sprite.
 
 ## spriteX at /spriteX/
 
@@ -2295,12 +2273,12 @@ frames to the INBOUND tray, **X EXTRACT TO LIBRARY** is what the EXTRACT badge
 did (`publishEntryToLibrary`), **B** closes. The canvas sits at integer zoom
 with a toggleable grid; pencil, fill, pick and erase work on a working copy,
 with a palette read off the sprite (its most-used colours). **A APPLY (n)**
-hands the painted frames back and they take the Atlas Manager's own replace
-path (`replacedFrames` → `mergeExtraSpritesIntoAtlas`), so the grid, the
-picker, the lab, PLAY and the viewer repaint and the next cloud save or SAVE
-MOD carries the pixels; **B** reverts, or, with nothing pending, returns to
-whatever was open. On a mod the sheet and the editor say so: the edits land in
-the mod and the parent stays untouched.
+hands the painted frames back and they take the Atlas Manager's own replace path
+(`replacedFrames` → `mergeExtraSpritesIntoAtlas`), so the grid, the picker, the
+lab, PLAY and the viewer repaint and the next cloud save or SAVE MOD carries the
+pixels; **B** reverts, or, with nothing pending, returns to whatever was open.
+On a mod the sheet and the editor say so: the edits land in the mod and the
+parent stays untouched.
 
 **SpriteX Tilemap Editor** (`/tilemap-editor/`). spriteX's TILEMAP tab (Tiled
 JSON + tileset PNG, tile and object layers, place / erase / pick, undo per
@@ -2432,8 +2410,8 @@ Three rules the tools enforce, because the runtime does not:
 - **`facing` turns a bullet to its heading.** A slot whose art is drawn flying
   in one direction — the library's `beam`, a horizontal bar — names that
   direction in degrees clockwise from right (0 = right, 90 = down), and
-  `faceBulletHeading` rotates each bullet of it to its flight direction. A
-  slot without it is never turned: a fireball reads the same at any angle.
+  `faceBulletHeading` rotates each bullet of it to its flight direction. A slot
+  without it is never turned: a fireball reads the same at any angle.
 - **Nothing publishes with frames that have no pixels.** The runtime filters
   unknown frame names out silently and falls back to stock art, so a record
   naming art that never travelled with it is a bug that reports itself nowhere.
@@ -2562,14 +2540,13 @@ copy it borrows, as above). What is added:
     0.5a, and so is its `speed` — every bullet spawner reads them — except on a
     Dezaemon zako, whose `dezaVolley` takes shot speed (and art, when the level
     has a bank) from the level's bullet bank after the spawn. A stock zako's
-    `interval`
-    (`getData("interval") || 300`, the ticks between its shots) is multiplied by
-    1 − 0.5a. Nobody else's interval is read: a Dezaemon zako fires on the
-    cart's fire table (`zakoReload`) and a boss on its pattern script (`bossAdd`
-    copies `bossData.interval` into the scene and nothing reads it back), so
-    those are left as they are. hp is not aggression; `stats` sets it exactly.
-    `shmupx_get_object` reports `intervalRead` and `shotsRead` per object so an
-    agent knows before it turns the dial.
+    `interval` (`getData("interval") || 300`, the ticks between its shots) is
+    multiplied by 1 − 0.5a. Nobody else's interval is read: a Dezaemon zako
+    fires on the cart's fire table (`zakoReload`) and a boss on its pattern
+    script (`bossAdd` copies `bossData.interval` into the scene and nothing
+    reads it back), so those are left as they are. hp is not aggression; `stats`
+    sets it exactly. `shmupx_get_object` reports `intervalRead` and `shotsRead`
+    per object so an agent knows before it turns the dial.
   - _silhouette_ (-1..1): the body art is resampled to 1 + 0.5s with
     nearest-neighbour sampling, so pixel art stays pixel art; the hitbox follows
     the frame size. A Dezaemon boss's part frames keep their size — the runtime
@@ -2752,12 +2729,12 @@ nothing in the middle.
   runs the picture analysis and the cuts on synthetic pictures (and on the
   motivating one, when `UPLOAD_FIXTURE` points at it).
 
-Turning it on is one environment variable on Deno Deploy, `ANTHROPIC_API_KEY`
-— plus `ANTHROPIC_WORKSPACE_ID` (a `wrkspc_…` id, not a secret) when the key is
+Turning it on is one environment variable on Deno Deploy, `ANTHROPIC_API_KEY` —
+plus `ANTHROPIC_WORKSPACE_ID` (a `wrkspc_…` id, not a secret) when the key is
 not scoped to a workspace, which the API otherwise refuses with a 400 on every
-request; a workspace-scoped key needs nothing else. The limits above are the defaults to tune from. The MCP server is unchanged to
-its clients: `deno task mcp:character` registers the same tools under the same
-names.
+request; a workspace-scoped key needs nothing else. The limits above are the
+defaults to tune from. The MCP server is unchanged to its clients:
+`deno task mcp:character` registers the same tools under the same names.
 
 ## Debugging the game, one frame at a time
 
@@ -2922,11 +2899,11 @@ from both scenes' `update`), and it is built never to change the game:
   drawn where it is; one that is not visible is left alone.
 - Top-level display objects and tile-sprite scroll (`tilePositionX/Y`) are
   covered; things inside containers (the HUD) are not, and nothing there moves
-  per step. The title folds its backdrop's offset into one texture width only
-  on a frame that runs a step, before the steps: a frame that only re-blends
-  the last step would otherwise find the logic moved and draw it unblended.
-  Tweens (which Phaser runs up to 240 times a second) and sprite
-  animations already follow the display, not the steps.
+  per step. The title folds its backdrop's offset into one texture width only on
+  a frame that runs a step, before the steps: a frame that only re-blends the
+  last step would otherwise find the logic moved and draw it unblended. Tweens
+  (which Phaser runs up to 240 times a second) and sprite animations already
+  follow the display, not the steps.
 
 `?refresh=` picks it. `auto`, the default, blends once the display runs faster
 than the logic: a smoothed frame time under 92% of a step turns it on, over 98%
@@ -3082,12 +3059,12 @@ pins the result file and the comparison.
 ## Turbo
 
 The Guide's **Turbo · 2×** row runs a game's world at double speed. It shows
-only for a game that asks for it: the 2028-ai runtime posts `{ type: "cmg-turbo" }`
-to the launcher when it boots inside a frame, and the launcher answers with
-`{ type: "cmg-turbo-set", value }`. It answers again every time a game asks, so
-a frame that reloads with Turbo on (a cheat toggle, the editor's PLAY) comes
-back at 2×. The choice is never saved. Every game starts at 1×, and closing the
-game or opening the level editor turns Turbo off.
+only for a game that asks for it: the 2028-ai runtime posts
+`{ type: "cmg-turbo" }` to the launcher when it boots inside a frame, and the
+launcher answers with `{ type: "cmg-turbo-set", value }`. It answers again every
+time a game asks, so a frame that reloads with Turbo on (a cheat toggle, the
+editor's PLAY) comes back at 2×. The choice is never saved. Every game starts at
+1×, and closing the game or opening the level editor turns Turbo off.
 
 A page with no Guide has the row on the runtime's own PAUSE panel instead
 (START, Escape or the two-corner tap, standalone): an exported app — the APK,
@@ -3100,9 +3077,8 @@ does; the choice is not saved here either.
 runtime reads it when the bundle loads. Its `cmg-turbo` advert then carries
 `value: true`, and the Guide's row comes up on. On the launcher's own URL,
 `?turbo=1` rides into every game it starts, the way `?debug=1` does, and the
-editor passes it on to PLAY (`debugPlayParams`). A cheat
-reload keeps the frame's URL, so it comes back at 2× even if the row was turned
-off in between.
+editor passes it on to PLAY (`debugPlayParams`). A cheat reload keeps the
+frame's URL, so it comes back at 2× even if the row was turned off in between.
 
 In the runtime, `cmgWrapLoop` wraps the callback Phaser's `TimeStep` drives and
 multiplies the delta it hands the game by 2. That one delta drives a lot. The
@@ -3117,11 +3093,10 @@ game code sets a tween `timeScale` of its own, which is why it can. A 1 s
 
 Two things stay at 1×. The music and sound effects keep their pitch and tempo:
 the Dezaemon synth schedules its notes on the AudioContext clock, not on the
-steps. And the time value each scene is handed, `scene.time.now` among them, stays on
-the wall clock. The few things that read it are fine on the wall clock: a
-boss's one-second contact grace, the shot-flash colour cycle, the SP lens's
-scan line, the once-a-frame gamepad sample, and the online host's snapshot
-rate.
+steps. And the time value each scene is handed, `scene.time.now` among them,
+stays on the wall clock. The few things that read it are fine on the wall clock:
+a boss's one-second contact grace, the shot-flash colour cycle, the SP lens's
+scan line, the once-a-frame gamepad sample, and the online host's snapshot rate.
 The refresh-rate blend (above) measures the scaled delta too. At 2× it reads
 twice the frame time, so it blends only on a display faster than about 260 Hz.
 At 2× a 240 Hz display already gets a step every frame.
@@ -3133,9 +3108,9 @@ shows for a game that has haptics of its own, for any other game the launcher
 frames from its own origin (see **Games with none of their own**), and wherever
 the launcher's own have something to reach: a touchscreen, or a connected pad
 that rumbles (looked up when the Guide opens). It is not shown over the level
-editor. The choice is
-the player's, so, unlike Turbo, it **is saved**: `cmg-haptics` in `localStorage`
-(`"0"` off, `"1"` on, unset on), shared by every page on the origin.
+editor. The choice is the player's, so, unlike Turbo, it **is saved**:
+`cmg-haptics` in `localStorage` (`"0"` off, `"1"` on, unset on), shared by every
+page on the origin.
 
 The game side follows Turbo's handshake. The 2028-ai runtime posts
 `{ type: "cmg-haptics", value, explicit }` to the launcher when it boots inside
@@ -3194,17 +3169,17 @@ to a game's Web Audio and rumbles the pad (or the phone's motor) with it: harder
 for a louder sound, deeper for a bassier one, longer for a longer one.
 `installFrameHaptics` is called by `injectFrameHaptics` in `Dashboard.svelte` on
 every game frame's `load`, beside the injectors that patch `getGamepads` for
-Twin-Stick Mode, and is let go when the game closes or the frame reloads. Nothing
-in a game changes, and the Guide's row is shown for it.
+Twin-Stick Mode, and is let go when the game closes or the frame reloads.
+Nothing in a game changes, and the Guide's row is shown for it.
 
 What it does on a frame, by what the game says it has:
 
-| the frame | the launcher |
-| --- | --- |
-| `window.__CMG_NATIVE_HAPTICS__`: the 2028-ai runtime, and the 2019, 95-demo and Evil Invaders eShop builds of it | nothing. It answers the Guide itself, above |
-| `gameState.vibrateFlg` and no flag: those builds as installed before the flag | **gate only**. Its own `vibrate` and rumble calls obey the switch; nothing is added |
-| neither | **listens**, and gates |
-| cross-origin, or the level editor | nothing: the launcher cannot reach into it |
+| the frame                                                                                                        | the launcher                                                                        |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `window.__CMG_NATIVE_HAPTICS__`: the 2028-ai runtime, and the 2019, 95-demo and Evil Invaders eShop builds of it | nothing. It answers the Guide itself, above                                         |
+| `gameState.vibrateFlg` and no flag: those builds as installed before the flag                                    | **gate only**. Its own `vibrate` and rumble calls obey the switch; nothing is added |
+| neither                                                                                                          | **listens**, and gates                                                              |
+| cross-origin, or the level editor                                                                                | nothing: the launcher cannot reach into it                                          |
 
 **The switch reaches a game's own calls.** `Navigator.prototype.vibrate` and
 `GamepadHapticActuator.prototype.playEffect` / `pulse` are wrapped in the frame:
@@ -3215,38 +3190,39 @@ back.
 
 **Samples** — a sound loaded once and played when something happens (Phaser's,
 Howler's, Tone's: an `AudioBufferSourceNode` that is started and ends) — are
-events of the game's own, so each is profiled once (`profileBuffer`: RMS over its
-first 1.5 s, the share of that which is bass under 300 Hz, its length) and
-pulsed as it starts, with nothing to detect and no delay (`pulseFor`). The weight
-is the RMS leaning to the bassy and held down for anything under a third of a
-second, so a shot's blip is a click and an explosion is a thump: the 2028-ai
-runtime's quiet shot (0.29 s, RMS 0.05) earns nothing, its kills (0.94 s, RMS
-0.15) and big explosions (0.87 s, RMS 0.24) earn about 200 and 300 ms. The strong motor
-follows the bass, the weak one the rest. A sound `start()`ed ahead of the clock
-is felt when it is heard, a context that is not running (paused, muted by the
-browser) is not heard at all, and a looping sample or one over four seconds is
-music and is skipped: a rumble that followed the soundtrack would never stop.
-`AudioBufferSourceNode.prototype` is shared by every context in the frame, so a
-sound played after install is reached even on a context the game made at boot.
+events of the game's own, so each is profiled once (`profileBuffer`: RMS over
+its first 1.5 s, the share of that which is bass under 300 Hz, its length) and
+pulsed as it starts, with nothing to detect and no delay (`pulseFor`). The
+weight is the RMS leaning to the bassy and held down for anything under a third
+of a second, so a shot's blip is a click and an explosion is a thump: the
+2028-ai runtime's quiet shot (0.29 s, RMS 0.05) earns nothing, its kills (0.94
+s, RMS 0.15) and big explosions (0.87 s, RMS 0.24) earn about 200 and 300 ms.
+The strong motor follows the bass, the weak one the rest. A sound `start()`ed
+ahead of the clock is felt when it is heard, a context that is not running
+(paused, muted by the browser) is not heard at all, and a looping sample or one
+over four seconds is music and is skipped: a rumble that followed the soundtrack
+would never stop. `AudioBufferSourceNode.prototype` is shared by every context
+in the frame, so a sound played after install is reached even on a context the
+game made at boot.
 
-**Streams** are where nothing says when a thing happened: sound made as it plays,
-with the music in it. An emulator's OpenAL plays six milliseconds of buffer a
-hundred and fifty times a second, so a buffer under 50 ms is a piece of a stream,
-not a sound; a `ScriptProcessorNode`, an `AudioWorkletNode` and a media element's
-source are streams too. Each is also connected, once, to a tap of this module's
-own — a low-pass and a plain analyser per context, connected to no speaker, so
-the game's graph is never rerouted. Every 16 ms the tap's **spectral flux** is
-read (`spectralFlux`: how much each bin rose since the last read, so a steady
-sound has none however loud it is and a new one has plenty) and handed to
-`createOnsetDetector`. A hit is the smoothed flux standing 2.4 times clear of
-the 95th percentile of the last three seconds of itself — how busy the music gets
-— and above a floor, which makes it relative to the game's own mix and is why a
-quiet game's explosion and a loud game's are both hits. A percentile, not a
-maximum, so one explosion among a hundred and eighty ticks does not raise what the
-next is measured against (a hit is kept out of the bed altogether); one sound is
-one pulse, its decaying tail never a second, a swell past the first allowed after
-320 ms. The first read after a start or a resume is not compared with anything and
-is discarded.
+**Streams** are where nothing says when a thing happened: sound made as it
+plays, with the music in it. An emulator's OpenAL plays six milliseconds of
+buffer a hundred and fifty times a second, so a buffer under 50 ms is a piece of
+a stream, not a sound; a `ScriptProcessorNode`, an `AudioWorkletNode` and a
+media element's source are streams too. Each is also connected, once, to a tap
+of this module's own — a low-pass and a plain analyser per context, connected to
+no speaker, so the game's graph is never rerouted. Every 16 ms the tap's
+**spectral flux** is read (`spectralFlux`: how much each bin rose since the last
+read, so a steady sound has none however loud it is and a new one has plenty)
+and handed to `createOnsetDetector`. A hit is the smoothed flux standing 2.4
+times clear of the 95th percentile of the last three seconds of itself — how
+busy the music gets — and above a floor, which makes it relative to the game's
+own mix and is why a quiet game's explosion and a loud game's are both hits. A
+percentile, not a maximum, so one explosion among a hundred and eighty ticks
+does not raise what the next is measured against (a hit is kept out of the bed
+altogether); one sound is one pulse, its decaying tail never a second, a swell
+past the first allowed after 320 ms. The first read after a start or a resume is
+not compared with anything and is discarded.
 
 **One effect at a time.** A pad plays one effect and a new one preempts it, so
 both paths go through a limiter: while a pulse is playing only one a quarter
@@ -3258,8 +3234,9 @@ Measured, in headless Chromium, on the two engines the repo ships:
   is loud (RMS about 0.12, and jumpy): with nothing happening the soundtrack
   alone gives 0.2 to 0.4 pulses a second. Decaying-noise bursts played into it
   as streamed 6 ms chunks, the way it plays everything, at 0.06, 0.1, 0.15 and
-  0.25 RMS were all felt (36 of 36 over two 36-second runs); 0.03 RMS in 5 of 10.
-  Played as one sample they follow the sample rule instead (0.15 RMS and up).
+  0.25 RMS were all felt (36 of 36 over two 36-second runs); 0.03 RMS in 5
+  of 10. Played as one sample they follow the sample rule instead (0.15 RMS and
+  up).
 - The 2028-ai runtime in god mode, with its own rumble off (`?vibrate=0`) and
   its two native markers cleared so every pulse is the module's: a stage with a
   ×94 combo and four kills a second gives about two pulses a second, for its
@@ -3283,8 +3260,9 @@ What it cannot do, and has not been shown to:
   been judged by hand. `HAPTIC_DEFAULTS`, `createOnsetDetector`'s defaults and
   `pulseFor`'s are the numbers to turn.
 - **Other cores.** The streams were tuned against the one emulator vendored here
-  and a synthetic stream. The mirrored arcade player (`/arcade/play.html`) and the
-  console players come from the mirror origin and were not available to measure.
+  and a synthetic stream. The mirrored arcade player (`/arcade/play.html`) and
+  the console players come from the mirror origin and were not available to
+  measure.
 
 `tests/frame_haptics_test.ts` runs the module against a fake window — a pad that
 logs every effect, a phone's motor, timers moved by hand, just enough Web Audio:
@@ -3440,20 +3418,21 @@ daily board or meta beside it; no page sets it.
 for a year. It used to be one `afc2019_highScore` for the whole origin — the
 hosted player, every `?level=` game, the editor's PLAY, the eShop archive — so
 each game showed whatever had been played last as its WORLD BEST, and the boot
-pushed that up into its board. foo's 68102600 (`foo-a9f37ed7`, set
-2026-08-30) was copied that way onto `2019-ps2-adb9fb3f`, `rando-b90175cc`,
+pushed that up into its board. foo's 68102600 (`foo-a9f37ed7`, set 2026-08-30)
+was copied that way onto `2019-ps2-adb9fb3f`, `rando-b90175cc`,
 `ultra-bird-ea3a65d4` and `globalHighScore`. The copies were deleted on
 2026-10-18, after this runtime went live. Each board kept its `meta`, and
 `globalHighScore` is gone. A backup of all five nodes is in
-`dev-fixtures/leaderboards-backup-2026-10-18.json`. `create2028Game` now
-expires that cookie (`max-age=0`) and nothing reads it. The WORLD BEST a page shows is the higher of two numbers kept
-apart, the local best and the board's, and the board's never goes into the
-cookie: a cookie that took it handed it back on the next visit, so a board
-cleaned of a bogus record was raised again by every browser that had only ever
-seen it. A run goes into the cookie through `keepLocalBest`, which never lowers
-it. The one push-up left is at boot, for a local best above the board's (a run
-played offline, or while the board was out of reach), and it raises `allTime`
-and `meta` only, never today's board — the cookie keeps no date.
+`dev-fixtures/leaderboards-backup-2026-10-18.json`. `create2028Game` now expires
+that cookie (`max-age=0`) and nothing reads it. The WORLD BEST a page shows is
+the higher of two numbers kept apart, the local best and the board's, and the
+board's never goes into the cookie: a cookie that took it handed it back on the
+next visit, so a board cleaned of a bogus record was raised again by every
+browser that had only ever seen it. A run goes into the cookie through
+`keepLocalBest`, which never lowers it. The one push-up left is at boot, for a
+local best above the board's (a run played offline, or while the board was out
+of reach), and it raises `allTime` and `meta` only, never today's board — the
+cookie keeps no date.
 
 **TODAY'S BEST is the UTC day's.** The board is `daily/<toISOString date>`, read
 once per game. A page left open past UTC midnight — the title, the desktop app,
@@ -3471,19 +3450,19 @@ it reaches neither board and never the local best, so until 2026-10-31 nothing
 it scored was shown anywhere. It has a best of its own, kept apart from all
 three: the highest score reached while the flag was on, this device's and this
 UTC day's, in `afc2019_godHighScore_<gameId>` holding `<UTC day>:<score>` for
-two days — a cookie of any other day reads as 0 and is written over, and a
-page left open past UTC midnight drops to 0 as TODAY'S BEST does
+two days — a cookie of any other day reads as 0 and is written over, and a page
+left open past UTC midnight drops to 0 as TODAY'S BEST does
 (`currentGodHighScore`). `keepGodBest` never lowers it and writes only when it
 rises, so the game scene hands it the score every frame (`updateHUD`): a test
 play closed mid-stage has still counted. A game with no id keeps it for the page
-alone, like the local best. An exported app with `godMode` baked keeps the
-local best as before (GOD MODE rides alongside there) and this beside it. The
-title, the HUD and the ending's score card show it as TODAY'S GOD BEST on a
-line of its own, only while the flag is on (the continue card is out of a god
-run's reach: nothing kills the ship); the stage also wears the Saturn's TESTING
-watermark (see the bundle's hand-edit list under **Layout**).
-`tests/game_scores_test.ts` runs it under the fake SDK and cookie jar;
-`tests/god_mode_test.ts` pins the scenes.
+alone, like the local best. An exported app with `godMode` baked keeps the local
+best as before (GOD MODE rides alongside there) and this beside it. The title,
+the HUD and the ending's score card show it as TODAY'S GOD BEST on a line of its
+own, only while the flag is on (the continue card is out of a god run's reach:
+nothing kills the ship); the stage also wears the Saturn's TESTING watermark
+(see the bundle's hand-edit list under **Layout**). `tests/game_scores_test.ts`
+runs it under the fake SDK and cookie jar; `tests/god_mode_test.ts` pins the
+scenes.
 
 **The editor's PLAY.** The recipe carries the open game's `gameId` only while
 the name box still holds the cloud key that id came with (`cloudGameKey`, set by
@@ -3610,56 +3589,57 @@ own submit path.
 deno task bgm:tone song.mp3 --out foo-bgm.json --stages 5 --report report.md --render render.wav
 ```
 
-[`scripts/bgm-to-tone.ts`](packages/shmup-harbor/scripts/bgm-to-tone.ts)
-listens to a recording (a path or an https URL; ffmpeg decodes it to mono
-22.05 kHz) and writes it as 音まろ songs — the level record's `dezaemonBgm`,
-the same object an import carries, which `build:sav` puts into a cart's sec6
-and the runtime plays through the Saturn tone bank (the real SNDPAC samples,
-published with the game since 2026-10-28; the analysed periodic waves where a
-build leaves them out). The listening is
-[`lib/bgm-transcribe.ts`](packages/shmup-harbor/lib/bgm-transcribe.ts), with
-no dependencies beyond ffmpeg: an onset envelope and a tempo path by section
-(a 40 s window, octave ties broken by whether the faster reading's sixteenths
-are articulated — `--alias slow|fast` overrules it), beats tracked by dynamic
-programming and a sixteenth grid between them; a 4096-point spectrogram
-whitened and read for up to three pitched voices a step by harmonic salience,
-and a kick / snare / hat decision from the low and high flux bands. Those
-become the four monophonic parts a song has — lead, bass, pad, drums at the
-runtime's fixed gains 1 / 0.8 / 1.2 / 0.5, each on one instrument (`--lead 13
---bass 18 --pad 23 --kick 41 --snare 40 --hat 48` are the defaults; the bank
-has no names, so pick by the catalogue's ear) — with pitches folded into the
-format's C2..Bb6 and, since a note has no velocity, loudness reduced to an
-energy gate and the instrument. A slot is 512 sixteenths at its own tempo
+[`scripts/bgm-to-tone.ts`](packages/shmup-harbor/scripts/bgm-to-tone.ts) listens
+to a recording (a path or an https URL; ffmpeg decodes it to mono 22.05 kHz) and
+writes it as 音まろ songs — the level record's `dezaemonBgm`, the same object an
+import carries, which `build:sav` puts into a cart's sec6 and the runtime plays
+through the Saturn tone bank (the real SNDPAC samples, published with the game
+since 2026-10-28; the analysed periodic waves where a build leaves them out).
+The listening is
+[`lib/bgm-transcribe.ts`](packages/shmup-harbor/lib/bgm-transcribe.ts), with no
+dependencies beyond ffmpeg: an onset envelope and a tempo path by section (a 40
+s window, octave ties broken by whether the faster reading's sixteenths are
+articulated — `--alias slow|fast` overrules it), beats tracked by dynamic
+programming and a sixteenth grid between them; a 4096-point spectrogram whitened
+and read for up to three pitched voices a step by harmonic salience, and a kick
+/ snare / hat decision from the low and high flux bands. Those become the four
+monophonic parts a song has — lead, bass, pad, drums at the runtime's fixed
+gains 1 / 0.8 / 1.2 / 0.5, each on one instrument
+(`--lead 13
+--bass 18 --pad 23 --kick 41 --snare 40 --hat 48` are the defaults;
+the bank has no names, so pick by the catalogue's ear) — with pitches folded
+into the format's C2..Bb6 and, since a note has no velocity, loudness reduced to
+an energy gate and the instrument. A slot is 512 sixteenths at its own tempo
 index out of the kernel's 32, so a 21-minute piece is some twenty slots, each
-starting on a beat where the last one ended and cut short (its `loopEnd` at
-its last measure) where the tempo changes. Past `--max-slots` (24, the bank)
-the converter falls back to eighths and says so; it never truncates. The
-report scores the result against the source — per-beat chroma cosine and
-onset agreement at ±70 ms — and `--render` writes the events as a WAV to
-listen to before committing to them.
+starting on a beat where the last one ended and cut short (its `loopEnd` at its
+last measure) where the tempo changes. Past `--max-slots` (24, the bank) the
+converter falls back to eighths and says so; it never truncates. The report
+scores the result against the source — per-beat chroma cosine and onset
+agreement at ±70 ms — and `--render` writes the events as a WAV to listen to
+before committing to them.
 
-What the record then means. `sequence` is the slots in playing order, and
-the web runtime treats a soundtrack that carries one as **one piece**: slots
-play end to end (looping the whole piece when the last ends), a boss keeps it
-going instead of switching to the boss slot, and a stage clear **pauses** it —
-the next stage resumes it where it stopped, so the story in between stays
-quiet the way it does for a continued mp3; a new run starts it over, a stock
-continue (back to stage 0) starts it over, an imported cart's continue
-resumes. The Saturn knows nothing of this — the kernel plays the BGM table's
-slot and restarts it on every stage — so the same record's `stages` pairs are
-spread along the sequence (stage r of S opens at slot ⌊r·n/S⌋, its boss on the
-slot after) and a cart still walks the piece over a game; `special` names the
-first slot for the title, the last for the ending's staff roll, and an unused
-slot for game over and stage clear, which is silence on the cart and the
-game's own music on the web (a missing slot falls back). A record carrying
-`dezaemonBgm` alone is **not** a cart: `isImportedLevel()` reads provenance
-from `meta.source` and the other `dezaemon*` records, so a web level keeps its
-story, continues, HUD and its own sound effects while borrowing the tone bank
-for its music. The encoder underneath is
+What the record then means. `sequence` is the slots in playing order, and the
+web runtime treats a soundtrack that carries one as **one piece**: slots play
+end to end (looping the whole piece when the last ends), a boss keeps it going
+instead of switching to the boss slot, and a stage clear **pauses** it — the
+next stage resumes it where it stopped, so the story in between stays quiet the
+way it does for a continued mp3; a new run starts it over, a stock continue
+(back to stage 0) starts it over, an imported cart's continue resumes. The
+Saturn knows nothing of this — the kernel plays the BGM table's slot and
+restarts it on every stage — so the same record's `stages` pairs are spread
+along the sequence (stage r of S opens at slot ⌊r·n/S⌋, its boss on the slot
+after) and a cart still walks the piece over a game; `special` names the first
+slot for the title, the last for the ending's staff roll, and an unused slot for
+game over and stage clear, which is silence on the cart and the game's own music
+on the web (a missing slot falls back). A record carrying `dezaemonBgm` alone is
+**not** a cart: `isImportedLevel()` reads provenance from `meta.source` and the
+other `dezaemon*` records, so a web level keeps its story, continues, HUD and
+its own sound effects while borrowing the tone bank for its music. The encoder
+underneath is
 [`src/audio/song-write.js`](packages/shmup-engine/src/audio/song-write.js) —
 `encodeDezaSong` (events in, 4228 bytes out, the inverse of `decodeSong`) and
-`buildDezaemonBgm` (slots in, the record out) — which anything else that
-wants to write a song can call.
+`buildDezaemonBgm` (slots in, the record out) — which anything else that wants
+to write a song can call.
 
 **foo and dezaFoo** carry the first one: the 21:13 Sol Invicto track that was
 foo's custom boss mp3 (four stages' worth of a 42 MB download, stage 4 never
@@ -3675,49 +3655,46 @@ it with `deno task eshop:publish foo --name dezaFoo --author "EASIER BY CODE"`.
 **foo's own music is a recording again** (2026-11-12), and dezaFoo keeps the
 transcription. The record names three cuts of one track in its
 `customAudioURLs`, by the length of the stage they are for: `stage_bgm`
-(`https://easierbycode.com/1.mp3`, 1:42), `stage_bgm_2min` (`2.mp3`, 2:30) for
-a stage that runs two minutes or longer and `stage_bgm_4min` (`4.mp3`, 4:25)
-for one of four minutes or longer. The runtime picks between them per stage
-and starts the cut over with each stage (the bundle's hand edits, above); foo's
-own five stages run about a minute, so they all play the first and the
-two-minute cut is not downloaded. The hidden boss's theme (`boss_goki_bgm`) is
-Diamond Eyes (`https://easierbycode.com/diamond-eyes.mp3`, 4:13), whatever the
-stage's length, and the third boss has a
-track of his own from the moment he arrives (`boss2_bgm`,
-`https://easierbycode.com/boss.mp3`, 1:29: an MP4 with a 720x720 video stream
-beside its audio, of which the runtime decodes only the audio). The secret
-stage, the fifth (reached by finishing every boss with the CA bomb and no
+(`https://easierbycode.com/1.mp3`, 1:42), `stage_bgm_2min` (`2.mp3`, 2:30) for a
+stage that runs two minutes or longer and `stage_bgm_4min` (`4.mp3`, 4:25) for
+one of four minutes or longer. The runtime picks between them per stage and
+starts the cut over with each stage (the bundle's hand edits, above); foo's own
+five stages run about a minute, so they all play the first and the two-minute
+cut is not downloaded. The hidden boss's theme (`boss_goki_bgm`) is Diamond Eyes
+(`https://easierbycode.com/diamond-eyes.mp3`, 4:13), whatever the stage's
+length, and the third boss has a track of his own from the moment he arrives
+(`boss2_bgm`, `https://easierbycode.com/boss.mp3`, 1:29: an MP4 with a 720x720
+video stream beside its audio, of which the runtime decodes only the audio). The
+secret stage, the fifth (reached by finishing every boss with the CA bomb and no
 continue), plays the two-minute cut as its own track (`stage4_bgm`). Loop 2 —
 every run after one that beat the bonus level, RonaGun, in that browser —
 unlocks a new stage track, `stage_bgm_loop2`
 (`https://easierbycode.com/bgm.mp3`, 3:00, a plain MP3), which is the stage
 music from then on in `stage_bgm`'s place (the bundle's hand edits, above).
-`title_bgm` is
-the four-minute cut too, where the title played the transcription's opening
-tape, and the five stage themes name the first cut for what reads a level's
-music by its boss (the
-exporters, a runtime from before the stage tracks). The files are AAC in an MP4 container under an
-`.mp3` name, which Chrome, Safari, Firefox and Edge decode; a browser that
-cannot plays the stock themes.
+`title_bgm` is the four-minute cut too, where the title played the
+transcription's opening tape, and the five stage themes name the first cut for
+what reads a level's music by its boss (the exporters, a runtime from before the
+stage tracks). The files are AAC in an MP4 container under an `.mp3` name, which
+Chrome, Safari, Firefox and Edge decode; a browser that cannot plays the stock
+themes.
 
 `static/games/2028-ai/foo.json`, which a plain visit bakes, carries those
 entries in place of the Sol Invicto mp3 it still named, so
 `deno task 2028-ai:bgm` now downloads 23 MB for the deploy (Diamond Eyes,
-`boss.mp3` and `bgm.mp3` among it) where it downloaded 41. The cloud record is changed by
-[`scripts/2028-ai/stage-bgm.ts`](scripts/2028-ai/stage-bgm.ts)
+`boss.mp3` and `bgm.mp3` among it) where it downloaded 41. The cloud record is
+changed by [`scripts/2028-ai/stage-bgm.ts`](scripts/2028-ai/stage-bgm.ts)
 (`deno task 2028-ai:stage-bgm`, a dry run unless `--apply`): it lays the same
 entries over the record's `customAudioURLs` and removes `dezaemonBgm`, since a
-level that carries a tone-bank soundtrack plays it and never its recording.
-Run it once the runtime that reads the stage tracks is deployed: an older one
-would download all three cuts and play the first under the themes alone. The
-same holds for `stage_bgm_loop2`, which the script lays over a record that
-already has the rest: a runtime from before loop 2 would download it at every
-boot and never play it. The
-transcription is kept as it was in `scripts/2028-ai/bgm/foo-tone-bank.json`
-and `--revert` puts it back, which a new Saturn cart of foo needs first:
-`build:sav` writes a cart's music from `dezaemonBgm`.
-`tests/stage_bgm_by_length_test.ts` runs the script against a stand-in
-database.
+level that carries a tone-bank soundtrack plays it and never its recording. Run
+it once the runtime that reads the stage tracks is deployed: an older one would
+download all three cuts and play the first under the themes alone. The same
+holds for `stage_bgm_loop2`, which the script lays over a record that already
+has the rest: a runtime from before loop 2 would download it at every boot and
+never play it. The transcription is kept as it was in
+`scripts/2028-ai/bgm/foo-tone-bank.json` and `--revert` puts it back, which a
+new Saturn cart of foo needs first: `build:sav` writes a cart's music from
+`dezaemonBgm`. `tests/stage_bgm_by_length_test.ts` runs the script against a
+stand-in database.
 
 ## The music player and the watch remote
 
@@ -3850,10 +3827,10 @@ that is 2028.Ai's rather than the game's is keyed off it:
   sprite idles in the portrait box G would have filled. The CONGRATULATIONS
   card's three background frames are G taking a bow, so an imported save keeps
   those hidden and idles the ship in the same box at the top of the card
-  instead, fading in on the cue his bow had. The same goes for a web game
-  whose player names frames of its own — a library character, a roster ship —
-  rather than the base game's (`playsOwnShip`, which reads the stock player
-  off the shipped game.json): G belongs to 2028.Ai, not to that game.
+  instead, fading in on the cue his bow had. The same goes for a web game whose
+  player names frames of its own — a library character, a roster ship — rather
+  than the base game's (`playsOwnShip`, which reads the stock player off the
+  shipped game.json): G belongs to 2028.Ai, not to that game.
 - **Its own cheats.** The Guide's Cheats submenu is broadcast per level: Boss
   Rush, a Start Stage slider bounded by the cart's real stage count, **Final
   Boss** (`?finalBoss=1` — the cart's last stage, opened at its boss) and Allow
@@ -3879,15 +3856,15 @@ arrived as a `.sav` or out of the web catalog:
   same shape test over `enemyBullets` that it runs over the enemies, and a
   bullet inside the bomb is destroyed. The Saturn's resolver would reach only a
   bullet whose config bit 7 puts it in the full collision system (FORMAT.md's
-  hit-attribute table); this runtime models no bullet as shootable at all, and
-  a bomb that left the bullets it passed through standing was the thing a
-  player noticed.
-- **The NO-COLLISION attribute is honoured.** Record byte 2 bit 5 — bit 1 of
-  the decoder's `move.mode`, which both of the engine's collision drivers test
-  first — becomes `dezaNoCollision` on the spawned object, and the shots, the
-  columns, the bomb, the homing and tether picks and the ship's hull all skip
-  it, so a piece its author marked as scenery is scenery the ship flies
-  through, on hardware and here, rather than a zako it dies on.
+  hit-attribute table); this runtime models no bullet as shootable at all, and a
+  bomb that left the bullets it passed through standing was the thing a player
+  noticed.
+- **The NO-COLLISION attribute is honoured.** Record byte 2 bit 5 — bit 1 of the
+  decoder's `move.mode`, which both of the engine's collision drivers test first
+  — becomes `dezaNoCollision` on the spawned object, and the shots, the columns,
+  the bomb, the homing and tether picks and the ship's hull all skip it, so a
+  piece its author marked as scenery is scenery the ship flies through, on
+  hardware and here, rather than a zako it dies on.
 
 ![The extended runtime in play: the boxer boss worked over mid-screen, the ship's fire raking sideways along the bottom, HP and COMBO across the top](static/extended-runtime.webp)
 
@@ -3941,22 +3918,21 @@ compression. `@shmupx/shmup-engine/sfc` reads it structurally —
 region list is held equal to by a test): 24 BGR555 palette rows, six 18×128-chip
 stage maps and their scroll tables, the tile groups, two high-score tables, the
 configuration words, and the 4bpp graphics bank when the dump carries one. It
-does not yet map a cart back into `game.json` — the read direction waits on
-an SFC map-to-game — and
-`packages/shmup-engine/FORMAT-SFC.md` says what is known and how to close the
-rest. `deno task sfc:probe all <sav> --rom <sfc> --out build/sfc/x/` renders
-what a dump holds, and `static/dezaemon-parity-sfc.html` is the parity map — the
-Super Famicom counterpart of `static/dezaemon-parity.html`. Neither saves nor
-the ROM are committed: the tests gate on
+does not yet map a cart back into `game.json` — the read direction waits on an
+SFC map-to-game — and `packages/shmup-engine/FORMAT-SFC.md` says what is known
+and how to close the rest.
+`deno task sfc:probe all <sav> --rom <sfc> --out build/sfc/x/` renders what a
+dump holds, and `static/dezaemon-parity-sfc.html` is the parity map — the Super
+Famicom counterpart of `static/dezaemon-parity.html`. Neither saves nor the ROM
+are committed: the tests gate on
 `packages/shmup-engine/fixtures/dezaemon-sfc-sample.sav` and a ROM in
 `dev-fixtures/`.
 
 **And a level can become that cart's SRAM.** On 2026-10-14 the ROM was traced
 (the chip banking behind every group word, the 18-byte map rows, the enemy
-entries' fields, the appearance records and line table, the scroll
-sequencer, the boot path), the reader was brought up to it, and
-`deno task build:sfc` (and the editor's CONSOLE › SFC rows) writes the 128 KB
-`.srm` the cart boots into:
+entries' fields, the appearance records and line table, the scroll sequencer,
+the boot path), the reader was brought up to it, and `deno task build:sfc` (and
+the editor's CONSOLE › SFC rows) writes the 128 KB `.srm` the cart boots into:
 
 ```
 deno task build:sfc                           # foo.json -> build/sfc/Dezaemon SFC - foo.srm
@@ -3964,19 +3940,19 @@ deno task build:sfc Ramsie                    # that cloud level, five stages
 deno task build:sfc foo --report              # the per-stage entries, records, chips and rows as JSON
 ```
 
-The art is quantised into the 15-colour rows the game copies (a stage's
-scenery, enemies and boss each have one; the ship and the title another each)
-and cut into 16x16 chips of the save's two sheets; scenery becomes map rows
-naming group slots, an enemy an entry of the class its art fits with its
-frames in the stage's sheet, each wave a spawn record on its line, the boss
-an 8x4 sheet spawned after the last wave; the ship's three poses are the
-level's own frames (Duke when it has none) on the factory ship sheet, whose
-shots, bullets and items stay the ROM's; the title picture is the title
-editor's backdrop, logo and subtitle as the browser lays them out; the sound
-is the factory game's; the seventeen checksum words are sealed last and the
-image is read back before it is written. `/api/sfc-save` installs a save as Mednafen's
-`<rom>.srm` for the Dezaemon ROM in `dev-fixtures/` and starts it. FORMAT-SFC.md
-"Writing a save" lists what is a template rather than a trace.
+The art is quantised into the 15-colour rows the game copies (a stage's scenery,
+enemies and boss each have one; the ship and the title another each) and cut
+into 16x16 chips of the save's two sheets; scenery becomes map rows naming group
+slots, an enemy an entry of the class its art fits with its frames in the
+stage's sheet, each wave a spawn record on its line, the boss an 8x4 sheet
+spawned after the last wave; the ship's three poses are the level's own frames
+(Duke when it has none) on the factory ship sheet, whose shots, bullets and
+items stay the ROM's; the title picture is the title editor's backdrop, logo and
+subtitle as the browser lays them out; the sound is the factory game's; the
+seventeen checksum words are sealed last and the image is read back before it is
+written. `/api/sfc-save` installs a save as Mednafen's `<rom>.srm` for the
+Dezaemon ROM in `dev-fixtures/` and starts it. FORMAT-SFC.md "Writing a save"
+lists what is a template rather than a trace.
 
 #### The Super Famicom library and shelf
 
@@ -4012,12 +3988,14 @@ a .srm on your own disk
   graphics bank, whose layout is still open, so it renders fragments rather than
   a logo. A cart with a blank graphics bank has no picture of itself and is
   published without one.
-- **A save under the cart.** `DEZAEMON_SFC_SRAM=<path to a 128 KB .srm> deno
-  task dev` makes the cartridge row itself boot with that save — the route
-  answers with `sram`, the launcher hands the player both files — so a build
-  just written by `deno task build:sfc` plays on another machine's launcher
-  (a tablet on the LAN) with one press of LAUNCH and no shelf import. The row
-  says `with save <name>` while one is under it.
+- **A save under the cart.**
+  `DEZAEMON_SFC_SRAM=<path to a 128 KB .srm> deno
+  task dev` makes the
+  cartridge row itself boot with that save — the route answers with `sram`, the
+  launcher hands the player both files — so a build just written by
+  `deno task build:sfc` plays on another machine's launcher (a tablet on the
+  LAN) with one press of LAUNCH and no shelf import. The row says
+  `with save <name>` while one is under it.
 - **A save is not a game.** This is the one thing the SNES shelf does that no
   other shelf here has to. A PS2 row is a disc and a Saturn row is a cart the
   disc in the drive can load; a SNES row is 128 KB of SRAM belonging to a
@@ -4135,9 +4113,9 @@ The memory cards are **listed, not played**. `/api/dezaemon-psx` walks
 engine's cheap path: peel the container, identify the game, read the 256-byte
 header — nothing decompresses), and the section shows one row per game saying
 so. Booting a particular card in the browser player needs a way to put it into
-that player's memory card, and there isn't one; the row explains that instead
-of offering a Play that could only fail, the way the Super Famicom section does
-for a save with no cartridge under it.
+that player's memory card, and there isn't one; the row explains that instead of
+offering a Play that could only fail, the way the Super Famicom section does for
+a save with no cartridge under it.
 
 **And a level can become a Dezaemon Kids! card.** `deno task build:kids` (and
 the editor's EXPORT sheet under CONSOLE › PS) takes the same level record and
@@ -4151,24 +4129,24 @@ deno task build:kids foo --name "SKY TALE"    # the card's own ten-character nam
 deno task build:kids foo --background 3       # one of the disc's 38 backdrops behind every stage
 ```
 
-The art is reduced to the disc's fixed 256-colour bank (a Kids! save carries
-no palette), the stages are laid into the save's 384-row grids with the
-footprint marks the editor needs, the two sections are LZSS-packed behind
-their directory and the card is formatted around them; the block is read back
-through the parser before it is written. On a machine where a Dezaemon Kids!
-disc and a Mednafen are visible, the editor's → MEDNAFEN (SLOT 1) row posts the
-card to `/api/psx-save`, which installs it as Mednafen's slot-1 card for the
-disc (backing up the card that was there) and launches the emulator — load it
-from PELON's ロード on the main menu. Mednafen also needs the Japanese BIOS
+The art is reduced to the disc's fixed 256-colour bank (a Kids! save carries no
+palette), the stages are laid into the save's 384-row grids with the footprint
+marks the editor needs, the two sections are LZSS-packed behind their directory
+and the card is formatted around them; the block is read back through the parser
+before it is written. On a machine where a Dezaemon Kids! disc and a Mednafen
+are visible, the editor's → MEDNAFEN (SLOT 1) row posts the card to
+`/api/psx-save`, which installs it as Mednafen's slot-1 card for the disc
+(backing up the card that was there) and launches the emulator — load it from
+PELON's ロード on the main menu. Mednafen also needs the Japanese BIOS
 (`scph5500.bin`) in its firmware folder, which the route reports rather than
 supplies. `packages/shmup-engine/FORMAT-PSX.md` "Writing a Kids! save" lists
 what the writer settled beyond the traced layouts and where each answer came
 from.
 
-**And a Dezaemon+ card.** `deno task build:plus` (and the editor's same PS
-pick with GAME set to PLUS) writes the raw card holding one `BISLPS-00335DEZA`
-save, which both Dezaemon+ (SLPS-00335) and Dezaemon Plus Select 100
-(SLPS-01504) load from their LOAD/SAVE menu:
+**And a Dezaemon+ card.** `deno task build:plus` (and the editor's same PS pick
+with GAME set to PLUS) writes the raw card holding one `BISLPS-00335DEZA` save,
+which both Dezaemon+ (SLPS-00335) and Dezaemon Plus Select 100 (SLPS-01504) load
+from their LOAD/SAVE menu:
 
 ```
 deno task build:plus                          # foo.json -> build/plus/Dezaemon Plus - foo.mcr
@@ -4176,34 +4154,32 @@ deno task build:plus rando                    # that cloud level
 deno task build:plus foo --report             # the per-stage tile, sheet and boss summary as JSON
 ```
 
-A Dezaemon+ save carries no palette bank and no name: the art is quantised
-into 15-colour palette rows (one a stage for the enemies, one for the boss,
-one for the title, one for the ship) over the two 256×256 4bpp texture pages,
-the enemy sheet is laid out through the SPRITE LAYOUT and ENEMY GROUP words
-the 1996 program's tile copier reads, the boss and title as two 4×4 tile
-blocks, and the nineteen checksums the game verifies are sealed last. The
-ship's three poses sit in the factory's MY SHIP sheet: the shots, enemy
-bullets, explosions and items are user art in a Dezaemon+ save. The card
-carries Athena's own, from the Select 100 disc's UPLOAD sample, along with its
-palette rows 20-23 (`src/psx/plus-factory-data.js`; regenerate with
-`deno run -A tools/psx-sav/plus-factory-data.ts`). The
-card file's name is the level's. The → MEDNAFEN row posts it to
-`/api/psx-save?game=plus`, which installs it for whichever Dezaemon+ disc the
-machine has. `FORMAT-PSX.md` "The sprite sheets" and "Writing a Dezaemon+
-save" are the trace.
+A Dezaemon+ save carries no palette bank and no name: the art is quantised into
+15-colour palette rows (one a stage for the enemies, one for the boss, one for
+the title, one for the ship) over the two 256×256 4bpp texture pages, the enemy
+sheet is laid out through the SPRITE LAYOUT and ENEMY GROUP words the 1996
+program's tile copier reads, the boss and title as two 4×4 tile blocks, and the
+nineteen checksums the game verifies are sealed last. The ship's three poses sit
+in the factory's MY SHIP sheet: the shots, enemy bullets, explosions and items
+are user art in a Dezaemon+ save. The card carries Athena's own, from the Select
+100 disc's UPLOAD sample, along with its palette rows 20-23
+(`src/psx/plus-factory-data.js`; regenerate with
+`deno run -A tools/psx-sav/plus-factory-data.ts`). The card file's name is the
+level's. The → MEDNAFEN row posts it to `/api/psx-save?game=plus`, which
+installs it for whichever Dezaemon+ disc the machine has. `FORMAT-PSX.md` "The
+sprite sheets" and "Writing a Dezaemon+ save" are the trace.
 
 `testdrive:parity`'s Kids! and Dezaemon+ panes play both cards headless, in
 EmulatorJS's PlayStation core (pcsx_rearmed) on the Japanese BIOS — `$PSX_BIOS`,
 then `scph5500.bin` anywhere two folders down in `dev-fixtures/`, Mednafen's
-firmware folder, or a cmg checkout beside this one — and read every step off
-the console's RAM rather than waiting on timings. Kids! takes its card in slot
-1 and walks PERON's ロード, then the PLAY screen's user-game island. Select
-100's MEMORY CARD › GAME LOAD reads slot 2 only, a card pcsx opens just once,
-when the game loads, so the page turns `pcsx_rearmed_memcard2` on (EmulatorJS
-passes its default options only with `EJS_disableLocalStorage`) and writes the
-card straight into the core's slot-2 buffer. The pane knows Select 100
-(SLPS-01504), not the 1996 disc. The addresses are in
-`scripts/lib/parity-psx.ts`.
+firmware folder, or a cmg checkout beside this one — and read every step off the
+console's RAM rather than waiting on timings. Kids! takes its card in slot 1 and
+walks PERON's ロード, then the PLAY screen's user-game island. Select 100's
+MEMORY CARD › GAME LOAD reads slot 2 only, a card pcsx opens just once, when the
+game loads, so the page turns `pcsx_rearmed_memcard2` on (EmulatorJS passes its
+default options only with `EJS_disableLocalStorage`) and writes the card
+straight into the core's slot-2 buffer. The pane knows Select 100 (SLPS-01504),
+not the 1996 disc. The addresses are in `scripts/lib/parity-psx.ts`.
 
 ### The Nintendo 64 disk
 
@@ -4303,63 +4279,60 @@ mupen64plus-core checks. Inside the project, the level is placed, not only
 drawn. Each frame becomes one 64×32 RGBA5551 texture (the one confirmed record
 format; a bigger frame is shrunk to fit, aspect kept) in a _free_ slot of the
 `CGR` sheet — the ship, the item icons — or of its stage's `GR` sheet, never
-over a texture the template painted, so a donor project's own art survives.
-The title is painted where the `GAM` points into its 128-px atlas (on the
-sample, stage 0's sheet, over its `SOLID GEAR` logo): the level's logo, or with
-none its 64DD title words in the story's face (`static/n64dd/titles.json` —
-gs's disk reads `SQUAD GAME`; its web title is its own), and the project takes
-the level's `title` as its name before its key, so gs is `SQUAD` on GAME
-SELECT. Then the records the 2024 translation's `file formats.txt`
-describes, through the typed codecs in
-`packages/shmup-engine/src/n64/records.js`: a billboard model per frame in the
-stage's `MD`, an enemy entry per enemy letter (one per drop digit on its cells)
-in its `BL` with score, HP, speed, a shot when the record fires and the item it
-drops, the boss with the stage-clear flag, and the layout — every cell on the
-map layer at the ship's own height, across the ship's reach by column, at the
-frame its row scrolls in, the boss after the last wave; the ship and the item
-icons as common models 10 and 12..18 in `CMD` with the item entries in `CBL`
-pointing at them; `GAM` with the final stage set, the player on the ship's
-model, and the HUD's stock ship painted as the level's ship where the `GAM`'s
-sprite table points into `CGR`. A donor's first project is the template
+over a texture the template painted, so a donor project's own art survives. The
+title is painted where the `GAM` points into its 128-px atlas (on the sample,
+stage 0's sheet, over its `SOLID GEAR` logo): the level's logo, or with none its
+64DD title words in the story's face (`static/n64dd/titles.json` — gs's disk
+reads `SQUAD GAME`; its web title is its own), and the project takes the level's
+`title` as its name before its key, so gs is `SQUAD` on GAME SELECT. Then the
+records the 2024 translation's `file formats.txt` describes, through the typed
+codecs in `packages/shmup-engine/src/n64/records.js`: a billboard model per
+frame in the stage's `MD`, an enemy entry per enemy letter (one per drop digit
+on its cells) in its `BL` with score, HP, speed, a shot when the record fires
+and the item it drops, the boss with the stage-clear flag, and the layout —
+every cell on the map layer at the ship's own height, across the ship's reach by
+column, at the frame its row scrolls in, the boss after the last wave; the ship
+and the item icons as common models 10 and 12..18 in `CMD` with the item entries
+in `CBL` pointing at them; `GAM` with the final stage set, the player on the
+ship's model, and the HUD's stock ship painted as the level's ship where the
+`GAM`'s sprite table points into `CGR`. A donor's first project is the template
 (`--template NAME` picks another): its `CBL`, `MUS` and `ULB` are carried byte
 for byte, its `CMD` with the ship and the item icons put in their slots, its
 `GAM` repaired to the cartridge's layout — the prototype's is nine bytes short
-and read as it is gave a tiny ship and a HUD of noise — and its stage map
-tables reused; without one, `GAM` is the cartridge's own initial game (the
-codecs' defaults re-encode that save byte for byte), `CMD` and `CBL` hold the
-level's ship and item icons and nothing else, the songs are blank and the maps
-unset. No record
-names the item icons, so the CLI asks the base atlas for its power-up frames and
-orders the art as the editor's atlas holds it; on gs the editor's disk and
-`build:ddd`'s are byte-identical on a donor. The donor's RAM area, LBA 1418 to
-4291, is carried verbatim: the two directory copies inside it are rewritten and
-nothing else there is touched.
+and read as it is gave a tiny ship and a HUD of noise — and its stage map tables
+reused; without one, `GAM` is the cartridge's own initial game (the codecs'
+defaults re-encode that save byte for byte), `CMD` and `CBL` hold the level's
+ship and item icons and nothing else, the songs are blank and the maps unset. No
+record names the item icons, so the CLI asks the base atlas for its power-up
+frames and orders the art as the editor's atlas holds it; on gs the editor's
+disk and `build:ddd`'s are byte-identical on a donor. The donor's RAM area, LBA
+1418 to 4291, is carried verbatim: the two directory copies inside it are
+rewritten and nothing else there is touched.
 
 What is **not** written, and what is not known: the writable directory and its
 allocation map, `DEZA3D.SYS` and `DEZA3D.HSC`; any layout effect but a story's
 (no song, no camera, no stage-clear command — the boss's flag is relied on); the
-`MUS` bodies. And every number the records carry that is not a measurement — that a
-stage's model _k_ is model number 20 + _k_, the speed and hit-size tables — is a
-reading of the document and of the cartridge's sample stages, marked _likely_ in
-the code; where an enemy flies was measured in a boot on 2026-10-25 (a layout
-entry's y is its height, and only one at the ship's, 800, can be shot), as was
-the scale a sprite wants there. A disk built on the prototype keeps the boot
-program and the save area the cartridge needs for disk mode; one built from
-nothing is recognised by this
-repo's reader and is not expected to put the cartridge into disk mode. Every
-disk is read back through the parser before it is written — the directory, its
-invariants, every new stream decompressed and compared — and the fixture-gated
-test rebuilds the prototype from its own two projects and gets the same bytes.
-CI boots none — there is no cartridge or disk fixture in it — but a disk built
-on the prototype was booted in the launcher's player on 2026-10-20/21: the
-project is listed, loads and plays, its stages open on their story, and its
-enemies come down the screen as sprites lying on the ground plane
-(FORMAT-N64.md "A model's texture"); on 2026-10-25 its ship and HUD drew as the
-level's and its shot brought an enemy down (FORMAT-N64.md "The ship, its HUD
-and its shot"). None has been put on hardware.
-`packages/shmup-engine/FORMAT-N64.md` records the writer's reach, confidence by
-confidence, and its "What the writer does not write" is the list of what a boot
-would settle.
+`MUS` bodies. And every number the records carry that is not a measurement —
+that a stage's model _k_ is model number 20 + _k_, the speed and hit-size tables
+— is a reading of the document and of the cartridge's sample stages, marked
+_likely_ in the code; where an enemy flies was measured in a boot on 2026-10-25
+(a layout entry's y is its height, and only one at the ship's, 800, can be
+shot), as was the scale a sprite wants there. A disk built on the prototype
+keeps the boot program and the save area the cartridge needs for disk mode; one
+built from nothing is recognised by this repo's reader and is not expected to
+put the cartridge into disk mode. Every disk is read back through the parser
+before it is written — the directory, its invariants, every new stream
+decompressed and compared — and the fixture-gated test rebuilds the prototype
+from its own two projects and gets the same bytes. CI boots none — there is no
+cartridge or disk fixture in it — but a disk built on the prototype was booted
+in the launcher's player on 2026-10-20/21: the project is listed, loads and
+plays, its stages open on their story, and its enemies come down the screen as
+sprites lying on the ground plane (FORMAT-N64.md "A model's texture"); on
+2026-10-25 its ship and HUD drew as the level's and its shot brought an enemy
+down (FORMAT-N64.md "The ship, its HUD and its shot"). None has been put on
+hardware. `packages/shmup-engine/FORMAT-N64.md` records the writer's reach,
+confidence by confidence, and its "What the writer does not write" is the list
+of what a boot would settle.
 
 **And the launcher can boot it.** A data disk needs two files that are not ours
 to ship — Dezaemon 3D's cartridge and the 64DD's own IPL ROM — so, as the Super
@@ -4436,14 +4409,14 @@ Two routes, because they are good at different things:
   window is a plain one — `Deno.BrowserWindow` has no fullscreen or kiosk
   option. On macOS `desktop.ts` makes it fullscreen anyway, natively and at
   once, by sending the window `toggleFullScreen:` through the Objective-C
-  runtime (`lib/macos-fullscreen.ts`); `--windowed` / `SHMUPX_WINDOWED=1`
-  keeps the window. Launched from Big Picture there is no click to wait for,
-  and a pad press is not a gesture Chromium accepts. Elsewhere the dashboard
-  asks for fullscreen itself as soon as it is up (`requestLauncherFullscreen`
-  in `svelte-src/Dashboard.svelte`, keyed on `/api/desktop-window` saying the
-  process owns a window). A request with no gesture behind it is refused, so
-  the first input — a key, a click, or any pad button — cashes it in; R3 and
-  the OSD's Fullscreen row still work.
+  runtime (`lib/macos-fullscreen.ts`); `--windowed` / `SHMUPX_WINDOWED=1` keeps
+  the window. Launched from Big Picture there is no click to wait for, and a pad
+  press is not a gesture Chromium accepts. Elsewhere the dashboard asks for
+  fullscreen itself as soon as it is up (`requestLauncherFullscreen` in
+  `svelte-src/Dashboard.svelte`, keyed on `/api/desktop-window` saying the
+  process owns a window). A request with no gesture behind it is refused, so the
+  first input — a key, a click, or any pad button — cashes it in; R3 and the
+  OSD's Fullscreen row still work.
 
 CEF rather than the default OS webview because this is a controller-driven
 Phaser game and the native webviews do not agree about the Gamepad API:
@@ -4604,10 +4577,10 @@ Vite already put in `_fresh/client`.
 ### What the app downloads once
 
 The page in a packaged app keeps nothing past the launch: under `deno desktop`
-the CEF profile is a fresh `$TMPDIR/laufey_cef_<pid>/` every time and the
-origin is `127.0.0.1:<ephemeral port>`, so IndexedDB, Cache Storage,
-localStorage and the emulator service worker all start empty. So the packaged
-**server** keeps what has to last, under the launcher's data directory
+the CEF profile is a fresh `$TMPDIR/laufey_cef_<pid>/` every time and the origin
+is `127.0.0.1:<ephemeral port>`, so IndexedDB, Cache Storage, localStorage and
+the emulator service worker all start empty. So the packaged **server** keeps
+what has to last, under the launcher's data directory
 (`~/Library/Application Support/shmupX`, `~/.local/share/shmupX`,
 `%LOCALAPPDATA%\shmupX`), and none of it runs in a checkout or on the deploy:
 
@@ -4620,8 +4593,8 @@ localStorage and the emulator service worker all start empty. So the packaged
   the arcade core `local`, so `/arcade/**` comes from this store (from the
   catalogue's origin) instead of the service worker, and its MAME engine from
   archive.org into `/arcade/emularity/engine/` — the player's ENGINE_LOCAL. A
-  romset's first request (the eShop install's probe) waits for the whole board
-  — romset, player, recipe, core — so a board installed once plays offline.
+  romset's first request (the eShop install's probe) waits for the whole board —
+  romset, player, recipe, core — so a board installed once plays offline.
   Manifests and player pages refresh when the network answers within 4s.
 - **`kept-storage.json`** — the installed-cores set, the arcade shelf and the
   favorites (`lib/kept-storage.ts`). Every HTML page the packaged server sends
@@ -4644,11 +4617,10 @@ launcher for the Steam store, laid out as the depots it uploads as:
 | `build/steam/steamworks`     | —                   | steamcmd scripts, app and depot ids to fill |
 
 Beside them, `build/steam/README.txt` says all of that again for whoever does
-the upload. Linux gets the app directory rather than the AppImage because
-Steam runs a depot's files where they lie, and a self-mounting squashfs under
-Steam's runtime container is one more thing to go wrong. Upload the Linux and
-macOS depots from a Linux or macOS machine so their files keep the executable
-bit.
+the upload. Linux gets the app directory rather than the AppImage because Steam
+runs a depot's files where they lie, and a self-mounting squashfs under Steam's
+runtime container is one more thing to go wrong. Upload the Linux and macOS
+depots from a Linux or macOS machine so their files keep the executable bit.
 
 **What it leaves out.** Some of what a checkout serves is not this project's to
 sell, and `lib/member-content.ts` is the whole policy for it: one rule per
@@ -4672,8 +4644,8 @@ cover them, a folder wherever a whole folder is member content, since Windows
 caps `deno compile`'s command line at 32,767 characters (`lib/member-build.ts`
 `minimalExcludes`) — and writes them into
 `build/steam/members/shmupx-member-<id>.zip` instead: each file at its own URL
-path, plus a `member.json` naming the pack and its files. A pack with nothing
-in this checkout is not written. `deno task members:pack` writes just the packs,
+path, plus a `member.json` naming the pack and its files. A pack with nothing in
+this checkout is not written. `deno task members:pack` writes just the packs,
 from `static/`, without building anything.
 
 Some of it the rules cannot take out by file, and every Steam build prints those
@@ -4683,9 +4655,9 @@ traced to a source, and the engine carries tables extracted from Dezaemon 2's
 binaries (`REVIEW` in `lib/member-content.ts`).
 
 **How it does without.** The binary embeds `build/flavor/flavor.json`, and
-`desktop.ts` reads that marker before the server loads (`lib/launcher-flavor.ts`;
-only a packaged app reads it, so a checkout that once ran a Steam build is not
-one). In the Steam build:
+`desktop.ts` reads that marker before the server loads
+(`lib/launcher-flavor.ts`; only a packaged app reads it, so a checkout that once
+ran a Steam build is not one). In the Steam build:
 
 - every path a member rule names is answered out of the member packs
   (`lib/member-packs.ts`), and never fetched from the deploy the way the free
@@ -4706,93 +4678,92 @@ reads one byte. Nothing is unpacked. It is found in any of:
 - **Settings → MEMBER FILES**, which imports a picked zip into the data
   directory's `members/` (`/api/members`);
 - that folder itself — `%LOCALAPPDATA%\shmupX\members`,
-  `~/.local/share/shmupX/members`, `~/Library/Application Support/shmupX/members`
-  — or a `members` folder beside the game's own files (Steam → Manage → Browse
-  local files);
+  `~/.local/share/shmupX/members`,
+  `~/Library/Application Support/shmupX/members` — or a `members` folder beside
+  the game's own files (Steam → Manage → Browse local files);
 - `--members <folder>` or `SHMUPX_MEMBERS` (several, with the PATH delimiter).
 
-A zip dropped in while the launcher runs is found by the next request for one
-of its files, with no restart, and a folder holding a `member.json` works as
-well as the zip it came from. A pack can only ever answer for paths a member
-rule names, so no zip can stand in for the launcher's own pages. A source
-checkout takes packs back with `deno task members:restore <zip or folder>...`,
-which writes their files into `static/` — again, member paths only.
+A zip dropped in while the launcher runs is found by the next request for one of
+its files, with no restart, and a folder holding a `member.json` works as well
+as the zip it came from. A pack can only ever answer for paths a member rule
+names, so no zip can stand in for the launcher's own pages. A source checkout
+takes packs back with `deno task members:restore <zip or folder>...`, which
+writes their files into `static/` — again, member paths only.
 
 **A pack can bring a console.** A pack's `member.json` may carry `ui`: strip
 sections in the shape of a `static/emulators.json` core entry
 (`lib/member-ui.ts`), which `/api/members` hands the dashboard with the pack.
 The dashboard adds a tile for each the moment MEMBER FILES imports the pack —
 shelved from the list the pack carries and opened the way an installed core's
-rows are, with the bring-your-own picker and the empty-shelf note the pack
-wrote for itself — and the tile goes when the next read finds the pack gone.
-The Settings row counts the shelves in the strip, and a catalogue core the
-pack provides defers to it: its EMULATORS row reads MEMBER PACK and installs
-nothing. The declaration is read strictly — only the known fields, and only
-sections whose player, shelf list and icon the pack itself carries — so a
-pack's tile can open what the pack brought and nothing else. The `switch` pack
-is the first (below); the rule's `ui` in `lib/member-content.ts` is what
-`members:pack` writes into its `member.json`.
+rows are, with the bring-your-own picker and the empty-shelf note the pack wrote
+for itself — and the tile goes when the next read finds the pack gone. The
+Settings row counts the shelves in the strip, and a catalogue core the pack
+provides defers to it: its EMULATORS row reads MEMBER PACK and installs nothing.
+The declaration is read strictly — only the known fields, and only sections
+whose player, shelf list and icon the pack itself carries — so a pack's tile can
+open what the pack brought and nothing else. The `switch` pack is the first
+(below); the rule's `ui` in `lib/member-content.ts` is what `members:pack`
+writes into its `member.json`.
 
-**Trying a pack before a Steam build.** Only the Steam build reads packs on
-its own. Any other build — the free launcher, a checkout under
-`deno task dev` — reads them when `SHMUPX_MEMBERS` (or `--members`) names a
-folder, from that folder only, and files an import there; its packs answer
-first, and whatever the build carries or downloads answers for the rest.
-`/api/members` says which kind it is (`exclusive`). One wrinkle under
-`deno task dev`: Vite serves `static/` before the Fresh app sees a request,
-so a file the checkout holds — the committed, empty Switch cartridge list —
-shadows the pack's copy there; what the checkout lacks (the core, the keys,
-the cartridges) comes from the pack as it would in a launcher.
+**Trying a pack before a Steam build.** Only the Steam build reads packs on its
+own. Any other build — the free launcher, a checkout under `deno task dev` —
+reads them when `SHMUPX_MEMBERS` (or `--members`) names a folder, from that
+folder only, and files an import there; its packs answer first, and whatever the
+build carries or downloads answers for the rest. `/api/members` says which kind
+it is (`exclusive`). One wrinkle under `deno task dev`: Vite serves `static/`
+before the Fresh app sees a request, so a file the checkout holds — the
+committed, empty Switch cartridge list — shadows the pack's copy there; what the
+checkout lacks (the core, the keys, the cartridges) comes from the pack as it
+would in a launcher.
 
 ### The Switch pack
 
-cmg's Nintendo Switch section — Voland in the browser, bring-your-own
-cartridges — is here as a member pack rather than a mirrored core. What a
-checkout stages under `static/` is what `deno task members:pack` zips into
+cmg's Nintendo Switch section — Voland in the browser, bring-your-own cartridges
+— is here as a member pack rather than a mirrored core. What a checkout stages
+under `static/` is what `deno task members:pack` zips into
 `build/steam/members/shmupx-member-switch.zip`:
 
-| path                      | what                                                        | how it gets there                      |
-| ------------------------- | ----------------------------------------------------------- | -------------------------------------- |
-| `static/switch/play.html` | the player, ported from cmg's                               | committed                              |
-| `static/switch/core/`     | Voland's `switch_core.js` + `.wasm`, a GPL build artifact   | `scripts/build-voland-core.sh`, in WSL |
-| `static/switch/keys/`     | `prod.keys` (and `title.keys`) dumped from your own console | you                                    |
+| path                      | what                                                         | how it gets there                      |
+| ------------------------- | ------------------------------------------------------------ | -------------------------------------- |
+| `static/switch/play.html` | the player, ported from cmg's                                | committed                              |
+| `static/switch/core/`     | Voland's `switch_core.js` + `.wasm`, a GPL build artifact    | `scripts/build-voland-core.sh`, in WSL |
+| `static/switch/keys/`     | `prod.keys` (and `title.keys`) dumped from your own console  | you                                    |
 | `static/NintendoSwitch/`  | `.xci` / `.nsp` / `.nro` cartridges, `covers/`, and the list | you; `deno task switch:manifest`       |
 
 Only the page and an empty list are committed; the rest is gitignored, and no
-packaged build embeds it either (`lib/streamed-payloads.ts`
-`LEFT_OUT_FOLDERS` — a cartridge runs to tens of gigabytes). The pack is the
-only way any of it reaches a launcher, which is why the page is in the pack
-too: the pack is the whole console, and a launcher without it has no Switch
-tile. Build the core first — the script clones Voland, patches the one CMake
-line that does not link, and installs the output; from Windows run it in WSL,
-since emsdk publishes no windows-arm64 Emscripten — then drop the keys and
-cartridges in and run `switch:manifest` before `members:pack`.
+packaged build embeds it either (`lib/streamed-payloads.ts` `LEFT_OUT_FOLDERS` —
+a cartridge runs to tens of gigabytes). The pack is the only way any of it
+reaches a launcher, which is why the page is in the pack too: the pack is the
+whole console, and a launcher without it has no Switch tile. Build the core
+first — the script clones Voland, patches the one CMake line that does not link,
+and installs the output; from Windows run it in WSL, since emsdk publishes no
+windows-arm64 Emscripten — then drop the keys and cartridges in and run
+`switch:manifest` before `members:pack`.
 
 What the player can do is what Voland can do, which as of this port is
-instantiate: the core answers its nine exported calls and the page reports
-CORE ONLINE — CANNOT BOOT CARTRIDGES, because upstream's CPU backend is a
-no-op and nothing in its FFI takes a cartridge or a key. The page keeps one
-seam for the day that changes (`bootCartridge`, and an `adapter.js` beside
-the core defining `window.ShmupXVolandAdapter`). Without a core it shows a
-setup panel that checks cross-origin isolation, WebGPU, OPFS, WASM memory64
-and the keys, and prints the build recipe. The player is a top-level page,
-not the game frame, because SharedArrayBuffer needs COOP/COEP
-(`ISOLATED_PLAYERS`); a cartridge picked from disk reaches it through
-IndexedDB (`shmupx-byo`, the handoff `lib/member-ui.ts` names) and `?byo=1`.
-The keys live under `/switch/keys/` rather than cmg's `/bios/`, which the
-emulator mirror claims for the PSX and Saturn BIOS whenever a mirrored core
-is installed.
+instantiate: the core answers its nine exported calls and the page reports CORE
+ONLINE — CANNOT BOOT CARTRIDGES, because upstream's CPU backend is a no-op and
+nothing in its FFI takes a cartridge or a key. The page keeps one seam for the
+day that changes (`bootCartridge`, and an `adapter.js` beside the core defining
+`window.ShmupXVolandAdapter`). Without a core it shows a setup panel that checks
+cross-origin isolation, WebGPU, OPFS, WASM memory64 and the keys, and prints the
+build recipe. The player is a top-level page, not the game frame, because
+SharedArrayBuffer needs COOP/COEP (`ISOLATED_PLAYERS`); a cartridge picked from
+disk reaches it through IndexedDB (`shmupx-byo`, the handoff `lib/member-ui.ts`
+names) and `?byo=1`. The keys live under `/switch/keys/` rather than cmg's
+`/bios/`, which the emulator mirror claims for the PSX and Saturn BIOS whenever
+a mirrored core is installed.
 
 ### Favorites in Steam
 
 Like RetroDECK's Steam Sync: star a game and it becomes a game of its own in
 Steam's library. That works for a row in **Games** or on a console's shelf (F,
-L3, or the row's ☆) and for a game on the Dezaemon shelf (its X, or the
-editor's SAVED GAMES drawer, which shares that list). The entry runs the
-launcher with `--game <section>:<row>` or `--play <slug>`. The dashboard opens
-that game as soon as its row has loaded (`/api/launch`), and leaving the game
-quits the launcher, window and all — a borrowed browser is closed too — so
-Steam sees the game it started end. Unstarring a game takes its entry out.
+L3, or the row's ☆) and for a game on the Dezaemon shelf (its X, or the editor's
+SAVED GAMES drawer, which shares that list). The entry runs the launcher with
+`--game <section>:<row>` or `--play <slug>`. The dashboard opens that game as
+soon as its row has loaded (`/api/launch`), and leaving the game quits the
+launcher, window and all — a borrowed browser is closed too — so Steam sees the
+game it started end. Unstarring a game takes its entry out.
 
 The page does nothing but star. Both lists are kept keys (`lib/kept-storage.ts`
 `cmg-game-favs`, `cmg-deza-favs`), so in a packaged launcher every change to
@@ -4812,25 +4783,24 @@ ADD TO STEAM never mistakes one for the launcher's own entry, even though they
 run the same binary. A shelf game is listed under its own title from the
 database, with its title screen as the library art; a dashboard row uses its
 name and icon. The art is written only where none is, so art the player picked
-is never replaced. A favorite runs a file its arguments can reach: the
-installed copy of an AppImage, the Steam depot's `AppRun`, and on macOS the
-binary inside the bundle. As with ADD TO STEAM, **restart Steam** to see new
-entries.
+is never replaced. A favorite runs a file its arguments can reach: the installed
+copy of an AppImage, the Steam depot's `AppRun`, and on macOS the binary inside
+the bundle. As with ADD TO STEAM, **restart Steam** to see new entries.
 
 **On macOS, Steam Input is switched off for shmupX's entries.** Steam Input
-hands a game the pad by hiding it behind a virtual one, and macOS has no
-virtual gamepad to hide it behind: Steam keeps the real pad open, applies a
-template that sends the launcher nothing, and from Big Picture every press
-lands in Steam instead. `lib/steam-input.ts` writes the same per-game choice
-Steam's own Controller settings do — `UseSteamControllerConfig "0"` under the
-entry's appid in each account's `localconfig.vdf` — for the launcher's entry
-and every favorite's, and leaves alone any entry the player already chose a
-setting for. Steam rewrites that file from memory while it runs, so the edit is
-made only while Steam is closed: at once if it is, otherwise the moment it quits
-while the launcher is still open (the restart ADD TO STEAM asks for anyway).
-The edit is an insertion before a closing brace and nothing else; a file it
-cannot read is reported and left untouched. On Windows and Linux, where the
-virtual pad is what makes a controller work at all, none of this runs.
+hands a game the pad by hiding it behind a virtual one, and macOS has no virtual
+gamepad to hide it behind: Steam keeps the real pad open, applies a template
+that sends the launcher nothing, and from Big Picture every press lands in Steam
+instead. `lib/steam-input.ts` writes the same per-game choice Steam's own
+Controller settings do — `UseSteamControllerConfig "0"` under the entry's appid
+in each account's `localconfig.vdf` — for the launcher's entry and every
+favorite's, and leaves alone any entry the player already chose a setting for.
+Steam rewrites that file from memory while it runs, so the edit is made only
+while Steam is closed: at once if it is, otherwise the moment it quits while the
+launcher is still open (the restart ADD TO STEAM asks for anyway). The edit is
+an insertion before a closing brace and nothing else; a file it cannot read is
+reported and left untouched. On Windows and Linux, where the virtual pad is what
+makes a controller work at all, none of this runs.
 
 ### Keeping it current
 
@@ -5136,22 +5106,23 @@ phone into a monitor (Pixel Desktop mode, or any phone with DisplayPort over
 USB-C) and the game moves to the monitor while the phone shows the touch
 controller: two sticks for a twin-stick game, a stick and ABXY for the rest. The
 pad is the same [`static/virtual-pad/`](static/virtual-pad/) page the launcher
-uses, staged into `www/virtual-pad/` with a `www/second-screen.json` saying which
-layout and which page is the game (`tools/build-level/lib/second-screen.js`).
-The game's window on the monitor is a `ScreenActivity` launched onto that
-display. It serves `www/` on the same `https://localhost` origin as Cordova's own
-WebView, so saves follow the game. Every controller message is handed to the
-game's page through `pad-shim.js`, injected on first use, which makes it one
-more standard gamepad. If the app was opened on the monitor instead (a Desktop
-mode taskbar tap), the roles swap: the game stays where it is and the controller
-opens on the phone. Unplugging brings the game back to the phone. **PLAY HERE**
-on the controller, or Back on either screen, does the same until the displays
-next change. A build without `second-screen.json` stays on one screen.
+uses, staged into `www/virtual-pad/` with a `www/second-screen.json` saying
+which layout and which page is the game
+(`tools/build-level/lib/second-screen.js`). The game's window on the monitor is
+a `ScreenActivity` launched onto that display. It serves `www/` on the same
+`https://localhost` origin as Cordova's own WebView, so saves follow the game.
+Every controller message is handed to the game's page through `pad-shim.js`,
+injected on first use, which makes it one more standard gamepad. If the app was
+opened on the monitor instead (a Desktop mode taskbar tap), the roles swap: the
+game stays where it is and the controller opens on the phone. Unplugging brings
+the game back to the phone. **PLAY HERE** on the controller, or Back on either
+screen, does the same until the displays next change. A build without
+`second-screen.json` stays on one screen.
 
 **An eShop web build as an APK.** `deno task build:android shmup-party-ps2`
 wraps a `kind: "web"` eShop entry: its `downloadUrl` zip is unpacked under
-`build/shelf/web/<slug>/` and handed to the tool as `--web-dir`, with
-`--entry` (the catalog's `entry`, e.g. `play/index.html`) and `--pad twin` for a
+`build/shelf/web/<slug>/` and handed to the tool as `--web-dir`, with `--entry`
+(the catalog's `entry`, e.g. `play/index.html`) and `--pad twin` for a
 `twinStick` game. www/ is the build as-is, and `cordova.js` is injected into the
 entry page. Android and iOS only, since a web build already plays in a browser.
 `--name "Shmup Party"` gives it a cleaner slug and package id than the ↑ in the
@@ -5160,21 +5131,20 @@ title allows.
 **The APK's icon is the game's own ship.** The scaffold's launcher icons are
 Duke — 2028.Ai's player, his first frame scaled by whole pixels to each Android
 density. A game that flies a player of its own gets the same treatment from
-*its* first frame: `tools/build-level/lib/app-icon.js` applies `playsOwnShip`'s
+_its_ first frame: `tools/build-level/lib/app-icon.js` applies `playsOwnShip`'s
 rule (`playerData.texture` set and, unless the record is a Dezaemon import,
 different from the base game's in `game.json`), cuts that frame out of the
 level's own atlas — or out of `game_asset.png` for a roster ship the base sheet
-already has — trims the air around it, and writes the six densities plus the
-PWA sizes to `build/<slug>/app-icon/`, which `run-cordova.js` lays over the
-cordova project's `res/android/` and `icons/` (so the Mobile shelf's row shows
-it too). A record that merely restates Duke, or names a frame no atlas has,
-keeps Duke — and says so in the build log. The desktop targets wear it too:
+already has — trims the air around it, and writes the six densities plus the PWA
+sizes to `build/<slug>/app-icon/`, which `run-cordova.js` lays over the cordova
+project's `res/android/` and `icons/` (so the Mobile shelf's row shows it too).
+A record that merely restates Duke, or names a frame no atlas has, keeps Duke —
+and says so in the build log. The desktop targets wear it too:
 `run-deno-desktop.js` hands `deno desktop` the set's `icon-512.png` for Linux
-and Windows, and for a Mac assembles its `.icns` from the set's 32, 128, 256
-and 512 (the scaffold has only the 512, so a game's own ship is the sharper
-Mac icon). `tests/build_level_app_icon_test.ts` runs the Node code against
-fixtures encoded by `lib/ps2/png.ts`, whose Node port is
-`tools/build-level/lib/png.js`.
+and Windows, and for a Mac assembles its `.icns` from the set's 32, 128, 256 and
+512 (the scaffold has only the 512, so a game's own ship is the sharper Mac
+icon). `tests/build_level_app_icon_test.ts` runs the Node code against fixtures
+encoded by `lib/ps2/png.ts`, whose Node port is `tools/build-level/lib/png.js`.
 
 `build:ios` needs cordova everywhere and Xcode on top of it to finish. On a Mac
 it compiles the staged project with `xcodebuild` and wraps the result as an
@@ -5207,39 +5177,39 @@ profile in the repository's secrets, exports an `.ipa`, uploads it to TestFlight
 with an App Store Connect API key and attaches the `.ipa` to the run. The editor
 watches the run — which step it is on, whether Apple took the upload, a
 `DOWNLOAD .IPA` link either way — and the same from a terminal is
-`deno task publish:ios foo` (`--no-upload` signs without uploading,
-`--run <id>` watches one already going, `--download <dir>` saves the artifact).
-The old local export stays one row down, **EXPORT XCODE PROJECT**.
+`deno task publish:ios foo` (`--no-upload` signs without uploading, `--run <id>`
+watches one already going, `--download <dir>` saves the artifact). The old local
+export stays one row down, **EXPORT XCODE PROJECT**.
 
 Three things have to be true on the machine serving the editor and in the
 repository:
 
 - **A GitHub token** that may run Actions on `shmupX/shmupX.github.io`:
   `GITHUB_TOKEN` or `GH_TOKEN` in the server's environment, or the GitHub CLI
-  signed in (`gh auth login` — the route reads `gh auth token`). A classic
-  token needs the `repo` and `workflow` scopes; a fine-grained one, Actions
-  read and write. Without one the route answers 412 and the status line says
-  which to set. `SHMUPX_IOS_REPO` / `SHMUPX_IOS_REF` point a fork or a branch
-  at itself; `workflow_dispatch` only knows a workflow file that is on the ref
-  it is asked for, so the workflow has to be on `main` (or on the ref named)
-  before the button works.
+  signed in (`gh auth login` — the route reads `gh auth token`). A classic token
+  needs the `repo` and `workflow` scopes; a fine-grained one, Actions read and
+  write. Without one the route answers 412 and the status line says which to
+  set. `SHMUPX_IOS_REPO` / `SHMUPX_IOS_REF` point a fork or a branch at itself;
+  `workflow_dispatch` only knows a workflow file that is on the ref it is asked
+  for, so the workflow has to be on `main` (or on the ref named) before the
+  button works.
 - **The Apple secrets**, the ones 2019-es7's `ios-testflight.yml` already uses,
   under the same names so they copy over as they are: `BUILD_CERTIFICATE_BASE64`
   and `P12_PASSWORD` (the Apple Distribution `.p12`),
   `BUILD_PROVISION_PROFILE_BASE64` (an App Store profile), `KEYCHAIN_PASSWORD`
-  (any string), `APPLE_TEAM_ID`, `CODE_SIGN_IDENTITY`
-  (`Apple Distribution: …`), and `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_API_KEY`
-  (an App Store Connect API key). **Without the certificate and profile the run
-  does not fail**: it archives an unsigned `.ipa`, attaches it, skips the upload
-  and says so — a dry run of everything but Apple.
+  (any string), `APPLE_TEAM_ID`, `CODE_SIGN_IDENTITY` (`Apple Distribution: …`),
+  and `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_API_KEY` (an App Store Connect API
+  key). **Without the certificate and profile the run does not fail**: it
+  archives an unsigned `.ipa`, attaches it, skips the upload and says so — a dry
+  run of everything but Apple.
 - **An app record and a profile for the bundle id.** App Store Connect takes a
   build only for a bundle id it already has an app for, signed with a profile
   for that id. The default is `com.easierbycode.game2028` — 2019-es7's
   _2028.ai_, the record the cloud game _foo_ (which is that game) has been
   uploaded to and tested on devices under; the `IOS_BUNDLE_ID` repository
   variable or the dispatch's `bundle_id` input changes it. The workflow reads
-  the profile's own application identifier and refuses, in a second, a bundle
-  id the profile is not for. Build numbers are the clock
+  the profile's own application identifier and refuses, in a second, a bundle id
+  the profile is not for. Build numbers are the clock
   (`20261025.1430.<run number>`), so this repository's uploads never collide
   with the `1.0.<run number>` 2019-es7's own runs used on the same record.
 
@@ -5259,48 +5229,48 @@ the route's three refusals.
 
 The drawer's **PUBLISH ›** row (and the IOS target's **PUBLISH IOS BUILD**)
 opens a bottom sheet that takes the saved game to three stores at once, every
-build on a GitHub runner — the iOS pipeline above, generalised. `static/editor/
-publish-panel.js` draws it; `routes/api/publish.ts` over `lib/store-publish.ts`
-is its server; `tests/store_publish_test.ts` pins the seams the way the iOS
-test does.
+build on a GitHub runner — the iOS pipeline above, generalised.
+`static/editor/
+publish-panel.js` draws it; `routes/api/publish.ts` over
+`lib/store-publish.ts` is its server; `tests/store_publish_test.ts` pins the
+seams the way the iOS test does.
 
 - **STORES.** Three cards — App Store Connect (`ios-publish.yml`), Steam
   (`steam-publish.yml`), itch.io (`itch-publish.yml`) — each a toggle (include
-  it in this publish) and a `›` that opens its settings in place. The line
-  under each name says whether the repository holds the secrets the store
-  needs, read off GitHub's secret _names_ (never values; a token that may not
-  list them gets "the run says"). Steam needs `STEAM_USERNAME` and
-  `STEAM_CONFIG_VDF` (a steamcmd `config.vdf`, base64, after one logged-in
-  run); itch.io needs `BUTLER_API_KEY`. Without them a run builds everything
-  and stops before the upload, saying so. Repository variables default the
-  settings: `IOS_BUNDLE_ID`, `STEAM_APP_ID`, `STEAM_DEPOT_ID`, `ITCH_TARGET`.
+  it in this publish) and a `›` that opens its settings in place. The line under
+  each name says whether the repository holds the secrets the store needs, read
+  off GitHub's secret _names_ (never values; a token that may not list them gets
+  "the run says"). Steam needs `STEAM_USERNAME` and `STEAM_CONFIG_VDF` (a
+  steamcmd `config.vdf`, base64, after one logged-in run); itch.io needs
+  `BUTLER_API_KEY`. Without them a run builds everything and stops before the
+  upload, saying so. Repository variables default the settings: `IOS_BUNDLE_ID`,
+  `STEAM_APP_ID`, `STEAM_DEPOT_ID`, `ITCH_TARGET`.
 - **Steam** builds the Linux and Windows desktop apps on `ubuntu-latest` with
   `tools/build-level … linux | windows` and lays both into **one depot**:
   `linux/` is the AppImage's AppDir (AppRun at its root — Steam runs a depot in
   place and its runtime has no FUSE), `windows/` the MSI's files (msiextract).
   Launch options in Steamworks point at `windows/<slug>.exe` and `linux/AppRun`.
-  SteamPipe can set any branch but the default one live, so BETA goes live
-  from the run and DEFAULT uploads and names the Steamworks page to set it live
-  on.
-- **itch.io** builds one channel per pick — `windows` (the MSI's files),
-  `linux` (the AppImage), `osx` (the arm64 .app), `html5` (the Phaser build,
-  `--stage-only`, `index.html` at its root) — packs a zip per channel
-  (attached to the run for a week) and `butler push`es each with
-  `--userversion` from the VERSION field.
-- **App Store Connect** is the iOS workflow with two more inputs: `upload`
-  off signs and attaches without TestFlight, `review` on adds a step after the
+  SteamPipe can set any branch but the default one live, so BETA goes live from
+  the run and DEFAULT uploads and names the Steamworks page to set it live on.
+- **itch.io** builds one channel per pick — `windows` (the MSI's files), `linux`
+  (the AppImage), `osx` (the arm64 .app), `html5` (the Phaser build,
+  `--stage-only`, `index.html` at its root) — packs a zip per channel (attached
+  to the run for a week) and `butler push`es each with `--userversion` from the
+  VERSION field.
+- **App Store Connect** is the iOS workflow with two more inputs: `upload` off
+  signs and attaches without TestFlight, `review` on adds a step after the
   upload — `scripts/asc-review.ts` waits for Apple to process the build, puts
   the store listing on the editable App Store version (the description on its
-  en-US localization, the panel's 6.7″ and 6.5″ stills on any display size
-  that has none yet), attaches the build and submits it for review, every
-  refusal an `::error` with Apple's reason.
-- **PUBLISH** saves the game first (the runners read it from the cloud by
-  name, which is why an imported cart has to be saved as a cloud game), writes
-  the **STORE LISTING** — title, description, the App Store stills — to
-  `shmupX/storeListings/<name>`, dispatches each picked workflow and watches
-  the runs: one row per store, a chip per step (STAGE · SIGN · UPLOAD;
-  STAGE · DEPOT · UPLOAD · BRANCH; STAGE · PACK · PUSH), a headline, OPEN RUN
-  and the artifacts. A run survives a reload; the watch picks it back up.
+  en-US localization, the panel's 6.7″ and 6.5″ stills on any display size that
+  has none yet), attaches the build and submits it for review, every refusal an
+  `::error` with Apple's reason.
+- **PUBLISH** saves the game first (the runners read it from the cloud by name,
+  which is why an imported cart has to be saved as a cloud game), writes the
+  **STORE LISTING** — title, description, the App Store stills — to
+  `shmupX/storeListings/<name>`, dispatches each picked workflow and watches the
+  runs: one row per store, a chip per step (STAGE · SIGN · UPLOAD; STAGE · DEPOT
+  · UPLOAD · BRANCH; STAGE · PACK · PUSH), a headline, OPEN RUN and the
+  artifacts. A run survives a reload; the watch picks it back up.
 - **CAPTURE SCREENSHOTS** (`routes/api/store-shots.ts`, `lib/store-shots.ts`)
   runs `scripts/testdrive-parity.ts <game> --targets web` — the tool-assisted
   pilot fighting the boss on the web runtime — and cuts one still from the
@@ -5308,17 +5278,18 @@ test does.
   1290×2796 and 1284×2778, Steam capsule 616×353, header 460×215 and 1920×1080,
   itch cover 630×500 and 1920×1080), nearest-neighbour scaled and letterboxed,
   into `build/publish/<slug>/shots/`. The App Store ones ride up with the next
-  publish; the Steam and itch.io ones are downloads for their store pages,
-  which neither store takes over its upload tool.
-- **PUBLISHES** is the game's log: every run of the three workflows whose
-  title names it, newest first, with the headline, the `::notice
-  title=Detail::` line each workflow leaves (bundle id and build number; depot,
-  branch and build; version and channel count), RUN #n and any artifact.
-  Completed runs are cached in the server for the session.
+  publish; the Steam and itch.io ones are downloads for their store pages, which
+  neither store takes over its upload tool.
+- **PUBLISHES** is the game's log: every run of the three workflows whose title
+  names it, newest first, with the headline, the `::notice
+  title=Detail::`
+  line each workflow leaves (bundle id and build number; depot, branch and
+  build; version and channel count), RUN #n and any artifact. Completed runs are
+  cached in the server for the session.
 
 Every store's workflow reads the same way: `::error` annotations with a title
-are why a run failed, `::notice title=Result::` is the headline of one that
-got through, `::notice title=Detail::` the log's line. `SHMUPX_PUBLISH_REPO` /
+are why a run failed, `::notice title=Result::` is the headline of one that got
+through, `::notice title=Detail::` the log's line. `SHMUPX_PUBLISH_REPO` /
 `SHMUPX_PUBLISH_REF` point every store at a fork or a branch at once (the iOS
 pair still works); a workflow has to be on that ref before its store can be
 dispatched.
@@ -5494,18 +5465,18 @@ Everything else in the export is data, produced by `lib/ps2/`:
   the level's sheet and went on at half size; once each they fit at full size.
 - **A frame that is only a dot or a hairline is drawn texel for pixel.** The
   port draws every frame at 448/480 of its size through the GS's bilinear
-  filter, which blends a texel's colour with its transparent neighbours and
-  then its alpha as well, so a texel on its own is dimmed twice over. Master
-  Arena Mod opens on a starfield made of enemies — a few hundred zako whose
-  whole picture is one grey pixel — and on the console each drew as a smudge a
-  shade off the backdrop: the ship scored off enemies nobody could see. The
-  packer lists every frame whose opaque texels fit a box no more than two wide
-  or two tall in the sheet's `meta.ps2Exact` (`isPinpoint`), and keeps such a
-  frame's texels whole when a sheet is reduced; the port's atlas manager is
-  patched to draw those unfiltered, on whole pixels, at the nearest whole
-  multiple of their size (`runtime-patches.ts`, "pinpoint frames";
-  `tests/ps2_pinpoint_test.ts` in shmup-harbor). Checked in PCSX2, where each
-  star reads back as the grey it was painted.
+  filter, which blends a texel's colour with its transparent neighbours and then
+  its alpha as well, so a texel on its own is dimmed twice over. Master Arena
+  Mod opens on a starfield made of enemies — a few hundred zako whose whole
+  picture is one grey pixel — and on the console each drew as a smudge a shade
+  off the backdrop: the ship scored off enemies nobody could see. The packer
+  lists every frame whose opaque texels fit a box no more than two wide or two
+  tall in the sheet's `meta.ps2Exact` (`isPinpoint`), and keeps such a frame's
+  texels whole when a sheet is reduced; the port's atlas manager is patched to
+  draw those unfiltered, on whole pixels, at the nearest whole multiple of their
+  size (`runtime-patches.ts`, "pinpoint frames"; `tests/ps2_pinpoint_test.ts` in
+  shmup-harbor). Checked in PCSX2, where each star reads back as the grey it was
+  painted.
 - The level's custom atlas is merged over the base one exactly as the browser
   player composites it, and the result is made **self-sufficient**: a frame the
   level names but never customised is pulled from the base sheet, because the
@@ -5673,10 +5644,10 @@ time `buildRuntimeBundle` hands the bundle out; an anchor that is not there
 exactly once fails the build rather than ship a disc without it. It belongs
 upstream, as a `godMode` the port reads itself.
 
-**A Dezaemon zako flies its script.** The port reads neither half of a
-record's `dezaemon` block, so gs's Clevin — a cart zako's record with his own
-face — fell straight down at the port's default speed and fired every 5 steps,
-the fire table's interval read as steps: a stream of badges, 24 a second.
+**A Dezaemon zako flies its script.** The port reads neither half of a record's
+`dezaemon` block, so gs's Clevin — a cart zako's record with his own face — fell
+straight down at the port's default speed and fired every 5 steps, the fire
+table's interval read as steps: a stream of badges, 24 a second.
 `lib/ps2/runtime-patches.ts` (`DEZA_ZAKO_RUNTIME`) wraps `createEnemy` and
 `enemyLoop` with the browser's appearance script — row for row, a Saturn frame
 being two of the browser's 120 Hz steps — and its gun: the fire pulse, the
@@ -5692,10 +5663,10 @@ the 150-slot enemy pool (the survey counted at most 149 live objects of every
 kind), and a full pool drops the spawn. The port had neither: it fired a stock
 bullet for it every interval + 1 Saturn frames, and kept every shot until it
 crossed the edge of the field. Master Arena Mod's stage-0 shooter (`deza0_54`,
-interval 3) did so every 8 steps, so eight of them put ~470 bullets in the air in
-20 seconds, still climbing, and the console's step cost climbed with them:
-`FixedStep` runs at most 5 steps a tick and drops the rest, so the game fell into
-slow motion, and a slower game kept every bullet longer.
+interval 3) did so every 8 steps, so eight of them put ~470 bullets in the air
+in 20 seconds, still climbing, and the console's step cost climbed with them:
+`FixedStep` runs at most 5 steps a tick and drops the rest, so the game fell
+into slow motion, and a slower game kept every bullet longer.
 
 Two halves fix it. The disc (`discStage`, `stageRecipes` in `lib/ps2/assets.ts`)
 now ships the records a shipped shooter's big shot spawns
@@ -5710,8 +5681,8 @@ name something else. And the runtime (`dezaBigShot` in `DEZA_ZAKO_RUNTIME`)
 spawns the record as the browser's `spawnBigShot` does — centred on the shooter,
 with its own script, hp and art (Master Arena's are roses) — on the hardware's
 reload: counted every Saturn frame and refilled on the frame it reads 0, on the
-field or off, so a shooter off the field never banks a shot. A recipe without the
-record still gets the stand-in bullet.
+field or off, so a shooter off the field never banks a shot. A recipe without
+the record still gets the stand-in bullet.
 
 Two bounds, both refusing the spawn the way a full pool does: enemies and shots
 together stay under `DEZA_OBJECT_POOL` (150, the hardware's), which also bounds
@@ -5731,18 +5702,17 @@ own shots (`BOSS_RUNTIME`) are not counted or capped, and armour (a shot that
 shatters the player's) is not modelled: the spawned shots can be shot down.
 
 **Running into an enemy** costs one hit and kills the enemy, as in the browser.
-The port only hurt the ship and left the enemy flying through it, and the
-ship's blink after a hit — the port's 30 steps — lasted a quarter of a second
-at the build's 120, so one laptop crossing the ship took a whole life. The
-blink is now the port's second at any game speed, and contact takes the body's
-frame less a tenth of it each side: gs's laptop leaves its frame's corners
-empty, and a ship beside one was being hit with the laptop visibly off to its
-right. Shots still hit the whole frame. And an enemy's shadow is cast where
-the browser casts it — centred a body's height below the body's centre, less
-`shadowOffsetY`, as a black silhouette at half alpha — where the port centred a
-flipped one just above the body's centre in grey, so only the body's bottom
-rows showed, upside down over its head. `tests/ps2_enemy_contact_test.ts` pins
-all three.
+The port only hurt the ship and left the enemy flying through it, and the ship's
+blink after a hit — the port's 30 steps — lasted a quarter of a second at the
+build's 120, so one laptop crossing the ship took a whole life. The blink is now
+the port's second at any game speed, and contact takes the body's frame less a
+tenth of it each side: gs's laptop leaves its frame's corners empty, and a ship
+beside one was being hit with the laptop visibly off to its right. Shots still
+hit the whole frame. And an enemy's shadow is cast where the browser casts it —
+centred a body's height below the body's centre, less `shadowOffsetY`, as a
+black silhouette at half alpha — where the port centred a flipped one just above
+the body's centre in grey, so only the body's bottom rows showed, upside down
+over its head. `tests/ps2_enemy_contact_test.ts` pins all three.
 
 **The output is a folder** — `athena.elf`, `main.js`, `athena.ini` and
 `assets/`. Copy it to a USB stick, or point an emulator straight at
@@ -5975,8 +5945,8 @@ should run in the browser needs a web build beside it — which is what the
 mirror's `kind: "web"` rows are, and what the PLAYSTATION 2 section does for a
 disc built here: the `WEB` row under it plays the same level in the browser.
 
-**The web build of AthenaEnv.** What does run a disc's own game in a browser
-is `writeWebBuild(buildDir, outDir)` in
+**The web build of AthenaEnv.** What does run a disc's own game in a browser is
+`writeWebBuild(buildDir, outDir)` in
 [`lib/ps2/web-build.ts`](packages/shmup-harbor/lib/ps2/web-build.ts). It copies
 a `build:ps2` app folder — less `athena.elf` and `SYSTEM.CNF`, which only a
 console opens — and writes three files beside it: `host.js`
@@ -5993,21 +5963,21 @@ console adapter, so the page rebuilds a console's globals over
 ([`lib/ps2/web-native.ts`](packages/shmup-harbor/lib/ps2/web-native.ts)): GS
 colours rescaled back, `Screen.clear` and `flip` folded into the host's frame,
 `new Font()` as the built-in font. The title's secrets and the runtime patches
-therefore run exactly as they do on hardware. The one thing main.js had to
-learn is to stop spinning when a page owns the clock: when `__PS2_HOST_LOOP__`
-is set, `runtime-entry.ts` hands it the frame instead of looping, and the page
-ticks it once per Phaser frame. Keyboard (arrows, <kbd>Z</kbd>/<kbd>Space</kbd>,
+therefore run exactly as they do on hardware. The one thing main.js had to learn
+is to stop spinning when a page owns the clock: when `__PS2_HOST_LOOP__` is set,
+`runtime-entry.ts` hands it the frame instead of looping, and the page ticks it
+once per Phaser frame. Keyboard (arrows, <kbd>Z</kbd>/<kbd>Space</kbd>,
 <kbd>Enter</kbd>, <kbd>Shift</kbd>, <kbd>Q</kbd>/<kbd>E</kbd> for L1/R1), any
 standard gamepad and a script all drive the one pad. A bot holds buttons with
 `__PS2_PADS__.set(mask)` and reads the game from `__PS2_CTX__`, which
-runtime-entry.ts publishes; `__PS2_HOST__` reports readiness, frames, errors
-and every sound the game asked for, and `?debug` prints those sounds along the
-foot of the screen. The Timer reads Phaser's loop clock rather than
+runtime-entry.ts publishes; `__PS2_HOST__` reports readiness, frames, errors and
+every sound the game asked for, and `?debug` prints those sounds along the foot
+of the screen. The Timer reads Phaser's loop clock rather than
 `performance.now()`, so a debugger that steps requestAnimationFrame steps the
 game's logic deterministically.
 `packages/shmup-harbor/tests/ps2_web_host_test.ts` boots a compiled main.js
-through the same adapter with a recording host in Phaser's place, and plays
-both title secrets through the bot's pad.
+through the same adapter with a recording host in Phaser's place, and plays both
+title secrets through the bot's pad.
 
 **Audio.** audsrv splits sound in two, and so does the export.
 [`lib/ps2/sound-pack.ts`](packages/shmup-harbor/lib/ps2/sound-pack.ts) builds
@@ -6042,15 +6012,15 @@ host**, and without it the export is silent as it always was.
   boots the newest export and asserts the runtime probes for nothing the disc
   lacks.
 
-  On the console every effect takes an audsrv voice of its own, at full
-  volume, and the SPU2 sums and clips them: a wave going down keyed an
-  explosion per enemy in the same frame. So `runtime-sound.ts` holds each
-  effect to the browser's two rules — one strike per rendered frame, and no
-  more than four (`SFX_VOICES`) sounding at once, counted with
-  `Sfx.playing(channel)`. audsrv refuses a channel that is still sounding and
-  AthenaEnv has no stop for one, so a strike over the cap is dropped where the
-  browser re-strikes its oldest voice; with all 24 voices busy a strike is
-  dropped too, rather than forced onto channel 0. The web host's `Sound`
+  On the console every effect takes an audsrv voice of its own, at full volume,
+  and the SPU2 sums and clips them: a wave going down keyed an explosion per
+  enemy in the same frame. So `runtime-sound.ts` holds each effect to the
+  browser's two rules — one strike per rendered frame, and no more than four
+  (`SFX_VOICES`) sounding at once, counted with `Sfx.playing(channel)`. audsrv
+  refuses a channel that is still sounding and AthenaEnv has no stop for one, so
+  a strike over the cap is dropped where the browser re-strikes its oldest
+  voice; with all 24 voices busy a strike is dropped too, rather than forced
+  onto channel 0. The web host's `Sound`
   ([`web-sound.ts`](packages/shmup-harbor/lib/ps2/web-sound.ts)) keeps the same
   24-channel table, so the browser build drops the same strikes.
 - **Music** is streamed, as 22.05 kHz mono **WAV** — 31.9 MB of the export, so
@@ -6084,13 +6054,13 @@ flag and stays silent.
 
 The samples come from `SNDPAC.BIN`, which is disc content: the raw file is not
 in this repo. Drop a Dezaemon 2 disc image into the gitignored `dev-fixtures/`
-and [`lib/sndpac.ts`](packages/shmup-harbor/lib/sndpac.ts) pulls the file out
-of it with the engine's ISO 9660 reader
+and [`lib/sndpac.ts`](packages/shmup-harbor/lib/sndpac.ts) pulls the file out of
+it with the engine's ISO 9660 reader
 ([`lib/disc-file.ts`](packages/shmup-harbor/lib/disc-file.ts) is the shared
 scan); `--sndpac <path>` points at a bank directly and `--no-audio` forces a
 silent build. **A fresh checkout has no disc, so its PS2 export gets no tone
-bank** — the effects and the music still come through, since they are the
-game's own files.
+bank** — the effects and the music still come through, since they are the game's
+own files.
 
 **The web plays the real samples** (decided 2026-10-28): the bank CUT for the
 browser — 85 loop-baked slices of Int16 PCM at 14,848 Hz plus their index, 1.3
@@ -6098,8 +6068,8 @@ MB — is committed in `static/games/2028-ai/assets/tone-bank/` and served with
 the game. `deno task deza:tonebank --web` writes it from a local bank,
 deterministically (`tests/tone_bank_published_test.ts` checks it against the
 cutter and against the engine's instrument map). The runtime's
-`loadDezaToneBank` and the editor's MUSIC (`bgm-player.js` `loadToneBank`)
-fetch it from there online and from `assets/tone-bank/` in an exported app;
+`loadDezaToneBank` and the editor's MUSIC (`bgm-player.js` `loadToneBank`) fetch
+it from there online and from `assets/tone-bank/` in an exported app;
 build-level leaves it out of a level with no `dezaemonBgm`, and the Steam build
 ships it only in the members' `dezaemon-2-disc` pack. The old localhost-only
 `/dev/tone-bank.*` Vite route is gone.
@@ -6172,25 +6142,25 @@ and up, each asserted to move exactly one row. The launcher reads pads once per
 animation frame, and headless Chrome (no GPU) draws the dashboard at only 4-8
 fps here, so a fixed 150 ms tap fell between two frames in about one run in
 three. Each press is therefore held until the page has drawn two frames with it
-down, and the log prints how long the page read each press and the longest
-frame gap (17 ms with `--headed`). Screenshots and `report.json`
-land in `build/testdrive/pad/`, and it exits 1 on any wrong row. It needs
-ViGEmBus installed (DS4Windows brings it). The pad is unplugged when the drive
-ends, and by the bus itself if the process dies first. `--pid 05c4` makes it the
+down, and the log prints how long the page read each press and the longest frame
+gap (17 ms with `--headed`). Screenshots and `report.json` land in
+`build/testdrive/pad/`, and it exits 1 on any wrong row. It needs ViGEmBus
+installed (DS4Windows brings it). The pad is unplugged when the drive ends, and
+by the bus itself if the process dies first. `--pid 05c4` makes it the
 first-model DS4. `tests/testdrive_pad_test.ts` pins the bus protocol byte for
 byte.
 
 The default mapping, by standard-mapping slot:
 
-| slot   | control                    | key sent to the game                                    |
-| ------ | -------------------------- | ------------------------------------------------------- |
-| 12–15  | D-pad                      | arrows (or WASD per pad)                                |
-| 0–3    | face bottom/right/left/top | Space / C / C / Space                                   |
-| 4–7    | LB / RB / LT / RT          | Q / E / R / T                                           |
-| 8, 9   | Select, Start              | Backspace, Enter (Start also taps the game to start it) |
+| slot   | control                    | key sent to the game                                                                                                      |
+| ------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 12–15  | D-pad                      | arrows (or WASD per pad)                                                                                                  |
+| 0–3    | face bottom/right/left/top | Space / C / C / Space                                                                                                     |
+| 4–7    | LB / RB / LT / RT          | Q / E / R / T                                                                                                             |
+| 8, 9   | Select, Start              | Backspace, Enter (Start also taps the game to start it)                                                                   |
 | 10, 11 | L3, R3                     | F, G (R3 enters fullscreen; the macOS app starts fullscreen, and the Linux one goes fullscreen on the first button press) |
-| 16     | Home / Guide               | H                                                       |
-| 17, 18 | Capture, Stadia Assistant  | F9, H                                                   |
+| 16     | Home / Guide               | H                                                                                                                         |
+| 17, 18 | Capture, Stadia Assistant  | F9, H                                                                                                                     |
 
 **Google Stadia controller.** Chrome and Firefox both expose it with the
 standard mapping (vendor `18d1`, product `9400`), so its sticks, D-pad, A/B/X/Y,
@@ -6331,13 +6301,14 @@ game: a Legion Go with its controller off or in the bag, or a tablet. A
 twin-stick game (Sh'M↑ Party, or anything with `twinStick` in the catalog) gets
 two floating sticks, one per half of the screen. Every other game gets a stick
 that also writes the D-pad, plus ABXY, shoulders, SELECT and START. The pad is
-[`static/virtual-pad/virtual-pad.js`](static/virtual-pad/virtual-pad.js). What it
-reads goes into the game frame as one more standard Gamepad, through the same
+[`static/virtual-pad/virtual-pad.js`](static/virtual-pad/virtual-pad.js). What
+it reads goes into the game frame as one more standard Gamepad, through the same
 `getGamepads` patch Twin-Stick and Split Controller use (`touchPadGamepads` in
-`svelte-src/Dashboard.svelte`), so a game needs no change. Its id is `CMG Touch
-Twin-Stick` or `CMG Touch Pad`. Sh'M↑ Party's `/touch twin-?stick/` test reads
-the first one as touch input. An arcade board is the one exception: its player
-mirrors only Start and the D-pad out of that list, so
+`svelte-src/Dashboard.svelte`), so a game needs no change. Its id is
+`CMG Touch
+Twin-Stick` or `CMG Touch Pad`. Sh'M↑ Party's `/touch twin-?stick/`
+test reads the first one as touch input. An arcade board is the one exception:
+its player mirrors only Start and the D-pad out of that list, so
 `static/gamepad-support.js` also reads the pad (`processTouchPad`) and sends the
 same P1 panel keys a real pad gets. Zunzunkyou's Shot is on A and Bomb on B, and
 a tap of SELECT drops a coin. The pad shows only for same-origin frames. A
@@ -6349,7 +6320,7 @@ touch and pen drive it, so FPS mode's mouse cannot grab a stick. Settings →
 Controller** row. The choice is kept in `cmg-touch-controller`.
 
 **The built-in screen as the controller.** A Legion docked to a monitor and set
-to use *only* the external display while one is connected has its own
+to use _only_ the external display while one is connected has its own
 touchscreen dark. With **CONTROLLER SCREEN** on (the default), a game started
 with no pad leaves the game on the monitor and the controller goes to the
 Legion's own panel. [`lib/display-layout.ts`](lib/display-layout.ts) turns the
@@ -6369,23 +6340,23 @@ mid-game is noticed within a few seconds. `/api/second-screen` (local-only, like
 `/api/host`) is the switch.
 
 Some setups cannot do this, and the CONTROLLER SCREEN row says why. Only the
-packaged Linux launcher has `Deno.BrowserWindow` here; Windows borrows a browser.
-Gamescope (Game Mode) drives one display at a time, so switch to Desktop Mode. A
-GNOME Wayland session offers no command to change its layout. In every one of
-those cases the overlay stands in. `tests/display_layout_test.ts` holds the
-kscreen and xrandr readers and the plan to fixtures shaped like a docked Legion
-(its panel is natively portrait, turned a quarter, at 150%).
+packaged Linux launcher has `Deno.BrowserWindow` here; Windows borrows a
+browser. Gamescope (Game Mode) drives one display at a time, so switch to
+Desktop Mode. A GNOME Wayland session offers no command to change its layout. In
+every one of those cases the overlay stands in. `tests/display_layout_test.ts`
+holds the kscreen and xrandr readers and the plan to fixtures shaped like a
+docked Legion (its panel is natively portrait, turned a quarter, at 150%).
 `tests/second_screen_test.ts` runs the whole open/close round trip against a
 stand-in `kscreen-doctor` and window.
 
 ## Mobile (Android)
 
 The launcher's **MOBILE** section — the smartphone tile in the top strip
-(Lucide's `smartphone`; Lucide carries no Android brand mark) — is this machine's
-shelf of **Android builds**: every APK it has made, and what it can run them on.
-It appears only where there is something to run an APK on or a device to reach,
-or a build already on the shelf, or the toolchain to make one; the hosted site
-and a phone looking in over the tunnel never see it.
+(Lucide's `smartphone`; Lucide carries no Android brand mark) — is this
+machine's shelf of **Android builds**: every APK it has made, and what it can
+run them on. It appears only where there is something to run an APK on or a
+device to reach, or a build already on the shelf, or the toolchain to make one;
+the hosted site and a phone looking in over the tunnel never see it.
 
 Unlike the PlayStation 2 and Dezaemon shelves, which live in one browser's
 IndexedDB, an APK is a file on the host and the only things that can run it are
@@ -6402,28 +6373,29 @@ it, local-only the way `/api/host` is.
 What the section can do:
 
 - **BUILD A GAME** — the trailing row opens a picker over what this host can
-  build (`/api/android?shelf=1`: this repo's games, the cloud levels, the eShop's
-  carts) plus the LIBRARY's carts, which this browser holds and sends up as
-  bytes. The build runs the same per-game export as `deno task build:android`
+  build (`/api/android?shelf=1`: this repo's games, the cloud levels, the
+  eShop's carts) plus the LIBRARY's carts, which this browser holds and sends up
+  as bytes. The build runs the same per-game export as `deno task build:android`
   (lib/export-build.ts, `node tools/build-level`), as a job the row follows line
   by line; the finished APK is registered on the shelf. Needs cordova and the
   Android SDK on the host — `canBuild` in the GET body says.
 - **A on a build** — runs it on the **default target**: Waydroid on a Linux
   desktop, the Windows Subsystem for Android on Windows, installing it there
   first when it is not yet. A rebuild on the same path outdates the row's ON
-  marks (the shelf shows only installs newer than the APK —
-  `currentInstalls`), so the next A installs the new build over the old one
-  rather than launching what is already there. Waydroid's session is started when it is stopped,
-  and inside gamescope (Bazzite's Game Mode) the launch goes through
+  marks (the shelf shows only installs newer than the APK — `currentInstalls`),
+  so the next A installs the new build over the old one rather than launching
+  what is already there. Waydroid's session is started when it is stopped, and
+  inside gamescope (Bazzite's Game Mode) the launch goes through
   `waydroid-launcher`; WSA is started through `WsaClient.exe` and reached on its
   fixed adb port (its Developer mode must be on).
 - **Y, a hold, or a right-click on a build** — the target chooser: Waydroid or
   WSA, every device `adb devices` lists (USB, an emulator, or wireless debugging
   reached by address), and every online Android peer on the tailnet, to which
-  the APK goes by **Taildrop** (`tailscale file cp`) — the phone's owner installs
-  it from the Tailscale app. `CONNECT A DEVICE…` is `adb connect host:port`,
-  with the one-time `adb pair` behind it; over Tailscale the phone's tailnet IP
-  works from anywhere. `OFF THE SHELF` forgets the row and leaves the APK.
+  the APK goes by **Taildrop** (`tailscale file cp`) — the phone's owner
+  installs it from the Tailscale app. `CONNECT A DEVICE…` is
+  `adb connect host:port`, with the one-time `adb pair` behind it; over
+  Tailscale the phone's tailnet IP works from anywhere. `OFF THE SHELF` forgets
+  the row and leaves the APK.
 - **Remote desktop** — when the host is being driven from elsewhere (an RDP,
   xrdp, VNC or ssh session, or a running Sunshine, RustDesk, AnyDesk, Parsec,
   TeamViewer or GNOME Remote Desktop host — `remoteDesktop` in the GET body,
@@ -6461,14 +6433,13 @@ online-only until somebody vendors that core. Its tile has nothing to list — n
 manifest, nothing filed on it — and says so (NO SHELF, once the dashboard bundle
 is rebuilt: `deno task dashboard:build`), pointing at the editor's → PLAY 64DD
 row, which is what opens it and what installs the core when it is not yet. See
-_The Nintendo 64 disk_. `switch` is local too, since the Switch build moved
-here from cmg: its player is
-[`static/switch/play.html`](static/switch/play.html), and the Voland core it
-loads, the keys and the cartridges are the Steam build's `switch` member pack
-(_The Switch pack_, under _The Steam build_). On the website and in the free
-launcher the tile opens the player's setup panel, which says what is missing;
-in a launcher that has the pack, the tile is the pack's own and the catalogue
-row reads MEMBER PACK.
+_The Nintendo 64 disk_. `switch` is local too, since the Switch build moved here
+from cmg: its player is [`static/switch/play.html`](static/switch/play.html),
+and the Voland core it loads, the keys and the cartridges are the Steam build's
+`switch` member pack (_The Switch pack_, under _The Steam build_). On the
+website and in the free launcher the tile opens the player's setup panel, which
+says what is missing; in a launcher that has the pack, the tile is the pack's
+own and the catalogue row reads MEMBER PACK.
 
 Nothing else is vendored here. [`static/emu-sw.js`](static/emu-sw.js) is a
 service worker that mirrors an installed core's path prefixes from the cmg
@@ -6496,11 +6467,11 @@ It has to be a worker rather than plain fetches:
 - PS2 and Switch need SharedArrayBuffer, so their responses are stamped
   COOP/COEP, and every mirrored subresource gets CORP or `require-corp` rejects
   it. `ISOLATED_PLAYERS` in `main.ts` and `vite.config.ts` covers the case where
-  those files are served from disk instead, which the Switch's always are now
-  — keep the three lists in sync. The
-  headers only isolate a top-level document, so a disc row for a core flagged
-  `isolated` leaves the launcher's frame (`launchEmuRow`); opened inside it, the
-  PS2 player stops at "PS2 needs cross-origin isolation".
+  those files are served from disk instead, which the Switch's always are now —
+  keep the three lists in sync. The headers only isolate a top-level document,
+  so a disc row for a core flagged `isolated` leaves the launcher's frame
+  (`launchEmuRow`); opened inside it, the PS2 player stops at "PS2 needs
+  cross-origin isolation".
 - HEAD is mirrored as well as GET: EmulatorJS HEADs a ROM for its
   `content-length` before streaming it and aborts the load if that 404s.
 
@@ -6546,15 +6517,16 @@ every game anyone can get — and it is read from two places by
   first in-repo shape (it left the catalogue on 2026-10-07; its folder stays,
   since `/snes/` boots on the EmulatorJS it vendors, and `deno task build` no
   longer packs its archive): `source: "url"` with a **root-relative**
-  `downloadUrl` (`/games/super-mario-sp-web.zip`), which `isFetchableUrl` accepts alongside
-  `https://`, so the install never leaves this origin — no CORS, no third host,
-  and it works offline and inside a packaged desktop launcher. There is no repo
-  to follow, so there is no sha and no `codemonkey.json` fetch: **bumping `date`
-  in `data/eshop.json` is the only thing that flags UPDATE** (`checkWebUpdate`
-  compares the catalog's `downloadUrl` and `date` against what the install
-  recorded), and `status` is pinned on the row rather than read off a branch.
-  The archive was a build artifact — `deno task super-mario-sp:zip`, which
-  still packs it by hand — so the repo never carried the game's bytes twice.
+  `downloadUrl` (`/games/super-mario-sp-web.zip`), which `isFetchableUrl`
+  accepts alongside `https://`, so the install never leaves this origin — no
+  CORS, no third host, and it works offline and inside a packaged desktop
+  launcher. There is no repo to follow, so there is no sha and no
+  `codemonkey.json` fetch: **bumping `date` in `data/eshop.json` is the only
+  thing that flags UPDATE** (`checkWebUpdate` compares the catalog's
+  `downloadUrl` and `date` against what the install recorded), and `status` is
+  pinned on the row rather than read off a branch. The archive was a build
+  artifact — `deno task super-mario-sp:zip`, which still packs it by hand — so
+  the repo never carried the game's bytes twice.
 - **2019** is the second in-repo shape: a level's web build, listed on the
   PlayStation 2 shelf (`shelf: "ps2"`, like Sh'M↑ Party) because it is the PS2
   export of the 2019 game — `dev-fixtures/2019-web` imported, saved as the cloud
@@ -6576,13 +6548,13 @@ every game anyone can get — and it is read from two places by
   spinner (the editor's CABINET, above) — so the archive plays inside it; the
   originals it was set from are `static/games/2019/cabinet/`.
 - **EVIL INVADERS '95** (`95-demo`) is the same three-file shape on the Games
-  list, packed by `deno task 95-demo:zip` (`scripts/95-demo/build-zip.ts`,
-  which `deno task build` runs) into `/games/95-demo-web.zip`. Its `foo.json`
-  is not a committed copy but `buildLevel()`'s record, the one
-  `build-level.ts --apply` writes, so the install plays the cloud game on its
-  leaderboard and cannot drift from the conversion. It is not a Dezaemon cart
-  (`eshop:publish`) because the cart keeps none of the game's flight scripts,
-  its dart or `endsOnClear`, and gives every stage a boss. Its row's box art
+  list, packed by `deno task 95-demo:zip` (`scripts/95-demo/build-zip.ts`, which
+  `deno task build` runs) into `/games/95-demo-web.zip`. Its `foo.json` is not a
+  committed copy but `buildLevel()`'s record, the one `build-level.ts --apply`
+  writes, so the install plays the cloud game on its leaderboard and cannot
+  drift from the conversion. It is not a Dezaemon cart (`eshop:publish`) because
+  the cart keeps none of the game's flight scripts, its dart or `endsOnClear`,
+  and gives every stage a boss. Its row's box art
   (`static/icons/95-demo-icon.png`) is drawn from the game's own title art and
   sprites; `--icon` redraws it.
 - **Evil Invaders** (`evil-invaders`), the Phaser CE original that '95 grew out
@@ -6630,33 +6602,33 @@ every game anyone can get — and it is read from two places by
   `/eshop/covers/<id>`, and the listing under `/eshop/index/<id>` last).
   `deno task eshop:publish <level> --name <name>`
   ([`scripts/publish-eshop-sav.ts`](scripts/publish-eshop-sav.ts)) is that
-  export from a checkout: `build:sav`'s cart, its story and all, with
-  `--name` as its own name (the header comment, and the `Dez 2 - <name>.sav`
-  the shop installs it as), `composeCover` over the cart just written, and
-  `publishDezaGame`'s three writes in the editor's order — the database
-  cannot tell the two apart. The id is the name's slug (`--id` overrides),
-  and publishing to an id that exists **replaces** it, save, cover and
-  listing, after naming the listing that goes; `--dry-run` builds and
-  renders and writes nothing. `--author NAME` is `build:sav`'s, and wanted:
-  a cloud level that credits nobody would otherwise go out presented by the
-  account running the task. `dezaFoo` is the cloud level `foo` published
-  this way, with `--author "EASIER BY CODE"` on its roll. The
-  listing carries an `author`: the names on the cart's own staff roll
-  (**Attribution** above — every typed name once, in the roll's order, a strip
-  with no letter in it left off as a year rather than a person; `dezaByline`
-  reads them off the writer's report), or, for an imported cart whose credits
-  are drawn rather than typed, the community table's developer. The shop leads
-  the row's subline with it — `by EASIER BY CODE · Dezaemon 2 // 5 stages…`,
-  first because that line is cut with an ellipsis — and the detail panel has a
-  `by` line; a game listed before this, or one that credits nobody, shows
-  neither. A static entry wins over a published one of the same id. The cover is
-  `composeCover` over the cart it just wrote, the same shot the shelf and the
-  community library wear. A game published before that — it used to send the
-  TITLE EDITOR's uploaded logo, which an import never has — is listed with
-  `hasCover: false`; `deno task eshop:covers` renders one from the stored save
-  and writes just the cover node and that one field (dry run unless `--write`).
-  Installing such a game already puts a cover on the local shelf either way,
-  because the shelf composes its own.
+  export from a checkout: `build:sav`'s cart, its story and all, with `--name`
+  as its own name (the header comment, and the `Dez 2 - <name>.sav` the shop
+  installs it as), `composeCover` over the cart just written, and
+  `publishDezaGame`'s three writes in the editor's order — the database cannot
+  tell the two apart. The id is the name's slug (`--id` overrides), and
+  publishing to an id that exists **replaces** it, save, cover and listing,
+  after naming the listing that goes; `--dry-run` builds and renders and writes
+  nothing. `--author NAME` is `build:sav`'s, and wanted: a cloud level that
+  credits nobody would otherwise go out presented by the account running the
+  task. `dezaFoo` is the cloud level `foo` published this way, with
+  `--author "EASIER BY CODE"` on its roll. The listing carries an `author`: the
+  names on the cart's own staff roll (**Attribution** above — every typed name
+  once, in the roll's order, a strip with no letter in it left off as a year
+  rather than a person; `dezaByline` reads them off the writer's report), or,
+  for an imported cart whose credits are drawn rather than typed, the community
+  table's developer. The shop leads the row's subline with it —
+  `by EASIER BY CODE · Dezaemon 2 // 5 stages…`, first because that line is cut
+  with an ellipsis — and the detail panel has a `by` line; a game listed before
+  this, or one that credits nobody, shows neither. A static entry wins over a
+  published one of the same id. The cover is `composeCover` over the cart it
+  just wrote, the same shot the shelf and the community library wear. A game
+  published before that — it used to send the TITLE EDITOR's uploaded logo,
+  which an import never has — is listed with `hasCover: false`;
+  `deno task eshop:covers` renders one from the stored save and writes just the
+  cover node and that one field (dry run unless `--write`). Installing such a
+  game already puts a cover on the local shelf either way, because the shelf
+  composes its own.
 
 What "install" means depends on the kind. A **web** game is unzipped into Cache
 Storage (`shmupx-eshop-v1`, keys `/eshop/<id>/…`) and served from there by the
@@ -6667,12 +6639,12 @@ are written from the page directly, and the game runs in its own frame, which
 the worker claims on its own even when a hard reload (or DevTools' "Bypass for
 network") left the page outside it. It used to refuse — UPDATE on such a page
 sat at 0% for eight seconds, then asked for a reload while the old build kept
-playing — and a console section's row, unlike the shop screen, showed nothing
-of that but ↻ UPDATE again; it now shows **! RETRY** (the badge retries) with
-the reason on the panel's `state` line. A GitHub entry
-with no `downloadUrl` streams its zipball through `/api/eshop/zip`; a
-`raw.githubusercontent.com` URL is pinned to the branch's newest commit so the
-install is never a stale CDN copy. A **Dezaemon** game goes onto the shelf
+playing — and a console section's row, unlike the shop screen, showed nothing of
+that but ↻ UPDATE again; it now shows **! RETRY** (the badge retries) with the
+reason on the panel's `state` line. A GitHub entry with no `downloadUrl` streams
+its zipball through `/api/eshop/zip`; a `raw.githubusercontent.com` URL is
+pinned to the branch's newest commit so the install is never a stale CDN copy. A
+**Dezaemon** game goes onto the shelf
 ([`static/deza-shelf.js`](static/deza-shelf.js), the same IndexedDB the editor's
 → SAVE SHELF writes), where the coverflow's leading ⬇ bucket and the editor's
 LOAD GAME drawer list it; playing it hands the editor `?playExport=<shelf id>`.
@@ -6692,86 +6664,85 @@ numbers. → MEDNAFEN CART (`POST /api/saturn-save`, the same code as
 
 [codemonkey.games/daltonius](https://codemonkey.games/daltonius) is a page of
 its own, `static/daltonius/`: SQUAD's stage-2 boss, Daltonius, holding a box
-store's Computer Precinct against the tag (gs's ship, `bby-ship`), as an
-attract mode that loops with nobody at the stick, and his death scene when
-his HP runs out. It is not the game: nothing on it reads or writes the
-database, and the gs level is untouched.
+store's Computer Precinct against the tag (gs's ship, `bby-ship`), as an attract
+mode that loops with nobody at the stick, and his death scene when his HP runs
+out. It is not the game: nothing on it reads or writes the database, and the gs
+level is untouched.
 
-**The room is the LP Warehouse's.** The stage is the CSS-3D technique of
-lp-os's warehouse (`apps/shell/static/warehouse.css`/`.js`, the scene
+**The room is the LP Warehouse's.** The stage is the CSS-3D technique of lp-os's
+warehouse (`apps/shell/static/warehouse.css`/`.js`, the scene
 `thirsty.store?kiosk=1` opens): a perspective stage, a wrapper that tilts and
 orbits, a ground plane rotated flat whose children stand up with
-`rotateX(-90deg)`, and billboards that counter-rotate the camera so they
-always face it. Its shelf racks (three wooden levels, the orange lip, X-section
-posts, a name plate) and its monitors (`.screen`: glyph, label, stand, base,
-an orange glow when live) are ported unchanged — `buildRack` and
-`buildScreen` in `precinct.js` build them exactly as `buildRacks` and
-`buildScreens` do there, and `precinct.css` carries their rules as is. The
-work area behind the counter is floored in black square tiles (a conic
-checker of two blacks under a grout grid, `.work-floor`), the store floor
-around it in big-box vinyl. One more rack stands alone in the middle of the
-work area, right behind where he fights: QUARANTINE, his stash, stocked with
-nothing but gs's hacked laptops (`laptop0/1`, the screen flickering between
-the two out of step with its neighbours) and RAM sticks (`RAM_0`, leaning
-every which way) shuffled together — a new mix every visit, the same one for
-a given `?seed=` (`stockQuarantine`).
+`rotateX(-90deg)`, and billboards that counter-rotate the camera so they always
+face it. Its shelf racks (three wooden levels, the orange lip, X-section posts,
+a name plate) and its monitors (`.screen`: glyph, label, stand, base, an orange
+glow when live) are ported unchanged — `buildRack` and `buildScreen` in
+`precinct.js` build them exactly as `buildRacks` and `buildScreens` do there,
+and `precinct.css` carries their rules as is. The work area behind the counter
+is floored in black square tiles (a conic checker of two blacks under a grout
+grid, `.work-floor`), the store floor around it in big-box vinyl. One more rack
+stands alone in the middle of the work area, right behind where he fights:
+QUARANTINE, his stash, stocked with nothing but gs's hacked laptops
+(`laptop0/1`, the screen flickering between the two out of step with its
+neighbours) and RAM sticks (`RAM_0`, leaning every which way) shuffled together
+— a new mix every visit, the same one for a given `?seed=` (`stockQuarantine`).
 
-**The fight is his record's.** The tag weaves in front of him firing
-`beam0/1`; he runs his moves on a loop — `shootA` throws `RAM_0`, `shootB`
-charges his aura and throws three hacked laptops, `syungoku` warps him across
-the floor in afterimages and ends on his back (`LOL`) — and under a quarter of
-his HP (`3500`, his `bossData.hp`) his `dangerBalloon`, "I'm Fired!!!", blinks
-over his head. The tag dodges most of what comes at it and blocks the rest
-with `barrier0`; it can shoot the laptops and RAM down. The monitors keep
-score: Diagnostics reads his HP, Virus Scan goes red when the laptops fly,
-Repair Queue counts the ones fixed, Data Backup turns into a pink slip.
+**The fight is his record's.** The tag weaves in front of him firing `beam0/1`;
+he runs his moves on a loop — `shootA` throws `RAM_0`, `shootB` charges his aura
+and throws three hacked laptops, `syungoku` warps him across the floor in
+afterimages and ends on his back (`LOL`) — and under a quarter of his HP
+(`3500`, his `bossData.hp`) his `dangerBalloon`, "I'm Fired!!!", blinks over his
+head. The tag dodges most of what comes at it and blocks the rest with
+`barrier0`; it can shoot the laptops and RAM down. The monitors keep score:
+Diagnostics reads his HP, Virus Scan goes red when the laptops fly, Repair Queue
+counts the ones fixed, Data Backup turns into a pink slip.
 
 **The death scene** has frames of its own, drawn by
 `scripts/gs/draw_daltonius.py` with the rest of him (`Daltonius_die_*`, all
-128×128 with his feet on the poses' line): `bulge0–2` swell him up, eyes
-popping and cheeks puffed, face going red, belt buckle sprung; `froth0–2`
-have him drooling purple; `toot0–3` have him face down with his rear in the
-air, a size let out of him per toot; `flat` is all the air out of him, face
-down on the floor. The page plays them with a squash-and-wobble, the drool
-dripping onto the tiles, a white jet out of him per toot, `toot` / `TOOT!` /
-`TOOOOT!!` / `pfffft…` beside it, then every monitor flips to 💀 FIRED and the
-tag scores his `8000`. The script still writes his eighteen
-poses byte for byte as before, and `build-stage2.ts` packs only the frames it
-names, so the death frames stay out of the game's atlas.
+128×128 with his feet on the poses' line): `bulge0–2` swell him up, eyes popping
+and cheeks puffed, face going red, belt buckle sprung; `froth0–2` have him
+drooling purple; `toot0–3` have him face down with his rear in the air, a size
+let out of him per toot; `flat` is all the air out of him, face down on the
+floor. The page plays them with a squash-and-wobble, the drool dripping onto the
+tiles, a white jet out of him per toot, `toot` / `TOOT!` / `TOOOOT!!` /
+`pfffft…` beside it, then every monitor flips to 💀 FIRED and the tag scores his
+`8000`. The script still writes his eighteen poses byte for byte as before, and
+`build-stage2.ts` packs only the frames it names, so the death frames stay out
+of the game's atlas.
 
 **The froth follows the reference death** (the short this scene was asked to
-match; its colours and texture are read off its frames, a 1080×1920 capture
-at ~8.6px a game pixel). It is purple drool, not foam: a solid mass over his
-lip in `#9008D8`, hanging off it in two-pixel strands of uneven length with a
-`#7818B8` shaded side and a `#602888` edge (`DROOL`, `drool()` in the script).
-On the page (`DROOL`, `drip`, `splash`) the drops are square, let go of the
-strand tips one every three ticks, fall straight down under gravity
-(0.12px/tick²) and stretch into a streak as they speed up, 1×1 to 1×2 to 1×4
-as the reference's do; each lands in a stepped purple puddle at his feet and
-throws two specks that settle on the tiles around it. The puddle stays under
-him through the toots and the flat frame, as the reference's does. The fall
-rate is estimated from the reference's streaks: a still can't time it.
+match; its colours and texture are read off its frames, a 1080×1920 capture at
+~8.6px a game pixel). It is purple drool, not foam: a solid mass over his lip in
+`#9008D8`, hanging off it in two-pixel strands of uneven length with a `#7818B8`
+shaded side and a `#602888` edge (`DROOL`, `drool()` in the script). On the page
+(`DROOL`, `drip`, `splash`) the drops are square, let go of the strand tips one
+every three ticks, fall straight down under gravity (0.12px/tick²) and stretch
+into a streak as they speed up, 1×1 to 1×2 to 1×4 as the reference's do; each
+lands in a stepped purple puddle at his feet and throws two specks that settle
+on the tiles around it. The puddle stays under him through the toots and the
+flat frame, as the reference's does. The fall rate is estimated from the
+reference's streaks: a still can't time it.
 
 **So do the toots**, read off five screenshots of the reference's (~2.75px a
 game pixel). It toots face down with its rear in the air, so he does too
-(`PRONE`, `render_prone()`: his head on its chin at the front, his rear
-standing up behind it, the cleft between the cheeks where each toot comes
-out; `prone_cleft()` says where, and the page's `REAR_Z` keeps those heights).
-Each toot is a white jet (`fireToot`, `stepJets`, `drawJet`), drawn on a canvas
-of its own in the reference's pixels, one of them `GAME_PX` (1.45) of his, and
+(`PRONE`, `render_prone()`: his head on its chin at the front, his rear standing
+up behind it, the cleft between the cheeks where each toot comes out;
+`prone_cleft()` says where, and the page's `REAR_Z` keeps those heights). Each
+toot is a white jet (`fireToot`, `stepJets`, `drawJet`), drawn on a canvas of
+its own in the reference's pixels, one of them `GAME_PX` (1.45) of his, and
 stood up over the cleft: a thin bright column straight up with `+` glints off
-it, one gold; its head balls into a puff round a solid core; the puff breaks
-off over a dotted trail of single pixels and dashes, then scatters and is
-gone. The colours are the frames': nearly all `#F8F8F8`, some `#E8E8EC` and
-`#D8D8E0`, the glint `#D8B070`. `JET` is in the reference's units, measured off
-the frames: the column's head 12px up at the first and 26 at the second, the
-puff 12px across and ~32 up at the third, 18 across and ~48 up, scattering, at
-the fourth. The screenshots carry no timestamps, so the speeds put them 8
-ticks apart: the column 3px/tick for 4 ticks, the puff 1.6px/tick after. Toot
-sizes scale it: 0.85, 1, 1.25, and a 0.45 `pfffft`.
+it, one gold; its head balls into a puff round a solid core; the puff breaks off
+over a dotted trail of single pixels and dashes, then scatters and is gone. The
+colours are the frames': nearly all `#F8F8F8`, some `#E8E8EC` and `#D8D8E0`, the
+glint `#D8B070`. `JET` is in the reference's units, measured off the frames: the
+column's head 12px up at the first and 26 at the second, the puff 12px across
+and ~32 up at the third, 18 across and ~48 up, scattering, at the fourth. The
+screenshots carry no timestamps, so the speeds put them 8 ticks apart: the
+column 3px/tick for 4 ticks, the puff 1.6px/tick after. Toot sizes scale it:
+0.85, 1, 1.25, and a 0.45 `pfffft`.
 
-**Sound** is off until the Sound button (or `M`): everything is synthesized
-with Web Audio — the toots are a sawtooth through a resonant low-pass with its
+**Sound** is off until the Sound button (or `M`): everything is synthesized with
+Web Audio — the toots are a sawtooth through a resonant low-pass with its
 amplitude fluttered at ~30 Hz.
 
 **Keys:** `Enter` restarts the demo, `D` (or the Death scene button) skips to
@@ -6780,11 +6751,11 @@ opens on the death scene, `?seed=<n>` fixes the first loop's dice, `?orbit=0`
 holds the camera still, `?speed=<1-8>` runs it faster. `globalThis.precinct`
 gives a capture or a test the phase, tick, HP and frame.
 
-`art/` holds every frame it draws: Daltonius's copied from `scripts/gs/art`,
-and the tag, its beam and barrier, `RAM_0` and the laptops cut from gs's atlas
+`art/` holds every frame it draws: Daltonius's copied from `scripts/gs/art`, and
+the tag, its beam and barrier, `RAM_0` and the laptops cut from gs's atlas
 (`shmupX/levels/gs/atlasImageDataURL`) at their own rects. `frames.js` lists
-them; `tests/daltonius_precinct_test.ts` fails if the folder and the list
-drift apart, or if a Daltonius frame there differs from the script's.
+them; `tests/daltonius_precinct_test.ts` fails if the folder and the list drift
+apart, or if a Daltonius frame there differs from the script's.
 
 ## EVIL INVADERS '95 as a cloud game
 
@@ -6792,8 +6763,8 @@ drift apart, or if a Daltonius frame there differs from the script's.
 Space Invaders × Galaga couch shooter written in Svelte 5 and Phaser 4, rebuilt
 as a cloud game by `scripts/95-demo/build-level.ts`. It answers to the alias
 `95` too, so `95.codemonkey.games` opens it
-(`deno task level:alias 95-demo 95 -- --write`), and the eShop lists it as a
-web build (**The eShop**, above):
+(`deno task level:alias 95-demo 95 -- --write`), and the eShop lists it as a web
+build (**The eShop**, above):
 
 ```sh
 deno run -A --node-modules-dir=none scripts/95-demo/build-level.ts            # dry run: what it would write
@@ -6878,14 +6849,14 @@ a level open.
   as the source ends a level on its last kill.
 - A diver scores what it scores in formation (the source doubles it), and the
   march does not speed up as the ranks thin (the replay has nobody shot).
-- A boss ends every stage. The source fights one boss per eleven-level cycle
-  and rotates its roster each cycle — RedDevil, CoolInvader, RainbowInvader —
-  and a cloud game has ten stages and no cycles, so the roster turns each
-  stage instead (`BOSS_ROSTER`, `bossRecord`): the RedDevil ends stages 1, 4,
-  7 and 10, the CoolInvader 2, 5 and 8, the RainbowInvader 3, 6 and 9. A
-  boss's hp climbs with its stage (`bossHpScale`): the source's figure on the
-  tenth, two fifths of it on the first, so the early ones go down in a few
-  seconds and the tenth is the fight the source's is.
+- A boss ends every stage. The source fights one boss per eleven-level cycle and
+  rotates its roster each cycle — RedDevil, CoolInvader, RainbowInvader — and a
+  cloud game has ten stages and no cycles, so the roster turns each stage
+  instead (`BOSS_ROSTER`, `bossRecord`): the RedDevil ends stages 1, 4, 7 and
+  10, the CoolInvader 2, 5 and 8, the RainbowInvader 3, 6 and 9. A boss's hp
+  climbs with its stage (`bossHpScale`): the source's figure on the tenth, two
+  fifths of it on the first, so the early ones go down in a few seconds and the
+  tenth is the fight the source's is.
 - The RedDevil flies Fang's routine (`attackPattern: "boss4"`), the stock
   routine whose stances match its animations: its flap is the idle, its release
   the charge, its toot the shot, with DevilBlast as the beam and DevilFire as
@@ -6923,26 +6894,26 @@ a level open.
   runtime fires every player shot a quarter turn anticlockwise, because the
   stock shot art is drawn pointing right, and the PS2 exporter turns the same
   frames upright. The runtime measures a player shot by its unturned frame, as
-  it does the stock one, so the dart hits as a 12 × 5 box where the source's
-  is 5 × 12.
+  it does the stock one, so the dart hits as a 12 × 5 box where the source's is
+  5 × 12.
 - The source has no bomb. shmupX's SP bomb stays, worth a butt-devil
   (`spDamage`), and its cut-in is rando's nine frames, the ones every custom
   game plays, carried in the record's own sheet under the stock names with
-  `ownCutin: true` (`CUTIN_SHEET`): the eShop's web build is a standalone
-  page the loader would not paint them onto (**The eShop**, above). The sheet
-  is packed as wide as the stock atlas it stacks under, so the nine take two
-  rows of the texture rather than nine, and the build refuses a stack taller
-  than a phone's 4096 (`TEXTURE_LIMIT`).
+  `ownCutin: true` (`CUTIN_SHEET`): the eShop's web build is a standalone page
+  the loader would not paint them onto (**The eShop**, above). The sheet is
+  packed as wide as the stock atlas it stacks under, so the nine take two rows
+  of the texture rather than nine, and the build refuses a stack taller than a
+  phone's 4096 (`TEXTURE_LIMIT`).
 
 ## RonaGun (hellophaser) as a cloud game
 
 `hellophaser` is RonaGun, the Phaser 3 shooter at
-[easierbycode.com/hellophaser/v4](https://easierbycode.com/hellophaser/v4/)
-(one ship against the virus, the sentinels and the Seductress), rebuilt as a
-cloud game by `scripts/hellophaser/build-level.ts`. Its ship is ship-boy, the
-Player of the build before
-([v3](https://easierbycode.com/hellophaser/v3/)), in place of v4's Lincoln.
-The record it builds is committed as `static/games/hellophaser/game.json`:
+[easierbycode.com/hellophaser/v4](https://easierbycode.com/hellophaser/v4/) (one
+ship against the virus, the sentinels and the Seductress), rebuilt as a cloud
+game by `scripts/hellophaser/build-level.ts`. Its ship is ship-boy, the Player
+of the build before ([v3](https://easierbycode.com/hellophaser/v3/)), in place
+of v4's Lincoln. The record it builds is committed as
+`static/games/hellophaser/game.json`:
 
 ```sh
 deno run -A --node-modules-dir=none scripts/hellophaser/build-level.ts --out static/games/hellophaser/game.json
@@ -6951,19 +6922,19 @@ deno run -A --node-modules-dir=none scripts/hellophaser/build-level.ts --apply  
 deno run -A --node-modules-dir=none scripts/hellophaser/build-level.ts --revert
 ```
 
-The source is a Parcel bundle, so its numbers are ported from the modules in
-it into `scripts/hellophaser/source.ts`, and its art is copied byte for byte
-into `scripts/hellophaser/art/`. It is one endless scene. Three lanes each keep
-one enemy falling at 1, 2 and 3 px a frame, and timers swap each lane's sprite
-for the next. Five sentinels cross from the left at 50 px/s, and the Seductress
+The source is a Parcel bundle, so its numbers are ported from the modules in it
+into `scripts/hellophaser/source.ts`, and its art is copied byte for byte into
+`scripts/hellophaser/art/`. It is one endless scene. Three lanes each keep one
+enemy falling at 1, 2 and 3 px a frame, and timers swap each lane's sprite for
+the next. Five sentinels cross from the left at 50 px/s, and the Seductress
 arrives at 77 s. It becomes one stage that sends each lane's sprite down once
 per crossing, from a seeded random column, flies the sentinels across on their
 rows, and ends on the Seductress as its boss.
 
 - **Music.** `customAudioURLs.boss_bison_bgm` is the source's title song,
   streamed from the source's own site (CORS open). The runtime plays stage 0's
-  music under that key from the first wave through the boss, as the source
-  loops it through the whole scene.
+  music under that key from the first wave through the boss, as the source loops
+  it through the whole scene.
 - **Particle trails.** A record can now carry `trail` on `playerData`, an
   `enemyData` record or a `bossData` record. The runtime's `attachTrail`
   (game.bundle.js) hangs a Phaser particle emitter on the sprite, as
@@ -6976,20 +6947,20 @@ rows, and ends on the Seductress as its boss.
   `validateGameJson` requires a `trail` to name a texture.
 - **The ship.** v3's Player draws its 117x142 `ship-boy` sheet at
   `setScale(.25)`, so the converter bakes frame 0 at 29x36 (`PLAYER_SCALE` in
-  source.ts). The thruster, the 200 px/s speed and the 100 ms fire rate are
-  the same in v3 and v4. It fires v4's Lincoln fireballs, not v3's beam.
+  source.ts). The thruster, the 200 px/s speed and the 100 ms fire rate are the
+  same in v3 and v4. It fires v4's Lincoln fireballs, not v3's beam.
 - **What differs from the source.** The SmilEye power-up and its boost,
-  ship-boy's death and power-up frames (1 to 15 of its sheet), each
-  enemy's own explosion sheet, and the Seductress's morph after her defeat are
-  not ported. The runtime's blasts and stage clear stand in. The Seductress
-  fires nothing in the source, but a shmupX boss runs a stock routine, so hers
-  shoots the fairy bullet the source loads and never uses. The source's
-  starfield emitter is baked into a scrolling 256x256 tile.
+  ship-boy's death and power-up frames (1 to 15 of its sheet), each enemy's own
+  explosion sheet, and the Seductress's morph after her defeat are not ported.
+  The runtime's blasts and stage clear stand in. The Seductress fires nothing in
+  the source, but a shmupX boss runs a stock routine, so hers shoots the fairy
+  bullet the source loads and never uses. The source's starfield emitter is
+  baked into a scrolling 256x256 tile.
 
-`tests/hellophaser_test.ts` pins the record (every sprite spawned, the
-scripts, the music, the trails, the boss), checks that the committed
-game.json matches what the converter builds, and checks that attachTrail is
-wired into the player, the zako and the boss.
+`tests/hellophaser_test.ts` pins the record (every sprite spawned, the scripts,
+the music, the trails, the boss), checks that the committed game.json matches
+what the converter builds, and checks that attachTrail is wired into the player,
+the zako and the boss.
 
 ### A secret level: RonaGun after foo's ending
 
@@ -7000,24 +6971,22 @@ whichever ending the run reached: the normal one, or the secret stage.
 
 - **Loading.** The level loader's `applySecretLevel` (level-loader.js, and its
   copy inlined in game.bundle.js) reads the named level off the database at
-  boot, beside the story pictures, and gives up after
-  `secretLevelTimeoutMs` (10 s) or offline. It stacks the level's art under the
-  game's, keeping the game's pixels for any frame both have, and
-  `installSecretLevel` puts the level's stages and bosses past the game's last
-  stage (RonaGun's stage 0 is foo's stage 5). The level's own enemy records stay
-  on `recipe.secretLevel`, never among the game's. Its backdrops become
-  `secret_loop<N>` / `secret_end<N>`, its logo `secret_logo`, and its sounds
-  `secret:<key>`, fetched behind the game.
+  boot, beside the story pictures, and gives up after `secretLevelTimeoutMs` (10
+  s) or offline. It stacks the level's art under the game's, keeping the game's
+  pixels for any frame both have, and `installSecretLevel` puts the level's
+  stages and bosses past the game's last stage (RonaGun's stage 0 is foo's stage
+  5). The level's own enemy records stay on `recipe.secretLevel`, never among
+  the game's. Its backdrops become `secret_loop<N>` / `secret_end<N>`, its logo
+  `secret_logo`, and its sounds `secret:<key>`, fetched behind the game.
 - **Playing.** `secretSpan` marks those stages, and none of them is one of the
   game's: `lastStageId`, the endings and the hidden boss count without them.
   `sceneAfterStory` sends a beaten game to the first one instead of the ending,
   and the ending plays after the last. Each stage plays `stageRecipe`, the
   game's recipe with the level's enemies and stage rules. The ship stays the
   game's own and wears the level's ship trail where it has none (foo's duke
-  wears RonaGun's blue thruster). Each boss flies the stock routine of its
-  stage number in its own game (`ownStageId`). The stage opens on the black
-  "another challenger" card with the level's logo, and plays the level's own
-  music.
+  wears RonaGun's blue thruster). Each boss flies the stock routine of its stage
+  number in its own game (`ownStageId`). The stage opens on the black "another
+  challenger" card with the level's logo, and plays the level's own music.
 - **Editing.** The editor keeps `secretLevel` through a cloud load and SAVE.
 
 It replaced the bonus stage of PRs 99-102, which played RonaGun only after the
@@ -7027,10 +6996,9 @@ hand edits, under **Layout**: "Loop 2").
 
 ## Evil Invaders as a cloud game
 
-
-`evil-invaders` is [Evil
-Invaders](https://github.com/easierbycode/evil-invaders), the Phaser CE 2.8.2
-shooter at
+`evil-invaders` is
+[Evil Invaders](https://github.com/easierbycode/evil-invaders), the Phaser CE
+2.8.2 shooter at
 [easierbycode.com/evil-invaders](https://easierbycode.com/evil-invaders) —
 Peach's ship against Bowser, the flirty girls, two RedDevils and the Invaders,
 the game EVIL INVADERS '95 grew out of — rebuilt as a cloud game by
@@ -7095,14 +7063,16 @@ that is due — out of sixteen baked ones.
   seconds (the source's Sine.easeInOut tween), holds it where the source parks
   it, and fires DevilFire at the player through a gate every two seconds — the
   moments the source alternates its DevilFire and its DevilBlast — until the
-  source's timer, when it leaves. The boss flies Fang's routine (`attackPattern:
-  "boss4"`), as 95-demo's RedDevil does: its flap is the idle, its release the
-  charge, its toot the shot, DevilBlast the beam and DevilFire the aimed volley
-  and the ring; its death burst of three 12 hp LittleDevils is its `stage2` on
-  Barlog's routine, below the devils' share of its bar (36 of 86), dropping
-  half-size DevilFire, since a boss cannot spawn enemies when it dies. Level 2
-  has no boss and gets none: `bossAdd` clears a stage with no boss record, so it
-  ends on its 15 s timer with whatever is still flying, as the source's does.
+  source's timer, when it leaves. The boss flies Fang's routine
+  (`attackPattern:
+  "boss4"`), as 95-demo's RedDevil does: its flap is the
+  idle, its release the charge, its toot the shot, DevilBlast the beam and
+  DevilFire the aimed volley and the ring; its death burst of three 12 hp
+  LittleDevils is its `stage2` on Barlog's routine, below the devils' share of
+  its bar (36 of 86), dropping half-size DevilFire, since a boss cannot spawn
+  enemies when it dies. Level 2 has no boss and gets none: `bossAdd` clears a
+  stage with no boss record, so it ends on its 15 s timer with whatever is still
+  flying, as the source's does.
 - The source loops its two levels forever; the cloud game has two stages and
   ends after the second.
 - The source keeps no score, no lives and no title. An enemy is worth a hundred
@@ -7366,14 +7336,15 @@ of a subdomain is routed by its label (`lib/level-subdomain.ts`, wired in
 - `elfin.codemonkey.games/` → `/editor/?game=2028-ai&play=elfin` — no level has
   the name, but the Dezaemon **shelf** has a game of that slug, so the editor's
   `?play=` hand-off (the one the launcher's coverflow sends) runs the cart
-  straight away. The shelf is the community library, RTDB `dezaemon/index/<slug>`
-  (the title lowercased, runs of anything but `a-z0-9` made one hyphen); it is
-  read as one shallow listing of that node, cached for a minute beside the level
-  keys. It is asked **after** the levels and the aliases — a level, or an alias,
-  keeps a name the shelf also has — and before NEW GAME. Carts that live only in
-  one browser (eShop installs, a visitor's own exports) are not in the database,
-  so no hostname can name them. If only the shelf listing cannot be read, it is
-  an empty shelf, and the name falls through to NEW GAME.
+  straight away. The shelf is the community library, RTDB
+  `dezaemon/index/<slug>` (the title lowercased, runs of anything but `a-z0-9`
+  made one hyphen); it is read as one shallow listing of that node, cached for a
+  minute beside the level keys. It is asked **after** the levels and the aliases
+  — a level, or an alias, keeps a name the shelf also has — and before NEW GAME.
+  Carts that live only in one browser (eShop installs, a visitor's own exports)
+  are not in the database, so no hostname can name them. If only the shelf
+  listing cannot be read, it is an empty shelf, and the name falls through to
+  NEW GAME.
 - `my-first-level.codemonkey.games/` → `/editor/?new=my-first-level` — a name no
   level and no shelf game has yet opens the editor on **CHOOSE YOUR CHARACTER**,
   and the game made from it is called `my-first-level`.
@@ -7396,13 +7367,12 @@ becomes one hyphen (`levelSlug`), so `master-arena-mod.codemonkey.games` opens
 the game stored as `Master Arena Mod`. The game gets the stored key, never the
 slug, and the slug is the level's own name, so it outranks an alias (and
 `level:alias` refuses an alias a level's slug already owns). If the database
-cannot be read
-at all, the label goes to the game rather than the editor: a shared link to a
-real level is the common case, and the loader's own "no such level" screen beats
-a stranger's editor opening over a name that exists. `www.codemonkey.games` is
-the apex, never a level. The dev tunnel's rewritten Host is looked past to
-`X-Forwarded-Host`, and `*.localhost` works the same in a checkout
-(`gs.localhost:5173/`). `tests/level_subdomain_test.ts` pins all of it.
+cannot be read at all, the label goes to the game rather than the editor: a
+shared link to a real level is the common case, and the loader's own "no such
+level" screen beats a stranger's editor opening over a name that exists.
+`www.codemonkey.games` is the apex, never a level. The dev tunnel's rewritten
+Host is looked past to `X-Forwarded-Host`, and `*.localhost` works the same in a
+checkout (`gs.localhost:5173/`). `tests/level_subdomain_test.ts` pins all of it.
 
 **Aliases.** A game can answer to other names too: `2019.codemonkey.games` and
 `streetfighter.codemonkey.games` both open `2019-PS2`, and so do
@@ -7428,25 +7398,25 @@ level holds or a level already owns as its own name.
 **Built-in aliases.** `psiop.codemonkey.games/` and `2028.codemonkey.games/`
 open the 2028.Ai game, saved as the level `foo`. They live in `BUILTIN_ALIASES`
 in `lib/level-subdomain.ts` rather than the cloud index, so they ship with the
-site. They behave like any other alias (the level must exist, a level's own
-name beats them), and an entry for the same name in `shmupX/levelAliases` wins.
+site. They behave like any other alias (the level must exist, a level's own name
+beats them), and an entry for the same name in `shmupX/levelAliases` wins.
 
 **Arcade boards.** A few labels open a MAME board instead of a level:
 `sfex2.codemonkey.games/` → cmg's arcade player with `?rom=sfex2` and
-`&bios=coh3002c,qsound_hle` (Street Fighter EX2; a ZN-2 board stalls at
-"Loading Machine" without its BIOS sets). They live in `ARCADE_SUBDOMAINS` in
-`lib/level-subdomain.ts` (label → romset and BIOS sets), are asked before any level, alias or shelf game, and need no
-listing. The redirect goes to cmg's own copy of the player
-(`ARCADE_PLAYER_URL`), not this origin's `/arcade/`: that path is only mirrored
-by `static/emu-sw.js` in a browser that has installed the Arcade core, so a
-cold visit to a subdomain would 404 there. `level:alias` refuses these labels.
-Adding a board is one line in that map, and the board must be one cmg serves
-(`/arcade/<romset>.zip`).
+`&bios=coh3002c,qsound_hle` (Street Fighter EX2; a ZN-2 board stalls at "Loading
+Machine" without its BIOS sets). They live in `ARCADE_SUBDOMAINS` in
+`lib/level-subdomain.ts` (label → romset and BIOS sets), are asked before any
+level, alias or shelf game, and need no listing. The redirect goes to cmg's own
+copy of the player (`ARCADE_PLAYER_URL`), not this origin's `/arcade/`: that
+path is only mirrored by `static/emu-sw.js` in a browser that has installed the
+Arcade core, so a cold visit to a subdomain would 404 there. `level:alias`
+refuses these labels. Adding a board is one line in that map, and the board must
+be one cmg serves (`/arcade/<romset>.zip`).
 
-**A cart imported long ago is a snapshot of that day's importer.** `Ramsie`
-was saved in August 2026 by an importer that did not yet pull the cart's own
-ship, bullets and item icons out of the global art bank — the record flew the
-stock ship, duke — and wrote the scenery's flip bits in the convention
+**A cart imported long ago is a snapshot of that day's importer.** `Ramsie` was
+saved in August 2026 by an importer that did not yet pull the cart's own ship,
+bullets and item icons out of the global art bank — the record flew the stock
+ship, duke — and wrote the scenery's flip bits in the convention
 `decode-stage.js` has since corrected (bit15 is the vertical flip, bit14 the
 horizontal; the earlier reading had them swapped). Today's runtime reads such a
 record faithfully, which is the problem: every mirrored tile draws flipped the
@@ -7459,17 +7429,17 @@ deno task level:reimport Ramsie             # what would change: ship, meta, eac
 deno task level:reimport Ramsie -- --write  # publish it
 ```
 
-[`scripts/reimport-cloud-level.ts`](scripts/reimport-cloud-level.ts) decodes
-the cart the way `.SAV LOAD GAME` and every build by name do (the harbor's
-shelf: the community library's `dezaemon/saves/<slug>`, the local collection,
-or `--sav <file>`) and lays the result out the way the editor's SAVE writes a
+[`scripts/reimport-cloud-level.ts`](scripts/reimport-cloud-level.ts) decodes the
+cart the way `.SAV LOAD GAME` and every build by name do (the harbor's shelf:
+the community library's `dezaemon/saves/<slug>`, the local collection, or
+`--sav <file>`) and lays the result out the way the editor's SAVE writes a
 level. The cart decides everything a cart knows; what only the editor knows is
-kept from the record it replaces — the `gameId` above all, since a new one
-would orphan the game's scores, then GOD MODE, the CABINET, the attribution,
-custom audio, an author's story, title art and UI atlas overrides — and the
-frame thumbnails are dropped for the editor to rebuild on LOAD. The dry run
-counts, per stage, the cells that change and how many of them are the same
-tile re-flipped, which is the signature of the old convention. The record as it
+kept from the record it replaces — the `gameId` above all, since a new one would
+orphan the game's scores, then GOD MODE, the CABINET, the attribution, custom
+audio, an author's story, title art and UI atlas overrides — and the frame
+thumbnails are dropped for the editor to rebuild on LOAD. The dry run counts,
+per stage, the cells that change and how many of them are the same tile
+re-flipped, which is the signature of the old convention. The record as it
 stands goes to `build/cloud-levels/<key>.<savedAt>.json` first, and
 `-- --restore <that file> --write` puts it back; a write is one PUT of the whole
 record, so a reader never sees half of one. `--out <file>` writes the record it
