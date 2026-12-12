@@ -10866,6 +10866,13 @@
         this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
       } catch (e) {
       }
+      // ?staffroll=1 opens the STAFF ROLL card once the title has come in, a
+      // link straight to the credits. Off by default.
+      if (readBooleanSearchParam("staffroll", false)) {
+        this.time.delayedCall(1600, () => {
+          if (this.scene.isActive() && !this.transitioning) this.showStaffroll();
+        });
+      }
     }
     startIntroAnimation() {
       var self = this;
