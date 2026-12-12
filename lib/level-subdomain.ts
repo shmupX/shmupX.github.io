@@ -19,6 +19,9 @@
 //                                   label: the editor opens straight into
 //                                   one of its tools, MUSIC, on the stock
 //                                   game, with the level chrome put away)
+//   pixel.codemonkey.games/      -> /pixel-editor/  (a PAGE_SUBDOMAINS label:
+//                                   a standalone tool page, the Pixel Editor;
+//                                   painter is another)
 //
 // Only the root is redirected. Every other path on a subdomain serves as the
 // apex does, which is what lets the redirect be relative: the game page and
@@ -131,6 +134,22 @@ export const EDITOR_SUBDOMAINS: Readonly<
   Record<string, ReadonlyArray<readonly [string, string]>>
 > = {
   music: [["music", "1"]],
+};
+
+/**
+ * Labels that open one of the site's standalone tool pages: label -> its
+ * path. pixel.codemonkey.games and painter.codemonkey.games are the Pixel
+ * Editor (static/pixel-editor/, the CG-cell painter with live rooms), the
+ * public way in to the pixel painter: the page opens on an empty sprite in a
+ * fresh room, so a visitor is drawing on the first screen, and the address
+ * it settles on (?room=) is the share link on the host they typed. A
+ * visitor's own query rides along (withQuery), so
+ * pixel.codemonkey.games/?sprite=x opens that cloud sprite. Asked with
+ * EDITOR_SUBDOMAINS, before any level, alias or shelf game.
+ */
+export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
+  pixel: "/pixel-editor/",
+  painter: "/pixel-editor/",
 };
 
 /**
@@ -265,6 +284,8 @@ export function planAliases(
       errors.push(`"${name}" opens an arcade board (ARCADE_SUBDOMAINS)`);
     } else if (Object.hasOwn(EDITOR_SUBDOMAINS, name)) {
       errors.push(`"${name}" opens an editor tool (EDITOR_SUBDOMAINS)`);
+    } else if (Object.hasOwn(PAGE_SUBDOMAINS, name)) {
+      errors.push(`"${name}" opens a tool page (PAGE_SUBDOMAINS)`);
     } else if (
       keys.some((k) => k.toLowerCase() === name || levelSlug(k) === name)
     ) {
@@ -296,7 +317,8 @@ function withQuery(
   for (const [k, v] of new URLSearchParams(search)) {
     if (!names.has(k)) params.append(k, v);
   }
-  return `${path}?${params.toString()}`;
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
 }
 
 /**
@@ -316,8 +338,9 @@ export function matchShelfSlug(
  * unreachable. `search` is the visitor's own query, carried along (withQuery).
  * `shelf` is the Dezaemon library's slugs: asked after every level and alias,
  * before NEW GAME, and not at all when the levels could not be read. An
- * arcade label (ARCADE_SUBDOMAINS), then an editor tool's (EDITOR_SUBDOMAINS),
- * is asked before all of them, and needs no listing at all.
+ * arcade label (ARCADE_SUBDOMAINS), then an editor tool's (EDITOR_SUBDOMAINS)
+ * or a tool page's (PAGE_SUBDOMAINS), is asked before all of them, and needs
+ * no listing at all.
  */
 export function subdomainTarget(
   label: string,
@@ -335,6 +358,9 @@ export function subdomainTarget(
   }
   if (Object.hasOwn(EDITOR_SUBDOMAINS, label)) {
     return withQuery(NEW_GAME_URL, EDITOR_SUBDOMAINS[label], search);
+  }
+  if (Object.hasOwn(PAGE_SUBDOMAINS, label)) {
+    return withQuery(PAGE_SUBDOMAINS[label], [], search);
   }
   if (keys === null) {
     const aliased = Object.hasOwn(aliases, label) ? aliases[label] : label;

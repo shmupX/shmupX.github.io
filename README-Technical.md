@@ -7475,6 +7475,13 @@ of a subdomain is routed by its label (`lib/level-subdomain.ts`, wired in
   under it reopens MUSIC on the new soundtrack; the maker's BACK opens the full
   editor and drops `?music` from the address. `music.codemonkey.games/?level=foo`
   is MUSIC on foo's soundtrack.
+- `pixel.codemonkey.games/` and `painter.codemonkey.games/` → `/pixel-editor/`
+  — the public way in to the pixel painter. A label in `PAGE_SUBDOMAINS` opens
+  one of the site's standalone tool pages, asked with `EDITOR_SUBDOMAINS` before
+  any level, alias or shelf game. The Pixel Editor opens on an empty sprite in a
+  fresh room, so a visitor is drawing on the first screen, and the `?room=`
+  address it settles on is the share link on the host they typed.
+  `pixel.codemonkey.games/?sprite=<name>` opens that cloud sprite.
 
 The visitor's own query rides along, minus what the label decided (`level`;
 `new`; `game` and `play`): `elfin.codemonkey.games/?turbo=1` is
