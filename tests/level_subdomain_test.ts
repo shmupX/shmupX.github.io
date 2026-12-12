@@ -595,6 +595,37 @@ Deno.test("music.codemonkey.games opens the editor straight into MUSIC, before a
   );
 });
 
+Deno.test("pixel and painter.codemonkey.games open the Pixel Editor, before any level, alias or shelf game", () => {
+  for (const label of ["pixel", "painter"]) {
+    assertEquals(subdomainTarget(label, KEYS), "/pixel-editor/");
+    assertEquals(subdomainTarget(label, null), "/pixel-editor/");
+    assertEquals(
+      subdomainTarget(label, [...KEYS, label], { [label]: "2019-PS2" }, "", [
+        label,
+      ]),
+      "/pixel-editor/",
+    );
+    // The visitor's own query rides along: a room or a cloud sprite.
+    assertEquals(
+      subdomainTarget(label, KEYS, {}, "?room=ABCD"),
+      "/pixel-editor/?room=ABCD",
+    );
+    assertEquals(
+      subdomainRedirect(
+        new Request("http://x/", {
+          headers: { host: label + ".codemonkey.games" },
+        }),
+        KEYS,
+      )!.headers.get("location"),
+      "/pixel-editor/",
+    );
+    assertEquals(
+      planAliases("2019-PS2", [label], KEYS, {}).errors,
+      [`"${label}" opens a tool page (PAGE_SUBDOMAINS)`],
+    );
+  }
+});
+
 Deno.test("psiop and 2028 are built-in aliases of foo, the 2028.Ai game; the cloud index wins a name", () => {
   // KEYS has a level called 2028 of its own; the live site has none.
   const keys = [...KEYS.filter((k) => k !== "2028"), "foo"];
