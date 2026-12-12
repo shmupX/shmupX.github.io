@@ -28,6 +28,8 @@ export const STATIC_INDEXES = [
   // scene. Its art and modules are relative, so the bare URL would 404 them.
   "/daltonius",
   "/desktop",
+  // Digi Daniel's 32-bit recap: a tap-through story on Phaser 4.3.
+  "/digi-story",
   "/editor",
   // every maker: the S0 music video and the timeline its productions run on.
   // Its art, productions and timeline.js are relative URLs.
