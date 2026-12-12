@@ -83,11 +83,11 @@ jobs:
       - name: Attach to the switch-nro prerelease
         run: |
           set -euo pipefail
-          ls -la nro
+          find nro -name "*.nro" -print
           if ! gh release view switch-nro >/dev/null 2>&1; then
             gh release create switch-nro --prerelease --target "$TARGET" \
               --title "Switch NRO builds" \
               --notes "shmupX as Switch homebrew (nx.js). Copy a .nro to sd:/switch/ and open it from hbmenu (hold R while starting a game for full memory). Rebuilt by the switch-nro workflow."
           fi
-          gh release upload switch-nro nro/*.nro --clobber
+          gh release upload switch-nro nro/*/*.nro --clobber
           gh release view switch-nro --json assets --jq '.assets[] | "\(.name) \(.url)"'
