@@ -17,7 +17,7 @@
          use; the Voxelize button degrades gracefully if this 404s, e.g. in
          the Cordova-packaged build). -->
     <script src="/pixel-composer/pc-client.js" defer></script>
-    <!-- Voxel 3D export runtime (Phaser 4.2.1 dual-mode game). Serialized into
+    <!-- Voxel 3D export runtime (Phaser 4.3.0 dual-mode game). Serialized into
          SAVE AS VOXEL 3D exports via .toString(); the menu option degrades
          gracefully if this 404s. -->
     <script src="/editor/voxel3d-runtime.js" defer></script>
@@ -1722,7 +1722,7 @@
                 <button class="sheet-opt" data-sec="export-3d" onclick="toggleSheetSection(this)"><span class="sheet-badge">3D</span><span class="sheet-txt"><span class="sheet-name">3D</span><span class="sheet-sub">SUPER-SCALER BUILD &middot; STANDALONE</span></span><span class="sheet-chev">&rsaquo;</span></button>
                 <div class="sheet-sec hidden" id="sheet-sec-export-3d">
                     <button class="menu-row hide-when-sav" onclick="closeSheet();saveAs3D()"><span class="mono-badge">3D</span>SAVE AS 3D</button>
-                    <button class="menu-row hide-when-sav" onclick="closeSheet();saveAsVoxel3D()" title="Voxelize every atlas frame (Pixel Composer, pitch/yaw 10) and publish a Phaser 4.2.1 dual-mode (2D shooter / 3D super scaler) build at a URL"><span class="mono-badge">V3</span>SAVE AS VOXEL 3D</button>
+                    <button class="menu-row hide-when-sav" onclick="closeSheet();saveAsVoxel3D()" title="Voxelize every atlas frame (Pixel Composer, pitch/yaw 10) and publish a Phaser 4.3.0 dual-mode (2D shooter / 3D super scaler) build at a URL"><span class="mono-badge">V3</span>SAVE AS VOXEL 3D</button>
                     <div class="menu-note show-when-sav">THE 3D BUILDS ARE NOT OFFERED WHILE AN IMPORTED CART IS OPEN &middot; PLAY 3D IN THE MENU STILL RUNS IT</div>
                 </div>
                 <button class="sheet-opt" data-sec="export-app" onclick="toggleSheetSection(this)"><span class="sheet-badge">AP</span><span class="sheet-txt"><span class="sheet-name">APP</span><span class="sheet-sub">ANDROID &middot; IOS &middot; LINUX &middot; WINDOWS &middot; PS2</span></span><span class="sheet-chev">&rsaquo;</span></button>
@@ -13101,7 +13101,7 @@
         // ================== SAVE AS VOXEL 3D (PHASER 4.2 MESH2D) ==================
         // Like SAVE AS 3D, but every atlas frame is first voxelized through the
         // Pixel Composer engine (pitch/yaw 10 instead of the 30/30 defaults) and
-        // the runtime is VOXEL3D_RUNTIME (voxel3d-runtime.js): a Phaser 4.2.1
+        // the runtime is VOXEL3D_RUNTIME (voxel3d-runtime.js): a Phaser 4.3.0
         // WebGL game playable as a 2D vertical shooter AND a 3D super scaler.
         // The build is POSTed to /api/games/voxel so it gets a real URL
         // (/games/voxel-<slug>/); when publishing is unavailable (hosted deploy,
@@ -13279,7 +13279,7 @@
             return base;
         }
 
-        // Inline Phaser 4.2.1 so the export is self-contained (works from
+        // Inline Phaser 4.3.0 so the export is self-contained (works from
         // file:// too); the CDN tag is only the fallback when the local vendored
         // build cannot be read.
         async function fetchPhaserSourceForVoxel() {
@@ -13300,7 +13300,7 @@
             const title = String(data.name).replace(/&/g, '&amp;').replace(/</g, '&lt;');
             const phaserTag = phaserSrc
                 ? SC + phaserSrc + SE
-                : '<script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js"><' + '/script>';
+                : '<script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"><' + '/script>';
             return [
                 '<!DOCTYPE html>',
                 '<html lang="en">',
@@ -13328,7 +13328,7 @@
             const setStatus = (m) => { if (statusEl) statusEl.innerHTML = '<span style="color:#7dd3fc">' + m + '</span>'; };
             const data = await buildVoxel3DData();
             if (!data) return null;
-            setStatus('Voxel 3D: bundling Phaser 4.2.1…');
+            setStatus('Voxel 3D: bundling Phaser 4.3.0…');
             const phaserSrc = await fetchPhaserSourceForVoxel();
             const html = buildVoxel3DHTML(data, phaserSrc);
             const slug = String(data.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'game';
