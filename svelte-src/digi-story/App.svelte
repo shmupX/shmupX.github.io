@@ -373,7 +373,7 @@
     position: absolute;
     top: 29cqh;
     right: 3cqw;
-    width: 34cqw;
+    width: 40cqw;
     aspect-ratio: 1.6;
     display: grid;
     place-items: center;
@@ -384,10 +384,10 @@
     animation: pop-in 500ms 600ms both, wobble 1.2s ease-in-out infinite alternate;
   }
   .burst span {
-    font: 900 3.6cqw/1 var(--font-display, sans-serif);
+    font: 900 3.2cqw/1.05 var(--font-display, sans-serif);
     color: #111;
     text-align: center;
-    width: 60%;
+    width: 64%;
   }
 
   /* Chapter cards */
@@ -413,8 +413,9 @@
   .chapter h1 {
     margin: 0;
     color: #fff;
-    font: 900 9cqw/1 var(--font-display, "Arial Black", sans-serif);
+    font: 900 8cqw/1.05 var(--font-display, "Arial Black", sans-serif);
     text-align: center;
+    padding: 0 4cqw;
     text-shadow: 0.5cqw 0.5cqw 0 #111, -0.3cqw -0.3cqw 0 #111, 0.3cqw -0.3cqw 0 #111, -0.3cqw 0.3cqw 0 #111;
     animation: slam 600ms 150ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
   }
@@ -438,7 +439,7 @@
   .list {
     position: absolute;
     left: 6cqw;
-    right: 6cqw;
+    right: 8cqw;
     top: 54cqh;
     margin: 0;
     padding: 0;
@@ -459,7 +460,7 @@
   }
   .list li.on {
     color: #e0245e;
-    transform: scale(1.08);
+    transform: translateX(1.5cqw);
   }
   .list b {
     display: grid;

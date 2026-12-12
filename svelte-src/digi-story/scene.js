@@ -89,8 +89,20 @@ export function startStory(parent, { onReady, onEvent, onError }) {
     background(kind, floorY) {
       const g = this.add.graphics();
       const c = BG[kind] ?? BG.sky;
-      g.fillGradientStyle(c[0], c[1], c[2], c[3], 1);
-      g.fillRect(0, 0, W, H);
+      // Banded by hand rather than fillGradientStyle, which the Canvas
+      // renderer (no-WebGL phones, headless browsers) leaves blank.
+      const top = P.Display.Color.IntegerToColor(c[0]);
+      const bottom = P.Display.Color.IntegerToColor(c[2]);
+      const bands = 40;
+      for (let b = 0; b < bands; b++) {
+        const k = b / (bands - 1);
+        const col = P.Display.Color.GetColor(
+          Math.round(top.red + (bottom.red - top.red) * k),
+          Math.round(top.green + (bottom.green - top.green) * k),
+          Math.round(top.blue + (bottom.blue - top.blue) * k),
+        );
+        g.fillStyle(col, 1).fillRect(0, Math.floor((b * H) / bands), W, Math.ceil(H / bands) + 1);
+      }
       // A faint checker in the top corner, like a pinned sticker sheet.
       g.fillStyle(0xffffff, 0.12);
       for (let y = 0; y < 6; y++) {
