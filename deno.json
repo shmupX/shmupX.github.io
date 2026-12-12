@@ -30,6 +30,8 @@
     "build:ps2:zip": "deno run -A packages/shmup-harbor/scripts/build-ps2.ts --zip",
     "build:ps2:iso": "deno run -A packages/shmup-harbor/scripts/build-ps2.ts --iso",
     "build:ps5:iso": "deno run -A packages/shmup-harbor/scripts/build-ps5.ts",
+    "build:switch": "deno run -A packages/shmup-harbor/scripts/build-switch.ts",
+    "switch:preview": "deno run -A --no-lock --node-modules-dir=none packages/shmup-harbor/scripts/switch-preview.ts",
     "build:sav": "deno run -A packages/shmup-harbor/scripts/build-sav.ts",
     "bgm:tone": "deno run -A packages/shmup-harbor/scripts/bgm-to-tone.ts",
     "build:kids": "deno run -A packages/shmup-harbor/scripts/build-kids.ts",
