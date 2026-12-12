@@ -1376,13 +1376,18 @@
         .ss-gist-item:hover { background: color-mix(in srgb, var(--ink-hi) 6%, transparent); }
         .ss-gist-item.sel { border-color: var(--tgedge); background: var(--rbg); }
         .ss-gist-item .ss-gist-desc { color: var(--rsub); font-size: var(--t-micro-fixed); }
+        /* music.codemonkey.games (?music=1, startMusicSolo): MUSIC on its own,
+           a player's music maker. The level tools and the lineage strip are
+           put away; the maker's own PLAY / SAVE / BACK orbs stay, and BACK
+           opens the full editor. */
+        body.music-solo #toolbar, body.music-solo #lineage-strip { display: none !important; }
     </style>
 </head>
 <body>
     <div id="app">
         <!-- OSD TOPBAR -->
         <div id="osd-topbar">
-            <div class="osd-left"><div id="status-dot"></div><span>CODE MONKEY // EDITOR</span></div>
+            <div class="osd-left"><div id="status-dot"></div><span id="osd-title">CODE MONKEY // EDITOR</span></div>
             <div class="osd-right"><span id="osd-clock">--:--:--</span><span class="osd-core">CORE STABLE</span></div>
         </div>
 
@@ -5406,8 +5411,10 @@
         function updateStageBanner() {
             updateModeStatus();
             if (musicOpen) {
-                document.getElementById('stage-banner-title').textContent = 'MUSIC';
-                document.getElementById('stage-banner-waves').textContent = '24 TAPES · ' + GAME_ID.toUpperCase();
+                document.getElementById('stage-banner-title').textContent = musicSolo ? 'MUSIC MAKER' : 'MUSIC';
+                document.getElementById('stage-banner-waves').textContent = musicSolo
+                    ? 'CODEMONKEY.GAMES · 24 TAPES'
+                    : '24 TAPES · ' + GAME_ID.toUpperCase();
                 return;
             }
             if (pixelOpen && pixelJob) {
@@ -5450,6 +5457,37 @@
         var musicMaker = null;
         var musicOpen = false;
         var musicGame = null;        // the gameData MUSIC was opened on
+        // music.codemonkey.games (lib/level-subdomain.ts EDITOR_SUBDOMAINS)
+        // lands on /editor/?music=1: MUSIC opens by itself on the stock game
+        // (or ?level=<name>'s) with the level chrome hidden (body.music-solo),
+        // so a player is composing on the first screen. A game loaded under
+        // it reopens MUSIC on the new soundtrack; BACK leaves for the full
+        // editor, and the address drops ?music so a reload stays there.
+        var musicSolo = false;
+        var EDITOR_TITLE = document.title;
+        async function startMusicSolo() {
+            musicSolo = true;
+            document.body.classList.add('music-solo');
+            document.title = 'Music Maker · codemonkey.games';
+            const t = document.getElementById('osd-title');
+            if (t) t.textContent = 'CODE MONKEY // MUSIC MAKER';
+            await openMusicMaker();
+            if (!musicOpen) endMusicSolo();
+        }
+        function endMusicSolo() {
+            if (!musicSolo) return;
+            musicSolo = false;
+            document.body.classList.remove('music-solo');
+            document.title = EDITOR_TITLE;
+            const t = document.getElementById('osd-title');
+            if (t) t.textContent = 'CODE MONKEY // EDITOR';
+            try {
+                const u = new URL(location.href);
+                u.searchParams.delete('music');
+                history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+            } catch (_e) { /* no address to tidy */ }
+            updateStageBanner();
+        }
         function musicStages() {
             const keys = Object.keys(gameData || {}).filter((k) => /^stage\d+$/.test(k))
                 .sort((a, b) => Number(a.slice(5)) - Number(b.slice(5)));
@@ -5496,6 +5534,7 @@
         function musicGameReplaced() {
             if (!musicOpen || !musicMaker || musicGame === gameData) return;
             musicMaker.discard();
+            if (musicSolo) { closeMusicMaker({ reopen: true }); openMusicMaker(); return; }
             closeMusicMaker();
             flash('MUSIC CLOSED · ANOTHER GAME WAS LOADED');
         }
@@ -5506,6 +5545,7 @@
         function musicLevelReplaced() {
             if (!musicOpen || !musicMaker) return;
             musicMaker.discard();
+            if (musicSolo) { closeMusicMaker({ reopen: true }); openMusicMaker(); return; }
             closeMusicMaker();
         }
         async function openMusicMaker() {
@@ -5527,11 +5567,14 @@
             updateStageBanner();
             updateContextualToolbar();
         }
-        function closeMusicMaker() {
+        // opts.reopen: MUSIC closes only to open again on another game, so a
+        // music.codemonkey.games visit stays one (musicSolo).
+        function closeMusicMaker(opts) {
             if (!musicOpen) return;
             musicMaker.close();
             musicOpen = false;
             document.body.classList.remove('music-maker');
+            if (!(opts && opts.reopen)) endMusicSolo();
             renderGrid();
             flash('BACK TO STAGE ' + getCurrentStageId());
             updateStageBanner();
@@ -17836,6 +17879,8 @@ if (!name) { name = prompt('Level name:'); if (!name) return; }
                 pendingNewGameName = urlNew.replace(/[.#$/\[\]]/g, '_').trim().slice(0, 64);
                 openCharacterChooser();
             }
+            // ?music=1: music.codemonkey.games — straight into MUSIC, on its own.
+            if (urlParams.get('music') === '1' && !urlNew) startMusicSolo();
         };
     </script>
 </body>

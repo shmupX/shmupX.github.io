@@ -15,6 +15,10 @@
 //                                   asked first)
 //   psiop.codemonkey.games/      -> /games/2028-ai?level=foo  (a BUILTIN_ALIASES
 //                                   alias; 2028 is another)
+//   music.codemonkey.games/      -> /editor/?music=1  (an EDITOR_SUBDOMAINS
+//                                   label: the editor opens straight into
+//                                   one of its tools, MUSIC, on the stock
+//                                   game, with the level chrome put away)
 //
 // Only the root is redirected. Every other path on a subdomain serves as the
 // apex does, which is what lets the redirect be relative: the game page and
@@ -110,6 +114,23 @@ export const ARCADE_SUBDOMAINS: Readonly<
   Record<string, { rom: string; bios: readonly string[] }>
 > = {
   sfex2: { rom: "sfex2", bios: ["coh3002c", "qsound_hle"] },
+};
+
+/**
+ * Labels that open one of the editor's own tools, full screen, rather than a
+ * level: label -> the editor query that does it. music.codemonkey.games is
+ * MUSIC (static/editor/music-maker.js, 音まろ) on the stock game, the public
+ * way in to the music maker: the editor's ?music=1 opens it the moment the
+ * game is loaded and hides the level chrome around it (body.music-solo).
+ * A visitor's own query rides along (withQuery), so
+ * music.codemonkey.games/?level=foo is MUSIC on foo's soundtrack. Fixed here
+ * like ARCADE_SUBDOMAINS, asked right after them: a level, an alias or a shelf
+ * game never takes one of these names.
+ */
+export const EDITOR_SUBDOMAINS: Readonly<
+  Record<string, ReadonlyArray<readonly [string, string]>>
+> = {
+  music: [["music", "1"]],
 };
 
 /**
@@ -242,6 +263,8 @@ export function planAliases(
       );
     } else if (Object.hasOwn(ARCADE_SUBDOMAINS, name)) {
       errors.push(`"${name}" opens an arcade board (ARCADE_SUBDOMAINS)`);
+    } else if (Object.hasOwn(EDITOR_SUBDOMAINS, name)) {
+      errors.push(`"${name}" opens an editor tool (EDITOR_SUBDOMAINS)`);
     } else if (
       keys.some((k) => k.toLowerCase() === name || levelSlug(k) === name)
     ) {
@@ -293,8 +316,8 @@ export function matchShelfSlug(
  * unreachable. `search` is the visitor's own query, carried along (withQuery).
  * `shelf` is the Dezaemon library's slugs: asked after every level and alias,
  * before NEW GAME, and not at all when the levels could not be read. An
- * arcade label (ARCADE_SUBDOMAINS) is asked before all of them, and needs no
- * listing at all.
+ * arcade label (ARCADE_SUBDOMAINS), then an editor tool's (EDITOR_SUBDOMAINS),
+ * is asked before all of them, and needs no listing at all.
  */
 export function subdomainTarget(
   label: string,
@@ -309,6 +332,9 @@ export function subdomainTarget(
       arcadeQuery(ARCADE_SUBDOMAINS[label]),
       search,
     );
+  }
+  if (Object.hasOwn(EDITOR_SUBDOMAINS, label)) {
+    return withQuery(NEW_GAME_URL, EDITOR_SUBDOMAINS[label], search);
   }
   if (keys === null) {
     const aliased = Object.hasOwn(aliases, label) ? aliases[label] : label;
