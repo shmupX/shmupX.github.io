@@ -136,6 +136,7 @@
     sameOriginPath,
     watchLaunches,
   } from '../static/watch-launch.js';
+  import { cueName, hasStadia, platformKind, readCue } from '../static/stadia-cue.js';
   // The music player docked in the sidebar (static/music-player/) and the
   // watch remote that drives it — a paired watchAmp picking the song. See
   // static/watch-music.js and "The music player and the watch remote" in
@@ -7381,12 +7382,48 @@
     !!p && p.connected !== false &&
     (/backbone/i.test(p.id || '') || /vendor:\s*358a/i.test(p.id || ''));
   let debugBackbone = $state(false);
+  let debugStadia = $state(false);
   function debugBackboneTick() {
     if (!debugOn) return;
     let on = false;
-    try { on = Array.prototype.some.call(navigator.getGamepads?.() || [], isBackbonePad); }
-    catch (_) { /* ignore */ }
+    let stadia = false;
+    try {
+      const pads = navigator.getGamepads?.() || [];
+      on = Array.prototype.some.call(pads, isBackbonePad);
+      stadia = hasStadia(pads);
+    } catch (_) { /* ignore */ }
     if (on !== debugBackbone) debugBackbone = on;
+    if (stadia !== debugStadia) debugStadia = stadia;
+  }
+
+  // ── Stadia cue (static/stadia-cue.js) ─────────────────────────────────────
+  // On Android — Chrome on Android or the Android app, never desktop Chrome —
+  // the launcher holds a game ready and starts it the moment a Stadia
+  // controller shows up (its first button press, wired or Bluetooth). A
+  // game's subdomain sends Android here with ?cue=<the game> (desktop goes
+  // straight in, lib/level-subdomain.ts); with no ?cue= the launcher holds
+  // DEFAULT_CUE, the base editor, without a banner. Once per page: the cue is
+  // spent when it launches, and dropped the moment anything else does — a row
+  // picked by hand, a tap on the banner — so Exit Game comes back to a
+  // launcher that stays put.
+  const platform = typeof navigator !== 'undefined' ? platformKind() : 'desktop';
+  let cue = $state(typeof location !== 'undefined' ? readCue(location.search, platform) : null);
+  let cueLabel = $derived(cue ? cueName(cue.url) : '');
+  function launchCue() {
+    const c = cue;
+    cue = null;
+    if (!c) return;
+    // Same-origin targets open in the game frame, so the Guide and its input
+    // modes are there and Exit Game returns here; cmg's arcade player is
+    // another origin and is opened as the desktop redirect would.
+    // Same-origin URLs ride on the shmupX row, the way playPs2Record's do.
+    if (!c.url.startsWith('/')) { location.assign(c.url); return; }
+    launchGame('shmupx', c.url);
+  }
+  function stadiaCueTick(pads) {
+    if (!cue) return;
+    if (gameOn) { cue = null; return; }
+    if (hasStadia(pads)) launchCue();
   }
 
   function padDebugTick() {
@@ -7776,6 +7813,7 @@
     padDebugTick();
     debugBackboneTick();
     const pads = (navigator.getGamepads && navigator.getGamepads()) || [];
+    stadiaCueTick(pads);
     let pad = pickActivePad(pads);
     noteTwoPlayers(pads, performance.now());
     // Any pad being used: the last time a hand was on a controller (the FPS
@@ -10029,7 +10067,15 @@
 {/if}
 
 {#if debugOn}
-  <pre class="pad-debug debug-osd">Backbone 🎮 {debugBackbone ? 'connected' : 'not connected'}</pre>
+  <pre class="pad-debug debug-osd">Backbone 🎮 {debugBackbone ? 'connected' : 'not connected'}
+Stadia 🎮 {debugStadia ? 'connected' : 'not connected'} · {platform}{cue ? ' · cued: ' + cue.url : ''}</pre>
+{/if}
+
+{#if cue && cue.explicit && !gameOn}
+  <button type="button" class="stadia-cue" onclick={launchCue}>
+    <span class="stadia-cue-name">▶ {cueLabel}</span>
+    <span class="stadia-cue-hint">Press any button on your Stadia, or tap here</span>
+  </button>
 {/if}
 
 {#if toastMsg}
