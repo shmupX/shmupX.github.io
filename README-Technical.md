@@ -257,6 +257,18 @@ they are written out in full.
     streams the track from its URL with the key's stock sound as the
     fallback. In the plugin and the inlined copy alike;
     `tests/custom_bgm_own_copy_test.ts` runs both.
+  - **The STAFF ROLL card is a cast.** shmupX's own credits live in one
+    record, `SHMUPX_STAFF`: roles (English and Japanese), people (each with
+    `made`, the catalog characters they made, and a `cameo` stand-in until
+    that is filled) and `roll`, the parade, written as an every maker
+    Production (`{ duration, loop, events: [{ at, type, who }] }`). People
+    name characters by key only; `staffCharacterFrames` finds the frames in
+    the atlas the game already loaded, so the roll adds no art. The title's
+    card shows each name with its sprite, walks the cast across its floor
+    (walk, hop, pace, float, zip), and has EN / JA / EN+JA, PAUSE and speed
+    chips, a role filter, a card per person and a scrub bar; pad and keys
+    work too. The ending's text roll (`SHMUPX_STAFF_ROLL`) is derived from
+    the same record. `tests/staff_roll_cast_test.ts`.
   - **Canvases that come back after a GPU reset.** A GPU reset — the GPU
     process restarting, which Android does under memory pressure — clears
     _every_ 2D canvas: Chromium fires `contextlost` on each, then

@@ -5663,18 +5663,136 @@
   function dezaHasStaffRoll(recipe) {
     return !!dezaStaffCredits(recipe) || dezaHasStaffEntries(recipe);
   }
-  // Who made this. Read by both rolls — the title screen's panel and the
-  // ending's — so there is one place to change a name. Role labels wear the
-  // Dezaemon staff-roll decoration the carts themselves use.
-  var SHMUPX_STAFF_ROLL = [
-    [".: ART :.", "AGENT DOM POM, AGENT PRESLAR"],
-    [".: GAME TESTING :.", "SEAMUS MCNAMARA"],
-    [".: MAKER TESTING :.", "AGENT BASS, AGENT SMITH"],
-    [".: PLAN :.", "JC BUSTILLOS"],
-    [".: PROGRAM :.", "CODEMONKEY.GAMES"],
-    [".: SOUND :.", "2-D, MYDIFFERENTBEATS"],
-    [".: STORY :.", "BRANDON, AGENT BENAQUISTA"]
-  ];
+  // Who made this, as data. Read by both rolls — the title screen's panel and
+  // the ending's — so there is one place to change a name.
+  //
+  // A person names their character by catalog key, never by frame or pixel:
+  // `made` lists the characters they made (the first one is their face in the
+  // roll), and `cameo` is a stand-in until `made` has something in it. A key
+  // resolves at run time against the atlas the game already loaded
+  // (staffCharacterFrames), so the roll owns no art of its own and adds
+  // nothing to memory on hardware that the game did not load anyway. A key
+  // the atlas lacks just draws no sprite.
+  //
+  // `roll` is the parade along the card's floor, written as an every maker
+  // Production (static/every-maker/timeline.js): events on a clock, each
+  // `type` a motion and `who` the person it moves, `tag` the line that rides
+  // over them (their role when left out). The same shape the story timeline
+  // plays, so a credit can become a scene and a scene can carry credits.
+  var SHMUPX_STAFF = {
+    roles: [
+      { id: "art", en: "ART", ja: "アート" },
+      { id: "gameTesting", en: "GAME TESTING", ja: "ゲームテスト" },
+      { id: "makerTesting", en: "MAKER TESTING", ja: "メーカーテスト" },
+      { id: "plan", en: "PLAN", ja: "企画" },
+      { id: "program", en: "PROGRAM", ja: "プログラム" },
+      { id: "sound", en: "SOUND", ja: "サウンド" },
+      { id: "story", en: "STORY", ja: "ストーリー" }
+    ],
+    people: [
+      { id: "dompom", name: "AGENT DOM POM", roles: ["art"], made: [], cameo: "soliderA" },
+      { id: "preslar", name: "AGENT PRESLAR", roles: ["art"], made: [], cameo: "soliderB" },
+      { id: "mcnamara", name: "SEAMUS MCNAMARA", roles: ["gameTesting"], made: [], cameo: "trooper_" },
+      { id: "bass", name: "AGENT BASS", roles: ["makerTesting"], made: [], cameo: "soliderC" },
+      { id: "smith", name: "AGENT SMITH", roles: ["makerTesting"], made: [], cameo: "duke_" },
+      { id: "bustillos", name: "JC BUSTILLOS", roles: ["plan"], made: [], cameo: "bison" },
+      { id: "codemonkey", name: "CODEMONKEY.GAMES", roles: ["program"], made: [], cameo: "player" },
+      { id: "2d", name: "2-D", roles: ["sound"], made: [], cameo: "fang" },
+      { id: "mydifferentbeats", name: "MYDIFFERENTBEATS", roles: ["sound"], made: [], cameo: "vega" },
+      { id: "brandon", name: "BRANDON", roles: ["story"], made: [], cameo: "sagat" },
+      { id: "benaquista", name: "AGENT BENAQUISTA", roles: ["story"], made: [], cameo: "goki" }
+    ],
+    roll: {
+      duration: 26,
+      loop: true,
+      events: [
+        { at: 0, type: "walk", who: "dompom" },
+        { at: 2.2, type: "hop", who: "preslar" },
+        { at: 4.4, type: "walk", who: "mcnamara", from: "right" },
+        { at: 6.6, type: "pace", who: "bass" },
+        { at: 8.8, type: "hop", who: "smith", from: "right" },
+        { at: 11, type: "float", who: "bustillos" },
+        { at: 13.2, type: "zip", who: "codemonkey" },
+        { at: 15.4, type: "float", who: "2d", from: "right" },
+        { at: 17.6, type: "hop", who: "mydifferentbeats" },
+        { at: 19.8, type: "walk", who: "brandon", from: "right" },
+        { at: 22, type: "pace", who: "benaquista" }
+      ]
+    }
+  };
+  // How long each motion takes to cross the floor, in seconds.
+  var STAFF_MOTION_SECONDS = { walk: 6, hop: 5, pace: 7, float: 6, zip: 2.4 };
+  function staffRole(id) {
+    for (var i = 0; i < SHMUPX_STAFF.roles.length; i++) {
+      if (SHMUPX_STAFF.roles[i].id === id) return SHMUPX_STAFF.roles[i];
+    }
+    return { id: id, en: String(id).toUpperCase(), ja: "" };
+  }
+  function staffPerson(id) {
+    for (var i = 0; i < SHMUPX_STAFF.people.length; i++) {
+      if (SHMUPX_STAFF.people[i].id === id) return SHMUPX_STAFF.people[i];
+    }
+    return null;
+  }
+  function staffPeopleIn(roleId) {
+    return SHMUPX_STAFF.people.filter(function(p) {
+      return p.roles.indexOf(roleId) >= 0;
+    });
+  }
+  // The text roll the ending sets: [".: ROLE :.", "NAME, NAME"], in role order.
+  var SHMUPX_STAFF_ROLL = SHMUPX_STAFF.roles.map(function(r) {
+    return [".: " + r.en + " :.", staffPeopleIn(r.id).map(function(p) {
+      return p.name;
+    }).join(", ")];
+  }).filter(function(row) {
+    return row[1];
+  });
+  // A character key's frames in an atlas that is already loaded, in order —
+  // looked up by the names the art already goes by (fang_idle0.gif,
+  // soliderA0.gif, player00.gif, trooper_0), never copied. Empty when the
+  // atlas has none of them.
+  function staffCharacterFrames(atlas, key) {
+    if (!atlas || !key) return [];
+    var patterns = [
+      function(i) { return key + "_idle" + i + ".gif"; },
+      function(i) { return key + i + ".gif"; },
+      function(i) { return key + "0" + i + ".gif"; },
+      function(i) { return key + i; },
+      function(i) { return key + "_" + i; }
+    ];
+    for (var p = 0; p < patterns.length; p++) {
+      var out = [];
+      for (var i = 0; i < 16 && atlas.has(patterns[p](i)); i++) out.push(patterns[p](i));
+      if (out.length) return out;
+    }
+    return atlas.has(key) ? [key] : [];
+  }
+  // A person's face: the first character they made, else their cameo.
+  function staffFaceKey(person) {
+    if (!person) return null;
+    if (person.made && person.made.length) return person.made[0];
+    return person.cameo || null;
+  }
+  // Where a motion puts its sprite, k = 0..1 through it: x from 0 (the side it
+  // came in) to 1 (the far side), dy above the floor, and which way it faces.
+  function staffMotionPose(type, k) {
+    switch (type) {
+      case "hop":
+        return { x: k, dy: Math.abs(Math.sin(k * Math.PI * 6)) * 10, facing: 1 };
+      case "float":
+        return { x: k, dy: 8 + Math.sin(k * Math.PI * 4) * 6, facing: 1 };
+      case "pace":
+        // In to the middle, a look back, and on out.
+        if (k < 0.4) return { x: k / 0.4 * 0.5, dy: 0, facing: 1 };
+        if (k < 0.6) return { x: 0.5, dy: 0, facing: Math.floor((k - 0.4) / 0.05) % 2 ? 1 : -1 };
+        return { x: 0.5 + (k - 0.6) / 0.4 * 0.5, dy: 0, facing: 1 };
+      case "zip":
+        return { x: k * k, dy: 0, facing: 1 };
+      default:
+        return { x: k, dy: 0, facing: 1 };
+    }
+  }
+  var STAFF_LANGS = ["en", "ja", "both"];
   // A game that brought its own staff roll plate — staffrollName.gif in its
   // game_ui set (customTitleArt), as 2019-PS2 carries 2019's — shows that
   // plate where shmupX's roll would be set, on the title's STAFF ROLL and the
@@ -5743,28 +5861,12 @@
         // Twitter handles and two tie-in links positioned over the art. None of
         // that is this project's team, and the links are the same share surface
         // the title screen's TWEET button was removed for. Set as text in the
-        // game's own face instead, so a name can be changed without redrawing a
-        // plate and the roll stays legible at any scale.
-        //
-        // athenaFont is pixel-exact at 8 px (one em = one 8 px cell), so both
-        // rows sit at that size with the game's 1 px drop shadow rather than an
-        // outline, which would fill a pixel face's counters in.
-        this.bringToTop(this.closeBtn);
-        var roleStyle = { fontSize: "8px", fontFamily: "athenaFont, Arial", fill: "#ffff00", align: "center", shadow: { offsetX: 1, offsetY: 1, color: "#000000", blur: 0, stroke: false, fill: true }, resolution: 1 };
-        var nameStyle = { fontSize: "8px", fontFamily: "athenaFont, Arial", fill: "#ffffff", align: "center", shadow: { offsetX: 1, offsetY: 1, color: "#000000", blur: 0, stroke: false, fill: true }, resolution: 1 };
-        this.staffLines = [];
-        var staffY = 108;
-        for (var si = 0; si < SHMUPX_STAFF_ROLL.length; si++) {
-          var roleText = scene.add.text(this.GCX, staffY, SHMUPX_STAFF_ROLL[si][0], roleStyle);
-          roleText.setOrigin(0.5, 0);
-          this.add(roleText);
-          this.staffLines.push(roleText);
-          var nameText = scene.add.text(this.GCX, staffY + 14, SHMUPX_STAFF_ROLL[si][1], nameStyle);
-          nameText.setOrigin(0.5, 0);
-          this.add(nameText);
-          this.staffLines.push(nameText);
-          staffY += 40;
-        }
+        // game's own face instead (athenaFont, pixel-exact at 8 px, with the
+        // game's 1 px drop shadow), and since Dec 2026 as a cast: each name
+        // with its person's sprite, a parade across the floor, and options
+        // (_buildShmupxRoll, below).
+        this.wakingG.setVisible(false);
+        this._buildShmupxRoll();
       }
       this.setSize(this.GW, this.GH);
       this.setInteractive(new Phaser.Geom.Rectangle(0, 0, this.GW, this.GH), Phaser.Geom.Rectangle.Contains);
@@ -5873,6 +5975,490 @@
       }
       return y;
     }
+    // ===== shmupX's own roll: a cast, not a list =====
+    // Each credited person stands beside their name as a little sprite (their
+    // character, by catalog key — staffFaceKey), and SHMUPX_STAFF.roll walks
+    // them across the card's floor on a clock. Options along the top: the
+    // language (EN, JA, both), PAUSE / PLAY and the parade's speed. Tap a role
+    // to show only its people; tap a person for their card; drag along the bar
+    // under the floor to scrub the parade. Keys: up/down pick a person,
+    // left/right switch language, ENTER/SPACE opens or closes their card, P
+    // pauses, S changes the speed, X or BACKSPACE closes (ESC stays the
+    // page's PAUSE). A pad: up/down picks, left/right switches language, a
+    // face button opens or closes a card, START closes the roll.
+    _buildShmupxRoll() {
+      var scene = this.scene;
+      var saved = null;
+      try {
+        saved = localStorage.getItem("shmupx-staffroll-lang");
+      } catch (e) {
+      }
+      this.rollLang = STAFF_LANGS.indexOf(saved) >= 0 ? saved : LANG === "ja" ? "ja" : "en";
+      this.rollSpeeds = [1, 2, 0.5];
+      this.rollSpeedIndex = 0;
+      this.rollPaused = false;
+      this.rollT = 0;
+      this.rollFilter = null;
+      this.rollSelected = -1;
+      this.rollSpot = null;
+      this.rollCard = null;
+      this.rollAnimClock = 0;
+      this.rollAnimated = [];
+      this.rollPad = {};
+      this.rollAtlas = scene.textures.get("game_asset");
+      this.rollFloorY = 404;
+      var shadow = { offsetX: 1, offsetY: 1, color: "#000000", blur: 0, stroke: false, fill: true };
+      this.rollStyles = {
+        en: { fontSize: "8px", fontFamily: "athenaFont, Arial", align: "center", shadow: shadow, resolution: 1 },
+        ja: { fontSize: "10px", fontFamily: 'athenaFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", Meiryo, sans-serif', align: "center", shadow: shadow, resolution: 1 }
+      };
+      // The options strip.
+      this.rollChips = {};
+      var chipX = 20;
+      var self = this;
+      var chip = function(key, label, onTap) {
+        var t = scene.add.text(chipX, 82, label, { ...self.rollStyles.en, fill: "#888888", backgroundColor: "#202020", padding: { x: 3, y: 2 } });
+        t.setInteractive({ useHandCursor: true });
+        t.on("pointerup", function() {
+          if (!self.rollClosing) onTap();
+        });
+        self.add(t);
+        self.rollChips[key] = t;
+        chipX += t.width + 4;
+        return t;
+      };
+      chip("en", "EN", () => this._setRollLang("en"));
+      chip("ja", "JA", () => this._setRollLang("ja"));
+      chip("both", "EN+JA", () => this._setRollLang("both"));
+      chipX += 8;
+      chip("pause", "PAUSE", () => this._toggleRollPause());
+      chip("speed", "1X", () => this._cycleRollSpeed());
+      // The rows, rebuilt whenever the language changes.
+      this.rollRows = scene.add.container(0, 0);
+      this.add(this.rollRows);
+      // The floor the parade walks, and the clock under it (drag to scrub).
+      var floor = scene.add.graphics();
+      floor.lineStyle(1, 8947848, 0.6);
+      floor.lineBetween(20, this.rollFloorY + 1, this.GW - 20, this.rollFloorY + 1);
+      this.add(floor);
+      this.rollStage = scene.add.container(0, 0);
+      this.add(this.rollStage);
+      this.rollStageSprites = {};
+      this.rollBar = scene.add.graphics();
+      this.add(this.rollBar);
+      var scrub = scene.add.zone(20, 410, this.GW - 40, 18).setOrigin(0, 0);
+      scrub.setInteractive({ useHandCursor: true });
+      var seek = (pointer) => {
+        if (this.rollClosing) return;
+        var k = Phaser.Math.Clamp((pointer.x - 20) / (this.GW - 40), 0, 0.999);
+        this.rollT = k * SHMUPX_STAFF.roll.duration;
+        this.rollSpot = null;
+        this._drawRollStage();
+      };
+      scrub.on("pointerdown", seek);
+      scrub.on("pointermove", function(pointer) {
+        if (pointer.isDown) seek(pointer);
+      });
+      this.add(scrub);
+      this._layoutRollRows();
+      this._refreshRollChips();
+      this._drawRollStage();
+      this.bringToTop(this.closeBtn);
+      // The clock and the keys, unhooked when the card goes.
+      this._rollUpdate = (time, delta) => this._stepRoll(delta);
+      scene.events.on("update", this._rollUpdate);
+      this._rollKey = (event) => this._rollKeyDown(event);
+      if (scene.input.keyboard) scene.input.keyboard.on("keydown", this._rollKey);
+      this.once("destroy", () => {
+        scene.events.off("update", this._rollUpdate);
+        if (scene.input.keyboard) scene.input.keyboard.off("keydown", this._rollKey);
+      });
+    }
+    _rollText(text, lang, color, x, y) {
+      var t = this.scene.add.text(x, y, text, { ...this.rollStyles[lang], fill: color });
+      t.setOrigin(0.5, 0);
+      return t;
+    }
+    // A sprite of a character key, animated by the roll's own clock (so
+    // PAUSE holds it) — or null when the loaded atlas has none of its art.
+    _rollSprite(key, maxH, maxW) {
+      var frames = staffCharacterFrames(this.rollAtlas, key);
+      if (!frames.length) return null;
+      var s = this.scene.add.sprite(0, 0, "game_asset", frames[0]);
+      var scale = Math.min(maxH / s.height, maxW / s.width);
+      if (scale >= 1) scale = Math.min(Math.floor(scale), 2);
+      s.setScale(scale);
+      s.rollFrames = frames;
+      this.rollAnimated.push(s);
+      return s;
+    }
+    _layoutRollRows() {
+      var rows = this.rollRows;
+      rows.removeAll(true);
+      this.rollAnimated = this.rollAnimated.filter(function(s) {
+        return s.active;
+      });
+      this.rollRoleTexts = [];
+      this.rollPersonLines = [];
+      var lang = this.rollLang;
+      var y = 104;
+      var self = this;
+      SHMUPX_STAFF.roles.forEach(function(role) {
+        var people = staffPeopleIn(role.id);
+        if (!people.length) return;
+        var parts = [];
+        if (lang !== "ja") parts.push(self._rollText(".: " + role.en + " :.", "en", "#ffff00", 0, y + 2));
+        if (lang !== "en" && role.ja) parts.push(self._rollText(role.ja, "ja", lang === "both" ? "#ffd27f" : "#ffff00", 0, y));
+        var total = parts.reduce(function(w, p) {
+          return w + p.width;
+        }, 0) + (parts.length - 1) * 8;
+        var x = self.GCX - total / 2;
+        parts.forEach(function(p) {
+          p.setOrigin(0, 0);
+          p.x = x;
+          x += p.width + 8;
+          p.setInteractive({ useHandCursor: true });
+          p.on("pointerup", function() {
+            if (!self.rollClosing) self._toggleRollFilter(role.id);
+          });
+          rows.add(p);
+        });
+        self.rollRoleTexts.push({ role: role.id, parts: parts });
+        y += 13;
+        people.forEach(function(person) {
+          var label = person.name;
+          if (lang === "ja" && person.nameJa) label = person.nameJa;
+          if (lang === "both" && person.nameJa && person.nameJa !== person.name) label = person.name + " " + person.nameJa;
+          var hasJa = /[　-鿿＀-￯]/.test(label);
+          var t = self._rollText(label, hasJa ? "ja" : "en", "#ffffff", self.GCX, y + (hasJa ? 1 : 3));
+          t.setInteractive({ useHandCursor: true });
+          var index = SHMUPX_STAFF.people.indexOf(person);
+          t.on("pointerup", function() {
+            if (!self.rollClosing) self._openRollCard(index);
+          });
+          rows.add(t);
+          var face = self._rollSprite(staffFaceKey(person), 14, 18);
+          if (face) {
+            face.setPosition(self.GCX - t.width / 2 - 12, y + 7);
+            face.setInteractive({ useHandCursor: true });
+            face.on("pointerup", function() {
+              if (!self.rollClosing) self._openRollCard(index);
+            });
+            rows.add(face);
+          }
+          self.rollPersonLines.push({ index: index, text: t, face: face, roles: person.roles });
+          y += 16;
+        });
+      });
+      this._refreshRollRows();
+    }
+    _refreshRollRows() {
+      var filter = this.rollFilter;
+      var selected = this.rollSelected;
+      (this.rollRoleTexts || []).forEach(function(r) {
+        r.parts.forEach(function(p) {
+          p.setAlpha(!filter || filter === r.role ? 1 : 0.35);
+        });
+      });
+      (this.rollPersonLines || []).forEach(function(line) {
+        var on = !filter || line.roles.indexOf(filter) >= 0;
+        line.text.setAlpha(on ? 1 : 0.35);
+        if (line.face) line.face.setAlpha(on ? 1 : 0.35);
+        line.text.setColor(line.index === selected ? "#7fd8ff" : "#ffffff");
+      });
+    }
+    _refreshRollChips() {
+      var c = this.rollChips;
+      ["en", "ja", "both"].forEach((k) => {
+        c[k].setColor(this.rollLang === k ? "#ffff00" : "#888888");
+      });
+      c.pause.setText(this.rollPaused ? "PLAY" : "PAUSE");
+      c.pause.setColor(this.rollPaused ? "#ffff00" : "#888888");
+      var speed = this.rollSpeeds[this.rollSpeedIndex];
+      c.speed.setText(speed === 0.5 ? "1/2X" : speed + "X");
+      c.speed.setColor(speed === 1 ? "#888888" : "#ffff00");
+    }
+    _setRollLang(lang) {
+      if (STAFF_LANGS.indexOf(lang) < 0 || lang === this.rollLang) return;
+      this.rollLang = lang;
+      try {
+        localStorage.setItem("shmupx-staffroll-lang", lang);
+      } catch (e) {
+      }
+      this._layoutRollRows();
+      this._refreshRollChips();
+      if (this.rollCard) this._openRollCard(this.rollCard.index, true);
+      this._drawRollStage();
+    }
+    _toggleRollPause() {
+      this.rollPaused = !this.rollPaused;
+      this._refreshRollChips();
+    }
+    _cycleRollSpeed() {
+      this.rollSpeedIndex = (this.rollSpeedIndex + 1) % this.rollSpeeds.length;
+      this._refreshRollChips();
+    }
+    _toggleRollFilter(roleId) {
+      this.rollFilter = this.rollFilter === roleId ? null : roleId;
+      this._refreshRollRows();
+      this._drawRollStage();
+    }
+    // A person's card: their face large, their names, their roles in the
+    // chosen language, and what they made. Opening it also sends them across
+    // the floor in their own motion.
+    _openRollCard(index, quiet) {
+      var person = SHMUPX_STAFF.people[index];
+      if (!person) return;
+      this._closeRollCard();
+      this.rollSelected = index;
+      this._refreshRollRows();
+      var scene = this.scene;
+      var card = scene.add.container(0, 0);
+      var top = 150;
+      var h = person.made && person.made.length ? 168 : 128;
+      var g = scene.add.graphics();
+      g.fillStyle(1052688, 0.96);
+      g.fillRoundedRect(32, top, this.GW - 64, h, 6);
+      g.lineStyle(1, 16776960, 0.9);
+      g.strokeRoundedRect(32, top, this.GW - 64, h, 6);
+      card.add(g);
+      var hit = scene.add.zone(32, top, this.GW - 64, h).setOrigin(0, 0);
+      hit.setInteractive({ useHandCursor: true });
+      hit.on("pointerup", () => {
+        if (!this.rollClosing) this._closeRollCard();
+      });
+      card.add(hit);
+      var face = this._rollSprite(staffFaceKey(person), 48, 64);
+      if (face) {
+        face.setPosition(this.GCX, top + 32);
+        card.add(face);
+      }
+      var lang = this.rollLang;
+      var y = top + 62;
+      var line = (text, l, color) => {
+        var t = this._rollText(text, l, color, this.GCX, y);
+        card.add(t);
+        y += t.height + 3;
+      };
+      if (lang !== "ja" || !person.nameJa) line(person.name, "en", "#ffff00");
+      if (lang !== "en" && person.nameJa) line(person.nameJa, "ja", "#ffff00");
+      var roles = person.roles.map(staffRole);
+      if (lang !== "ja") line(roles.map(function(r) { return r.en; }).join(" / "), "en", "#ffffff");
+      if (lang !== "en") line(roles.map(function(r) { return r.ja || r.en; }).join(" / "), "ja", "#ffd27f");
+      if (person.tagline) line(person.tagline, /[　-鿿]/.test(person.tagline) ? "ja" : "en", "#7fd8ff");
+      if (person.made && person.made.length) {
+        y += 4;
+        line(lang === "ja" ? "作ったキャラ" : "MADE", lang === "ja" ? "ja" : "en", "#888888");
+        var made = person.made.slice(0, 6);
+        var x = this.GCX - (made.length - 1) * 15;
+        for (var i = 0; i < made.length; i++) {
+          var s = this._rollSprite(made[i], 24, 26);
+          if (s) {
+            s.setPosition(x, y + 12);
+            card.add(s);
+          }
+          x += 30;
+        }
+      }
+      var close = this._rollText(lang === "ja" ? "タップで閉じる" : "TAP TO CLOSE", lang === "ja" ? "ja" : "en", "#666666", this.GCX, top + h - 14);
+      card.add(close);
+      this.add(card);
+      this.bringToTop(this.closeBtn);
+      this.rollCard = { index: index, container: card };
+      if (!quiet) this._spotlight(person);
+    }
+    _closeRollCard() {
+      if (!this.rollCard) return;
+      this.rollCard.container.destroy();
+      this.rollCard = null;
+      this.rollAnimated = this.rollAnimated.filter(function(s) {
+        return s.active;
+      });
+    }
+    // The person crosses the floor alone, in the motion the roll gives them.
+    _spotlight(person) {
+      var type = "walk";
+      var from;
+      var events = SHMUPX_STAFF.roll.events;
+      for (var i = 0; i < events.length; i++) {
+        if (events[i].who === person.id) {
+          type = events[i].type;
+          from = events[i].from;
+          break;
+        }
+      }
+      this.rollSpot = { at: 0, type: type, who: person.id, from: from, t: 0 };
+    }
+    _stepRoll(delta) {
+      if (!this.active || this.rollClosing) return;
+      var dt = this.rollPaused ? 0 : delta / 1e3 * this.rollSpeeds[this.rollSpeedIndex];
+      this.rollAnimClock += dt;
+      if (this.rollSpot) {
+        this.rollSpot.t += dt;
+        if (this.rollSpot.t >= (STAFF_MOTION_SECONDS[this.rollSpot.type] || 6)) this.rollSpot = null;
+      } else {
+        var d = SHMUPX_STAFF.roll.duration;
+        this.rollT = SHMUPX_STAFF.roll.loop ? (this.rollT + dt) % d : Math.min(d, this.rollT + dt);
+      }
+      var frame = Math.floor(this.rollAnimClock * 8);
+      for (var i = 0; i < this.rollAnimated.length; i++) {
+        var s = this.rollAnimated[i];
+        if (s.active && s.rollFrames.length > 1) s.setFrame(s.rollFrames[frame % s.rollFrames.length]);
+      }
+      this._drawRollStage();
+    }
+    // Which roll events are on the floor at the clock's time, each with how
+    // far through its motion it is (0..1).
+    _rollActive() {
+      if (this.rollSpot) {
+        return [{ event: this.rollSpot, k: this.rollSpot.t / (STAFF_MOTION_SECONDS[this.rollSpot.type] || 6) }];
+      }
+      var roll = SHMUPX_STAFF.roll;
+      var d = roll.duration;
+      var out = [];
+      for (var i = 0; i < roll.events.length; i++) {
+        var e = roll.events[i];
+        var len = STAFF_MOTION_SECONDS[e.type] || 6;
+        var local = roll.loop ? ((this.rollT - e.at) % d + d) % d : this.rollT - e.at;
+        if (local >= 0 && local < len) {
+          var person = staffPerson(e.who);
+          if (this.rollFilter && (!person || person.roles.indexOf(this.rollFilter) < 0)) continue;
+          out.push({ event: e, k: local / len });
+        }
+      }
+      return out;
+    }
+    _drawRollStage() {
+      if (!this.rollStage) return;
+      var live = this._rollActive();
+      var seen = {};
+      var left = 26;
+      var right = this.GW - 26;
+      for (var i = 0; i < live.length; i++) {
+        var e = live[i].event;
+        var person = staffPerson(e.who);
+        if (!person) continue;
+        seen[e.who] = true;
+        var actor = this.rollStageSprites[e.who];
+        if (!actor) {
+          var sprite = this._rollSprite(staffFaceKey(person), 28, 36);
+          var tag = this._rollText("", "en", "#7fd8ff", 0, 0);
+          tag.setOrigin(0.5, 1);
+          if (sprite) {
+            sprite.setOrigin(0.5, 1);
+            this.rollStage.add(sprite);
+          }
+          this.rollStage.add(tag);
+          actor = this.rollStageSprites[e.who] = { sprite: sprite, tag: tag };
+        }
+        var pose = staffMotionPose(e.type, live[i].k);
+        var rtl = e.from === "right";
+        var x = rtl ? right - pose.x * (right - left) : left + pose.x * (right - left);
+        var y = this.rollFloorY - pose.dy;
+        var top = y;
+        if (actor.sprite) {
+          actor.sprite.setVisible(true);
+          actor.sprite.setPosition(Math.round(x), Math.round(y));
+          actor.sprite.setFlipX(rtl ? pose.facing > 0 : pose.facing < 0);
+          top = y - actor.sprite.displayHeight;
+        }
+        var role = staffRole(person.roles[0]);
+        var tagText = e.tag || person.tagline || (this.rollLang === "ja" && role.ja ? role.ja : role.en);
+        var jaTag = /[　-鿿]/.test(tagText);
+        if (actor.tag.text !== tagText) {
+          actor.tag.setStyle({ ...this.rollStyles[jaTag ? "ja" : "en"], fill: "#7fd8ff" });
+          actor.tag.setText(tagText);
+        }
+        actor.tag.setVisible(true);
+        actor.tag.setPosition(Math.round(x), Math.round(top - 2));
+      }
+      for (var who in this.rollStageSprites) {
+        if (seen[who]) continue;
+        var a = this.rollStageSprites[who];
+        if (a.sprite) a.sprite.setVisible(false);
+        a.tag.setVisible(false);
+      }
+      var bar = this.rollBar;
+      bar.clear();
+      bar.fillStyle(3355443, 1);
+      bar.fillRect(20, 418, this.GW - 40, 2);
+      bar.fillStyle(16776960, 1);
+      bar.fillRect(20, 418, Math.round((this.GW - 40) * (this.rollT / SHMUPX_STAFF.roll.duration)), 2);
+    }
+    _moveRollSelection(step) {
+      var n = SHMUPX_STAFF.people.length;
+      var i = this.rollSelected < 0 ? step > 0 ? -1 : n : this.rollSelected;
+      this.rollSelected = (i + step + n) % n;
+      if (this.rollCard) this._openRollCard(this.rollSelected);
+      else this._refreshRollRows();
+    }
+    _cycleRollLang(step) {
+      var i = STAFF_LANGS.indexOf(this.rollLang);
+      this._setRollLang(STAFF_LANGS[(i + step + STAFF_LANGS.length) % STAFF_LANGS.length]);
+    }
+    _rollConfirm() {
+      if (this.rollCard) this._closeRollCard();
+      else this._openRollCard(this.rollSelected < 0 ? 0 : this.rollSelected);
+    }
+    _rollKeyDown(event) {
+      if (!this.active || this.rollClosing) return;
+      switch (event.key) {
+        case "ArrowUp":
+          this._moveRollSelection(-1);
+          break;
+        case "ArrowDown":
+          this._moveRollSelection(1);
+          break;
+        case "ArrowLeft":
+          this._cycleRollLang(-1);
+          break;
+        case "ArrowRight":
+          this._cycleRollLang(1);
+          break;
+        case "Enter":
+        case " ":
+          this._rollConfirm();
+          break;
+        case "p":
+        case "P":
+          this._toggleRollPause();
+          break;
+        case "s":
+        case "S":
+          this._cycleRollSpeed();
+          break;
+        case "l":
+        case "L":
+          this._cycleRollLang(1);
+          break;
+        // Not ESC: the page's own ESC opens the PAUSE panel.
+        case "Backspace":
+        case "x":
+        case "X":
+          if (this.rollCard) this._closeRollCard();
+          else this.close();
+          break;
+      }
+    }
+    // The title scene hands over its pad sample while the card is up.
+    padInput(gp) {
+      if (!this.active || this.rollClosing) return;
+      if (!this.rollChips) {
+        if (gp.enter || gp.sp) this.close();
+        return;
+      }
+      var prev = this.rollPad;
+      if (gp.up && !prev.up) this._moveRollSelection(-1);
+      if (gp.down && !prev.down) this._moveRollSelection(1);
+      if (gp.left && !prev.left) this._cycleRollLang(-1);
+      if (gp.right && !prev.right) this._cycleRollLang(1);
+      this.rollPad = { up: gp.up, down: gp.down, left: gp.left, right: gp.right };
+      if (gp.sp) this._rollConfirm();
+      else if (gp.enter) {
+        if (this.rollCard) this._closeRollCard();
+        else this.close();
+      }
+    }
     addLinkButton(frameName, x, y, url) {
       var button = this.scene.add.sprite(x, y, "game_ui", frameName);
       button.setOrigin(0, 0);
@@ -5926,6 +6512,8 @@
       });
     }
     close() {
+      if (this.rollClosing) return;
+      this.rollClosing = true;
       if (this.namePanel) {
         this.scene.tweens.add({
           targets: this.namePanel,
@@ -10681,6 +11269,7 @@
         this.godBestText.setText(getGodBestText());
       }
       var gp = pollGamepads();
+      if (this.staffRollPanel && this.staffRollPanel.active && this.staffRollPanel.padInput) this.staffRollPanel.padInput(gp);
       if (!this.transitioning) {
         if (gp.editor) {
           this.launchLevelEditor();
