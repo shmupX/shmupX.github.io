@@ -1,0 +1,105 @@
+// shmupX's own STAFF ROLL as a cast (game.bundle.js, SHMUPX_STAFF): each
+// credited person has a little sprite and a motion in the parade, and the
+// ending's text roll is built from the same record.
+//
+// The record names characters by key and never by frame, atlas or pixel, so
+// the roll owns no art and loads nothing a game did not already load — the
+// rule that keeps it cheap on real hardware. These tests hold that line.
+
+import { assert, assertEquals } from "@std/assert";
+
+const bundle = await Deno.readTextFile(
+  new URL("../static/games/2028-ai/game.bundle.js", import.meta.url),
+);
+
+function staffBlock(): string {
+  const start = bundle.indexOf("  var SHMUPX_STAFF = {");
+  const end = bundle.indexOf("  function staffCharacterFrames", start);
+  assert(start >= 0 && end > start, "SHMUPX_STAFF is gone from the bundle");
+  return bundle.slice(start, end);
+}
+
+type Staff = {
+  roles: { id: string; en: string; ja: string }[];
+  people: {
+    id: string;
+    name: string;
+    roles: string[];
+    made: string[];
+    cameo?: string;
+  }[];
+  roll: {
+    duration: number;
+    loop: boolean;
+    events: { at: number; type: string; who: string }[];
+  };
+};
+
+function load(): { staff: Staff; roll: [string, string][] } {
+  const run = new Function(
+    staffBlock() + "\nreturn { staff: SHMUPX_STAFF, roll: SHMUPX_STAFF_ROLL };",
+  );
+  return run();
+}
+
+Deno.test("the ending's text roll is the cast's, role by role", () => {
+  const { roll } = load();
+  assertEquals(roll, [
+    [".: ART :.", "AGENT DOM POM, AGENT PRESLAR"],
+    [".: GAME TESTING :.", "SEAMUS MCNAMARA"],
+    [".: MAKER TESTING :.", "AGENT BASS, AGENT SMITH"],
+    [".: PLAN :.", "JC BUSTILLOS"],
+    [".: PROGRAM :.", "CODEMONKEY.GAMES"],
+    [".: SOUND :.", "2-D, MYDIFFERENTBEATS"],
+    [".: STORY :.", "BRANDON, AGENT BENAQUISTA"],
+  ]);
+});
+
+Deno.test("a person names characters by key, never a frame or an atlas", () => {
+  const { staff } = load();
+  for (const p of staff.people) {
+    for (const key of [...p.made, p.cameo ?? ""]) {
+      assert(
+        !/\.(gif|png|jpe?g|webp)$/i.test(key) && !key.includes("/"),
+        `${p.id} points at art directly: ${key}`,
+      );
+    }
+  }
+  assert(!/atlasFrames|frame\s*:|data:image/.test(staffBlock()));
+});
+
+Deno.test("every role is known, every person walks, every walker is a person", () => {
+  const { staff } = load();
+  const roles = new Set(staff.roles.map((r) => r.id));
+  const people = new Set(staff.people.map((p) => p.id));
+  for (const p of staff.people) {
+    assert(p.roles.length, `${p.id} has no role`);
+    for (const r of p.roles) assert(roles.has(r), `${p.id}: unknown role ${r}`);
+  }
+  const walkers = new Set(staff.roll.events.map((e) => e.who));
+  for (const id of people) {
+    assert(walkers.has(id), `${id} never crosses the floor`);
+  }
+  for (const e of staff.roll.events) {
+    assert(people.has(e.who), `roll event for nobody: ${e.who}`);
+    assert(
+      e.at >= 0 && e.at < staff.roll.duration,
+      `${e.who} starts off the clock`,
+    );
+  }
+});
+
+Deno.test("the title's card builds the cast and the pad reaches it", () => {
+  assert(bundle.includes("this._buildShmupxRoll();"));
+  assert(
+    bundle.includes(
+      "if (this.staffRollPanel && this.staffRollPanel.active && this.staffRollPanel.padInput) this.staffRollPanel.padInput(gp);",
+    ),
+  );
+  // ESC is the page's PAUSE; the roll must not claim it.
+  const keys = bundle.slice(
+    bundle.indexOf("_rollKeyDown(event) {"),
+    bundle.indexOf("padInput(gp) {"),
+  );
+  assert(!keys.includes('"Escape"'));
+});
