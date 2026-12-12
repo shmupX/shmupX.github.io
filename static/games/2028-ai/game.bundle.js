@@ -6006,7 +6006,7 @@
       this.rollAnimated = [];
       this.rollPad = {};
       this.rollAtlas = scene.textures.get("game_asset");
-      this.rollFloorY = 404;
+      this.rollFloorY = 412;
       var shadow = { offsetX: 1, offsetY: 1, color: "#000000", blur: 0, stroke: false, fill: true };
       this.rollStyles = {
         en: { fontSize: "8px", fontFamily: "athenaFont, Arial", align: "center", shadow: shadow, resolution: 1 },
@@ -6046,7 +6046,7 @@
       this.rollStageSprites = {};
       this.rollBar = scene.add.graphics();
       this.add(this.rollBar);
-      var scrub = scene.add.zone(20, 410, this.GW - 40, 18).setOrigin(0, 0);
+      var scrub = scene.add.zone(20, 416, this.GW - 40, 16).setOrigin(0, 0);
       scrub.setInteractive({ useHandCursor: true });
       var seek = (pointer) => {
         if (this.rollClosing) return;
@@ -6101,7 +6101,7 @@
       this.rollRoleTexts = [];
       this.rollPersonLines = [];
       var lang = this.rollLang;
-      var y = 104;
+      var y = 102;
       var self = this;
       SHMUPX_STAFF.roles.forEach(function(role) {
         var people = staffPeopleIn(role.id);
@@ -6147,7 +6147,7 @@
             rows.add(face);
           }
           self.rollPersonLines.push({ index: index, text: t, face: face, roles: person.roles });
-          y += 16;
+          y += 15;
         });
       });
       this._refreshRollRows();
@@ -6217,7 +6217,7 @@
       var top = 150;
       var h = person.made && person.made.length ? 168 : 128;
       var g = scene.add.graphics();
-      g.fillStyle(1052688, 0.96);
+      g.fillStyle(1052688, 1);
       g.fillRoundedRect(32, top, this.GW - 64, h, 6);
       g.lineStyle(1, 16776960, 0.9);
       g.strokeRoundedRect(32, top, this.GW - 64, h, 6);
@@ -6341,7 +6341,7 @@
         seen[e.who] = true;
         var actor = this.rollStageSprites[e.who];
         if (!actor) {
-          var sprite = this._rollSprite(staffFaceKey(person), 28, 36);
+          var sprite = this._rollSprite(staffFaceKey(person), 24, 32);
           var tag = this._rollText("", "en", "#7fd8ff", 0, 0);
           tag.setOrigin(0.5, 1);
           if (sprite) {
@@ -6370,7 +6370,10 @@
           actor.tag.setText(tagText);
         }
         actor.tag.setVisible(true);
-        actor.tag.setPosition(Math.round(x), Math.round(top - 2));
+        // Kept inside the card, however near the edge its walker is.
+        var half = actor.tag.width / 2;
+        var tagX = Phaser.Math.Clamp(x, 16 + half, this.GW - 16 - half);
+        actor.tag.setPosition(Math.round(tagX), Math.round(top - 2));
       }
       for (var who in this.rollStageSprites) {
         if (seen[who]) continue;
@@ -6381,9 +6384,9 @@
       var bar = this.rollBar;
       bar.clear();
       bar.fillStyle(3355443, 1);
-      bar.fillRect(20, 418, this.GW - 40, 2);
+      bar.fillRect(20, 424, this.GW - 40, 2);
       bar.fillStyle(16776960, 1);
-      bar.fillRect(20, 418, Math.round((this.GW - 40) * (this.rollT / SHMUPX_STAFF.roll.duration)), 2);
+      bar.fillRect(20, 424, Math.round((this.GW - 40) * (this.rollT / SHMUPX_STAFF.roll.duration)), 2);
     }
     _moveRollSelection(step) {
       var n = SHMUPX_STAFF.people.length;
