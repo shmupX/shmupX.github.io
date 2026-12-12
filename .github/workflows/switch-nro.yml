@@ -5,6 +5,10 @@
 # time, so this runs where Firebase is reachable. On a pull request that
 # touches the Switch build it makes the base game and rando; a manual run
 # builds whichever level is typed in (blank = the base game).
+#
+# Every NRO built is also attached to the `switch-nro` prerelease, replacing
+# the one of the same name, so it has a direct download link that needs no
+# GitHub sign-in and does not expire like a run artifact.
 
 name: switch-nro
 
@@ -58,3 +62,32 @@ jobs:
           path: build/switch-ci/*/*.nro
           if-no-files-found: error
           retention-days: 30
+
+  publish:
+    needs: nro
+    runs-on: ubuntu-latest
+    # A fork's pull request gets a read-only token; only this repo's own
+    # branches publish.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: nro
+          merge-multiple: true
+      - name: Attach to the switch-nro prerelease
+        run: |
+          set -euo pipefail
+          ls -la nro
+          if ! gh release view switch-nro >/dev/null 2>&1; then
+            gh release create switch-nro --prerelease --target "$TARGET" \
+              --title "Switch NRO builds" \
+              --notes "shmupX as Switch homebrew (nx.js). Copy a .nro to sd:/switch/ and open it from hbmenu (hold R while starting a game for full memory). Rebuilt by the switch-nro workflow."
+          fi
+          gh release upload switch-nro nro/*.nro --clobber
+          gh release view switch-nro --json assets --jq '.assets[] | "\(.name) \(.url)"'
