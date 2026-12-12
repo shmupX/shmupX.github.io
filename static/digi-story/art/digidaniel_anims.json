@@ -1,0 +1,167 @@
+{
+ "anims": [
+  {
+   "key": "digidaniel_idle",
+   "frames": [
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_idle0"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_idle1"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_idle2"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_idle3"
+    }
+   ],
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "digidaniel_walk",
+   "frames": [
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_walk0"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_walk1"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_walk2"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_walk3"
+    }
+   ],
+   "frameRate": 8,
+   "repeat": -1
+  },
+  {
+   "key": "digidaniel_punch",
+   "frames": [
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_punch0"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_punch1"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_punch2"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": 0
+  },
+  {
+   "key": "digidaniel_uppercut",
+   "frames": [
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_uppercut0"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_uppercut1"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_uppercut2"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": 0
+  },
+  {
+   "key": "digidaniel_kick",
+   "frames": [
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_kick0"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_kick1"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_kick2"
+    }
+   ],
+   "frameRate": 10,
+   "repeat": 0
+  },
+  {
+   "key": "digidaniel_block",
+   "frames": [
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_block0"
+    }
+   ],
+   "frameRate": 1,
+   "repeat": 0
+  },
+  {
+   "key": "digidaniel_hurt",
+   "frames": [
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_hurt0"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_hurt1"
+    }
+   ],
+   "frameRate": 10,
+   "repeat": 0
+  },
+  {
+   "key": "digidaniel_ko",
+   "frames": [
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_ko0"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_ko1"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_ko2"
+    }
+   ],
+   "frameRate": 8,
+   "repeat": 0
+  },
+  {
+   "key": "digidaniel_win",
+   "frames": [
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_win0"
+    },
+    {
+     "key": "digidaniel",
+     "frame": "digidaniel_win1"
+    }
+   ],
+   "frameRate": 4,
+   "repeat": -1
+  }
+ ]
+}

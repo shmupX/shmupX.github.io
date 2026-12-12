@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>DIGI DANIEL · 32-BIT RECAP</title>
+    <meta name="description" content="Digi Daniel's 32-bit recap: a tap-through gaming history lesson, with fists.">
+    <meta property="og:title" content="Digi Daniel's 32-bit recap">
+    <meta property="og:description" content="A gaming history lesson. With fists.">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overscroll-behavior: none;
+      }
+    </style>
+    <!-- The site's one Phaser build (4.3.0). scene.js reads globalThis.Phaser. -->
+    <script src="/games/2028-ai/lib/phaser.min.js"></script>
+  </head>
+  <body>
+    <!-- Svelte 5 UI: svelte-src/digi-story, built by `deno task digi-story:build`.
+         Tap the right side for the next card, the left side to go back, hold to pause.
+         ?card=<n> opens on a card. -->
+    <div id="app"></div>
+    <script type="module" src="/digi-story/app.js"></script>
+  </body>
+</html>
