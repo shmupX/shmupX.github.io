@@ -7465,6 +7465,16 @@ of a subdomain is routed by its label (`lib/level-subdomain.ts`, wired in
 - `my-first-level.codemonkey.games/` → `/editor/?new=my-first-level` — a name no
   level and no shelf game has yet opens the editor on **CHOOSE YOUR CHARACTER**,
   and the game made from it is called `my-first-level`.
+- `music.codemonkey.games/` → `/editor/?music=1` — the public way in to the
+  music maker. A label in `EDITOR_SUBDOMAINS` opens one of the editor's own
+  tools and is asked before any level, alias or shelf game (right after the
+  arcade boards, `ARCADE_SUBDOMAINS`). The editor's `?music=1` opens MUSIC
+  (`static/editor/music-maker.js`, 音まろ) the moment the stock game is loaded,
+  with the level toolbar and lineage strip hidden (`body.music-solo`, titled
+  MUSIC MAKER), so a player is composing on the first screen. A game loaded
+  under it reopens MUSIC on the new soundtrack; the maker's BACK opens the full
+  editor and drops `?music` from the address. `music.codemonkey.games/?level=foo`
+  is MUSIC on foo's soundtrack.
 
 The visitor's own query rides along, minus what the label decided (`level`;
 `new`; `game` and `play`): `elfin.codemonkey.games/?turbo=1` is

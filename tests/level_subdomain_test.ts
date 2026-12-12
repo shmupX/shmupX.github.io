@@ -568,6 +568,33 @@ Deno.test("an arcade subdomain boots its board in cmg's arcade player, before an
   );
 });
 
+Deno.test("music.codemonkey.games opens the editor straight into MUSIC, before any level, alias or shelf game", () => {
+  assertEquals(subdomainTarget("music", KEYS), "/editor/?music=1");
+  assertEquals(subdomainTarget("music", null), "/editor/?music=1");
+  assertEquals(
+    subdomainTarget("music", [...KEYS, "music"], { music: "2019-PS2" }, "", [
+      "music",
+    ]),
+    "/editor/?music=1",
+  );
+  // The visitor's own query rides along: MUSIC on another level's soundtrack.
+  assertEquals(
+    subdomainTarget("music", KEYS, {}, "?level=foo&music=0"),
+    "/editor/?music=1&level=foo",
+  );
+  assertEquals(
+    subdomainRedirect(
+      new Request("http://x/", { headers: { host: "music.codemonkey.games" } }),
+      KEYS,
+    )!.headers.get("location"),
+    "/editor/?music=1",
+  );
+  assertEquals(
+    planAliases("2019-PS2", ["music"], KEYS, {}).errors,
+    ['"music" opens an editor tool (EDITOR_SUBDOMAINS)'],
+  );
+});
+
 Deno.test("psiop and 2028 are built-in aliases of foo, the 2028.Ai game; the cloud index wins a name", () => {
   // KEYS has a level called 2028 of its own; the live site has none.
   const keys = [...KEYS.filter((k) => k !== "2028"), "foo"];
