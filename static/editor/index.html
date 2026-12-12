@@ -1381,9 +1381,15 @@
            put away; the maker's own PLAY / SAVE / BACK orbs stay, and BACK
            opens the full editor. */
         body.music-solo #toolbar, body.music-solo #lineage-strip { display: none !important; }
+        /* …and while the game loads, before MUSIC is up: no level grid flashes by. */
+        body.music-solo:not(.music-maker) #stage-rail, body.music-solo:not(.music-maker) #grid-area,
+        body.music-solo:not(.music-maker) #pad-footer { display: none !important; }
+        body.music-solo:not(.music-maker) #stage-banner { visibility: hidden; }
     </style>
 </head>
 <body>
+    <!-- ?music=1 (music.codemonkey.games): solo from the first paint (startMusicSolo). -->
+    <script>if (/[?&]music=1(&|$)/.test(location.search)) document.body.classList.add('music-solo');</script>
     <div id="app">
         <!-- OSD TOPBAR -->
         <div id="osd-topbar">
