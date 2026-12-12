@@ -1732,6 +1732,24 @@ body.theme-xbox360 .add-btn {
 }
 @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%); } }
 
+/* Android: a game's subdomain waiting on a Stadia (static/stadia-cue.js).
+   Toast-styled, but a real button: a tap starts the game with no Stadia. */
+.stadia-cue {
+  position: fixed; left: 50%; bottom: 9vmin; transform: translateX(-50%);
+  bottom: calc(9vmin + env(safe-area-inset-bottom, 0px));
+  z-index: 160; max-width: min(560px, 88vw);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 12px 18px; border-radius: 10px; text-align: center; cursor: pointer;
+  font-family: 'Share Tech Mono', monospace; letter-spacing: .08em;
+  color: #eaffd2; background: rgba(8, 22, 10, .94);
+  border: 1px solid var(--tile-edge, rgba(140, 255, 110, .55));
+  box-shadow: 0 0 28px rgba(80, 220, 100, .35);
+  animation: toastIn .18s ease-out;
+}
+.stadia-cue-name { font-size: 16px; text-transform: uppercase; }
+.stadia-cue-hint { font-size: 12px; opacity: .8; }
+.stadia-cue:focus-visible { outline: 2px solid #eaffd2; outline-offset: 3px; }
+
 /* Keyboard focus on the footer chips / update badge — they are role="button"
    elements reachable with Tab, so give them a visible focus ring (the launcher
    otherwise runs a selection-class model with no focus styling at all). */

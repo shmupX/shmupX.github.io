@@ -13,8 +13,16 @@
 //   sfex2.codemonkey.games/      -> cmg's arcade player, ?rom=sfex2 with its
 //                                   BIOS sets  (an ARCADE_SUBDOMAINS label,
 //                                   asked first)
+//   spritex.codemonkey.games/    -> /spriteX/  (an APP_SUBDOMAINS label: one
+//                                   of the site's own apps, not a game; asked
+//                                   first with the arcade labels)
 //   psiop.codemonkey.games/      -> /games/2028-ai?level=foo  (a BUILTIN_ALIASES
 //                                   alias; 2028 is another)
+//
+// That is desktop. On Android (Chrome on Android, the Android app) the root
+// goes to the launcher on the same host with the same target cued —
+// `/?cue=<target>` — and the launcher starts it once a Stadia controller
+// shows up (subdomainRedirect, static/stadia-cue.js).
 //
 // Only the root is redirected. Every other path on a subdomain serves as the
 // apex does, which is what lets the redirect be relative: the game page and
@@ -64,6 +72,7 @@
 // cost the NEW GAME a stranger came for.
 
 import { rtdbPath } from "./rtdb-root.ts";
+import { SPRITEX_PATH } from "./spritex-proxy.ts";
 
 export const DEFAULT_SITE_HOSTS = ["codemonkey.games", "localhost"];
 
@@ -110,6 +119,17 @@ export const ARCADE_SUBDOMAINS: Readonly<
   Record<string, { rom: string; bios: readonly string[] }>
 > = {
   sfex2: { rom: "sfex2", bios: ["coh3002c", "qsound_hle"] },
+};
+
+/**
+ * Labels that open one of the site's own apps rather than a game: label -> the
+ * app's path on this origin. spritex.codemonkey.games is spriteX, the sprite
+ * sheet workbench this origin serves at /spriteX/ (lib/spritex-proxy.ts) — not
+ * a level called spritex, and never a NEW GAME named for it. Asked first, with
+ * ARCADE_SUBDOMAINS, so a level or an alias never takes one of these names.
+ */
+export const APP_SUBDOMAINS: Readonly<Record<string, string>> = {
+  spritex: SPRITEX_PATH,
 };
 
 /**
@@ -242,6 +262,8 @@ export function planAliases(
       );
     } else if (Object.hasOwn(ARCADE_SUBDOMAINS, name)) {
       errors.push(`"${name}" opens an arcade board (ARCADE_SUBDOMAINS)`);
+    } else if (Object.hasOwn(APP_SUBDOMAINS, name)) {
+      errors.push(`"${name}" opens an app (APP_SUBDOMAINS)`);
     } else if (
       keys.some((k) => k.toLowerCase() === name || levelSlug(k) === name)
     ) {
@@ -273,7 +295,8 @@ function withQuery(
   for (const [k, v] of new URLSearchParams(search)) {
     if (!names.has(k)) params.append(k, v);
   }
-  return `${path}?${params.toString()}`;
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
 }
 
 /**
@@ -310,6 +333,9 @@ export function subdomainTarget(
       search,
     );
   }
+  if (Object.hasOwn(APP_SUBDOMAINS, label)) {
+    return withQuery(APP_SUBDOMAINS[label], [], search);
+  }
   if (keys === null) {
     const aliased = Object.hasOwn(aliases, label) ? aliases[label] : label;
     return withQuery(GAME_URL, [["level", aliased]], search);
@@ -328,11 +354,35 @@ export function subdomainTarget(
 }
 
 /**
+ * The launcher's query parameter that holds a cued game's URL. Keep in step
+ * with CUE_PARAM in static/stadia-cue.js.
+ */
+export const CUE_PARAM = "cue";
+
+/**
+ * Whether a request comes from Android: Chrome on Android or the Android app's
+ * WebView. Chrome's client hint names the platform outright; the user agent
+ * says "Android" for both, and for other Android browsers.
+ */
+export function isAndroidRequest(req: Request): boolean {
+  const platform = req.headers.get("sec-ch-ua-platform") ?? "";
+  const ua = req.headers.get("user-agent") ?? "";
+  return /android/i.test(platform) || /\bAndroid\b/i.test(ua);
+}
+
+/**
  * The redirect a request earns, or null when it is not a subdomain root. The
  * browser's own host wins over the one a tunnel proxy rewrote (X-Forwarded-Host
  * carries it, as lib/local-guards.ts reads it), so a level link through the
  * dev tunnel still routes. GET and HEAD only: a 302's method rewriting must
  * never land on a form post.
+ *
+ * Desktop is sent straight to the target. Android (Chrome on Android, the
+ * Android app) is sent to the launcher on the same host instead, with the
+ * target cued — `/?cue=<target>` — and the launcher starts it when a Stadia
+ * controller shows up (static/stadia-cue.js). That cued root is the launcher
+ * itself, so it earns no redirect of its own. A `cue` a desktop visitor
+ * carries is dropped rather than passed on to the game.
  */
 export function subdomainRedirect(
   req: Request,
@@ -348,11 +398,19 @@ export function subdomainRedirect(
     url.host;
   const label = subdomainOf(host, siteHosts);
   if (label === null) return null;
+  const params = new URLSearchParams(url.search);
+  const android = isAndroidRequest(req);
+  if (android && params.has(CUE_PARAM)) return null;
+  params.delete(CUE_PARAM);
+  const target = subdomainTarget(label, keys, aliases, params.toString(), shelf);
   return new Response(null, {
     status: 302,
     headers: {
-      location: subdomainTarget(label, keys, aliases, url.search, shelf),
+      location: android
+        ? `/?${CUE_PARAM}=${encodeURIComponent(target)}`
+        : target,
       "cache-control": "no-store",
+      vary: "user-agent, sec-ch-ua-platform",
     },
   });
 }
