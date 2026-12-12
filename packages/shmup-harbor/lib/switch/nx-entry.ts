@@ -37,7 +37,9 @@ const NxImage = G.Image;
 const SwitchNs = G.Switch;
 
 const ROMFS = "romfs:/game/";
-const SAVE_DIR = "sdmc:/switch/shmupX/save/";
+// Each build saves under its own name (sdmc:/switch/<name>/save/), so a
+// rando build and the base game keep separate high scores.
+let SAVE_DIR = "sdmc:/switch/shmupX/save/";
 
 const ctx = G.screen.getContext("2d");
 const W: number = G.screen.width || 1280;
@@ -109,8 +111,14 @@ async function boot(): Promise<void> {
   // `files`: every path main.js may ask for, as the PS2 build names them.
   // `sounds`: each sound path main.js names -> the WAV the build converted
   // it to (effects are SPU2 ADPCM on a PS2; the Switch plays PCM).
-  const manifest: { files: string[]; sounds: Record<string, string> } = JSON
-    .parse(list);
+  const manifest: {
+    name?: string;
+    files: string[];
+    sounds: Record<string, string>;
+  } = JSON.parse(list);
+  if (manifest.name && /^[A-Za-z0-9._-]+$/.test(manifest.name)) {
+    SAVE_DIR = `sdmc:/switch/${manifest.name}/save/`;
+  }
   const files = manifest.files;
   const carried = new Set(files);
 

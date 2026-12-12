@@ -1,0 +1,60 @@
+# Build shmupX.nro (Switch homebrew, nx.js) for one or more levels and attach
+# each as a run artifact.
+#
+# A level other than the repo's base game is read from Firebase RTDB at build
+# time, so this runs where Firebase is reachable. On a pull request that
+# touches the Switch build it makes the base game and rando; a manual run
+# builds whichever level is typed in (blank = the base game).
+
+name: switch-nro
+
+on:
+  pull_request:
+    paths:
+      - "packages/shmup-harbor/lib/switch/**"
+      - "packages/shmup-harbor/scripts/build-switch.ts"
+      - ".github/workflows/switch-nro.yml"
+  workflow_dispatch:
+    inputs:
+      level:
+        description: Level to bake in as the default game (blank = the base game)
+        required: false
+        default: ""
+
+jobs:
+  nro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        level: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.level)) || fromJSON('["", "rando"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
+      # The PS2 export the NRO is built from converts the game's music and
+      # effects with ffmpeg; without it the build is silent.
+      - name: ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Build the NRO
+        id: build
+        env:
+          LEVEL: ${{ matrix.level }}
+        run: |
+          set -euo pipefail
+          if [ -n "$LEVEL" ]; then
+            deno task build:switch "$LEVEL" --out build/switch-ci
+            echo "name=shmupX-$(echo "$LEVEL" | tr -c 'A-Za-z0-9._-' '-' | sed 's/-*$//')" >> "$GITHUB_OUTPUT"
+          else
+            deno task build:switch --out build/switch-ci
+            echo "name=shmupX-base" >> "$GITHUB_OUTPUT"
+          fi
+          find build/switch-ci -maxdepth 2 -name '*.nro' -print
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.build.outputs.name }}
+          path: build/switch-ci/*/*.nro
+          if-no-files-found: error
+          retention-days: 30

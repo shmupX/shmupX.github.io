@@ -174,7 +174,8 @@ export async function buildSwitch(
   files.sort();
   await Deno.writeTextFile(
     join(gameDir, "files.json"),
-    JSON.stringify({ files, sounds }),
+    // `name` keeps each build's saves apart on the SD card.
+    JSON.stringify({ name, files, sounds }),
   );
   log(
     `  romfs: ${files.length} files, ${converted} effect(s) decoded from ADPCM to WAV`,
