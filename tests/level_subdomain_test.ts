@@ -10,6 +10,7 @@ import {
   cloudShelfSlugs,
   hostnameOf,
   isAliasName,
+  isAndroidRequest,
   levelSlug,
   matchLevelKey,
   matchShelfSlug,
@@ -566,6 +567,93 @@ Deno.test("an arcade subdomain boots its board in cmg's arcade player, before an
     planAliases("2019-PS2", ["sfex2"], KEYS, {}).errors,
     ['"sfex2" opens an arcade board (ARCADE_SUBDOMAINS)'],
   );
+});
+
+Deno.test("spritex.codemonkey.games opens the spriteX app, never a game or a NEW GAME", () => {
+  assertEquals(subdomainTarget("spritex", KEYS), "/spriteX/");
+  assertEquals(subdomainTarget("spritex", null), "/spriteX/");
+  // A level, an alias or a shelf cart of that name does not take it.
+  assertEquals(
+    subdomainTarget("spritex", [...KEYS, "spritex"], { spritex: "2019-PS2" }, "", [
+      "spritex",
+    ]),
+    "/spriteX/",
+  );
+  // The visitor's own query is carried to the app.
+  assertEquals(
+    subdomainTarget("spritex", KEYS, {}, "?tab=extract"),
+    "/spriteX/?tab=extract",
+  );
+  // Hostnames are case-insensitive: SPRITEX.codemonkey.games is the same app.
+  for (const host of ["spritex.codemonkey.games", "SPRITEX.codemonkey.games"]) {
+    assertEquals(
+      subdomainRedirect(new Request("http://x/", { headers: { host } }), KEYS)!
+        .headers.get("location"),
+      "/spriteX/",
+    );
+  }
+  assertEquals(
+    planAliases("2019-PS2", ["spritex"], KEYS, {}).errors,
+    ['"spritex" opens an app (APP_SUBDOMAINS)'],
+  );
+});
+
+Deno.test("on Android a subdomain opens the launcher with its game cued; desktop goes straight in", () => {
+  const android =
+    "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
+  const desktop =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+  const req = (host: string, path = "/", headers: Record<string, string> = {}) =>
+    new Request("http://x" + path, { headers: { host, ...headers } });
+  const location = (r: Request) =>
+    subdomainRedirect(r, KEYS, {}, undefined, ["elfin"])?.headers.get("location") ?? null;
+
+  assertEquals(isAndroidRequest(req("a.codemonkey.games", "/", { "user-agent": android })), true);
+  assertEquals(isAndroidRequest(req("a.codemonkey.games", "/", { "sec-ch-ua-platform": '"Android"' })), true);
+  assertEquals(isAndroidRequest(req("a.codemonkey.games", "/", { "user-agent": desktop })), false);
+  assertEquals(isAndroidRequest(req("a.codemonkey.games")), false);
+
+  // Desktop: the game, as ever.
+  assertEquals(
+    location(req("2019-ps2.codemonkey.games", "/", { "user-agent": desktop })),
+    "/games/2028-ai?level=2019-PS2",
+  );
+  // Android: the launcher on the same host, the same target cued.
+  for (
+    const [label, target] of [
+      ["2019-ps2", "/games/2028-ai?level=2019-PS2"],
+      ["spritex", "/spriteX/"],
+      ["elfin", "/editor/?game=2028-ai&play=elfin"],
+      ["yourmamashouse", "/editor/?new=yourmamashouse"],
+    ]
+  ) {
+    assertEquals(
+      location(req(label + ".codemonkey.games", "/", { "user-agent": android })),
+      "/?cue=" + encodeURIComponent(target),
+      label,
+    );
+  }
+  // The visitor's own query rides inside the cue.
+  assertEquals(
+    location(req("2019-ps2.codemonkey.games", "/?god=1", { "user-agent": android })),
+    "/?cue=" + encodeURIComponent("/games/2028-ai?level=2019-PS2&god=1"),
+  );
+  // The cued root is the launcher itself: no second redirect, no loop.
+  assertStrictEquals(
+    location(req("2019-ps2.codemonkey.games", "/?cue=%2Fx", { "user-agent": android })),
+    null,
+  );
+  // A cue carried on desktop is dropped, not handed to the game.
+  assertEquals(
+    location(req("2019-ps2.codemonkey.games", "/?cue=%2Fx&god=1", { "user-agent": desktop })),
+    "/games/2028-ai?level=2019-PS2&god=1",
+  );
+  // The answer depends on the device, so caches must keep them apart.
+  const vary = subdomainRedirect(
+    req("2019-ps2.codemonkey.games", "/", { "user-agent": desktop }),
+    KEYS,
+  )!.headers.get("vary");
+  assertEquals(vary, "user-agent, sec-ch-ua-platform");
 });
 
 Deno.test("psiop and 2028 are built-in aliases of foo, the 2028.Ai game; the cloud index wins a name", () => {
