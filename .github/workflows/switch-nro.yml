@@ -1,0 +1,93 @@
+# Build shmupX.nro (Switch homebrew, nx.js) for one or more levels and attach
+# each as a run artifact.
+#
+# A level other than the repo's base game is read from Firebase RTDB at build
+# time, so this runs where Firebase is reachable. On a pull request that
+# touches the Switch build it makes the base game and rando; a manual run
+# builds whichever level is typed in (blank = the base game).
+#
+# Every NRO built is also attached to the `switch-nro` prerelease, replacing
+# the one of the same name, so it has a direct download link that needs no
+# GitHub sign-in and does not expire like a run artifact.
+
+name: switch-nro
+
+on:
+  pull_request:
+    paths:
+      - "packages/shmup-harbor/lib/switch/**"
+      - "packages/shmup-harbor/scripts/build-switch.ts"
+      - ".github/workflows/switch-nro.yml"
+  workflow_dispatch:
+    inputs:
+      level:
+        description: Level to bake in as the default game (blank = the base game)
+        required: false
+        default: ""
+
+jobs:
+  nro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        level: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.level)) || fromJSON('["", "rando"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
+      # The PS2 export the NRO is built from converts the game's music and
+      # effects with ffmpeg; without it the build is silent.
+      - name: ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Build the NRO
+        id: build
+        env:
+          LEVEL: ${{ matrix.level }}
+        run: |
+          set -euo pipefail
+          if [ -n "$LEVEL" ]; then
+            deno task build:switch "$LEVEL" --out build/switch-ci
+            echo "name=shmupX-$(echo "$LEVEL" | tr -c 'A-Za-z0-9._-' '-' | sed 's/-*$//')" >> "$GITHUB_OUTPUT"
+          else
+            deno task build:switch --out build/switch-ci
+            echo "name=shmupX-base" >> "$GITHUB_OUTPUT"
+          fi
+          find build/switch-ci -maxdepth 2 -name '*.nro' -print
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.build.outputs.name }}
+          path: build/switch-ci/*/*.nro
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: nro
+    runs-on: ubuntu-latest
+    # A fork's pull request gets a read-only token; only this repo's own
+    # branches publish.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: nro
+          merge-multiple: true
+      - name: Attach to the switch-nro prerelease
+        run: |
+          set -euo pipefail
+          find nro -name "*.nro" -print
+          if ! gh release view switch-nro >/dev/null 2>&1; then
+            gh release create switch-nro --prerelease --target "$TARGET" \
+              --title "Switch NRO builds" \
+              --notes "shmupX as Switch homebrew (nx.js). Copy a .nro to sd:/switch/ and open it from hbmenu (hold R while starting a game for full memory). Rebuilt by the switch-nro workflow."
+          fi
+          gh release upload switch-nro nro/*/*.nro --clobber
+          gh release view switch-nro --json assets --jq '.assets[] | "\(.name) \(.url)"'
