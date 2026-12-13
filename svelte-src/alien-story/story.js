@@ -12,11 +12,28 @@
 //          a line runs down to the next line, or to the bottom of the box.
 //   ms     how long the frame holds once its lines have typed; 0 waits for a tap
 //
+// and, if it moves:
+//   layers  pictures (or a sprite) drawn over bg, in order, each with any of
+//           bob [pixels, ms], pulse [alpha from, alpha to, ms], blink ms,
+//           onBeat "hop" | "flash", and for a sprite x, y (its feet), scale,
+//           anim, dropAnim and perBeat (frames per beat after the drop)
+//   intro   "flash": the frame slams in with a white flash and a shake
+//   drop    a BPM: once the caption has typed, the beat starts
+//
 // To add a frame: put frameNN_bg.png and frameNN_text.png in the art folder
 // and copy the entry below with that frame's numbers.
 
 export const W = 256;
 export const H = 480;
+
+// Sprite atlases a frame's layers can use.
+export const SPRITES = {
+  digidaniel: {
+    png: "/digi-story/art/digidaniel.png",
+    json: "/digi-story/art/digidaniel.json",
+    anims: "/digi-story/art/digidaniel_anims.json",
+  },
+};
 
 export const FRAMES = [
   {
@@ -32,6 +49,32 @@ export const FRAMES = [
       [16, 265, 7], // VERY...
     ],
     cell: 6,
+    ms: 0,
+  },
+  {
+    // The mothership over Area 51. It hasn't come for the planet: it has
+    // come for DJ Digi, and the frame drops the beat once the line is read.
+    // Drawn by /mnt/project-files/alien-story/make_frame02.py.
+    bg: "frame02_bg.png",
+    text: "frame02_text.png",
+    intro: "flash",
+    layers: [
+      { img: "frame02_stars.png", pulse: [0.2, 1, 900] },
+      { img: "frame02_beam.png", pulse: [0.45, 0.8, 1400], onBeat: "flash" },
+      { img: "frame02_ship.png", bob: [3, 1800] },
+      { img: "frame02_aliens.png", bob: [3, 1800], onBeat: "hop" },
+      { img: "frame02_lights.png", bob: [3, 1800], blink: 260 },
+      { sprite: "digidaniel", x: 128, y: 446, scale: 3, anim: "digidaniel_idle", dropAnim: "digidaniel_win" },
+      { img: "frame02_booth.png" },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 234, 240, 47],
+    lines: [
+      [16, 240, 34], // ...WEIRD. THEY DIDN'T COME FOR OUR
+      [16, 252, 31], // PLANET. THEY CAME FOR THE DROP.
+    ],
+    cell: 6,
+    drop: 124,
     ms: 0,
   },
 ];
