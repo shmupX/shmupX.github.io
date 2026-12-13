@@ -10,11 +10,14 @@
 //   lines  [x, y, characters] each caption line's first letter and length.
 //          Letters are `cell` pixels apart (6 in the scene's pixel font), and
 //          a line runs down to the next line, or to the bottom of the box.
+//   boxes  in place of box and lines, several caption boxes that type on in
+//          turn: [{ box, lines }, ...]
 //   ms     how long the frame holds once its lines have typed; 0 waits for a tap
 //
 // and, if it moves:
 //   layers  pictures (or a sprite) drawn over bg, in order, each with any of
 //           bob [pixels, ms], pulse [alpha from, alpha to, ms], blink ms,
+//           jitter ms (a hologram's flicker),
 //           onBeat "hop" | "flash", and for a sprite x, y (its feet), scale,
 //           anim, dropAnim and perBeat (frames per beat after the drop)
 //   intro   "flash": the frame slams in with a white flash and a shake
@@ -75,6 +78,42 @@ export const FRAMES = [
     ],
     cell: 6,
     drop: 124,
+    ms: 0,
+  },
+  {
+    // The Alien Super Toys, from Daniel's slide: a green alien hologram over
+    // a secret lab bench of space-folding cube, DNA tube and ray gun.
+    // Drawn by /mnt/project-files/alien-story/make_frame03.py.
+    bg: "frame03_bg.png",
+    text: "frame03_text.png",
+    layers: [
+      { img: "frame03_screens.png", blink: 700 },
+      { img: "frame03_holo.png", bob: [3, 2400], jitter: 140 },
+      { img: "frame03_sparks.png", bob: [-5, 1600], pulse: [0.5, 1, 1100] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    boxes: [
+      {
+        box: [8, 262, 240, 59],
+        lines: [
+          [16, 268, 19], // REVERSE-ENGINEERING
+          [16, 280, 31], // THE SECRET GOVERNMENT HAS SPENT
+          [16, 292, 33], // DECADES REVERSE-ENGINEERING ALIEN
+          [16, 304, 10], // ARTIFACTS.
+        ],
+      },
+      {
+        box: [8, 327, 240, 71],
+        lines: [
+          [16, 333, 10], // SUPER TOYS
+          [16, 345, 34], // NOW THE AI-DEMONS HAVE THE KEYS TO
+          [16, 357, 34], // THESE SUPER TOYS: WEAPONS THAT CAN
+          [16, 369, 33], // FOLD SPACE AND REWRITE BIOLOGICAL
+          [16, 381, 7], // MATTER.
+        ],
+      },
+    ],
+    cell: 6,
     ms: 0,
   },
 ];

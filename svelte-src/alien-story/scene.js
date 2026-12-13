@@ -10,7 +10,7 @@
 // a little wider every letter, and the empty box is the same layer with the
 // line pixels painted over in the box's own colour.
 //
-// A frame can also have moving layers (bob, pulse, blink, a sprite) that come
+// A frame can also have moving layers (bob, pulse, blink, jitter, a sprite) that come
 // in with the picture, an intro (a flash and a shake), and a drop: once its
 // caption has typed, a beat starts and the layers marked onBeat move to it.
 
@@ -61,9 +61,14 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       this.showFrame(pending);
     }
 
-    // Two layers made once per frame from its text layer: the caption box with
-    // its words painted out in the box's own colour, and the words alone on
-    // nothing (so typing them on over the box doesn't darken it twice).
+    // A frame's caption boxes: `boxes`, or the single `box` and `lines`.
+    boxesOf(f) {
+      return f.boxes ?? (f.box ? [{ box: f.box, lines: f.lines }] : []);
+    }
+
+    // Two layers made once per frame from its text layer: the caption boxes
+    // with their words painted out in each box's own colour, and the words
+    // alone on nothing (so typing them on over a box doesn't darken it twice).
     captionLayers(i, f) {
       const box = `box${i}`;
       const ink = `ink${i}`;
@@ -72,43 +77,45 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       const boxTex = this.textures.createCanvas(box, W, H);
       const inkTex = this.textures.createCanvas(ink, W, H);
       const bctx = boxTex.getContext();
+      const ictx = inkTex.getContext();
       bctx.drawImage(src, 0, 0);
-      const [bx, by, bw, bh] = f.box;
-      const img = bctx.getImageData(bx, by, bw, bh);
-      const words = inkTex.getContext().createImageData(bw, bh);
-      const d = img.data;
-      // The box's fill is the pixel just inside its border.
-      const at = (x, y) => ((y - by) * bw + (x - bx)) * 4;
-      const fill = d.slice(at(bx + 2, by + 2), at(bx + 2, by + 2) + 4);
-      for (const [x, y, w, h] of this.lineRects(f)) {
-        for (let yy = y; yy < y + h; yy++) {
-          for (let xx = x; xx < x + w; xx++) {
-            const p = at(xx, yy);
-            const isFill = d[p] === fill[0] && d[p + 1] === fill[1] && d[p + 2] === fill[2] && d[p + 3] === fill[3];
-            if (!isFill) words.data.set(d.subarray(p, p + 4), p);
-            d.set(fill, p);
+      for (const b of this.boxesOf(f)) {
+        const [bx, by, bw, bh] = b.box;
+        const img = bctx.getImageData(bx, by, bw, bh);
+        const words = ictx.createImageData(bw, bh);
+        const d = img.data;
+        // The box's fill is the pixel just inside its border.
+        const at = (x, y) => ((y - by) * bw + (x - bx)) * 4;
+        const fill = d.slice(at(bx + 2, by + 2), at(bx + 2, by + 2) + 4);
+        for (const [x, y, w, h] of this.lineRects(b, f.cell)) {
+          for (let yy = y; yy < y + h; yy++) {
+            for (let xx = x; xx < x + w; xx++) {
+              const p = at(xx, yy);
+              const isFill = d[p] === fill[0] && d[p + 1] === fill[1] && d[p + 2] === fill[2] && d[p + 3] === fill[3];
+              if (!isFill) words.data.set(d.subarray(p, p + 4), p);
+              d.set(fill, p);
+            }
           }
         }
+        bctx.putImageData(img, bx, by);
+        ictx.putImageData(words, bx, by);
       }
-      bctx.putImageData(img, bx, by);
-      inkTex.getContext().putImageData(words, bx, by);
       boxTex.refresh();
       inkTex.refresh();
       return { box, ink };
     }
 
-    lineRects(f) {
-      const cell = f.cell ?? 6;
-      const [, by, , bh] = f.box;
-      return f.lines.map(([x, y, chars], n) => {
-        const next = f.lines[n + 1];
+    lineRects(b, cell = 6) {
+      const [, by, , bh] = b.box;
+      return b.lines.map(([x, y, chars], n) => {
+        const next = b.lines[n + 1];
         const bottom = next ? next[1] : by + bh - 2;
         return [x, y, chars * cell, bottom - y];
       });
     }
 
     // Whether a letter cell holds any ink (so spaces type on silently).
-    inkMap(i, f) {
+    inkMap(i, f, b) {
       const src = this.textures.get(`text${i}`).getSourceImage();
       const c = document.createElement("canvas");
       c.width = W;
@@ -116,7 +123,7 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       const ctx = c.getContext("2d", { willReadFrequently: true });
       ctx.drawImage(src, 0, 0);
       const cell = f.cell ?? 6;
-      return this.lineRects(f).map(([x, y, w, h]) => {
+      return this.lineRects(b, cell).map(([x, y, w, h]) => {
         const d = ctx.getImageData(x, y, w, h).data;
         const cells = [];
         for (let cx = 0; cx < w; cx += cell) {
@@ -124,7 +131,7 @@ export function startStory(parent, { onReady, onEvent, onError }) {
           for (let yy = 0; yy < h && !ink; yy++) {
             for (let xx = cx; xx < Math.min(cx + cell, w) && !ink; xx++) {
               const p = (yy * w + xx) * 4;
-              ink = d[p + 3] > 200 && d[p] > 200 && d[p + 1] > 200 && d[p + 2] > 200;
+              ink = d[p + 3] > 200 && d[p] + d[p + 1] + d[p + 2] > 360;
             }
           }
           cells.push(ink);
@@ -183,37 +190,48 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         if (!alive()) return;
       }
 
-      if (!f.box) return this.done(gen);
-      await this.wait(250);
-      if (!alive()) return;
-      const [bx, by, bw, bh] = f.box;
-      const layers = this.captionLayers(i, f);
-      const box = this.add.image(0, 6, layers.box).setOrigin(0).setCrop(bx, by, bw, bh).setAlpha(0);
-      this.layer.add(box);
-      await this.tween(box, { y: 0, alpha: 1, duration: 220 });
-      if (!alive()) return;
-
+      const boxes = this.boxesOf(f);
+      if (!boxes.length) return this.done(gen);
       const cell = f.cell ?? 6;
-      const ink = this.inkMap(i, f);
-      const lines = this.lineRects(f).map(([x, y, w, h]) => {
-        const img = this.add.image(0, 0, layers.ink).setOrigin(0).setVisible(false);
-        this.layer.add(img);
-        return { img, x, y, w, h };
+      const layers = this.captionLayers(i, f);
+      // Every box and line exists from the start, hidden, so a tap can show
+      // them all at once.
+      const shown = boxes.map((b) => {
+        const [bx, by, bw, bh] = b.box;
+        const box = this.add.image(0, 6, layers.box).setOrigin(0).setCrop(bx, by, bw, bh).setAlpha(0);
+        this.layer.add(box);
+        const lines = this.lineRects(b, cell).map(([x, y, w, h], n) => {
+          const img = this.add.image(0, 0, layers.ink).setOrigin(0).setVisible(false);
+          this.layer.add(img);
+          return { img, x, y, w, h, chars: b.lines[n][2] };
+        });
+        return { b, box, lines, ink: this.inkMap(i, f, b) };
       });
-      const reveal = (n, chars) => {
-        const l = lines[n];
+      const reveal = (l, chars) => {
         l.img.setVisible(chars > 0).setCrop(l.x, l.y, Math.min(l.w, chars * cell), l.h);
       };
-      this.typing = { finish: () => lines.forEach((l, n) => reveal(n, f.lines[n][2])) };
+      this.typing = {
+        finish: () =>
+          shown.forEach((s) => {
+            this.tweens.killTweensOf(s.box);
+            s.box.setAlpha(1).setY(0);
+            s.lines.forEach((l) => reveal(l, l.chars));
+          }),
+      };
 
-      for (let n = 0; n < lines.length; n++) {
-        for (let c = 1; c <= f.lines[n][2]; c++) {
-          if (!alive() || !this.typing) return;
-          reveal(n, c);
-          if (ink[n][c - 1]) sfx.tick();
-          await this.wait(TYPE_MS);
+      for (const s of shown) {
+        await this.wait(250);
+        if (!alive() || !this.typing) return;
+        await this.tween(s.box, { y: 0, alpha: 1, duration: 220 });
+        for (let n = 0; n < s.lines.length; n++) {
+          for (let c = 1; c <= s.lines[n].chars; c++) {
+            if (!alive() || !this.typing) return;
+            reveal(s.lines[n], c);
+            if (s.ink[n][c - 1]) sfx.tick();
+            await this.wait(TYPE_MS);
+          }
+          await this.wait(TYPE_MS * 3);
         }
-        await this.wait(TYPE_MS * 3);
       }
       this.done(gen);
     }
@@ -240,6 +258,18 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         const [a0, a1, ms] = l.pulse;
         obj.setAlpha(a0);
         this.tweens.add({ targets: obj, alpha: a1, duration: ms / 2, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      }
+      if (l.jitter) {
+        // A hologram's flicker: now and then it slips a pixel and dims.
+        this.time.addEvent({
+          delay: l.jitter,
+          loop: true,
+          callback: () => {
+            const glitch = Math.random() < 0.3;
+            obj.x = glitch ? (Math.random() < 0.5 ? -1 : 1) : 0;
+            obj.setAlpha(glitch ? 0.55 + Math.random() * 0.2 : 0.9 + Math.random() * 0.1);
+          },
+        });
       }
       if (l.blink) {
         this.time.addEvent({ delay: l.blink, loop: true, callback: () => obj.setAlpha(obj.alpha > 0.5 ? 0.25 : 1) });
