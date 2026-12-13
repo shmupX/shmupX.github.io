@@ -61,4 +61,7 @@ export const sfx = {
     [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, f, 140, "square", 0.08), i * 120));
   },
   tick: () => tone(1200, 1100, 25, "square", 0.03),
+  // A kick drum and a hi-hat, for the alien story's drop.
+  thump: () => tone(140, 40, 220, "sine", 0.4),
+  hat: () => noise(30, 0.05),
 };

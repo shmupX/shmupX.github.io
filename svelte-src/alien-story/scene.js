@@ -9,8 +9,12 @@
 // The words stay the frame's own pixels: each line is the text layer cropped
 // a little wider every letter, and the empty box is the same layer with the
 // line pixels painted over in the box's own colour.
+//
+// A frame can also have moving layers (bob, pulse, blink, a sprite) that come
+// in with the picture, an intro (a flash and a shake), and a drop: once its
+// caption has typed, a beat starts and the layers marked onBeat move to it.
 
-import { FRAMES, H, W } from "./story.js";
+import { FRAMES, H, SPRITES, W } from "./story.js";
 import { sfx } from "../digi-story/sfx.js";
 
 const ART = "/alien-story/art/";
@@ -34,10 +38,20 @@ export function startStory(parent, { onReady, onEvent, onError }) {
     }
 
     preload() {
+      const sprites = new Set();
       FRAMES.forEach((f, i) => {
         this.load.image(`bg${i}`, ART + f.bg);
         if (f.text) this.load.image(`text${i}`, ART + f.text);
+        (f.layers ?? []).forEach((l, n) => {
+          if (l.img) this.load.image(`layer${i}_${n}`, ART + l.img);
+          if (l.sprite) sprites.add(l.sprite);
+        });
       });
+      for (const key of sprites) {
+        const s = SPRITES[key];
+        this.load.atlas(key, s.png, s.json);
+        if (s.anims) this.load.animation(`${key}Anims`, s.anims);
+      }
       this.load.on("loaderror", (file) => onError?.(`Could not load ${file.key}.`));
     }
 
@@ -134,6 +148,10 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       if (this.layer) this.layer.destroy();
       this.layer = this.add.container(0, 0);
       this.typing = null;
+      this.cur = i;
+      this.moving = [];
+      this.cameras.main.setZoom(1);
+      this.cameras.main.resetFX?.();
       this.play(i, this.gen).catch((e) => console.warn("[alien-story]", e));
     }
 
@@ -141,9 +159,19 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       const f = FRAMES[i];
       const alive = () => gen === this.gen;
 
-      const bg = this.add.image(0, 0, `bg${i}`).setOrigin(0).setAlpha(0);
-      this.layer.add(bg);
-      await this.tween(bg, { alpha: 1, duration: 450 });
+      const pic = this.add.container(0, 0).setAlpha(0);
+      this.layer.add(pic);
+      pic.add(this.add.image(0, 0, `bg${i}`).setOrigin(0));
+      this.moving = (f.layers ?? []).map((l, n) => this.addLayer(pic, i, n, l));
+      if (f.intro === "flash") {
+        pic.setAlpha(1);
+        this.cameras.main.flash(320, 255, 255, 255);
+        this.cameras.main.shake(420, 0.02);
+        sfx.hit();
+        await this.wait(450);
+      } else {
+        await this.tween(pic, { alpha: 1, duration: 450 });
+      }
       if (!alive() || !f.text) return this.done(gen);
 
       for (const [x, y, w, h] of f.pop ?? []) {
@@ -190,6 +218,66 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       this.done(gen);
     }
 
+    // One moving layer: an image (or a sprite) in a holder of its own, so a
+    // bob can move the holder while a beat hops the image inside it.
+    addLayer(pic, i, n, l) {
+      const holder = this.add.container(0, 0);
+      pic.add(holder);
+      let obj;
+      if (l.sprite) {
+        obj = this.add.sprite(l.x, l.y, l.sprite).setOrigin(0.5, 1).setScale(l.scale ?? 1);
+        if (l.flip) obj.setFlipX(true);
+        if (l.anim) obj.play(l.anim);
+      } else {
+        obj = this.add.image(0, 0, `layer${i}_${n}`).setOrigin(0);
+      }
+      holder.add(obj);
+      if (l.bob) {
+        const [dy, ms] = l.bob;
+        this.tweens.add({ targets: holder, y: dy, duration: ms / 2, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      }
+      if (l.pulse) {
+        const [a0, a1, ms] = l.pulse;
+        obj.setAlpha(a0);
+        this.tweens.add({ targets: obj, alpha: a1, duration: ms / 2, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      }
+      if (l.blink) {
+        this.time.addEvent({ delay: l.blink, loop: true, callback: () => obj.setAlpha(obj.alpha > 0.5 ? 0.25 : 1) });
+      }
+      return { l, obj, holder };
+    }
+
+    // The drop: a beat at the frame's BPM. The camera kicks, the speakers
+    // thump, and each layer with onBeat moves to it.
+    startDrop(f) {
+      const beat = 60000 / f.drop;
+      const cam = this.cameras.main;
+      for (const m of this.moving) {
+        if (m.l.dropAnim) m.obj.play({ key: m.l.dropAnim, frameRate: (f.drop / 60) * (m.l.perBeat ?? 1) });
+        if (m.l.onBeat === "flash") this.tweens.killTweensOf(m.obj);
+      }
+      let n = 0;
+      const hit = () => {
+        sfx.thump();
+        if (n % 2) sfx.hat();
+        n++;
+        cam.setZoom(1.035);
+        this.tweens.add({ targets: cam, zoom: 1, duration: beat * 0.6, ease: "Quad.easeOut" });
+        for (const m of this.moving) {
+          if (m.l.onBeat === "hop") {
+            m.obj.y = -3;
+            this.tweens.add({ targets: m.obj, y: 0, duration: beat * 0.5, ease: "Bounce.easeOut" });
+          } else if (m.l.onBeat === "flash") {
+            m.obj.setAlpha(1);
+            this.tweens.add({ targets: m.obj, alpha: m.l.pulse?.[0] ?? 0.4, duration: beat * 0.9 });
+          }
+        }
+      };
+      cam.flash(200, 140, 255, 180);
+      hit();
+      this.time.addEvent({ delay: beat, loop: true, callback: hit });
+    }
+
     // Tap while typing: show every line at once.
     skip() {
       if (!this.typing) return false;
@@ -200,8 +288,11 @@ export function startStory(parent, { onReady, onEvent, onError }) {
     }
 
     done(gen) {
-      if (gen !== this.gen) return;
+      if (gen !== this.gen || this.dropped === gen) return;
       this.typing = null;
+      this.dropped = gen;
+      const f = FRAMES[this.cur];
+      if (f.drop) this.startDrop(f);
       onEvent?.({ type: "typed" });
     }
   }
