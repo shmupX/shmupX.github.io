@@ -7397,6 +7397,16 @@ Each Friday's meeting is one ASCII flyer, `static/gamemakers/<MMDDYY>/README.md`
 - `/<MMDDYY>`: that week as a page, each section heading with a `#` link.
 - `/<MMDDYY>.md`: the README itself, as plain text.
 
+`curl` gets any `.md` the site serves in color, the flyers and anything under
+`static/` alike: `curl codemonkey.games/gamemakers/121126.md` prints the banner
+in green, headings bold, `code` in yellow and links in cyan with their address
+after them. `lib/terminal-markdown.ts` does it, wired in `main.ts` ahead of the
+flyers and `staticFiles()`. It goes by the User-Agent (curl, wget, HTTPie and
+xh), since a server can't see whether the output is a terminal, so add `?plain`
+to save or pipe the markdown as it is. Browsers and every other client get the
+plain text, and each answer says `Vary: User-Agent` so a cache keeps the two
+apart.
+
 The server never reads the folder: Deploy runs a bundled server, so the flyers
 are embedded in `lib/gamemakers-flyers.ts`. To add a week, write its README and
 run `deno task gamemakers:build`; `tests/gamemakers_test.ts` fails when the two

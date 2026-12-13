@@ -3,6 +3,7 @@ import { define, type State } from "./utils.ts";
 import { injectLauncherMarker } from "./lib/launcher-inject.ts";
 import { dirIndexRedirect } from "./lib/static-indexes.ts";
 import { handleGamemakers } from "./lib/gamemakers.ts";
+import { forTerminal } from "./lib/terminal-markdown.ts";
 import {
   cloudLevelAliases,
   cloudLevelKeys,
@@ -99,6 +100,12 @@ app.use((ctx) => {
   if (to === null) return ctx.next();
   return new Response(null, { status: 301, headers: { location: to } });
 });
+
+// Markdown in color for a terminal (lib/terminal-markdown.ts): a .md file asked
+// for by curl, wget, HTTPie or xh comes back with ANSI colors, `?plain` or any
+// other client gets it as it is. Ahead of the flyers and staticFiles(), so it
+// covers every .md either of them serves.
+app.use(async (ctx) => forTerminal(ctx.req, await ctx.next()));
 
 // The Friday meeting flyers (lib/gamemakers.ts): gamemakers.codemonkey.games
 // and codemonkey.games/gamemakers/ list the weeks, show each week's README.md
