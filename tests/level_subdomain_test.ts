@@ -626,6 +626,24 @@ Deno.test("pixel and painter.codemonkey.games open the Pixel Editor, before any 
   }
 });
 
+Deno.test("digi-daniel.codemonkey.games opens the Digi Story", () => {
+  assertEquals(subdomainTarget("digi-daniel", KEYS), "/digi-story/");
+  assertEquals(subdomainTarget("digi-daniel", null), "/digi-story/");
+  assertEquals(
+    subdomainRedirect(
+      new Request("http://x/", {
+        headers: { host: "digi-daniel.codemonkey.games" },
+      }),
+      KEYS,
+    )!.headers.get("location"),
+    "/digi-story/",
+  );
+  assertEquals(
+    planAliases("2019-PS2", ["digi-daniel"], KEYS, {}).errors,
+    ['"digi-daniel" opens a tool page (PAGE_SUBDOMAINS)'],
+  );
+});
+
 Deno.test("psiop and 2028 are built-in aliases of foo, the 2028.Ai game; the cloud index wins a name", () => {
   // KEYS has a level called 2028 of its own; the live site has none.
   const keys = [...KEYS.filter((k) => k !== "2028"), "foo"];

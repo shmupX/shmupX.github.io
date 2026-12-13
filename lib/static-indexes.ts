@@ -53,12 +53,27 @@ export const STATIC_INDEXES = [
 ];
 
 /**
+ * Other paths that are one of those pages under another name: path -> the
+ * page's canonical URL. /digi-daniel is the Digi Story, the way
+ * digi-daniel.codemonkey.games is (lib/level-subdomain.ts PAGE_SUBDOMAINS).
+ * Bare and trailing-slash forms both, and the query rides along.
+ */
+export const PATH_ALIASES: Readonly<Record<string, string>> = {
+  "/digi-daniel": "/digi-story/",
+  "/digi-daniel/": "/digi-story/",
+};
+
+/**
  * Where `url` — a pathname with an optional query, as `req.url` gives it —
  * should be redirected to, or null if it is already canonical.
  */
 export function dirIndexRedirect(url: string): string | null {
   const query = url.indexOf("?");
   const pathname = query === -1 ? url : url.slice(0, query);
+  const search = query === -1 ? "" : url.slice(query);
+  if (Object.hasOwn(PATH_ALIASES, pathname)) {
+    return PATH_ALIASES[pathname] + search;
+  }
   if (!STATIC_INDEXES.includes(pathname)) return null;
-  return `${pathname}/${query === -1 ? "" : url.slice(query)}`;
+  return `${pathname}/${search}`;
 }
