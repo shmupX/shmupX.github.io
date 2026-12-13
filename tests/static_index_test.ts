@@ -71,8 +71,14 @@ Deno.test("dirIndexRedirect canonicalises only the bare directory URL", () => {
   }
 });
 
-Deno.test("/digi-daniel, /digi-dan and /dan-digi are the Digi Story by other names", () => {
-  for (const name of ["digi-daniel", "digi-dan", "dan-digi"]) {
+Deno.test("/digi-daniel, /digi-dan, /dan-digi, /dj-digi and /digi-dj are the Digi Story by other names", () => {
+  for (const name of [
+    "digi-daniel",
+    "digi-dan",
+    "dan-digi",
+    "dj-digi",
+    "digi-dj",
+  ]) {
     assertEquals(dirIndexRedirect(`/${name}`), "/digi-story/");
     assertEquals(dirIndexRedirect(`/${name}/`), "/digi-story/");
   }

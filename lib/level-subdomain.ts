@@ -22,8 +22,8 @@
 //   pixel.codemonkey.games/      -> /pixel-editor/  (a PAGE_SUBDOMAINS label:
 //                                   a standalone tool page, the Pixel Editor;
 //                                   painter is another; digi-daniel,
-//                                   digi-dan and dan-digi open the Digi
-//                                   Story)
+//                                   digi-dan, dan-digi, dj-digi and
+//                                   digi-dj open the Digi Story)
 //
 // Only the root is redirected. Every other path on a subdomain serves as the
 // apex does, which is what lets the redirect be relative: the game page and
@@ -153,12 +153,14 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   pixel: "/pixel-editor/",
   painter: "/pixel-editor/",
   // Digi Daniel's digital stories (static/digi-story/): the channel's own name
-  // as an address, with digi-dan and dan-digi beside it. codemonkey.games/
-  // digi-daniel (and /digi-dan, /dan-digi) is the same page by path
+  // as an address, with digi-dan, dan-digi, dj-digi and digi-dj beside it.
+  // codemonkey.games/digi-daniel (and the other four) is the same page by path
   // (lib/static-indexes.ts PATH_ALIASES).
   "digi-daniel": "/digi-story/",
   "digi-dan": "/digi-story/",
   "dan-digi": "/digi-story/",
+  "dj-digi": "/digi-story/",
+  "digi-dj": "/digi-story/",
 };
 
 /**
