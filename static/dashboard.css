@@ -1223,7 +1223,6 @@ body.theme-nintendo .lib-art-scan { background: repeating-linear-gradient(180deg
   .dashboard { grid-template-columns: .85fr 1.15fr; padding-top: calc(3vmin + var(--t-small) * 1.8); }
   .menu { padding-left: 2vmin; padding-right: 5vmin; }
   .stage:has(> .dashboard:not(.gone)) > .footer { left: 5vmin; right: auto; }
-  .pad-debug.debug-osd { max-width: calc(42vw - 7vmin); }
 }
 /* Very short (browser zoomed far in): the row labels go, and the rows sit
    closer, so the four rows still fit with the HUD. */
@@ -1245,13 +1244,6 @@ body.theme-nintendo .lib-art-scan { background: repeating-linear-gradient(180deg
   font: 11px/1.45 "Share Tech Mono", monospace; color: oklch(0.909 0.206 calc(var(--h) + 7));
   background: color-mix(in srgb, var(--shade) 78%, transparent); border: 1px solid oklch(0.891 0.242 calc(var(--h) + 9) / 0.5);
   white-space: pre-wrap; word-break: break-all; pointer-events: none;
-}
-/* ?debug=1 status line: one small line tucked under the HUD's brand, so the
-   header and clock stay readable; clear of the ?paddebug=1 monitor below. */
-.pad-debug.debug-osd {
-  bottom: auto; left: 5vmin; top: calc(3vmin + var(--t-small) * 1.8 + env(safe-area-inset-top, 0px));
-  padding: 2px 6px; font-size: var(--t-micro); white-space: nowrap; word-break: normal;
-  max-width: calc(100vw - 10vmin); overflow: hidden; text-overflow: ellipsis;
 }
 
 /* ═══ Nintendo theme (Settings → THEME) ═══════════════════════════════════
