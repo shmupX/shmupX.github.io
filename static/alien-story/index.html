@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>DIGI DANIEL · ALIEN STORY</title>
+    <meta name="description" content="A Digi Daniel story: an Area 51 scientist reveals what will happen in 2029.">
+    <meta property="og:title" content="Area 51 scientist reveals what will happen in 2029">
+    <meta property="og:description" content="A Digi Daniel story.">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overscroll-behavior: none;
+      }
+    </style>
+    <!-- The site's one Phaser build (4.3.0). scene.js reads globalThis.Phaser. -->
+    <script src="/games/2028-ai/lib/phaser.min.js"></script>
+  </head>
+  <body>
+    <!-- Svelte 5 UI: svelte-src/alien-story, built by `deno task alien-story:build`.
+         Frames are 256x480 (svelte-src/alien-story/story.js). Tap the right side
+         to finish the caption or go on, the left side to go back, hold to pause.
+         ?frame=<n> opens on a frame. -->
+    <div id="app"></div>
+    <script type="module" src="/alien-story/app.js"></script>
+  </body>
+</html>
