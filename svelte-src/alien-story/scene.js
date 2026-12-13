@@ -47,28 +47,40 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       this.showFrame(pending);
     }
 
-    // The caption box with its words painted out, made once per frame.
-    emptyBox(i, f) {
-      const key = `box${i}`;
-      if (this.textures.exists(key)) return key;
+    // Two layers made once per frame from its text layer: the caption box with
+    // its words painted out in the box's own colour, and the words alone on
+    // nothing (so typing them on over the box doesn't darken it twice).
+    captionLayers(i, f) {
+      const box = `box${i}`;
+      const ink = `ink${i}`;
+      if (this.textures.exists(box)) return { box, ink };
       const src = this.textures.get(`text${i}`).getSourceImage();
-      const tex = this.textures.createCanvas(key, W, H);
-      const ctx = tex.getContext();
-      ctx.drawImage(src, 0, 0);
+      const boxTex = this.textures.createCanvas(box, W, H);
+      const inkTex = this.textures.createCanvas(ink, W, H);
+      const bctx = boxTex.getContext();
+      bctx.drawImage(src, 0, 0);
       const [bx, by, bw, bh] = f.box;
-      const img = ctx.getImageData(bx, by, bw, bh);
+      const img = bctx.getImageData(bx, by, bw, bh);
+      const words = inkTex.getContext().createImageData(bw, bh);
       const d = img.data;
       // The box's fill is the pixel just inside its border.
       const at = (x, y) => ((y - by) * bw + (x - bx)) * 4;
       const fill = d.slice(at(bx + 2, by + 2), at(bx + 2, by + 2) + 4);
       for (const [x, y, w, h] of this.lineRects(f)) {
         for (let yy = y; yy < y + h; yy++) {
-          for (let xx = x; xx < x + w; xx++) d.set(fill, at(xx, yy));
+          for (let xx = x; xx < x + w; xx++) {
+            const p = at(xx, yy);
+            const isFill = d[p] === fill[0] && d[p + 1] === fill[1] && d[p + 2] === fill[2] && d[p + 3] === fill[3];
+            if (!isFill) words.data.set(d.subarray(p, p + 4), p);
+            d.set(fill, p);
+          }
         }
       }
-      ctx.putImageData(img, bx, by);
-      tex.refresh();
-      return key;
+      bctx.putImageData(img, bx, by);
+      inkTex.getContext().putImageData(words, bx, by);
+      boxTex.refresh();
+      inkTex.refresh();
+      return { box, ink };
     }
 
     lineRects(f) {
@@ -147,7 +159,8 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       await this.wait(250);
       if (!alive()) return;
       const [bx, by, bw, bh] = f.box;
-      const box = this.add.image(0, 6, this.emptyBox(i, f)).setOrigin(0).setCrop(bx, by, bw, bh).setAlpha(0);
+      const layers = this.captionLayers(i, f);
+      const box = this.add.image(0, 6, layers.box).setOrigin(0).setCrop(bx, by, bw, bh).setAlpha(0);
       this.layer.add(box);
       await this.tween(box, { y: 0, alpha: 1, duration: 220 });
       if (!alive()) return;
@@ -155,7 +168,7 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       const cell = f.cell ?? 6;
       const ink = this.inkMap(i, f);
       const lines = this.lineRects(f).map(([x, y, w, h]) => {
-        const img = this.add.image(0, 0, `text${i}`).setOrigin(0).setVisible(false);
+        const img = this.add.image(0, 0, layers.ink).setOrigin(0).setVisible(false);
         this.layer.add(img);
         return { img, x, y, w, h };
       });
