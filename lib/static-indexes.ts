@@ -24,6 +24,8 @@
 // It is build output but committed all the same: Deploy serves only what git
 // carries, and `deno task build` does not make it.
 export const STATIC_INDEXES = [
+  // The alien story: Digi Daniel's tap-through story of 256x480 pixel frames.
+  "/alien-story",
   // Daltonius's Computer Precinct: an attract-mode battle, and his death
   // scene. Its art and modules are relative, so the bare URL would 404 them.
   "/daltonius",
