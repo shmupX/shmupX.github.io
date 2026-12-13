@@ -1,0 +1,72 @@
+# One-click restore from a nightly rtdb-backup run (scripts/rtdb-restore.ts).
+#
+# Actions → rtdb-restore → Run workflow. Leave "run" empty for the newest
+# successful backup, or paste the run id of an older one (the number at the
+# end of its URL). "path" is what to put back: shmupX/levels/rando for one
+# game, shmupX/levels for every game, or ALL for every node in the backup.
+# Leave "write" off first: the dry run lists what would come back and what
+# would go. Writing needs the FIREBASE_SERVICE_ACCOUNT secret.
+
+name: rtdb-restore
+
+on:
+  workflow_dispatch:
+    inputs:
+      path:
+        description: "What to restore: a path like shmupX/levels/rando, or ALL"
+        required: true
+      run:
+        description: "rtdb-backup run id to restore from (empty = newest)"
+        required: false
+      write:
+        description: "Write it (otherwise a dry run)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: rtdb-restore
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
+      - name: Pick the backup
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          if [ -z "$RUN" ]; then
+            RUN=$(gh api "repos/${{ github.repository }}/actions/workflows/rtdb-backup.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].id')
+          fi
+          if [ -z "$RUN" ] || [ "$RUN" = "null" ]; then
+            echo "::error::no successful rtdb-backup run to restore from"
+            exit 1
+          fi
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: rtdb-backup
+          path: rtdb-backup
+          run-id: ${{ steps.pick.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Restore
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          TARGET: ${{ inputs.path }}
+          WRITE: ${{ inputs.write }}
+        run: |
+          set -- rtdb-backup
+          if [ "$TARGET" = "ALL" ]; then set -- "$@" --all; else set -- "$@" --path "$TARGET"; fi
+          if [ "$WRITE" = "true" ]; then set -- "$@" --write; fi
+          deno task rtdb:restore "$@"
