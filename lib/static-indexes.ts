@@ -54,8 +54,9 @@ export const STATIC_INDEXES = [
 
 /**
  * Other paths that are one of those pages under another name: path -> the
- * page's canonical URL. /digi-daniel, /digi-dan and /dan-digi are the Digi
- * Story, the way their subdomains are (lib/level-subdomain.ts PAGE_SUBDOMAINS).
+ * page's canonical URL. /digi-daniel, /digi-dan, /dan-digi, /dj-digi and
+ * /digi-dj are the Digi Story, the way their subdomains are
+ * (lib/level-subdomain.ts PAGE_SUBDOMAINS).
  * Bare and trailing-slash forms both, and the query rides along.
  */
 export const PATH_ALIASES: Readonly<Record<string, string>> = {
@@ -65,6 +66,10 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/digi-dan/": "/digi-story/",
   "/dan-digi": "/digi-story/",
   "/dan-digi/": "/digi-story/",
+  "/dj-digi": "/digi-story/",
+  "/dj-digi/": "/digi-story/",
+  "/digi-dj": "/digi-story/",
+  "/digi-dj/": "/digi-story/",
 };
 
 /**

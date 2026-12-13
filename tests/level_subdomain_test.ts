@@ -626,8 +626,14 @@ Deno.test("pixel and painter.codemonkey.games open the Pixel Editor, before any 
   }
 });
 
-Deno.test("digi-daniel, digi-dan and dan-digi.codemonkey.games open the Digi Story", () => {
-  for (const label of ["digi-daniel", "digi-dan", "dan-digi"]) {
+Deno.test("digi-daniel, digi-dan, dan-digi, dj-digi and digi-dj.codemonkey.games open the Digi Story", () => {
+  for (const label of [
+    "digi-daniel",
+    "digi-dan",
+    "dan-digi",
+    "dj-digi",
+    "digi-dj",
+  ]) {
     assertEquals(subdomainTarget(label, KEYS), "/digi-story/");
     assertEquals(subdomainTarget(label, null), "/digi-story/");
     assertEquals(
