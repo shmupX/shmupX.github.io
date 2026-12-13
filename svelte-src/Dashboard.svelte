@@ -5378,7 +5378,7 @@
     // Backbone controls: the controller stood upright, right stick steering.
     // For any game; not over the level editor, which reads the pad as it is.
     if (gameOn && !editorFrameActive) {
-      game.push({ key: 'backbone', kind: 'toggle', label: 'Backbone Controls', value: backboneOn });
+      game.push({ key: 'backbone', kind: 'toggle', label: backbonePad ? 'Backbone Controls · connected' : 'Backbone Controls', value: backboneOn });
     }
     // Twin-Stick mode appears only for games that opt in (built-in list,
     // catalog `twinStick` flag, or a cmg-twinstick broadcast).
@@ -7371,22 +7371,31 @@
   const padDebugOn = typeof location !== 'undefined' && /[?&]paddebug=1/.test(location.search);
   let padDebugText = $state('');
 
-  // ?debug=1 — one on-screen line saying whether a Backbone is plugged in.
-  // Matched on the pad's id: Android's WebView/Chrome puts the device name
-  // and "Vendor: 358a" (Backbone Labs) in it, iOS the GameController name.
-  // Polled rather than left to gamepadconnected, so a Backbone that was
-  // already in the port at launch shows as soon as the browser exposes it
-  // (which, on every browser, is its first button press).
+  // Backbone detection. When one connects, a short notice says so (once per
+  // tab, so a reload doesn't repeat it), and the Guide's Backbone Controls
+  // row reads "connected" while it is in. Players without one never see
+  // either. Matched on the pad's id: Android's WebView/Chrome puts the
+  // device name and "Vendor: 358a" (Backbone Labs) in it, iOS the
+  // GameController name. Polled rather than left to gamepadconnected, so a
+  // Backbone already in the port at launch counts as soon as the browser
+  // exposes it (which, on every browser, is its first button press).
+  const BACKBONE_TOLD_KEY = 'cmg-backbone-told';
   const isBackbonePad = (p) =>
     !!p && p.connected !== false &&
     (/backbone/i.test(p.id || '') || /vendor:\s*358a/i.test(p.id || ''));
-  let debugBackbone = $state(false);
-  function debugBackboneTick() {
-    if (!debugOn) return;
+  let backbonePad = $state(false);
+  function backboneTick(pads) {
     let on = false;
-    try { on = Array.prototype.some.call(navigator.getGamepads?.() || [], isBackbonePad); }
+    try { on = Array.prototype.some.call(pads || [], isBackbonePad); }
     catch (_) { /* ignore */ }
-    if (on !== debugBackbone) debugBackbone = on;
+    if (on === backbonePad) return;
+    backbonePad = on;
+    if (!on) return;
+    let told = false;
+    try { told = sessionStorage.getItem(BACKBONE_TOLD_KEY) === '1'; } catch (_) { /* ignore */ }
+    if (told) return;
+    try { sessionStorage.setItem(BACKBONE_TOLD_KEY, '1'); } catch (_) { /* ignore */ }
+    showToast('Backbone 🎮 connected');
   }
 
   function padDebugTick() {
@@ -7774,8 +7783,8 @@
   function pollPad() {
     padRaf = requestAnimationFrame(pollPad);
     padDebugTick();
-    debugBackboneTick();
     const pads = (navigator.getGamepads && navigator.getGamepads()) || [];
+    backboneTick(pads);
     let pad = pickActivePad(pads);
     noteTwoPlayers(pads, performance.now());
     // Any pad being used: the last time a hand was on a controller (the FPS
@@ -10026,10 +10035,6 @@
 
 {#if padDebugOn}
   <pre class="pad-debug">{padDebugText}</pre>
-{/if}
-
-{#if debugOn}
-  <pre class="pad-debug debug-osd">Backbone 🎮 {debugBackbone ? 'connected' : 'not connected'}</pre>
 {/if}
 
 {#if toastMsg}
