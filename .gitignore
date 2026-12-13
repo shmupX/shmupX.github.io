@@ -117,3 +117,6 @@ static/extension/meta.json
 # daily-champion private keys (scripts/daily-champion-keys.ts --secret-out)
 *champion-keys*.json
 DAILY_CHAMPION_KEYS*
+
+# Firebase emulator logs
+*-debug.log

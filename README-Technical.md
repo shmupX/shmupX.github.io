@@ -7386,6 +7386,89 @@ preview-verify CI gate, which clones `shmupX/characters/dezaBoss0`, goes red.
 Only a plain visit is unaffected — it plays the baked `foo.json`. Seed it before
 deploying a build of this tree.
 
+## Locking down the shared database
+
+The database is open to read and, until these rules, was open to write: one
+`PUT /.json` from anyone could wipe every game, character and board. The rules
+in [`database.rules.json`](database.rules.json) keep it open for everything that
+writes it today (the game, the editors, the MCP server, the desktop export
+worker, the eShop, cmg) and take away the ways to destroy it:
+
+- **Nothing is written whole.** The root, `shmupX/`, and every catalog node
+  (`levels`, `levelAliases`, `characters`, `atlases` under `shmupX/` and cmg's
+  root copies, plus `sprites`, `pixelSprites`, `fonts`, `maps`, `tilemaps`,
+  `dezaemon`, `dezaemonSfc`, `shmupX/storeListings`) take writes only per item,
+  so a catalog cannot be replaced or deleted in one request. A node the rules do
+  not name (cmg's `game`, `games`, anything new) takes any item, and a whole
+  write only when it leaves something there.
+- **A catalog item can be added or edited, never deleted**, except by an admin.
+  Removing a field inside a level is still an edit.
+- **A board only goes up.** `leaderboards/<gameId>/allTime` and
+  `daily/<YYYY-MM-DD>` take a whole number of points from 0 to 999,999,999, no
+  lower than what is there; `holder` has to look like a champion id; boards and
+  days cannot be deleted. Older bundles' `{value, updatedAt}` on the board node
+  itself gets the same check. A made-up score under the cap still lands: the
+  game runs on the player's machine, so only a server could check a run.
+- **Hand-off stores stay hand-offs.** The export queue (`exportWorkers`,
+  `exportQueue`, `exportBlobs`, `exportInputs`), `builders`, `pixelRooms`,
+  `spritePicker`, `netplay`, `eshop/<node>/<id>` and `shmupX/champions` items
+  come and go as before.
+- **Admins** are the uids under `admins/` (`admins/<uid>: true`), which no
+  client can write; set them in the console. An admin signed in on a page can
+  delete; a service-account request (a restore) skips the rules altogether.
+
+`tests/database_rules_test.ts` checks the shape every run and, under the
+emulator, sends the real requests each tool makes:
+
+```sh
+npx firebase-tools emulators:exec --only database --project evil-invaders \
+  "deno test -A tests/database_rules_test.ts"
+npx firebase-tools deploy --only database --project evil-invaders   # publish the rules
+```
+
+**Anonymous sign-in.** The hosted game pages (`/games/2028-ai` and every
+`<name>.codemonkey.games` page from `lib/game-page.ts`) load
+`firebase-auth-compat.js`, and `static/firebase-config.js` signs each visitor in
+anonymously once it has loaded: no login screen, one invisible account per
+browser. `window.__FIREBASE_SESSION__` resolves to that user, or null when the
+provider is off or the network is out, and nothing waits on it: the rules above
+do not require sign-in yet. Exported apps (Steam, itch.io, mobile) do not load
+the auth SDK and write exactly as before.
+
+**App Check** is wired but off. Put a reCAPTCHA Enterprise site key in
+`window.__FIREBASE_APPCHECK_SITE_KEY__` (firebase-config.js) and the hosted
+pages attest themselves. Leave it in the console's monitoring mode: enforcing it
+would refuse every writer with no web page behind it (the MCP server, the
+desktop export worker, the scripts, the watch bridge, exported apps).
+
+**Next step, not taken yet: require sign-in.** Swapping each `true` write in the
+rules for `auth != null`, and catalog writes for admins only, closes the
+remaining hole (overwriting an item with junk). It needs every REST writer to
+send an ID token first (`?auth=<idToken>`): `mcp/lib/rtdb.ts`, the export worker
+and `static/export-queue.js`, `static/eshop-library.js`, `static/champion/`, the
+sprite-picker extension, the watch bridge, the level and pixel/tilemap editors,
+exported apps, and cmg.
+
+**Backups.** `.github/workflows/rtdb-backup.yml` saves every node nightly at
+07:17 UTC (`deno task rtdb:backup`) and keeps 30 days of them as artifacts; a
+node too big for one GET is saved child by child, and `exportBlobs` (transient
+build bytes) is skipped. `rtdb-restore.yml` puts one back from the Actions tab:
+a path (`shmupX/levels/rando`) or `ALL`, a dry run first, then **write**. It
+PUTs the saved value over the path, so anything added there since that night is
+replaced, and nodes the backup lacks are never touched. Locally:
+
+```sh
+deno task rtdb:backup --out /tmp/bk
+deno task rtdb:restore /tmp/bk --path shmupX/levels/rando            # dry run
+FIREBASE_SERVICE_ACCOUNT_FILE=~/sa.json deno task rtdb:restore /tmp/bk --path shmupX/levels/rando --write
+```
+
+Writing needs a service account key (Firebase console → Project settings →
+Service accounts → Generate new private key) as the `FIREBASE_SERVICE_ACCOUNT`
+repository secret, or a file outside the checkout. The backup artifacts of a
+public repository can be downloaded by any signed-in GitHub user; the database
+is public to read anyway, and the champion boxes in it are sealed.
+
 ## Friday meeting flyers
 
 Each Friday's meeting is one ASCII flyer, `static/gamemakers/<MMDDYY>/README.md`
