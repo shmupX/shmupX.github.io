@@ -70,3 +70,10 @@ Deno.test("dirIndexRedirect canonicalises only the bare directory URL", () => {
     assertEquals(dirIndexRedirect(url), null, url);
   }
 });
+
+Deno.test("/digi-daniel is the Digi Story by another name", () => {
+  assertEquals(dirIndexRedirect("/digi-daniel"), "/digi-story/");
+  assertEquals(dirIndexRedirect("/digi-daniel/"), "/digi-story/");
+  assertEquals(dirIndexRedirect("/digi-daniel?card=3"), "/digi-story/?card=3");
+  assertEquals(dirIndexRedirect("/digi-daniel/app.js"), null);
+});
