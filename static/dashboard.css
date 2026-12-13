@@ -76,7 +76,13 @@ body.no-scan .scan { display: none; } /* OSD "Scanlines" tweak */
 .topbar .brand .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-glow); box-shadow: 0 0 10px var(--green-glow); animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .topbar .right { display: flex; gap: 2em; }
-.topbar .right span { position: relative; }
+.topbar .right span { position: relative; white-space: nowrap; }
+/* The HUD line is one line at every size: the brand gives way (ellipsis)
+   before anything wraps into the orb, and the decorations drop out on narrow
+   screens below. */
+.topbar { gap: 1em; white-space: nowrap; }
+.topbar .brand { min-width: 0; }
+.topbar .brand span:last-child { overflow: hidden; text-overflow: ellipsis; }
 /* The clock is one value, so it never breaks across lines; the wide/narrow pair
    swaps at the mobile breakpoint below. */
 .topbar .clock { white-space: nowrap; }
@@ -130,10 +136,17 @@ body.no-scan .scan { display: none; } /* OSD "Scanlines" tweak */
 @keyframes wisp { 0%, 100% { opacity: .4; transform: scale(1); } 50% { opacity: .9; transform: scale(1.1) rotate(8deg); } }
 
 /* === Menu list === */
-.menu { position: relative; display: flex; flex-direction: column; gap: 3.4vmin; padding-right: 8vmin; padding-left: 4vmin; }
+/* --row is one menu row's height (and its node's width). 9vmin between 62px
+   and 96px as before on a desk or an unzoomed phone; on a short or narrow
+   viewport (a phone on its side, or any screen with the browser zoomed in)
+   it gives way to the room there is, so four rows always fit. */
+.menu {
+  --row: min(96px, max(9vmin, min(62px, 15vh, 18vw)));
+  position: relative; display: flex; flex-direction: column; gap: max(3.4vmin, calc(var(--t-micro) * 1.6)); padding-right: 8vmin; padding-left: 4vmin;
+}
 .item {
   position: relative; display: flex; align-items: center; gap: 2.4vmin;
-  height: 9vmin; max-height: 96px; min-height: 62px; cursor: pointer;
+  height: var(--row); cursor: pointer;
   animation: itemBreathe calc(4.8s / var(--breathe-mult, 1)) ease-in-out infinite;
 }
 .item:nth-child(2) { animation-delay: -1.6s; }
@@ -141,7 +154,7 @@ body.no-scan .scan { display: none; } /* OSD "Scanlines" tweak */
 @keyframes itemBreathe { 50% { transform: translateX(.5%); } }
 
 .node {
-  position: relative; width: 9vmin; max-width: 96px; min-width: 62px; aspect-ratio: 1; flex-shrink: 0;
+  position: relative; width: var(--row); aspect-ratio: 1; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
 }
 .node::before {
@@ -163,10 +176,11 @@ body.no-scan .scan { display: none; } /* OSD "Scanlines" tweak */
 .item.sel .node::after { border-color: color-mix(in srgb, var(--select-hot) 85%, transparent); box-shadow: inset 0 0 16px color-mix(in srgb, var(--select-hot) 35%, transparent), 0 0 26px color-mix(in srgb, var(--select-hot) 40%, transparent); }
 
 .bar {
-  position: relative; flex: 1; height: 100%;
+  position: relative; flex: 1; min-width: 0; height: 100%;
   display: flex; align-items: center; padding: 0 5vmin 0 4vmin;
   color: var(--ink);
-  font-weight: 700; font-size: var(--t-title); letter-spacing: .2em;
+  /* The title step, held to the row's height and the screen's width. */
+  font-weight: 700; font-size: min(var(--t-title), max(10px, calc(var(--row) * .4)), max(10px, 6.4vw)); letter-spacing: .2em;
   background: linear-gradient(180deg, oklch(0.686 0.163 calc(var(--h) + 17) / 0.08), color-mix(in srgb, var(--surface-hi) 55%, transparent) 35%, color-mix(in srgb, var(--surface-hi) 55%, transparent) 65%, oklch(0.686 0.163 calc(var(--h) + 17) / 0.08));
   border: 1px solid var(--tile-edge); border-left: none;
   clip-path: polygon(0 0, calc(100% - 4vmin) 0, 100% 50%, calc(100% - 4vmin) 100%, 0 100%);
@@ -177,6 +191,7 @@ body.no-scan .scan { display: none; } /* OSD "Scanlines" tweak */
   content: ""; position: absolute; left: 0; right: 6%; top: 50%; height: 1px;
   background: linear-gradient(90deg, transparent, oklch(0.911 0.202 calc(var(--h) + 6) / 0.4), transparent);
 }
+.bar > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar .num { margin-left: auto; font-family: var(--font-mono); font-size: .55em; color: oklch(0.957 0.103 calc(var(--h) - 1) / 0.55); letter-spacing: .08em; }
 
 .item.sel .bar {
@@ -1156,7 +1171,7 @@ body.theme-nintendo .lib-art-scan { background: repeating-linear-gradient(180deg
 @keyframes bootOut { 0%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 
 @media (max-width: 720px) {
-  .dashboard { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding-top: 8vmin; }
+  .dashboard { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding-top: max(8vmin, calc(3vmin + var(--t-small) * 1.8)); }
   .orb-wrap { height: 38vmin; }
   .menu { padding: 0 6vmin; }
   .games-panel { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: max(8vmin, 40px) 2vmin 2vmin max(8vmin, 40px); }
@@ -1185,6 +1200,44 @@ body.theme-nintendo .lib-art-scan { background: repeating-linear-gradient(180deg
   .game-bar .sub { margin-left: 0; }
 }
 
+/* Narrow screens: the HUD keeps the brand and the short clock; the menu bars
+   drop their 0x0N number and tighten up before a label would be cut. */
+@media (max-width: 560px) { .topbar .right span:nth-last-child(1) { display: none; } }
+@media (max-width: 420px) {
+  .topbar { letter-spacing: .12em; }
+  .topbar .right span:nth-last-child(2) { display: none; }
+}
+@media (max-width: 360px) {
+  .bar { padding: 0 4vmin 0 3vmin; letter-spacing: .12em; }
+  .bar .num { display: none; }
+}
+@media (max-width: 300px) { .topbar .right { display: none; } }
+/* Portrait phone: keep the A hint's corner clear of the last menu row. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .dashboard { padding-bottom: calc(4vmin + 40px); }
+}
+/* Phone on its side: the menu starts under the HUD line, gets the wider
+   column, and the dashboard's A hint moves under the orb so it never sits on
+   a menu row. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .dashboard { grid-template-columns: .85fr 1.15fr; padding-top: calc(3vmin + var(--t-small) * 1.8); }
+  .menu { padding-left: 2vmin; padding-right: 5vmin; }
+  .stage:has(> .dashboard:not(.gone)) > .footer { left: 5vmin; right: auto; }
+  .pad-debug.debug-osd { max-width: calc(42vw - 7vmin); }
+}
+/* Very short (browser zoomed far in): the row labels go, and the rows sit
+   closer, so the four rows still fit with the HUD. */
+@media (max-height: 300px) {
+  .menu { gap: max(3.4vmin, 2.6vh); }
+  .item .tag { display: none; }
+  .btn-hint { min-width: 28px; min-height: 28px; }
+}
+@media (max-height: 300px) and (orientation: portrait) {
+  .orb-wrap { height: 28vmin; }
+  .orb { width: 24vmin; height: 24vmin; }
+  .dashboard { padding-bottom: calc(4vmin + 32px); }
+}
+
 /* ?paddebug=1 — on-screen gamepad monitor (raw + normalized pad state) */
 .pad-debug {
   position: fixed; left: 8px; bottom: 8px; z-index: 300;
@@ -1193,8 +1246,13 @@ body.theme-nintendo .lib-art-scan { background: repeating-linear-gradient(180deg
   background: color-mix(in srgb, var(--shade) 78%, transparent); border: 1px solid oklch(0.891 0.242 calc(var(--h) + 9) / 0.5);
   white-space: pre-wrap; word-break: break-all; pointer-events: none;
 }
-/* ?debug=1 status line: top-left, clear of the ?paddebug=1 monitor below. */
-.pad-debug.debug-osd { bottom: auto; top: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); }
+/* ?debug=1 status line: one small line tucked under the HUD's brand, so the
+   header and clock stay readable; clear of the ?paddebug=1 monitor below. */
+.pad-debug.debug-osd {
+  bottom: auto; left: 5vmin; top: calc(3vmin + var(--t-small) * 1.8 + env(safe-area-inset-top, 0px));
+  padding: 2px 6px; font-size: var(--t-micro); white-space: nowrap; word-break: normal;
+  max-width: calc(100vw - 10vmin); overflow: hidden; text-overflow: ellipsis;
+}
 
 /* ═══ Nintendo theme (Settings → THEME) ═══════════════════════════════════
    Palette ported from codemonkey-games-launcher: NES cabinet grays
@@ -1496,9 +1554,10 @@ body.theme-nintendo .add-btn:hover { box-shadow: 0 10px 22px rgba(0, 0, 0, .45);
   .nes-box { right: 20px; }
 }
 
-/* Mobile landscape — a 132px cabinet bar eats too much of a short viewport, so
-   hide it and let the dashboard / games screen reclaim the full height. */
-@media (orientation: landscape) and (max-height: 480px) {
+/* Short viewports (a phone on its side, or any phone with the browser zoomed
+   in) — a 132px cabinet bar eats too much of the height, so hide it and let
+   the dashboard / games screen reclaim the full height. */
+@media (max-height: 480px) {
   .nes-bar { display: none; }
   body.theme-nintendo .dashboard,
   body.theme-nintendo .games-screen { bottom: 0; }
