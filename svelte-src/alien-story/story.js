@@ -34,6 +34,9 @@
 export const W = 256;
 export const H = 480;
 
+// Background music: starts on the first tap or key and loops under every frame.
+export const BGM = { src: "https://easierbycode.com/sahara.mp3", volume: 0.45 };
+
 // Sprite atlases a frame's layers can use.
 export const SPRITES = {
   digidaniel: {
