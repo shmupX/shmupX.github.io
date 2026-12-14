@@ -27,6 +27,8 @@
 //           from the one before (subtitles of one speech across frames)
 //   cell    pixels per letter when it isn't 6 (12 for the 2x subtitles)
 //   drop    a BPM: once the caption has typed, the beat starts
+//   glitch  ms: a scan bar rolls down, and about every ms a burst splits the
+//           colours, tears rows sideways and jolts the picture
 //
 // To add a frame: put frameNN_bg.png and frameNN_text.png in the art folder
 // and copy the entry below with that frame's numbers.
@@ -319,6 +321,7 @@ export const FRAMES = [
     // Digital Idiocracy 1/7
     bg: "frame13_bg.png",
     text: "frame13_text.png",
+    glitch: 900,
     intro: "flash",
     layers: [
       { img: "frame13_rim.png", jitter: 140 },
@@ -334,6 +337,7 @@ export const FRAMES = [
     // Digital Idiocracy 2/7
     bg: "frame14_bg.png",
     text: "frame14_text.png",
+    glitch: 900,
     cut: true,
     layers: [
       { img: "frame14_rim.png", jitter: 140 },
@@ -349,6 +353,7 @@ export const FRAMES = [
     // Digital Idiocracy 3/7
     bg: "frame15_bg.png",
     text: "frame15_text.png",
+    glitch: 900,
     cut: true,
     layers: [
       { img: "frame15_rim.png", jitter: 140 },
@@ -364,6 +369,7 @@ export const FRAMES = [
     // Digital Idiocracy 4/7
     bg: "frame16_bg.png",
     text: "frame16_text.png",
+    glitch: 900,
     cut: true,
     layers: [
       { img: "frame16_rim.png", jitter: 140 },
@@ -379,6 +385,7 @@ export const FRAMES = [
     // Digital Idiocracy 5/7
     bg: "frame17_bg.png",
     text: "frame17_text.png",
+    glitch: 900,
     cut: true,
     layers: [
       { img: "frame17_rim.png", jitter: 140 },
@@ -394,6 +401,7 @@ export const FRAMES = [
     // Digital Idiocracy 6/7
     bg: "frame18_bg.png",
     text: "frame18_text.png",
+    glitch: 900,
     cut: true,
     layers: [
       { img: "frame18_rim.png", jitter: 140 },
@@ -409,6 +417,7 @@ export const FRAMES = [
     // Digital Idiocracy 7/7
     bg: "frame19_bg.png",
     text: "frame19_text.png",
+    glitch: 1400,
     cut: true,
     layers: [
       { img: "frame19_glow.png", pulse: [0.35, 1, 900] },

@@ -170,6 +170,7 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       this.layer.add(pic);
       pic.add(this.add.image(0, 0, `bg${i}`).setOrigin(0));
       this.moving = (f.layers ?? []).map((l, n) => this.addLayer(pic, i, n, l));
+      if (f.glitch) this.glitchFrame(pic, i, f.glitch, gen);
       if (f.cut) {
         // Straight on from the frame before, like the next subtitle of a video.
         pic.setAlpha(1);
@@ -238,6 +239,53 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         }
       }
       this.done(gen);
+    }
+
+    // Glitch: a scan bar rolls down the picture, and every so often (about
+    // every "glitch" ms) a burst splits the colours, tears a few rows sideways
+    // and jolts the camera for a moment. A cut frame starts with a burst.
+    glitchFrame(pic, i, every, gen) {
+      const alive = () => gen === this.gen;
+      const bar = this.add.rectangle(0, 0, W, 5, 0xffffff, 0.1).setOrigin(0);
+      pic.add(bar);
+      this.tweens.add({ targets: bar, y: { from: -5, to: H }, duration: 2600, repeat: -1 });
+      const burst = (big) => {
+        if (!alive()) return;
+        const bits = [];
+        const dx = P.Math.Between(2, big ? 6 : 4);
+        for (const [tint, x] of [[0xff2050, -dx], [0x20e0ff, dx]]) {
+          bits.push(this.add.image(x, 0, `bg${i}`).setOrigin(0).setTint(tint)
+            .setBlendMode(P.BlendModes.ADD).setAlpha(0.5));
+        }
+        const tears = P.Math.Between(2, big ? 7 : 4);
+        for (let t = 0; t < tears; t++) {
+          const y = P.Math.Between(40, H - 40);
+          const h = P.Math.Between(2, big ? 22 : 10);
+          const off = P.Math.Between(6, big ? 34 : 18) * (Math.random() < 0.5 ? -1 : 1);
+          bits.push(this.add.image(off, 0, `bg${i}`).setOrigin(0).setCrop(0, y, W, h));
+        }
+        if (Math.random() < 0.5) {
+          const y = P.Math.Between(60, H - 60);
+          bits.push(this.add.rectangle(0, y, W, P.Math.Between(1, 3), 0xffffff, 0.7).setOrigin(0));
+        }
+        bits.forEach((b) => pic.add(b));
+        if (big) this.cameras.main.shake(120, 0.008);
+        sfx.tick();
+        this.time.delayedCall(P.Math.Between(60, big ? 160 : 100), () => {
+          bits.forEach((b) => b.destroy());
+          // half the time it stutters once more
+          if (alive() && Math.random() < 0.5) this.time.delayedCall(50, () => burst(false));
+        });
+      };
+      const next = () => {
+        this.time.delayedCall(P.Math.Between(every * 0.4, every * 1.4), () => {
+          if (!alive()) return;
+          burst(Math.random() < 0.35);
+          next();
+        });
+      };
+      if (FRAMES[i].cut || FRAMES[i].intro) burst(true);
+      next();
     }
 
     // One moving layer: an image (or a sprite) in a holder of its own, so a
