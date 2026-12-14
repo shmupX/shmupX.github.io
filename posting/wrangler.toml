@@ -1,0 +1,19 @@
+# Cloudflare Workers config for the posting server. See POSTING.md.
+# Deploy from this folder: `npx wrangler deploy`.
+name = "digi-posting"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Fill in the id that `npx wrangler kv namespace create POSTING_KV` prints.
+[[kv_namespaces]]
+binding = "POSTING_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+TIKTOK_REDIRECT_URI = "https://easierbycode.com/code.html"
+TIKTOK_SCOPES = "user.info.basic,video.upload,video.publish"
+
+# Secrets (never in this file): set each with `npx wrangler secret put NAME`
+#   TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, POSTING_API_KEY, TOKEN_ENC_KEY
+# and optionally TIKTOK_ALLOWED_OPEN_IDS once you know your open_id.

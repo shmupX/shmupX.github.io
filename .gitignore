@@ -120,3 +120,7 @@ static/extension/meta.json
 # daily-champion private keys (scripts/daily-champion-keys.ts --secret-out)
 *champion-keys*.json
 DAILY_CHAMPION_KEYS*
+# The posting server's local settings (client secret, API keys) and
+# wrangler's scratch folder. posting/.env.example is the template.
+/posting/.env
+/posting/.wrangler/
