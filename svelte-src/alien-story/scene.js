@@ -170,7 +170,10 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       this.layer.add(pic);
       pic.add(this.add.image(0, 0, `bg${i}`).setOrigin(0));
       this.moving = (f.layers ?? []).map((l, n) => this.addLayer(pic, i, n, l));
-      if (f.intro === "flash") {
+      if (f.cut) {
+        // Straight on from the frame before, like the next subtitle of a video.
+        pic.setAlpha(1);
+      } else if (f.intro === "flash") {
         pic.setAlpha(1);
         this.cameras.main.flash(320, 255, 255, 255);
         this.cameras.main.shake(420, 0.02);
@@ -183,8 +186,9 @@ export function startStory(parent, { onReady, onEvent, onError }) {
 
       for (const [x, y, w, h] of f.pop ?? []) {
         const plate = this.add.image(0, 0, `text${i}`).setOrigin(0).setCrop(x, y, w, h);
-        plate.y = -(y + h);
         this.layer.add(plate);
+        if (f.cut) continue;
+        plate.y = -(y + h);
         sfx.whiff();
         await this.tween(plate, { y: 0, duration: 520, ease: "Bounce.easeOut" });
         if (!alive()) return;
@@ -220,7 +224,7 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       };
 
       for (const s of shown) {
-        await this.wait(250);
+        await this.wait(f.cut ? 120 : 250);
         if (!alive() || !this.typing) return;
         await this.tween(s.box, { y: 0, alpha: 1, duration: 220 });
         for (let n = 0; n < s.lines.length; n++) {
@@ -268,6 +272,27 @@ export function startStory(parent, { onReady, onEvent, onError }) {
             const glitch = Math.random() < 0.3;
             obj.x = glitch ? (Math.random() < 0.5 ? -1 : 1) : 0;
             obj.setAlpha(glitch ? 0.55 + Math.random() * 0.2 : 0.9 + Math.random() * 0.1);
+          },
+        });
+      }
+      if (l.talk) {
+        // A mouth that moves only while the caption is typing.
+        obj.setVisible(false);
+        this.time.addEvent({
+          delay: l.talk,
+          loop: true,
+          callback: () => obj.setVisible(!!this.typing && !obj.visible && Math.random() < 0.8),
+        });
+      }
+      if (l.lids) {
+        // Eyes that close for a moment every so often.
+        obj.setVisible(false);
+        this.time.addEvent({
+          delay: l.lids,
+          loop: true,
+          callback: () => {
+            obj.setVisible(true);
+            this.time.delayedCall(110, () => obj.setVisible(false));
           },
         });
       }
