@@ -60,6 +60,8 @@
     "champion:keys": "deno run -A scripts/daily-champion-keys.ts",
     "level:reimport": "deno run -A scripts/reimport-cloud-level.ts",
     "rtdb:split": "deno run -A scripts/rtdb-split.ts",
+    "rtdb:backup": "deno run --allow-net --allow-env --allow-read --allow-write scripts/rtdb-backup.ts",
+    "rtdb:restore": "deno run --allow-net --allow-env --allow-read scripts/rtdb-restore.ts",
     "deza:manifest": "deno run -A scripts/build-deza-saves-manifest.ts",
     "deza:upload": "deno run -A scripts/upload-deza-saves.ts",
     "sfc:upload": "deno run -A scripts/upload-sfc-saves.ts",

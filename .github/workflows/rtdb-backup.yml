@@ -1,0 +1,40 @@
+# Nightly copy of the whole shared Realtime Database (scripts/rtdb-backup.ts),
+# kept as a workflow artifact for 30 days. Reads only: the database is open to
+# read, and with the FIREBASE_SERVICE_ACCOUNT secret set it reads as an admin,
+# so it keeps working if reads are ever locked down. Put one back with the
+# rtdb-restore workflow. See README-Technical.md, Locking down the shared
+# database.
+
+name: rtdb-backup
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rtdb-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
+      - name: Save every node
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: deno task rtdb:backup --out rtdb-backup
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rtdb-backup
+          path: rtdb-backup
+          retention-days: 30
+          if-no-files-found: error

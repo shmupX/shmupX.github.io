@@ -5,7 +5,7 @@ the current binaries are built for "Add a Non-Steam Game", and a Steam store sub
 - **The four arcade eShop rows** are commercial MAME romsets from Banpresto, SNK and Sega, streamed from the deploy on first play. Steam will not accept third-party ROMs, so the Steam build needs a catalog without those rows, and the arcade keep-and-serve path in `lib/streamed-payloads.ts` goes with them.
 - **The staged Dezaemon cartridges.** Running `deno task build` on a machine that holds the dumps stages Athena's SFC cart and the Dezaemon 3D cart plus Nintendo's IPL into the static tree, and the packager embeds the whole built client tree. A Steam build cut on a maintainer's machine would carry those ROMs. Either exclude those two folders in the packager or only ever cut Steam builds on a clean runner, as the release workflow already does.
 - **Post-install downloads.** Steam expects the game's content in depots, not fetched from your own servers after install. The custom BGM for the shipped game is small enough to stop excluding and embed instead. Super Mario SP is already left out, so nothing changes there.
-- **Online services.** The level catalog is an open-write Firebase database and netplay runs on SpacetimeDB. Neither is a build change, but the store questionnaire asks about them, and the launcher has to keep working when they are unreachable.
+- **Online services.** The level catalog is a Firebase database (open to write per item, with rules against wipes; see README-Technical.md, Locking down the shared database) and netplay runs on SpacetimeDB. Neither is a build change, but the store questionnaire asks about them, and the launcher has to keep working when they are unreachable.
 
 ## Changes to the three launcher builds
 
