@@ -254,8 +254,7 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         const bits = [];
         const dx = P.Math.Between(2, big ? 6 : 4);
         for (const [tint, x] of [[0xff2050, -dx], [0x20e0ff, dx]]) {
-          bits.push(this.add.image(x, 0, `bg${i}`).setOrigin(0).setTint(tint)
-            .setBlendMode(P.BlendModes.ADD).setAlpha(0.5));
+          bits.push(this.add.image(x, 0, `bg${i}`).setOrigin(0).setTint(tint).setAlpha(0.4));
         }
         const tears = P.Math.Between(2, big ? 7 : 4);
         for (let t = 0; t < tears; t++) {
