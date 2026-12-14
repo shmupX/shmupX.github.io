@@ -1869,6 +1869,11 @@ body.theme-xbox360 .add-btn {
     padding-bottom: calc(6vmin + 28px + 12px);
   }
 }
+/* Narrow and very short as well: no room for the words under the buttons, so
+   B and A keep just their letters and the home menu clears them. */
+@media (max-width: 340px) and (max-height: 260px) {
+  .footer.left > span, .footer.left ~ .footer > span { display: none; }
+}
 /* Phone widths: the strip's header line stays one line, the hint text giving
    way first, rather than wrapping a word per line down the screen. */
 @media (max-width: 720px) {
