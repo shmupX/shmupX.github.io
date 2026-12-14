@@ -315,4 +315,108 @@ export const FRAMES = [
     cell: 12,
     ms: 0,
   },
+  {
+    // Digital Idiocracy 1/7
+    bg: "frame13_bg.png",
+    text: "frame13_text.png",
+    intro: "flash",
+    layers: [
+      { img: "frame13_rim.png", jitter: 140 },
+      { img: "frame13_glow.png", pulse: [0.35, 1, 650] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[99, 326, 5]], // CLEAR
+    cell: 12,
+    ms: 1300,
+  },
+  {
+    // Digital Idiocracy 2/7
+    bg: "frame14_bg.png",
+    text: "frame14_text.png",
+    cut: true,
+    layers: [
+      { img: "frame14_rim.png", jitter: 140 },
+      { img: "frame14_glow.png", pulse: [0.35, 1, 650] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[51, 326, 13]], // UP DEPICTS AN
+    cell: 12,
+    ms: 1300,
+  },
+  {
+    // Digital Idiocracy 3/7
+    bg: "frame15_bg.png",
+    text: "frame15_text.png",
+    cut: true,
+    layers: [
+      { img: "frame15_rim.png", jitter: 140 },
+      { img: "frame15_glow.png", pulse: [0.35, 1, 650] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[51, 326, 13]], // DETERIORATING
+    cell: 12,
+    ms: 1300,
+  },
+  {
+    // Digital Idiocracy 4/7
+    bg: "frame16_bg.png",
+    text: "frame16_text.png",
+    cut: true,
+    layers: [
+      { img: "frame16_rim.png", jitter: 140 },
+      { img: "frame16_glow.png", pulse: [0.35, 1, 650] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[75, 326, 9]], // SHRINKING
+    cell: 12,
+    ms: 1300,
+  },
+  {
+    // Digital Idiocracy 5/7
+    bg: "frame17_bg.png",
+    text: "frame17_text.png",
+    cut: true,
+    layers: [
+      { img: "frame17_rim.png", jitter: 140 },
+      { img: "frame17_glow.png", pulse: [0.35, 1, 650] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[63, 326, 11]], // BLAMING THE
+    cell: 12,
+    ms: 1300,
+  },
+  {
+    // Digital Idiocracy 6/7
+    bg: "frame18_bg.png",
+    text: "frame18_text.png",
+    cut: true,
+    layers: [
+      { img: "frame18_rim.png", jitter: 140 },
+      { img: "frame18_glow.png", pulse: [0.35, 1, 650] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[57, 326, 12]], // ON EXCESSIVE
+    cell: 12,
+    ms: 1300,
+  },
+  {
+    // Digital Idiocracy 7/7
+    bg: "frame19_bg.png",
+    text: "frame19_text.png",
+    cut: true,
+    layers: [
+      { img: "frame19_glow.png", pulse: [0.35, 1, 900] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[57, 326, 12]], // THEY BELIEVE
+    cell: 12,
+    ms: 0,
+  },
 ];
