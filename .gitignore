@@ -13,6 +13,9 @@ vendor/
 !.claude/hooks/
 !.claude/settings.json
 .deno/
+# The ffmpeg MCP server's default workspace in this checkout (.mcp.json):
+# clips, story frames and renders, none of which belong in git.
+/media/
 build/
 static/games/2028-ai/assets/custom-bgm/
 
