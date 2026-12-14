@@ -81,6 +81,7 @@
     "bgm:tables": "deno run -A scripts/build-bgm-tables.ts",
     "deza:samplesongs": "deno run -A scripts/build-sample-songs.ts",
     "mcp:character": "deno run -A --node-modules-dir=none mcp/server.ts",
+    "mcp:ffmpeg": "deno run -A --node-modules-dir=none mcp/ffmpeg.ts",
     "watch-bridge:test": "node --test tools/watch-bridge/bridge.test.mjs",
     "sprite-picker:test": "node --test 'tools/sprite-picker-extension/test/*.test.mjs'",
     "watch:build": "cd tools/shmupx-watch && ./gradlew :app:assembleDebug",
