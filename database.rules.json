@@ -1,0 +1,204 @@
+{
+  "rules": {
+    ".read": true,
+    "admins": {
+      ".write": false
+    },
+    "levels": {
+      "$item": {
+        ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+      }
+    },
+    "levelAliases": {
+      "$item": {
+        ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+      }
+    },
+    "characters": {
+      "$item": {
+        ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+      }
+    },
+    "atlases": {
+      "$item": {
+        ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+      }
+    },
+    "sprites": {
+      "$item": {
+        ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+      }
+    },
+    "pixelSprites": {
+      "$item": {
+        ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+      }
+    },
+    "fonts": {
+      "$item": {
+        ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+      }
+    },
+    "maps": {
+      "$item": {
+        ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+      }
+    },
+    "tilemaps": {
+      "$item": {
+        ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+      }
+    },
+    "dezaemon": {
+      "$item": {
+        ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+      }
+    },
+    "dezaemonSfc": {
+      "$item": {
+        ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+      }
+    },
+    "shmupX": {
+      "levels": {
+        "$item": {
+          ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+        }
+      },
+      "levelAliases": {
+        "$item": {
+          ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+        }
+      },
+      "characters": {
+        "$item": {
+          ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+        }
+      },
+      "atlases": {
+        "$item": {
+          ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+        }
+      },
+      "storeListings": {
+        "$item": {
+          ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)"
+        }
+      },
+      "champions": {
+        "subs": {
+          "$item": {
+            ".write": true
+          }
+        },
+        "sent": {
+          "$item": {
+            ".write": true
+          }
+        }
+      },
+      "$other": {
+        "$item": {
+          ".write": true
+        }
+      }
+    },
+    "leaderboards": {
+      "$gameId": {
+        ".write": "newData.hasChild('value') && (newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true))",
+        "value": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999999999 && (!data.exists() || !data.isNumber() || newData.val() >= data.val())"
+        },
+        "allTime": {
+          ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)",
+          "value": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999999999 && (!data.exists() || !data.isNumber() || newData.val() >= data.val())"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "holder": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{43}$/)"
+          }
+        },
+        "daily": {
+          "$date": {
+            ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)",
+            "value": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999999999 && (!data.exists() || !data.isNumber() || newData.val() >= data.val())"
+            },
+            "updatedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "holder": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{43}$/)"
+            },
+            ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+          }
+        },
+        "meta": {
+          ".write": "newData.exists() || (auth != null && root.child('admins').child(auth.uid).val() === true)",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 120"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          }
+        }
+      }
+    },
+    "eshop": {
+      "$node": {
+        "$item": {
+          ".write": true
+        }
+      }
+    },
+    "exportWorkers": {
+      "$item": {
+        ".write": true
+      }
+    },
+    "exportQueue": {
+      "$item": {
+        ".write": true
+      }
+    },
+    "exportBlobs": {
+      "$item": {
+        ".write": true
+      }
+    },
+    "exportInputs": {
+      "$item": {
+        ".write": true
+      }
+    },
+    "builders": {
+      "$item": {
+        ".write": true
+      }
+    },
+    "pixelRooms": {
+      "$item": {
+        ".write": true
+      }
+    },
+    "spritePicker": {
+      "$item": {
+        ".write": true
+      }
+    },
+    "netplay": {
+      "$item": {
+        ".write": true
+      }
+    },
+    "$other": {
+      ".write": "newData.exists()",
+      "$item": {
+        ".write": true
+      }
+    }
+  }
+}
