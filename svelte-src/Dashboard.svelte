@@ -5356,7 +5356,7 @@
     }
 
     const game = [
-      { key: 'exit', kind: 'button', label: 'Exit Game' },
+      ...(gameOn ? [{ key: 'exit', kind: 'button', label: 'Exit Game' }] : []),
       { key: 'controller', kind: 'button', label: 'Controller Settings' },
       // R3 is the only pad shortcut to fullscreen and SNES-class pads have no
       // stick clicks — this row is their (and touch/mouse users') path to it.
@@ -5376,9 +5376,13 @@
       game.push({ key: 'haptics', kind: 'toggle', label: 'Haptics', value: hapticsOn });
     }
     // Backbone controls: the controller stood upright, right stick steering.
-    // For any game; not over the level editor, which reads the pad as it is.
-    if (gameOn && !editorFrameActive) {
-      game.push({ key: 'backbone', kind: 'toggle', label: backbonePad ? 'Backbone Controls · connected' : 'Backbone Controls', value: backboneOn });
+    // Offered everywhere but over the level editor (which reads the pad as it
+    // is), and its label is the Backbone's status either way: connected, some
+    // other controller in hand, or nothing seen yet — which on every browser
+    // means no button pressed since the page opened.
+    if (!editorFrameActive) {
+      const status = backbonePad ? 'connected' : padSeenName ? 'not detected' : 'press any button';
+      game.push({ key: 'backbone', kind: 'toggle', label: 'Backbone · ' + status, value: backboneOn });
     }
     // Twin-Stick mode appears only for games that opt in (built-in list,
     // catalog `twinStick` flag, or a cmg-twinstick broadcast).
@@ -7382,12 +7386,34 @@
   const BACKBONE_TOLD_KEY = 'cmg-backbone-told';
   const isBackbonePad = (p) =>
     !!p && p.connected !== false &&
-    (/backbone/i.test(p.id || '') || /vendor:\s*358a/i.test(p.id || ''));
+    (/backbone/i.test(p.id || '') || /vendor:\s*358a/i.test(p.id || '') || /(^|[^0-9a-f])358a-/i.test(p.id || ''));
+  // The controller's own name, as the browser reports it, without the
+  // "(STANDARD GAMEPAD Vendor: … Product: …)" tail.
+  const padName = (p) => String(p?.id || '').replace(/\s*\(.*$/, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '').trim() || 'Controller';
   let backbonePad = $state(false);
+  let padSeenName = $state('');
+  const PAD_TOLD_KEY = 'cmg-pad-told';
   function backboneTick(pads) {
     let on = false;
-    try { on = Array.prototype.some.call(pads || [], isBackbonePad); }
-    catch (_) { /* ignore */ }
+    let first = null;
+    try {
+      on = Array.prototype.some.call(pads || [], isBackbonePad);
+      first = Array.prototype.find.call(pads || [], (p) => p && p.connected !== false) || null;
+    } catch (_) { /* ignore */ }
+    const seen = first ? padName(first) : '';
+    if (seen !== padSeenName) {
+      padSeenName = seen;
+      // Some other controller: say once per tab what the browser calls it, so
+      // a Backbone that reports under another name still shows up somewhere.
+      if (seen && !on) {
+        let toldPad = false;
+        try { toldPad = sessionStorage.getItem(PAD_TOLD_KEY) === '1'; } catch (_) { /* ignore */ }
+        if (!toldPad) {
+          try { sessionStorage.setItem(PAD_TOLD_KEY, '1'); } catch (_) { /* ignore */ }
+          showToast('🎮 ' + seen + ' connected');
+        }
+      }
+    }
     if (on === backbonePad) return;
     backbonePad = on;
     if (!on) return;
@@ -7775,6 +7801,7 @@
   function actFbtnRight() {
     if (gameOn) closeGame();
     else if (screen !== 'dashboard') goBack();
+    else if (!osdOpen) openOsd();
   }
 
   // Custom gamepad polling drives dashboard nav (vertical). When a game iframe
@@ -9923,12 +9950,12 @@
     </div>
   </div>
 
-  {#if screen !== 'dashboard'}
-    <div class="footer left tap" role="button" tabindex="0" onpointerup={tapHandler(goBack)} onkeydown={chipKeyHandler(goBack)}>
-      <div class="btn-hint b">B</div>
-      <span>Back</span>
-    </div>
-  {/if}
+  <!-- B is always there: Back on every screen, and on the home screen, which
+       has nothing to go back to, the Guide (where Backbone's status is). -->
+  <div class="footer left tap" role="button" tabindex="0" onpointerup={tapHandler(actFbtnRight)} onkeydown={chipKeyHandler(actFbtnRight)}>
+    <div class="btn-hint b">B</div>
+    <span>{screen === 'dashboard' ? 'Guide' : 'Back'}</span>
+  </div>
   <div class="footer tap" role="button" tabindex="0" onpointerup={tapHandler(actFbtnBottom)} onkeydown={chipKeyHandler(actFbtnBottom)}>
     <div class="btn-hint">A</div>
     <span>{screen === 'games' ? gamesActionLabel : screen === 'emulators' ? emuActionLabel : screen === 'exports' ? exportsActionLabel : screen === 'eshop' ? eshopActionLabel : screen === 'library' ? libraryActionLabel : 'Select'}</span>
