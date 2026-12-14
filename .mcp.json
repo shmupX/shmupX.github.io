@@ -3,6 +3,11 @@
     "shmupx-character": {
       "command": "deno",
       "args": ["run", "-A", "--node-modules-dir=none", "mcp/server.ts"]
+    },
+    "shmupx-ffmpeg": {
+      "command": "deno",
+      "args": ["run", "-A", "--node-modules-dir=none", "mcp/ffmpeg.ts"],
+      "env": { "FFMPEG_MCP_ROOT": "${FFMPEG_MCP_ROOT:-media}" }
     }
   }
 }
