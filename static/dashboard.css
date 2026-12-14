@@ -1856,10 +1856,18 @@ body.theme-xbox360 .add-btn {
   .eshop-filter { font-size: var(--t-micro); letter-spacing: .08em; padding: .35em .7em; }
   .net-badge { margin-left: 1vmin; padding: 1px 5px; letter-spacing: .04em; }
 }
-/* Too narrow for B BACK and A LAUNCH side by side: the buttons keep their
-   letters and lose the words. */
+/* Too narrow for B BACK and A LAUNCH side by side: each word goes under its
+   button in small type, so B still reads as Back and A says what it does. */
 @media (max-width: 340px) {
-  .footer.left > span, .footer.left ~ .footer > span { display: none; }
+  .footer.left, .footer.left ~ .footer { flex-direction: column; gap: 3px; }
+  .footer.left > span, .footer.left ~ .footer > span {
+    font-size: var(--t-micro-fixed, 9px); letter-spacing: .08em; line-height: 1;
+    white-space: nowrap; text-align: center;
+  }
+  .games-panel, .games-panel.with-strip,
+  body.theme-nintendo .games-panel, body.theme-nintendo .games-panel.with-strip {
+    padding-bottom: calc(6vmin + 28px + 12px);
+  }
 }
 /* Phone widths: the strip's header line stays one line, the hint text giving
    way first, rather than wrapping a word per line down the screen. */
@@ -1872,7 +1880,11 @@ body.theme-xbox360 .add-btn {
    the strip's header line goes (the counter is in the title row), so two
    rows of games still show under the strip and the title. */
 @media (orientation: landscape) and (max-height: 200px) {
-  .footer.left > span, .footer.left ~ .footer > span { display: none; }
+  .footer.left, .footer.left ~ .footer { flex-direction: column; gap: 3px; }
+  .footer.left > span, .footer.left ~ .footer > span {
+    font-size: var(--t-micro-fixed, 9px); letter-spacing: .04em; line-height: 1;
+    white-space: nowrap; text-align: center;
+  }
   .games-panel, .games-panel.with-strip,
   body.theme-nintendo .games-panel, body.theme-nintendo .games-panel.with-strip {
     padding: calc(3vmin + var(--t-small) * 1.8) calc(6vmin + 28px) 3vmin;
