@@ -1330,6 +1330,26 @@ tl.play();
     .mv { height: 100dvh; }
   }
 
+  /* Short and wide: a phone on its side (Chrome zoomed in on a Pixel 9 lays
+     this out at about 810x360 through /viewport-fit.js). The page becomes
+     one screen with a smaller stage and slimmer bars, so the lanes show
+     without scrolling. */
+  @media (min-width: 761px) and (max-height: 480px) {
+    .mv { height: 100dvh; min-height: 0; --stage-h: 32vh; --lane-h: 34px; }
+    .bar { padding: 3px 8px; gap: 6px; }
+    .brand { font-size: var(--t-small-fixed); }
+    button, .btn { min-height: 24px; padding: 3px 7px; }
+    button.icon { min-width: 26px; }
+    .top { padding: 4px 8px; gap: 8px; }
+    .inspector { max-height: calc(var(--stage-h) + 2px); padding: 6px; gap: 6px; }
+    .transport { padding: 3px 8px; gap: 4px 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .transport .group { flex-wrap: nowrap; flex: none; }
+    .clock { font-size: var(--t-body-fixed); }
+    .timeline { min-height: 90px; }
+    .ruler, .corner { height: 18px; min-height: 18px; }
+    .audio-body, .audio-row .lane-head { height: 28px; min-height: 28px; }
+  }
+
   /* Narrow screens: one column, in the order a phone wants it — the stage,
      the transport, the lanes, then the clip being edited. */
   @media (max-width: 760px) {
