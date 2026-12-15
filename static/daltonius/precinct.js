@@ -1419,8 +1419,10 @@ let director = null;
 function* attract({ death }) {
   const { boss, tag } = S;
   if (!death) {
-    // Title, then the tag flies in over the counter.
+    // Title, then the tag flies in over the counter. DEMO PLAY, PRESS START
+    // and the buttons show on the title only.
     S.phase = "intro";
+    document.body.classList.remove("playing");
     banner("DALTONIUS", "VS THE TAG · COMPUTER PRECINCT");
     for (let i = 0; i < 150; i++) {
       const k = ease(i / 149);
@@ -1443,8 +1445,10 @@ function* attract({ death }) {
     boss.hp = 0;
   }
 
-  // The fight: until his HP runs out, the camera in close on it.
+  // The fight: until his HP runs out, the camera in close on it. From here to
+  // the end of his death scene the bottom overlays are out of the way.
   S.phase = "fight";
+  document.body.classList.add("playing");
   S.camGoal = { rx: -30, z: 60, y: 70, fx: 400, fy: 300 };
   boss.hittable = true;
   const brain = bossBrain();
