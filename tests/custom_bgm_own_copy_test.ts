@@ -192,8 +192,8 @@ for (
   Deno.test(`${copy}: RonaGun's own song is streamed from its URL, not answered with 2028.Ai's file`, async () => {
     const queue = await getQueue();
     const { manifest } = await site();
-    // The key is listed, for 2028.Ai's track.
-    assertEquals(manifest.boss_bison_bgm, "c725a1374cbe8314.mp3");
+    // The key is listed, for 2028.Ai's track (Sahara).
+    assertEquals(manifest.boss_bison_bgm, "f9a8f590629e2846.mp3");
     const s = fakeScene(manifest);
     const sources = queue.call(
       { scene: s.scene },
