@@ -23,7 +23,8 @@
 //                                   a standalone tool page, the Pixel Editor;
 //                                   painter is another; digi-daniel,
 //                                   digi-dan, dan-digi, dj-digi and
-//                                   digi-dj open the Digi Story)
+//                                   digi-dj open the Digi Story; mv opens
+//                                   MV Creator)
 //
 // Only the root is redirected. Every other path on a subdomain serves as the
 // apex does, which is what lets the redirect be relative: the game page and
@@ -161,6 +162,10 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   "dan-digi": "/digi-story/",
   "dj-digi": "/digi-story/",
   "digi-dj": "/digi-story/",
+  // MV Creator (static/mv/): the music video timeline sequencer, every
+  // maker's timeline with an editor on it. codemonkey.games/mv is the same
+  // page by path (lib/static-indexes.ts STATIC_INDEXES).
+  mv: "/mv/",
 };
 
 /**

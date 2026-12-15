@@ -7096,7 +7096,10 @@ whichever ending the run reached: the normal one, or the secret stage.
   names in `playerData.texture`. foo flies Daniel's female Cyber-Liberty this way, from
   easierbycode.com's `assets/spritesheets/cyber-liberty.png`; if the sheet can't load,
   the atlas's robot-face `cyberLiberty0/1` frames fly instead.
-- **Editing.** The editor keeps `secretLevel` through a cloud load and SAVE.
+- **A story portrait in place of G.** `storyData.portrait` (`{ url, frameWidth, frameHeight, frame }`,
+  https) is drawn, cell scaled up pixel for pixel on blue rays, wherever a part would show
+  G's stock picture (`advBgDone`), and G's voice line is skipped there. `storyData.speaker`
+  names the plate. foo's are Cyber-Liberty and her ship's sheet (`_applyPortrait`).- **Editing.** The editor keeps `secretLevel` through a cloud load and SAVE.
 
 It replaced the bonus stage of PRs 99-102, which played RonaGun only after the
 secret stage. `tests/secret_level_test.ts` pins it. A run that beats the secret

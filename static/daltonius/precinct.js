@@ -38,6 +38,7 @@ const soundBtn = document.getElementById("soundBtn");
 const PARAMS = new URLSearchParams(location.search);
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ORBIT = PARAMS.get("orbit") !== "0" && !REDUCED;
+const ZOOM_FIX = PARAMS.get("zoomfix") !== "0";
 const SPEED = clampInt(PARAMS.get("speed"), 1, 8);
 
 function clampInt(v, lo, hi) {
@@ -1418,8 +1419,10 @@ let director = null;
 function* attract({ death }) {
   const { boss, tag } = S;
   if (!death) {
-    // Title, then the tag flies in over the counter.
+    // Title, then the tag flies in over the counter. DEMO PLAY, PRESS START
+    // and the buttons show on the title only.
     S.phase = "intro";
+    document.body.classList.remove("playing");
     banner("DALTONIUS", "VS THE TAG · COMPUTER PRECINCT");
     for (let i = 0; i < 150; i++) {
       const k = ease(i / 149);
@@ -1442,8 +1445,10 @@ function* attract({ death }) {
     boss.hp = 0;
   }
 
-  // The fight: until his HP runs out, the camera in close on it.
+  // The fight: until his HP runs out, the camera in close on it. From here to
+  // the end of his death scene the bottom overlays are out of the way.
   S.phase = "fight";
+  document.body.classList.add("playing");
   S.camGoal = { rx: -30, z: 60, y: 70, fx: 400, fy: 300 };
   boss.hittable = true;
   const brain = bossBrain();
@@ -1483,12 +1488,24 @@ function* attract({ death }) {
 /* -------------------------------------------------------------- render ---- */
 
 let fit = 1;
+let stageZoom = 1; // CSS zoom on the stage, below half size (resize)
 let orbit = 0; // the viewer's own turn, from the arrow keys or a drag
 
 function resize() {
   // A portrait screen gives up the racks at the edges for a bigger fight.
   const across = innerWidth < innerHeight ? 620 : 900;
-  fit = clamp(Math.min(innerWidth / across, innerHeight / 640), 0.4, 1.6);
+  // A browser zoomed in a long way (a phone at 300% is about 137x308) needs
+  // the stage much smaller than 0.4, or the precinct spills off both edges.
+  fit = clamp(Math.min(innerWidth / across, innerHeight / 640), 0.15, 1.6);
+  // That same zoom paints at about 8 device pixels per CSS pixel, and a
+  // transform shrinks the precinct only after it's painted: every layer is
+  // painted at full size first, the phone's GPU runs out of room and drops
+  // pieces (Daltonius flickers and vanishes, the sign gets cut off). Below
+  // half size, shrink it with CSS zoom instead, which shrinks the layout
+  // itself, so it paints no bigger than on a phone that isn't zoomed in.
+  // ?zoomfix=0 turns this off, to compare.
+  stageZoom = fit < 0.5 && ZOOM_FIX ? fit / 0.5 : 1;
+  stage.style.zoom = stageZoom === 1 ? "" : String(stageZoom);
 }
 
 function stepCamera() {
@@ -1509,7 +1526,10 @@ function render() {
   const sx = shake ? (S.rng() - 0.5) * shake : 0;
   const sy = shake ? (S.rng() - 0.5) * shake : 0;
   wrapper.style.setProperty("--cam-ry", `${cam.ry}deg`);
-  wrapper.style.transform = `translate3d(${sx}px, ${cam.y + sy}px, ${cam.z}px) scale(${fit}) ` +
+  // Under the stage's zoom every length shrinks with it, so the camera's
+  // offsets are divided back up to land where they would without it.
+  const zm = stageZoom;
+  wrapper.style.transform = `translate3d(${sx / zm}px, ${(cam.y + sy) / zm}px, ${cam.z}px) scale(${fit / zm}) ` +
     `rotateX(${cam.rx}deg) rotateY(${cam.ry}deg)`;
   ground.style.transform = `rotateX(90deg) translate3d(${400 - cam.fx}px, ${300 - cam.fy}px, 0)`;
 

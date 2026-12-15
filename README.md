@@ -1,3 +1,13 @@
+example level
+https://foo.codemonkey.games
+
+here is the level editor where you can make your own
+https://codemonkey.games
+
+bonus level YouTube
+https://youtube.com/shorts/9_i-6YZkuQI?is=ORCYNR4VbyYmQPr6
+
+
 ```
                        _/\/\/\_
                       /########\
@@ -134,3 +144,104 @@ time you load the page.
   over.
 - **Sound** (or `M`) turns on the sound effects. They're off until you ask.
 - Drag the scene, or use `←` and `→`, to walk the camera around the precinct.
+
+## MV Creator: a music video timeline that reacts to BPM and keywords
+
+[mv.codemonkey.games](https://mv.codemonkey.games) (also
+[codemonkey.games/mv](https://codemonkey.games/mv)) is a timeline sequencer for
+music videos that **reacts to the song itself**. Load a track and it listens:
+it hears the lyrics, follows the tempo and the loudness, and fires events the
+moment a **keyword** is sung or the **BPM** climbs over a threshold. You can still
+lay subtitles, pictures and named events on lanes by hand against the beat
+grid.
+
+### Reacts to keywords and BPM
+
+- **Say the word, fire the event.** A **WORD** trigger watches the lyrics
+  (written for you by ⚡ AUTO, or your own subtitles) and fires the instant a
+  word is sung. In the Midas demo, *"legend"* at 1:56 throws up the SUPER FINISH
+  background.
+- **Speed up, light up.** A **BPM OVER** trigger follows the track's tempo along
+  the whole song and fires when it goes over your number. In the Midas demo,
+  going over 125 BPM at 1:20 starts AUDIO PARTY and keeps it going until the
+  song slows back down.
+- **Get loud.** A **LOUD OVER** trigger fires each time the track climbs over a
+  loudness level.
+
+No clips to place: set the rule once and every match in the song fires, on the
+stage, in your own code and in an export.
+
+```js
+// A WORD trigger fires "word" (rename it to anything):
+mv.on("word", ({ word, text }) => console.log(`heard "${word}" in: ${text}`));
+
+// A BPM OVER trigger fires "fast" when the tempo crosses the line:
+mv.on("fast", ({ bpm, over }) => console.log(`${bpm} BPM, over ${over}`));
+```
+
+Watch both fire live in [the Midas demo](https://mv.codemonkey.games/?demo=midas):
+its `mv.on(…)` box counts each callback as it happens.
+
+### Using it
+
+- **Demos.** [?demo=midas](https://mv.codemonkey.games/?demo=midas) plays Midas
+  (Track 12) with the subtitles Whisper heard and a live `mv.on(…)` box that
+  counts each callback as it fires. It also lives under **OPEN → DEMO: MIDAS ·
+  TRACK 12**. Where the browser won't play sound on its own, tap **▶ PLAY
+  MIDAS**. Its subtitles are `static/mv/demos/track-12.vtt`, word for word as
+  Whisper heard them (explicit lyrics included). `?demo=1` opens a demo built
+  from every maker's sprites.
+- **Lanes.** `T` subtitles, `▣` pictures, `◆` events. Tap a clip to edit it,
+  tap an empty lane to move the playhead, double-tap to add one. **TAP** sets
+  the BPM by hand, **◇ GRID** lines the grid up with the track, **SNAP** picks
+  BAR to 1/16. **IMPORT** takes a saved project (`.json`) or subtitles (`.vtt`,
+  `.srt`, `.lrc`).
+- **⚡ AUTO.** Listens to the track right in the browser (Whisper in a worker,
+  BETTER about 80 MB or FAST about 40 MB, downloaded once and then kept) and
+  writes what it hears onto an **AUTO SUBS** lane. The `</>` panel shows that
+  lane as VTT. It also measures the track's tempo along the song.
+- **Triggers.** Rules that place events by themselves:
+  - **WORD**: a word (or several, comma separated) said in a subtitle.
+  - **BPM OVER**: the tempo going over a BPM.
+  - **LOUD OVER**: the loudness climbing over a level, at most once per gap.
+
+  Each fires its own named event and can show a picture: **SUPER FINISH**
+  (the 2019 game's flashing finish background, read in place from
+  `game_ui.png`) or **AUDIO PARTY** (the
+  [audio-party-vue](https://easierbycode.com/audio-party-vue/) visualizer,
+  ported to Svelte).
+- **Keys.** `Space` play/pause, `Home` back to start, `←`/`→` a beat
+  (`Shift` for a bar, or moves the selected clip), `M` drops a MARK while
+  playing, `Ctrl/⌘+Z`/`Y` undo/redo, `Ctrl/⌘+D` duplicates, `Delete` removes,
+  `Esc` deselects.
+
+### Listening from code
+
+Everything the stage shows also fires as plain events, on every maker's
+`Timeline` (`static/every-maker/timeline.js`):
+
+```js
+mv.on("beat", ({ bar, beatInBar, bpm }) => …); // returns an unsubscribe
+mv.on("subtitle", ({ text, time }) => …);
+mv.on("word", ({ word }) => …);                // a WORD trigger's event
+mv.on("fast", ({ bpm }) => …);                 // a BPM OVER trigger's event
+mv.emit("drop", { big: true });                 // fire one live, now
+document.addEventListener("em:beat", (e) => …); // same events, on the page
+```
+
+The events are `step`, `beat`, `bar`, `subtitle`, `play`, `pause`, `seek`,
+`end`, plus `event` and each event under its own name (a placed clip or a
+trigger). `mv.production` is the project as a production that
+`new Timeline(json)` plays anywhere, and `mv.project` is a snapshot of the
+project.
+
+### Saving and building
+
+Projects save themselves in the browser: the project JSON in `localStorage`
+(`mv:index` lists them) and the audio and pictures in IndexedDB. **EXPORT**
+downloads the project as `.mv.json` without the audio file, so load the track
+again after importing it elsewhere. A demo's track is read from its own
+address each time and never stored.
+
+The source is Svelte 5 in `svelte-src/mv/`. `deno task mv:build` writes
+`static/mv/app.js` (the site's `deno task build` runs it too).
