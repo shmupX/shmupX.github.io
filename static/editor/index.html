@@ -1385,6 +1385,109 @@
         body.music-solo:not(.music-maker) #stage-rail, body.music-solo:not(.music-maker) #grid-area,
         body.music-solo:not(.music-maker) #pad-footer { display: none !important; }
         body.music-solo:not(.music-maker) #stage-banner { visibility: hidden; }
+
+        /* ===== TINY VIEWPORTS =====
+           A phone with the browser zoomed in a long way (a Pixel 9 at about
+           300% gives a 137x308 CSS screen, or 310x138 on its side). The page
+           can't undo the zoom, so the stage screen shrinks to fit it: one-line
+           OSD bar, a slimmer banner, smaller badges that wrap onto a second
+           row, and the pad words under their orbs, as in the launcher. */
+        @media (max-width: 360px), (max-height: 360px) {
+            #osd-topbar { padding: 6px 8px 3px; font-size: 9px; letter-spacing: .08em; gap: 6px; min-width: 0; }
+            #osd-topbar .osd-left { min-width: 0; flex: 1; gap: 5px; }
+            #osd-topbar .osd-left span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+            #osd-topbar .osd-right { flex-shrink: 0; gap: 6px; }
+            #osd-clock { white-space: nowrap; }
+            #osd-topbar .osd-core { display: none; }
+            #status-dot { width: 5px; height: 5px; flex-shrink: 0; }
+            #stage-banner { margin-top: 2px; height: clamp(24px, 11vmin, 46px); }
+            #stage-banner-title { min-width: 0; white-space: nowrap; overflow: hidden; font-size: clamp(11px, 6vmin, 20px); letter-spacing: .18em; padding-left: 6px; }
+            #stage-banner-waves { flex-shrink: 0; white-space: nowrap; font-size: 9px; letter-spacing: .08em; padding-right: 18px; }
+            #stage-banner { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); }
+            #toolbar { flex-wrap: wrap; justify-content: center; gap: 4px; padding: 6px 6px 2px; }
+            .tb-spacer { display: none; }
+            .badge, #lab-status { width: clamp(24px, 9vmax, 36px); height: clamp(24px, 9vmax, 36px); }
+            #lab-status { width: auto; }
+            .badge img { width: 70%; height: 70%; }
+            .badge svg, #boss-lab-btn svg, #model-viewer-link svg { width: 60%; height: 60%; }
+            .badge.menu-badge { font-size: 14px; }
+            #stage-rail { gap: 6px; padding: 4px 6px 4px; }
+            .rail-label { font-size: 8px; letter-spacing: .1em; }
+            .tb-pills { gap: 6px; padding: 10px; margin: -10px 0 -10px -10px; }
+            .tb-pill { width: 20px; height: 20px; font-size: 9px; }
+            .rail-orient { gap: 2px; }
+            .rail-orient .seg { font-size: 8px; letter-spacing: 0; padding: 4px 4px; }
+            #grid-icon-view { padding: 2px 4px 4px; }
+            #nes-stripe { margin: 0 8px; height: 8px; }
+            #pad-footer { padding: 4px 8px 6px; font-size: 9px; letter-spacing: .06em; }
+            #pad-footer .pad-right { gap: 8px; }
+            .pad-hint { gap: 4px; }
+            .pad-orb { width: 20px; height: 20px; font-size: 10px; flex-shrink: 0; }
+            /* The drawer and the bottom sheets (SYSTEM MENU, SELECT ENEMY, …) */
+            .menu-panel { max-width: 94vw; padding: 8px 8px 8px; gap: 6px; }
+            .drawer-banner { height: 28px; margin: 0 -2px; font-size: 10px; letter-spacing: .12em; padding-left: 8px; white-space: nowrap; overflow: hidden; }
+            .menu-label { font-size: 8px; letter-spacing: .12em; margin-top: 2px; }
+            .menu-row { gap: 6px; padding: 5px 6px; font-size: 9px; letter-spacing: .04em; border-radius: 6px; }
+            .menu-duo { gap: 4px; }
+            .menu-duo .menu-row { padding: 5px 2px; gap: 3px; }
+            .mono-badge, .mono-badge.sm { width: 18px; height: 18px; font-size: 8px; }
+            .menu-btn, .menu-input { font-size: 9px; }
+            .picker-panel { max-height: 90vh; padding: 0 6px 10px; border-radius: 14px 14px 0 0; }
+            .picker-panel::before { width: 32px; height: 3px; margin: 6px auto 2px; }
+            .picker-title { margin: 4px -6px 8px; height: 28px; gap: 6px; font-size: 11px; letter-spacing: .12em; padding: 0 20px 0 10px; white-space: nowrap; overflow: hidden; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); }
+            .picker-grid { gap: 8px 6px; padding: 2px; }
+            .picker-opt { gap: 6px; padding: 5px 6px; border-radius: 8px; }
+            .picker-opt .opt-badge { width: 30px; height: 30px; }
+            .picker-opt .opt-img, .picker-opt .opt-placeholder { width: 22px; height: 22px; }
+            .picker-opt .opt-name { font-size: 9px; letter-spacing: .04em; }
+            .picker-opt .opt-code { font-size: 8px; }
+            .picker-opt .opt-remove { width: 18px; height: 18px; top: -6px; right: -6px; font-size: 11px; }
+            .picker-hint { padding: 8px 4px 0; font-size: 8px; letter-spacing: .06em; text-align: center; }
+            .picker-add-row { gap: 4px; padding: 8px 2px 0; flex-wrap: wrap; }
+            .sheet-opts { gap: 6px; padding: 2px; }
+            .sheet-opt { gap: 8px; padding: 6px 8px; min-height: 0; border-radius: 8px; }
+            .sheet-badge { width: 28px; height: 28px; font-size: 9px; }
+            .sheet-name { font-size: 10px; letter-spacing: .06em; }
+            .sheet-sub { font-size: 8px; letter-spacing: .04em; }
+        }
+        /* Narrow (portrait): the words go under the orbs, the rail drops its
+           label, and the clock gives way to the title if there's no room. */
+        @media (max-width: 360px) {
+            .pad-hint { flex-direction: column; gap: 2px; }
+            .pad-hint > span:not(.pad-orb) { font-size: 8px; line-height: 1; white-space: nowrap; }
+            .rail-label { display: none; }
+            .menu-duo { flex-direction: column; }
+            #stage-banner { height: auto; flex-direction: column; justify-content: center; gap: 1px; padding: 4px 0; }
+            #stage-banner-title { flex: none; width: 100%; font-size: clamp(11px, 8vw, 18px); letter-spacing: .14em; padding: 0 16px 0 6px; text-overflow: ellipsis; }
+            #stage-banner-waves { font-size: 8px; padding: 0 16px 0 6px; }
+        }
+        @media (max-width: 220px) {
+            #osd-clock { display: none; }
+            .picker-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+        /* Short (landscape): no OSD bar, and the badges share one row with the
+           stage orbs, so the wave grid keeps the most room. */
+        @media (orientation: landscape) and (max-height: 220px) {
+            #osd-topbar { display: none; }
+            #app {
+                display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+                grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+            }
+            #app > * { grid-column: 1 / -1; }
+            #stage-banner { grid-row: 1; grid-column: 1; height: 24px; }
+            #stage-rail { grid-row: 1; grid-column: 2; min-width: 0; align-self: center; padding: 2px 6px 2px 8px; }
+            body.boss-lab #stage-banner, body.pixel-editor #stage-banner, body.music-maker #stage-banner { grid-column: 1 / -1; }
+            #lineage-strip { grid-row: 2; }
+            #toolbar { grid-row: 3; padding: 3px 6px; }
+            #grid-area, #boss-lab-host, #pixel-editor-host, #music-maker-host { grid-row: 4; min-height: 0; }
+            #nes-stripe { grid-row: 5; }
+            #pad-footer { grid-row: 6; padding: 2px 8px 3px; }
+            .badge { width: 26px; height: 26px; }
+            #lab-status { height: 26px; }
+            #stage-banner-title { font-size: 12px; letter-spacing: .14em; }
+            .pad-hint { flex-direction: row; gap: 4px; }
+            .pad-orb { width: 18px; height: 18px; font-size: 9px; }
+        }
     </style>
 </head>
 <body>
