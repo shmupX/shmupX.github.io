@@ -6062,6 +6062,16 @@
     // is a frame over the atlas's own pixels; nothing is copied.
     { texture: "staffSheet_spritexShadow", rtdb: "atlases/shadow", cuts: { shadowDash: { of: "atlas_s7", x: 31 } } }
   ];
+  // Where a sheet's site path is read from. The hosted game reads it from
+  // its own server. An exported app (the APK, the offline web zip, itch.io)
+  // has no /games/ folder: this game's own files sit beside its index.html,
+  // and another game's sheet is read in place from codemonkey.games.
+  function staffSheetUrl(path) {
+    if (!isExportedApp()) return path;
+    var own = "/games/2028-ai/";
+    if (path.indexOf(own) === 0) return path.slice(own.length);
+    return "https://codemonkey.games" + path;
+  }
   // The faces this game's atlas lacks, so the roll knows to load a sheet.
   function staffFacesMissing(textures) {
     var atlas = textures.get("game_asset");
@@ -11615,7 +11625,8 @@
             staffLoadRtdbSheet(self, sheet, settle);
           } else {
             queued = true;
-            self.load.atlas(sheet.texture, sheet.path + ".png", sheet.path + ".json");
+            var at = staffSheetUrl(sheet.path);
+            self.load.atlas(sheet.texture, at + ".png", at + ".json");
           }
         });
         if (queued) {
