@@ -46,6 +46,8 @@ export const STATIC_INDEXES = [
   // relative too, so the launcher's sidebar and a game's hidden frame both
   // load the one copy.
   "/music-player",
+  // MV Creator: the music video timeline sequencer (mv.codemonkey.games).
+  "/mv",
   "/pixel-composer",
   "/pixel-editor",
   // The house style guide: a reference page for the launcher and editor tokens.
