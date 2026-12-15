@@ -20,7 +20,15 @@ build/
 static/games/2028-ai/assets/custom-bgm/
 
 # The eShop install archive Super Mario SP had until it left the
-# catalogue. It is byte-for-byte derivable from static/games/super-mario-sp/
+# catalogue. It is byte-for-byte derivable from # Super Mario SP: the ROM and its page. The EmulatorJS build beside them
+# stays, since /snes/play.html runs on it.
+static/games/super-mario-sp/super-mario-sp.sfc
+static/games/super-mario-sp/index.html
+static/games/super-mario-sp/codemonkey.json
+static/games/super-mario-sp/ENGINE-LICENSE.txt
+# and the Nintendo character art its ROM is built from
+tools/super-mario-sp/assets/
+tools/super-mario-sp/overlay/
 # by `deno task super-mario-sp:zip`, which `deno task build` no longer runs
 # -- and the repo never carried ~2.3MB of incompressible duplicate.
 static/games/super-mario-sp-web.zip
@@ -123,3 +131,33 @@ DAILY_CHAMPION_KEYS*
 
 # Firebase emulator logs
 *-debug.log
+
+# Third-party content: never in git, never on the web deploy. It ships only in
+# member packs (lib/member-content.ts) that players import themselves, and
+# `deno task members:restore <packs>` puts it back into a checkout for a
+# source build. These lines keep a restored checkout from committing it again.
+# The arcade boards are listed by name: SQUAD's squad-usb.zip has a romset's
+# shape but is this project's own PS2 build.
+static/games/guardians-denjin-makai-ii/grdians.zip
+static/games/metamoqester/metmqstr.zip
+static/games/sar-search-and-rescue/searchar.zip
+static/games/zunzunkyou-no-yabou/zunkyou.zip
+static/games/2028-ai/assets/sounds/boss_barlog_*
+static/games/2028-ai/assets/sounds/boss_bison_*
+static/games/2028-ai/assets/sounds/boss_fang_*
+static/games/2028-ai/assets/sounds/boss_goki_*
+static/games/2028-ai/assets/sounds/boss_sagat_*
+static/games/2028-ai/assets/sounds/boss_vega_*
+# Super Mario SP: the ROM and its page. The EmulatorJS build beside them
+# stays, since /snes/play.html runs on it.
+static/games/super-mario-sp/super-mario-sp.sfc
+static/games/super-mario-sp/index.html
+static/games/super-mario-sp/codemonkey.json
+static/games/super-mario-sp/ENGINE-LICENSE.txt
+# and the Nintendo character art its ROM is built from
+tools/super-mario-sp/assets/
+tools/super-mario-sp/overlay/
+static/editor/dezaemon/mesh-library.json
+static/editor/dezaemon/sample-songs.bin
+static/editor/dezaemon/sample-songs.json
+static/n64dd/*.xdelta

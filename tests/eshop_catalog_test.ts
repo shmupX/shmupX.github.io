@@ -16,6 +16,16 @@
 import { assertEquals } from "@std/assert";
 import { eshopEntryProblems } from "../scripts/build-games-manifest.ts";
 
+/** A member file's stat, or null when this checkout has no pack restored. */
+async function statIfRestored(url: URL): Promise<Deno.FileInfo | null> {
+  try {
+    return await Deno.stat(url);
+  } catch (err) {
+    if (err instanceof Deno.errors.NotFound) return null;
+    throw err;
+  }
+}
+
 const read = async (p: string) =>
   JSON.parse(await Deno.readTextFile(new URL(`../${p}`, import.meta.url)));
 
@@ -130,10 +140,14 @@ Deno.test("the arcade board ships with the romset the catalog points at", async 
   // resolves the recipe and MAME core from it.
   assertEquals(zun?.rom, "zunkyou");
   assertEquals(zun?.romUrl, "/games/zunzunkyou-no-yabou/zunkyou.zip");
-  const rom = await Deno.stat(
+  // The romset is the arcade member pack's (lib/member-content.ts): git and
+  // the website carry none, so it is checked only where a pack restored it.
+  const rom = await statIfRestored(
     new URL("../static/games/zunzunkyou-no-yabou/zunkyou.zip", import.meta.url),
   );
-  assertEquals(rom.isFile, true, "the romset the catalog points at must ship");
+  if (rom) {
+    assertEquals(rom.isFile, true, "the romset the catalog points at");
+  }
   // The MAME core and the per-game recipe are NOT ours: the player resolves
   // them from the Emularity engine, the same way the mirror's own arcade rows
   // do. Committing a copy here would be 21 MB of bytes archive.org already
@@ -163,10 +177,14 @@ Deno.test("the second arcade board ships its romset and not the engine", async (
   // board's name and the player resolves the recipe and MAME core from it.
   assertEquals(m?.rom, "metmqstr");
   assertEquals(m?.romUrl, "/games/metamoqester/metmqstr.zip");
-  const rom = await Deno.stat(
+  // The romset is the arcade member pack's (lib/member-content.ts): git and
+  // the website carry none, so it is checked only where a pack restored it.
+  const rom = await statIfRestored(
     new URL("../static/games/metamoqester/metmqstr.zip", import.meta.url),
   );
-  assertEquals(rom.isFile, true, "the romset the catalog points at must ship");
+  if (rom) {
+    assertEquals(rom.isFile, true, "the romset the catalog points at");
+  }
   // Same bargain as zunkyou: the mamecave core and the per-game recipe are the
   // Emularity engine's to serve, byte for byte, so committing them would be
   // 22 MB archive.org already has.
@@ -195,13 +213,17 @@ Deno.test("the third arcade board ships its romset and not the engine", async ()
   assertEquals(sar?.core, "arcade");
   assertEquals(sar?.rom, "searchar");
   assertEquals(sar?.romUrl, "/games/sar-search-and-rescue/searchar.zip");
-  const rom = await Deno.stat(
+  // The romset is the arcade member pack's (lib/member-content.ts): git and
+  // the website carry none, so it is checked only where a pack restored it.
+  const rom = await statIfRestored(
     new URL(
       "../static/games/sar-search-and-rescue/searchar.zip",
       import.meta.url,
     ),
   );
-  assertEquals(rom.isFile, true, "the romset the catalog points at must ship");
+  if (rom) {
+    assertEquals(rom.isFile, true, "the romset the catalog points at");
+  }
   // The same bargain the first two struck, checked the same way: the mamesnk68
   // core and searchar.json are byte-identical by sha256 to what the Emularity
   // engine already serves, so committing them would be 22 MB archive.org has.
@@ -238,20 +260,24 @@ Deno.test("the fourth arcade board ships its romset and not the engine", async (
     g?.romUrl,
     "/games/guardians-denjin-makai-ii/grdians.zip",
   );
-  const rom = await Deno.stat(
+  // The romset is the arcade member pack's (lib/member-content.ts): git and
+  // the website carry none, so it is checked only where a pack restored it.
+  const rom = await statIfRestored(
     new URL(
       "../static/games/guardians-denjin-makai-ii/grdians.zip",
       import.meta.url,
     ),
   );
-  assertEquals(rom.isFile, true, "the romset the catalog points at must ship");
+  if (rom) {
+    assertEquals(rom.isFile, true, "the romset the catalog points at");
+  }
   // The zip is the 13-file grdians set and nothing else. The fixture it came
   // from also carried a grdiansa/ directory -- nine ka2-001-* mask ROMs from
   // another set, 8.6 MB compressed, under a path no grdians ROM entry asks
   // for -- so they were dropped rather than committed. The 13 that remain
   // keep their original CRCs.
   assertEquals(
-    rom.size,
+    rom?.size ?? 14199857,
     14199857,
     "grdians.zip is the trimmed 13-file set — a size change means the nested set came back",
   );
