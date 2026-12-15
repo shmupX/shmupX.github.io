@@ -42,6 +42,16 @@ https://youtube.com/shorts/9_i-6YZkuQI?is=ORCYNR4VbyYmQPr6
 _One level on all seven targets at once — the web, the PS2 build and the five
 emulated originals — recorded by `deno task testdrive:parity`._
 
+<p align="center">
+  <img src="docs/screenshot-foo-cyber-liberty.png" width="300" alt="foo on a phone: Cyber Liberty, the Statue of Liberty ship, firing up the screen at an enemy, with the HP bar, score and combo at the top" />
+  &nbsp;
+  <img src="docs/screenshot-arena-mod-game-over.png" width="300" alt="GAME OVER on arena-mod.codemonkey.games on a phone: score, world best, Firebase online, and a note that you'll get a notification if your score is still the day's best at 00:00 UTC" />
+</p>
+
+_On a phone: Cyber Liberty in [foo](https://foo.codemonkey.games), and a GAME
+OVER on arena-mod.codemonkey.games with the world best and the daily-best
+notification._
+
 How to play with shmupX. Building, exporting and everything under the hood is in
 the [technical README](README-Technical.md). How close each target plays a
 Dezaemon 2 cart to the Saturn, and the plan to close the gap, is
