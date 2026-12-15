@@ -52,6 +52,15 @@
   let resolved = $state({}); // image src -> URL
   let toasts = $state([]);
   let log = $state([]);
+  // The Track 12 demo (?demo=midas): plays Midas with the subtitles Whisper
+  // heard, the two trigger rules, and a live count of every callback.
+  const TRACK12 = "https://easierbycode.com/audio-party-vue/track-12.mp3";
+  const DEMO_ID = "demo-midas";
+  const CALL_TYPES = ["beat", "bar", "subtitle", "word", "fast", "party"];
+  let demo = $state(false);
+  let demoGate = $state(false); // the browser wants a tap before it plays sound
+  let calls = $state({});
+  let lastCall = $state(null);
   let flash = $state(0);
   let metronome = $state(false);
   let saveState = $state("");
@@ -121,6 +130,7 @@
   // A BPM OVER rule is past its threshold right now: the visualizer runs hot.
   const tempoHot = $derived(project.triggers.some((r) => r.on && r.kind === "bpm" && bpmNow > (Number(r.over) || 0)));
   const partyWanted = $derived(project.party || project.triggers.some((r) => r.on && r.picture === "party"));
+  const demoOn = $derived(demo && project.id === DEMO_ID);
   const partyOn = $derived(project.party || partyAt(autoEvents, t));
   const tempoRange = $derived.by(() => {
     const bpms = (analysis?.tempo ?? []).map((p) => p.bpm).filter(Boolean);
@@ -162,7 +172,7 @@
         if (metronome && tl.playing) click(d.beatInBar === 0);
       }),
       tl.on("event", (e) => {
-        pushLog(e.type, e.type === "image" ? e.name || "picture" : summary(e));
+        pushLog(e.type, e.type === "image" ? e.name || "picture" : summary(e), e.time);
         if (e.type !== "image") {
           const id = uid("t");
           toasts = [...toasts.slice(-3), { id, type: e.type }];
@@ -170,7 +180,16 @@
           setTimeout(() => (toasts = toasts.filter((x) => x.id !== id)), 900);
         }
       }),
-      tl.on("subtitle", (d) => d.text && pushLog("subtitle", (d.who ? d.who + ": " : "") + d.text)),
+      tl.on("subtitle", (d) => d.text && pushLog("subtitle", (d.who ? d.who + ": " : "") + d.text, d.time)),
+      ...["beat", "bar", "subtitle", "event"].map((name) =>
+        tl.on(name, (d) => {
+          if (!demoOn) return;
+          const type = name === "event" ? d.type : name;
+          if (name === "subtitle" && !d.text) return;
+          calls[type] = (calls[type] || 0) + 1;
+          lastCall = { type, text: callText(type, d) };
+        }),
+      ),
     );
 
     globalThis.mv = {
@@ -191,7 +210,8 @@
     const params = new URLSearchParams(location.search);
     const id = currentProjectId();
     const stored = id ? loadProject(id) : null;
-    if (params.has("demo")) openDemo();
+    if (["midas", "track-12", "track12"].includes(params.get("demo"))) openMidasDemo();
+    else if (params.has("demo")) openDemo();
     else if (stored) setProject(normalize(stored), { fresh: true });
     else setProject(newProject(), { fresh: true });
 
@@ -267,8 +287,9 @@
     }
     tl?.seek(0);
     t = 0;
-    loadStoredAudio();
+    const loading = loadStoredAudio();
     saveNow();
+    return loading;
   }
 
   /** Record an edit: undo history and an autosave. */
@@ -360,6 +381,66 @@
     }
   }
 
+  async function openMidasDemo() {
+    demo = true;
+    demoGate = false;
+    calls = {};
+    lastCall = null;
+    try {
+      const res = await fetch("/mv/demos/track-12.vtt");
+      if (!res.ok) throw new Error(`demo subtitles answered ${res.status}`);
+      const p = newProject("MIDAS · TRACK 12 (DEMO)");
+      p.id = DEMO_ID;
+      const subs = p.lanes.find((l) => l.kind === "subtitle");
+      subs.name = "AUTO SUBS";
+      subs.clips = parseVTT(await res.text()).map((c) => ({ id: uid(), start: round(c.start), len: round(c.end - c.start), text: c.text, who: c.who || "" }));
+      const word = newTrigger("word");
+      word.word = "legend";
+      word.picture = "super-finish";
+      word.hold = 3;
+      const fast = newTrigger("bpm");
+      fast.over = 125;
+      fast.picture = "party";
+      p.triggers = [word, fast];
+      p.audio = { name: "track-12.mp3", duration: 0, url: TRACK12 };
+      resetAudio();
+      menu = matchMedia("(min-width: 900px)").matches ? "listen" : "";
+      await setProject(p, { fresh: true });
+      if (!audio?.src || audioState) throw new Error("Track 12 didn't load. Check the connection and reload.");
+      await demoAutoplay();
+    } catch (err) {
+      say(String(err?.message ?? err));
+    }
+  }
+
+  /** Play straight away where the browser allows sound, else ask for one tap. */
+  async function demoAutoplay() {
+    const ctx = audioCtx();
+    await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 400))]).catch(() => {});
+    if (ctx.state !== "running") return (demoGate = true);
+    ensureAnalyser();
+    tl.seek(0);
+    const ok = await audio.play().then(() => true, () => false);
+    if (!ok) return (demoGate = true);
+    tl.play();
+  }
+
+  function demoTap() {
+    demoGate = false;
+    tl.seek(0);
+    toggle();
+  }
+
+  function callText(type, d) {
+    if (type === "beat") return `beat ${d.beatInBar + 1} of bar ${d.bar + 1}`;
+    if (type === "bar") return `bar ${d.bar + 1}`;
+    if (type === "subtitle") return String(d.text).slice(0, 40);
+    if (type === "word") return `heard "${d.word ?? d.text ?? ""}"`;
+    if (type === "fast") return `${Math.round(d.bpm ?? 0) || "over"} BPM`;
+    if (type === "party") return "AUDIO PARTY";
+    return d.name || "";
+  }
+
   async function importFile(e) {
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = "";
@@ -441,7 +522,9 @@
     resetAudio(false);
     if (!project.audio) return;
     audioState = "loading";
-    const blob = await getMedia("audio:" + project.id).catch(() => null);
+    let blob = await getMedia("audio:" + project.id).catch(() => null);
+    // A demo's track is read in place from where it lives, never copied in.
+    if (!blob && project.audio.url) blob = await fetch(project.audio.url).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
     if (blob) await useAudio(blob).catch((err) => (audioState = String(err?.message ?? err)));
     else audioState = `Load ${project.audio.name} again`;
   }
@@ -947,8 +1030,8 @@
     noticeTimer = setTimeout(() => (notice = ""), 4200);
   }
 
-  function pushLog(type, text) {
-    log = [{ id: uid("g"), at: fmtTime(t), type, text }, ...log].slice(0, 12);
+  function pushLog(type, text, at = t) {
+    log = [{ id: uid("g"), at: fmtTime(Number.isFinite(at) ? at : t), type, text }, ...log].slice(0, 12);
   }
 
   function summary(e) {
@@ -1026,6 +1109,7 @@ tl.play();
       <div class="row wrap">
         <label class="btn">IMPORT JSON / VTT / LRC<input type="file" accept=".json,.vtt,.srt,.lrc,application/json,text/vtt" onchange={importFile} hidden /></label>
         <button onclick={openDemo}>DEMO: EVERY MAKER S0</button>
+        <button onclick={openMidasDemo}>DEMO: MIDAS · TRACK 12</button>
       </div>
       {#if saved.length}
         <ul class="saved-list">
@@ -1201,6 +1285,23 @@ tl.play();
           <span class="beat-dot" class:down={Math.floor(beatNow) % (project.beatsPerBar || 4) === 0}></span>
           {beatNow >= 0 ? barBeat(project, t) : "-"}
         </div>
+        {#if demoOn}
+          <div class="calls" aria-hidden="true">
+            <div class="calls-head">mv.on(…)</div>
+            {#each CALL_TYPES as ty (ty)}
+              {#key calls[ty]}
+                <div class="call" class:fired={calls[ty] > 0}><span>{ty}</span><b>{calls[ty] || 0}</b></div>
+              {/key}
+            {/each}
+            {#if lastCall}<div class="call-last">{lastCall.type}: {lastCall.text}</div>{/if}
+          </div>
+        {/if}
+        {#if demoOn && demoGate}
+          <button class="demo-gate" onclick={demoTap}>
+            <b>▶ PLAY MIDAS</b>
+            <span>Your browser wants one tap before it plays sound.</span>
+          </button>
+        {/if}
         {#if subtitle}
           <div class="sub">
             {#if subtitle.who}<b>{subtitle.who}</b>{/if}
@@ -1570,6 +1671,18 @@ tl.play();
   .sub { position: absolute; left: 4%; right: 4%; bottom: 6%; text-align: center; font-size: max(8px, 6cqh); line-height: 1.3; text-shadow: 0 0 3px #000, 0 2px 0 #000; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .sub b { font-family: var(--font-display); font-size: .6em; letter-spacing: .18em; color: var(--accent); }
   .sub span { background: rgba(0, 0, 0, .55); padding: 2px 8px; color: #fff; }
+  .calls { position: absolute; top: 14%; right: 8px; display: flex; flex-direction: column; gap: 2px; align-items: stretch; font-family: var(--font-display); font-size: max(7px, 2.8cqh); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); text-shadow: 0 0 3px #000; pointer-events: none; z-index: 2; min-width: 9em; max-width: 42%; }
+  .calls-head { color: var(--accent); text-transform: none; letter-spacing: .04em; }
+  .call { display: flex; justify-content: space-between; gap: 8px; background: rgba(0, 0, 0, .5); padding: 1px 5px; opacity: .55; }
+  .call.fired { opacity: 1; animation: call-hit .45s ease-out; }
+  .call b { font-weight: normal; color: var(--accent); }
+  .call.fired b { animation: call-b .45s ease-out; }
+  @keyframes call-b { from { color: var(--select-ink); } }
+  .call-last { background: rgba(0, 0, 0, .5); padding: 1px 5px; text-transform: none; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @keyframes call-hit { from { background: var(--select); color: var(--select-ink); } to { background: rgba(0, 0, 0, .5); } }
+  .demo-gate { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; gap: 8px; text-align: center; background: rgba(0, 0, 0, .6); border: 0; color: var(--ink-hi); cursor: pointer; font: inherit; }
+  .demo-gate b { font-family: var(--font-display); font-size: max(12px, 7cqh); letter-spacing: .14em; color: var(--accent); }
+  .demo-gate span { font-size: max(9px, 3.4cqh); color: var(--ink); }
   .hint { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-size: max(8px, 4cqh); letter-spacing: .16em; color: var(--ink-dim); line-height: 1.8; padding: 8px; }
 
   .inspector { flex: 0 0 290px; background: var(--surface); border: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow: auto; }
