@@ -49,7 +49,7 @@ Deno.test("the ending's text roll is the cast's, role by role", () => {
     [".: ART :.", "AGENT DOM POM, AGENT PRESLAR"],
     [".: GAME TESTING :.", "SEAMUS MCNAMARA"],
     [".: MAKER TESTING :.", "AGENT BASS, AGENT SMITH"],
-    [".: PLAN :.", "JC BUSTILLOS"],
+    [".: MARKETING :.", "JC BUSTILLOS"],
     [".: PROGRAM :.", "CODEMONKEY.GAMES"],
     [".: SOUND :.", "2-D, MYDIFFERENTBEATS, JERREN"],
     [".: STORY :.", "BRANDON, AGENT BENAQUISTA"],
