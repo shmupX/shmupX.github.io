@@ -52,6 +52,13 @@ _On a phone: Cyber Liberty in [foo](https://foo.codemonkey.games), and a GAME
 OVER on arena-mod.codemonkey.games with the world best and the daily-best
 notification._
 
+## RC0: January 7, 2027
+
+The first release candidate, RC0, ships on **January 7, 2027** with:
+
+- **The maker:** the level editor at [codemonkey.games](https://codemonkey.games).
+- **One demo game:** **2028**, loaded in **slot 1**.
+
 How to play with shmupX. Building, exporting and everything under the hood is in
 the [technical README](README-Technical.md). How close each target plays a
 Dezaemon 2 cart to the Saturn, and the plan to close the gap, is
