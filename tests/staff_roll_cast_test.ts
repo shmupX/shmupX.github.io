@@ -27,6 +27,7 @@ type Staff = {
     roles: string[];
     made: string[];
     cameo?: string;
+    face?: string;
     link?: string;
   }[];
   roll: {
@@ -59,7 +60,7 @@ Deno.test("the ending's text roll is the cast's, role by role", () => {
 Deno.test("a person names characters by key, never a frame or an atlas", () => {
   const { staff } = load();
   for (const p of staff.people) {
-    for (const key of [...p.made, p.cameo ?? ""]) {
+    for (const key of [...p.made, p.cameo ?? "", p.face ?? ""]) {
       assert(
         !/\.(gif|png|jpe?g|webp)$/i.test(key) && !key.includes("/"),
         `${p.id} points at art directly: ${key}`,
@@ -133,4 +134,19 @@ Deno.test("Daniel made the cast's characters so far, Agent Dom Pom made Daltoniu
   // A character another game flies draws nothing here, and the face falls
   // back to the cameo instead of going blank.
   assert(bundle.includes("function staffMadeHere(person, atlas)"));
+});
+
+Deno.test("Preslar's face is Clevin and codemonkey.games's is Akuma, read from sheets the site serves", async () => {
+  const { staff } = load();
+  const by = (id: string) => staff.people.find((p) => p.id === id)!;
+  assertEquals(by("preslar").face, "clevin");
+  assertEquals(by("codemonkey").face, "goki");
+  // Clevin is not copied into foo: the roll reads gs's own sheet in place.
+  const sheet = JSON.parse(
+    await Deno.readTextFile(
+      new URL("../static/games/squad/play/assets/level_atlas.json", import.meta.url),
+    ),
+  );
+  assert(sheet.frames.clevin, "gs's sheet lost Clevin");
+  assert(bundle.includes('path: "/games/squad/play/assets/level_atlas"'));
 });
