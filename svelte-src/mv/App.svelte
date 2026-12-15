@@ -15,7 +15,7 @@
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { listAssets, spriteURL } from "../every-maker/library.js";
   import {
-    barBeat, barLen, beatLen, eventName, fmtTime, fromJSON, imagesAt, KIND_GLYPH, KIND_LABEL,
+    barBeat, barLen, beatLen, eventName, frameAt, fmtTime, fromJSON, imagesAt, KIND_GLYPH, KIND_LABEL,
     KINDS, newClip, newLane, newProject, normalize, RESERVED, round, SNAPS, snapStep, snapTime, toProduction, uid,
   } from "./project.js";
   import {
@@ -158,8 +158,17 @@
     else if (stored) setProject(normalize(stored), { fresh: true });
     else setProject(newProject(), { fresh: true });
 
+    // The autosave waits half a second; leaving the page doesn't.
+    const flush = () => saveTimer && saveNow();
+    const hidden = () => document.visibilityState === "hidden" && flush();
     addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
+    addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      removeEventListener("keydown", onKey);
+      removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", hidden);
+    };
   });
 
   onDestroy(() => {
@@ -238,6 +247,7 @@
 
   function saveNow() {
     clearTimeout(saveTimer);
+    saveTimer = 0;
     const err = saveProject($state.snapshot(project));
     saveState = err ? "NOT SAVED" : "SAVED";
     if (err) say(err + ". Export a JSON copy to keep this.");
@@ -299,7 +309,7 @@
       p.title = "EVERY MAKER · S0 (DEMO)";
       for (const lane of p.lanes) {
         if (lane.kind === "image") {
-          lane.clips.push({ id: uid(), start: 4, len: 30, src: "/every-maker/art/pink-bear.png", name: "PINK BEAR", x: 0.5, y: 0.55, scale: 0.3 });
+          lane.clips.push({ id: uid(), start: 4, len: 30, src: "/every-maker/art/pink-bear.png", name: "PINK BEAR", x: 0.5, y: 0.55, scale: 0.3, frames: 4, fps: 7.7 });
         }
       }
       resetAudio();
@@ -852,14 +862,15 @@ tl.play();
         {#each onStage as c (c.id)}
           {@const url = resolveSrc(c.src)}
           {#if url}
-            <img
-              class="pic"
-              src={url}
-              alt={c.name}
-              style:left="{c.x * 100}%"
-              style:top="{c.y * 100}%"
-              style:width="{c.scale * 100}%"
-            />
+            {@const n = Math.max(1, Math.floor(c.frames || 1))}
+            <div class="pic" style:left="{c.x * 100}%" style:top="{c.y * 100}%" style:width="{c.scale * 100}%">
+              <img
+                src={url}
+                alt={c.name}
+                style:width="{n * 100}%"
+                style:transform="translateX({(-100 * frameAt(c, t)) / n}%)"
+              />
+            </div>
           {/if}
         {/each}
         {#key flash}<div class="flash" class:go={flash > 0}></div>{/key}
@@ -876,7 +887,7 @@ tl.play();
             <span>{subtitle.text}</span>
           </div>
         {:else if !project.lanes.some((l) => l.clips.length) && !playing}
-          <div class="hint">LOAD A TRACK · TAP + ON A LANE<br />OR OPEN THE DEMO</div>
+          <div class="hint">{#if project.audio}TAP + ON A LANE<br />OR PRESS M WHILE IT PLAYS{:else}LOAD A TRACK · TAP + ON A LANE<br />OR OPEN THE DEMO{/if}</div>
         {/if}
       </div>
     </section>
@@ -905,6 +916,8 @@ tl.play();
             <label>X <input type="range" min="0" max="1" step="0.01" bind:value={selClip.x} onchange={commit} /></label>
             <label>Y <input type="range" min="0" max="1" step="0.01" bind:value={selClip.y} onchange={commit} /></label>
             <label class="wide">SIZE <input type="range" min="0.05" max="1.5" step="0.01" bind:value={selClip.scale} onchange={commit} /></label>
+            <label>FRAMES <input type="number" min="1" max="64" step="1" value={selClip.frames || 1} onchange={numberInput(selClip, "frames", { min: 1, max: 64 })} title="A sprite sheet: how many frames side by side" /></label>
+            <label>FPS <input type="number" min="1" max="60" step="1" value={selClip.fps || 8} onchange={numberInput(selClip, "fps", { min: 1, max: 60 })} /></label>
           {:else}
             <label class="wide">NAME <input bind:value={selClip.type} onchange={commit} placeholder="drop, flash, cut…" /></label>
             {#if RESERVED.has(selClip.type?.trim())}<p class="warn wide">"{selClip.type}" is the timeline's own; it fires as "{eventName(selClip.type)}".</p>{/if}
@@ -1187,7 +1200,8 @@ tl.play();
     box-shadow: 0 0 calc(var(--pulse, 0) * 24px) var(--accent-glow);
     container-type: size;
   }
-  .pic { position: absolute; transform: translate(-50%, -50%); image-rendering: pixelated; pointer-events: none; }
+  .pic { position: absolute; transform: translate(-50%, -50%); overflow: hidden; pointer-events: none; }
+  .pic img { display: block; max-width: none; image-rendering: pixelated; }
   .flash { position: absolute; inset: 0; background: var(--ink-hi); opacity: 0; pointer-events: none; }
   .flash.go { animation: flash .25s ease-out; }
   @keyframes flash { from { opacity: .35; } to { opacity: 0; } }
@@ -1197,7 +1211,7 @@ tl.play();
   .hud { position: absolute; top: 6px; right: 8px; font-family: var(--font-display); font-size: max(8px, 3.6cqh); letter-spacing: .12em; color: var(--ink); display: flex; gap: 5px; align-items: center; text-shadow: 0 0 4px #000; }
   .beat-dot { width: .7em; height: .7em; border-radius: 50%; background: var(--accent); opacity: calc(.25 + var(--pulse, 0) * .75); }
   .beat-dot.down { background: var(--select); }
-  .sub { position: absolute; left: 4%; right: 4%; bottom: 6%; text-align: center; font-size: max(10px, 6cqh); line-height: 1.3; text-shadow: 0 0 3px #000, 0 2px 0 #000; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .sub { position: absolute; left: 4%; right: 4%; bottom: 6%; text-align: center; font-size: max(8px, 6cqh); line-height: 1.3; text-shadow: 0 0 3px #000, 0 2px 0 #000; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .sub b { font-family: var(--font-display); font-size: .6em; letter-spacing: .18em; color: var(--accent); }
   .sub span { background: rgba(0, 0, 0, .55); padding: 2px 8px; color: #fff; }
   .hint { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-size: max(8px, 4cqh); letter-spacing: .16em; color: var(--ink-dim); line-height: 1.8; padding: 8px; }
