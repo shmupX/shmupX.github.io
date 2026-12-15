@@ -5674,6 +5674,11 @@
   // nothing to memory on hardware that the game did not load anyway. A key
   // the atlas lacks just draws no sprite.
   //
+  // `face` (optional) picks the person's icon by key, ahead of `made` and
+  // `cameo`. A face this game's atlas lacks is read from another game's
+  // sheet the site already serves (STAFF_FACE_SHEETS), in place: Clevin
+  // flies in gs, so foo's roll shows him from gs's own sheet, not a copy.
+  //
   // `link` (optional, https only) brings back what the 2019 roll had: a name
   // with a link button beside it (staffrollLinkBtn.gif, the stock button)
   // that opens the person's page, on the row and on their card.
@@ -5695,12 +5700,12 @@
     ],
     people: [
       { id: "dompom", name: "AGENT DOM POM", roles: ["art"], made: ["Daltonius"], cameo: "soliderA" },
-      { id: "preslar", name: "AGENT PRESLAR", roles: ["art"], made: [], cameo: "soliderB" },
+      { id: "preslar", name: "AGENT PRESLAR", roles: ["art"], made: [], cameo: "soliderB", face: "clevin" },
       { id: "mcnamara", name: "SEAMUS MCNAMARA", roles: ["gameTesting"], made: [], cameo: "trooper_" },
       { id: "bass", name: "AGENT BASS", roles: ["makerTesting"], made: [], cameo: "soliderC" },
       { id: "smith", name: "AGENT SMITH", roles: ["makerTesting"], made: [], cameo: "duke_" },
       { id: "bustillos", name: "JC BUSTILLOS", roles: ["marketing"], made: [], cameo: "bison" },
-      { id: "codemonkey", name: "CODEMONKEY.GAMES", roles: ["program"], made: ["trump", "elon", "flirtyGirl", "monkeyBrain", "stickman", "tiger", "redEyeOcto", "ufo", "flirtyRevenge", "orbous", "asteroidFace", "pyramidNewer"], cameo: "player" },
+      { id: "codemonkey", name: "CODEMONKEY.GAMES", roles: ["program"], face: "goki", made: ["trump", "elon", "flirtyGirl", "monkeyBrain", "stickman", "tiger", "redEyeOcto", "ufo", "flirtyRevenge", "orbous", "asteroidFace", "pyramidNewer"], cameo: "player" },
       { id: "2d", name: "2-D", roles: ["sound"], made: [], cameo: "fang" },
       { id: "mydifferentbeats", name: "MYDIFFERENTBEATS", roles: ["sound"], made: [], cameo: "vega" },
       { id: "jerren", name: "JERREN", roles: ["sound"], made: [], cameo: "barlog", link: "https://linktr.ee/kerndeuce" },
@@ -5726,6 +5731,19 @@
       ]
     }
   };
+  // Other games' sheets the site already serves, read in place when a
+  // person's `face` is not in the running game's atlas. Loaded only then,
+  // once, when the STAFF ROLL opens.
+  var STAFF_FACE_SHEETS = [
+    { texture: "staffSheet_gs", path: "/games/squad/play/assets/level_atlas" }
+  ];
+  // The faces this game's atlas lacks, so the roll knows to load a sheet.
+  function staffFacesMissing(textures) {
+    var atlas = textures.get("game_asset");
+    return SHMUPX_STAFF.people.some(function(p) {
+      return p.face && !staffCharacterFrames(atlas, p.face).length;
+    });
+  }
   // How long each motion takes to cross the floor, in seconds.
   var STAFF_MOTION_SECONDS = { walk: 6, hop: 5, pace: 7, float: 6, zip: 2.4 };
   function staffRole(id) {
@@ -6109,10 +6127,24 @@
     }
     // A sprite of a character key, animated by the roll's own clock (so
     // PAUSE holds it) — or null when the loaded atlas has none of its art.
-    _rollSprite(key, maxH, maxW) {
-      var frames = staffCharacterFrames(this.rollAtlas, key);
+    // A person's icon: their `face` (from this game's atlas, else another
+    // game's sheet), else their first made character here, else their cameo.
+    _rollFace(person, maxH, maxW) {
+      if (person && person.face) {
+        var s = this._rollSprite(person.face, maxH, maxW);
+        for (var i = 0; !s && i < STAFF_FACE_SHEETS.length; i++) {
+          var tex = STAFF_FACE_SHEETS[i].texture;
+          if (this.scene.textures.exists(tex)) s = this._rollSprite(person.face, maxH, maxW, tex);
+        }
+        if (s) return s;
+      }
+      return this._rollSprite(staffFaceKey(person, this.rollAtlas), maxH, maxW);
+    }
+    _rollSprite(key, maxH, maxW, textureKey) {
+      var texture = textureKey || "game_asset";
+      var frames = staffCharacterFrames(textureKey ? this.scene.textures.get(texture) : this.rollAtlas, key);
       if (!frames.length) return null;
-      var s = this.scene.add.sprite(0, 0, "game_asset", frames[0]);
+      var s = this.scene.add.sprite(0, 0, texture, frames[0]);
       var scale = Math.min(maxH / s.height, maxW / s.width);
       if (scale >= 1) scale = Math.min(Math.floor(scale), 2);
       s.setScale(scale);
@@ -6183,7 +6215,7 @@
             if (!self.rollClosing) self._openRollCard(index);
           });
           rows.add(t);
-          var face = self._rollSprite(staffFaceKey(person, self.rollAtlas), 13, 18);
+          var face = self._rollFace(person, 13, 18);
           if (face) {
             face.setPosition(self.GCX - t.width / 2 - 12, y + 7);
             face.setInteractive({ useHandCursor: true });
@@ -6283,7 +6315,7 @@
         if (!this.rollClosing) this._closeRollCard();
       });
       card.add(hit);
-      var face = this._rollSprite(staffFaceKey(person, this.rollAtlas), 48, 64);
+      var face = this._rollFace(person, 48, 64);
       if (face) {
         face.setPosition(this.GCX, top + 32);
         card.add(face);
@@ -6403,7 +6435,7 @@
         seen[e.who] = true;
         var actor = this.rollStageSprites[e.who];
         if (!actor) {
-          var sprite = this._rollSprite(staffFaceKey(person, this.rollAtlas), 24, 32);
+          var sprite = this._rollFace(person, 24, 32);
           var tag = this._rollText("", "en", "#7fd8ff", 0, 0);
           tag.setOrigin(0.5, 1);
           if (sprite) {
@@ -11165,6 +11197,23 @@
         return;
       }
       if ((this.dezaTitle || isImportedLevel()) && !dezaHasStaffRoll(gameState._phaserRecipe)) {
+        return;
+      }
+      // A face from another game's sheet (STAFF_FACE_SHEETS) loads first,
+      // once; the card opens when it is in, or without it if it fails.
+      if (!this.staffSheetsTried && staffFacesMissing(this.textures)) {
+        if (this.staffSheetsLoading) return;
+        this.staffSheetsLoading = true;
+        var self = this;
+        STAFF_FACE_SHEETS.forEach(function(sheet) {
+          if (!self.textures.exists(sheet.texture)) self.load.atlas(sheet.texture, sheet.path + ".png", sheet.path + ".json");
+        });
+        this.load.once("complete", function() {
+          self.staffSheetsLoading = false;
+          self.staffSheetsTried = true;
+          if (self.scene.isActive() && !self.transitioning) self.showStaffroll();
+        });
+        this.load.start();
         return;
       }
       this.staffRollPanel = new StaffRollPanel(this);
