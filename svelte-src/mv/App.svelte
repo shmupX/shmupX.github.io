@@ -546,6 +546,8 @@
       worker.onmessage = (e) => {
         const m = e.data;
         if (m.kind === "progress") {
+          // Small files can still finish loading once listening has started.
+          if (auto.stage !== "download" && auto.stage !== "prepare" && m.stage === "download") return;
           auto.stage = m.stage;
           if (m.total) {
             auto.loaded = m.loaded;
@@ -593,6 +595,7 @@
       return `DOWNLOADING THE LISTENER ${Math.round((100 * auto.loaded) / auto.total)}% · ${(auto.total / 1e6).toFixed(0)} MB`;
     }
     if (auto.stage === "listen") return `LISTENING… ${secs}s (a song takes a minute or two)`;
+    if (auto.stage === "repair") return `LISTENING AGAIN TO A PART IT LOST… ${secs}s`;
     return `GETTING READY… ${secs}s`;
   });
 

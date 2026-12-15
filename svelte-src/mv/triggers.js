@@ -284,7 +284,8 @@ export function chunksToClips(chunks, duration) {
   const list = (chunks ?? []).filter((c) => Array.isArray(c.timestamp));
   for (let i = 0; i < list.length; i++) {
     const c = list[i];
-    const text = String(c.text || "").replace(/\s+/g, " ").trim();
+    // Squash a stuck run ("AAAAAA…") and cap a runaway line.
+    const text = String(c.text || "").replace(/(.)\1{5,}/gu, "$1$1$1").replace(/\s+/g, " ").trim().slice(0, 160);
     if (!text || /^[[(♪*].*[\])♪*]$/.test(text) || /^[♪\s.]+$/.test(text)) continue;
     const start = Math.max(0, Number(c.timestamp[0]) || 0);
     let end = Number(c.timestamp[1]);
