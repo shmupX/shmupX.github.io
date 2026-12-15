@@ -9280,6 +9280,16 @@
             } catch (e) { alert('Write failed: ' + e.message); }
         }
 
+        // The stage-card lettering a game keeps when the open copy does not say
+        // (a play recipe or browser autosave from before the colour existed):
+        // foo's is Evil Invaders' gold, so PLAY shows it and SAVE never writes
+        // over the cloud's gold with nothing.
+        const UI_LETTERING_BY_NAME = { foo: 'gold' };
+        function uiLetteringFor(name) {
+            if (gameData && gameData.uiLettering) return gameData.uiLettering;
+            return UI_LETTERING_BY_NAME[sanitizeLevelName(String(name || '')).toLowerCase()] || null;
+        }
+
         function buildRuntimeRecipe() {
             if (storyEditorOpen()) syncStoryFromUI();   // the STORY EDITOR's text, as typed
             flushMusic();
@@ -9317,6 +9327,8 @@
             // game's board too, rather than scoring there and renaming that
             // board after whatever was typed; it plays like a NEW GAME.
             const nameBox = (document.getElementById('firebase-level-name').value || '').trim();
+            const lettering = uiLetteringFor(nameBox);
+            if (lettering) r.uiLettering = lettering;
             const ownId = !!(gameData && typeof gameData.gameId === 'string' && gameData.gameId.trim() &&
                 cloudGameKey && sanitizeLevelName(nameBox) === cloudGameKey);
             if (ownId) r.gameId = gameData.gameId;
@@ -15999,7 +16011,7 @@ function GAME3D_RUNTIME(DATA) {
                 payload.secretLevel = (gameData && gameData.secretLevel) || null;
                 // The stage-card lettering's colour (the bundle's GOLD_LETTERING):
                 // foo's is "gold", Evil Invaders' ROUND card.
-                payload.uiLettering = (gameData && gameData.uiLettering) || null;
+                payload.uiLettering = uiLetteringFor(name);
                 payload.godMode = godModeOn;
                 // Save audio URL overrides
                 var urlEntries = {};
