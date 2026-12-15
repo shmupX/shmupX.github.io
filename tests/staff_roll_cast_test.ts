@@ -113,6 +113,8 @@ Deno.test("a credit can carry a link, https only, as the 2019 roll's could", () 
   assert(jerren, "Jerren is not in the roll");
   assertEquals(jerren.roles, ["sound"]);
   assertEquals(jerren.link, "https://linktr.ee/kerndeuce");
+  const mdb = staff.people.find((p) => p.id === "mydifferentbeats");
+  assertEquals(mdb?.link, "https://www.instagram.com/edwin_robinson_ii/");
   for (const p of staff.people) {
     if (p.link === undefined) continue;
     assert(/^https:\/\/\S+$/.test(p.link), `${p.id}: not an https link`);
