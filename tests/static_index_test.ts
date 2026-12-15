@@ -72,16 +72,25 @@ Deno.test("dirIndexRedirect canonicalises only the bare directory URL", () => {
 });
 
 Deno.test("/digi-daniel, /digi-dan, /dan-digi, /dj-digi and /digi-dj are the Digi Story by other names", () => {
-  for (const name of [
-    "digi-daniel",
-    "digi-dan",
-    "dan-digi",
-    "dj-digi",
-    "digi-dj",
-  ]) {
+  for (
+    const name of [
+      "digi-daniel",
+      "digi-dan",
+      "dan-digi",
+      "dj-digi",
+      "digi-dj",
+    ]
+  ) {
     assertEquals(dirIndexRedirect(`/${name}`), "/digi-story/");
     assertEquals(dirIndexRedirect(`/${name}/`), "/digi-story/");
   }
   assertEquals(dirIndexRedirect("/digi-daniel?card=3"), "/digi-story/?card=3");
   assertEquals(dirIndexRedirect("/digi-daniel/app.js"), null);
+});
+
+Deno.test("/mv is MV Creator's directory index", () => {
+  assertEquals(dirIndexRedirect("/mv"), "/mv/");
+  assertEquals(dirIndexRedirect("/mv?demo=1"), "/mv/?demo=1");
+  assertEquals(dirIndexRedirect("/mv/"), null);
+  assertEquals(dirIndexRedirect("/mv/app.js"), null);
 });

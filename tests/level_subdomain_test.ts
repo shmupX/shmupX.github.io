@@ -652,6 +652,23 @@ Deno.test("digi-daniel, digi-dan, dan-digi, dj-digi and digi-dj.codemonkey.games
   }
 });
 
+Deno.test("mv.codemonkey.games opens MV Creator", () => {
+  assertEquals(subdomainTarget("mv", KEYS), "/mv/");
+  assertEquals(subdomainTarget("mv", null), "/mv/");
+  assertEquals(subdomainTarget("mv", KEYS, {}, "?demo=1"), "/mv/?demo=1");
+  assertEquals(
+    subdomainRedirect(
+      new Request("http://x/", { headers: { host: "mv.codemonkey.games" } }),
+      KEYS,
+    )!.headers.get("location"),
+    "/mv/",
+  );
+  assertEquals(
+    planAliases("2019-PS2", ["mv"], KEYS, {}).errors,
+    [`"mv" opens a tool page (PAGE_SUBDOMAINS)`],
+  );
+});
+
 Deno.test("psiop and 2028 are built-in aliases of foo, the 2028.Ai game; the cloud index wins a name", () => {
   // KEYS has a level called 2028 of its own; the live site has none.
   const keys = [...KEYS.filter((k) => k !== "2028"), "foo"];
