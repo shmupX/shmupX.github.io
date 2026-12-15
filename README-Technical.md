@@ -7090,6 +7090,12 @@ whichever ending the run reached: the normal one, or the secret stage.
   stage number in its own game (`ownStageId`). The stage opens on the black
   "another challenger" card with the level's logo, and plays the level's own
   music.
+- **A ship on its own sheet.** `playerData.sheet` (`{ url, frameWidth, frameHeight }`, https)
+  names a sheet that lives elsewhere; `applyPlayerSheet` (2019-es7: `mergePlayerSheet`)
+  reads it in place after the level atlas and lays its cells, left to right, over the
+  names in `playerData.texture`. foo flies Daniel's female Cyber-Liberty this way, from
+  easierbycode.com's `assets/spritesheets/cyber-liberty.png`; if the sheet can't load,
+  the atlas's robot-face `cyberLiberty0/1` frames fly instead.
 - **Editing.** The editor keeps `secretLevel` through a cloud load and SAVE.
 
 It replaced the bonus stage of PRs 99-102, which played RonaGun only after the
