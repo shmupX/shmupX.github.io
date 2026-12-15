@@ -1323,6 +1323,42 @@
           return this._stackAtlas(img, this._withoutStockCutins(img, levelData.atlasFrames), atlasKey);
         });
       }
+      // A ship drawn on a sheet that lives elsewhere (playerData.sheet: { url,
+      // frameWidth, frameHeight }) is read from there in place, not copied into
+      // the level's atlas: its cells, left to right and top to bottom, are laid
+      // over the names in playerData.texture (_stackAtlas, incoming wins). foo
+      // flies Daniel's female Cyber-Liberty this way, from easierbycode.com's
+      // assets/spritesheets/cyber-liberty.png. A sheet that does not load (no
+      // network, an exported app) leaves the atlas's own frames of those names.
+      applyPlayerSheet(levelData, atlasKey) {
+        const pd = levelData && levelData.playerData;
+        const sheet = pd && pd.sheet;
+        const names = pd && Array.isArray(pd.texture) ? pd.texture : [];
+        if (!sheet || typeof sheet.url !== "string" || !/^https:\/\//.test(sheet.url) || !names.length || typeof Image === "undefined") {
+          return Promise.resolve(false);
+        }
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = sheet.url;
+        }).then((img) => {
+          if (!img) {
+            console.warn("Player sheet failed to load, using the atlas's ship: " + sheet.url);
+            return false;
+          }
+          const fw = sheet.frameWidth > 0 ? sheet.frameWidth : img.height;
+          const fh = sheet.frameHeight > 0 ? sheet.frameHeight : img.height;
+          const cols = Math.max(1, Math.floor(img.width / fw));
+          const rows = Math.max(1, Math.floor(img.height / fh));
+          const frames = {};
+          names.forEach((name, i) => {
+            if (i < cols * rows) frames[name] = { frame: { x: (i % cols) * fw, y: Math.floor(i / cols) * fh, w: fw, h: fh } };
+          });
+          return this._stackAtlas(img, frames, atlasKey);
+        });
+      }
       // Stack `image` beneath the loaded atlas and rebuild the frame map so both
       // sets resolve from one texture. Incoming frames win on a name collision —
       // they are the customization — and .gif/.png spellings of the same name are
@@ -2246,7 +2282,7 @@
         return this.fetchLevel(levelName, o).then((data) => {
           const levelKey = this.resolvedLevelName || levelName;
           if ((explicitLevel || exportedApp) && !(data && data.ownCutin)) this.applyCustomCutin(o.atlasKey, o.customCutinKey);
-          return this.applyCabinet(data).then(() => this.applyUiAtlases(data).then(() => this.mergeAtlas(data, o.atlasKey)).then(() => this.applyStageBackgrounds(data)).then(() => {
+          return this.applyCabinet(data).then(() => this.applyUiAtlases(data).then(() => this.mergeAtlas(data, o.atlasKey)).then(() => this.applyPlayerSheet(data, o.atlasKey)).then(() => this.applyStageBackgrounds(data)).then(() => {
             const recipe = this.mergeRecipe(baseRecipe, data, o.atlasKey);
             this.applyTitleImages(data, o.titleImageKeys);
             // What of its title the level brought, and its name, for TitleScene

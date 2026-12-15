@@ -8570,7 +8570,12 @@
     "defaultShootName": "normal",
     "defaultShootSpeed": "speed_normal",
     "maxHp": 3,
-    "name": "cyberLiberty",
+    "name": "cyberLibertyF",
+    "sheet": {
+      "frameHeight": 32,
+      "frameWidth": 32,
+      "url": "https://easierbycode.com/assets/spritesheets/cyber-liberty.png"
+    },
     "shoot3way": {
       "damage": 1,
       "hp": 1,
