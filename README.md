@@ -60,6 +60,13 @@ notification._
 - **Beta, January 23, 2027:** all three demo games: **2028**, **rando** and
   **UNKNOWN**.
 
+## Design doc
+
+The original game design document, **₿ PЯΣ$†dεИt Σv†Ɫ ₿**, is
+[docs/design-doc.pdf](docs/design-doc.pdf) (12 pages). It has the core
+concept, the story, the cast (Flirty Girl, Pink Bunny, Eye Dude, Money Man and
+more), the bosses, name ideas, design pillars and the first milestones.
+
 How to play with shmupX. Building, exporting and everything under the hood is in
 the [technical README](README-Technical.md). How close each target plays a
 Dezaemon 2 cart to the Saturn, and the plan to close the gap, is
