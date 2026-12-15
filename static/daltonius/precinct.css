@@ -641,6 +641,48 @@ img.px {
   }
 }
 
+/* A phone with the browser zoomed in a long way: a Pixel 9 at about 300%
+ * gives a 137x308 CSS screen, or 310x138 on its side. The page can't undo
+ * the zoom, so the HUD and the buttons shrink to fit it. */
+@media (max-width: 360px), (max-height: 360px) {
+  .hud-top {
+    gap: 6px;
+    padding: max(6px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
+  }
+  .boss-bar { gap: 3px; min-width: 0; }
+  .boss-name { font-size: 9px; letter-spacing: 0.1em; gap: 6px; min-width: 0; }
+  .boss-name span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 7px; border-width: 1px; box-shadow: 0 0 0 1px #000; }
+  .score { font-size: 8px; letter-spacing: 0.1em; line-height: 1.2; }
+  .score b { font-size: 12px; letter-spacing: 0.04em; }
+  .banner { font-size: clamp(16px, 9vmin, 30px); padding-inline: 8px; }
+  .banner small { margin-top: 6px; font-size: 9px; letter-spacing: 0.14em; }
+  .hud-bottom { gap: 3px; padding: 0 8px 36px; }
+  .demo { font-size: 8px; letter-spacing: 0.2em; }
+  .press-start { font-size: 10px; letter-spacing: 0.14em; }
+  .keys { display: none; }
+  .controls { right: 8px; bottom: 8px; gap: 4px; }
+  .controls button { font-size: 8px; letter-spacing: 0.06em; padding: 5px 7px; border-radius: 6px; white-space: nowrap; }
+}
+
+/* Narrow (portrait): DALTONIUS keeps the room, and the bar shows the rest. */
+@media (max-width: 240px) {
+  .boss-name { font-size: 8px; letter-spacing: 0.06em; }
+  #hpText { display: none; }
+  .score { font-size: 7px; }
+  .score b { font-size: 11px; }
+  .controls { left: 8px; justify-content: center; }
+  .controls button { flex: 1; min-width: 0; white-space: normal; line-height: 1.15; padding: 4px 4px; }
+}
+
+/* Short (on its side): DEMO PLAY sits bottom left, the buttons bottom right. */
+@media (orientation: landscape) and (max-height: 220px) {
+  .hud-bottom { justify-items: start; text-align: left; padding: 0 8px 34px; }
+  .press-start { font-size: 9px; }
+  .hud-center { padding-bottom: 30px; }
+  .banner small { margin-top: 3px; font-size: 8px; letter-spacing: 0.1em; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .press-start,
   .bar.danger i,
