@@ -144,3 +144,71 @@ time you load the page.
   over.
 - **Sound** (or `M`) turns on the sound effects. They're off until you ask.
 - Drag the scene, or use `←` and `→`, to walk the camera around the precinct.
+
+## MV Creator: music video timeline
+
+[mv.codemonkey.games](https://mv.codemonkey.games) (also
+[codemonkey.games/mv](https://codemonkey.games/mv)) is a timeline sequencer for
+music videos: load a track, lay subtitles, pictures and named events on lanes
+against its beat grid, and watch the stage play them back.
+
+- **Demos.** [?demo=midas](https://mv.codemonkey.games/?demo=midas) plays Midas
+  (Track 12) with the subtitles Whisper heard and a live `mv.on(…)` box that
+  counts each callback as it fires. It also lives under **OPEN → DEMO: MIDAS ·
+  TRACK 12**. Where the browser won't play sound on its own, tap **▶ PLAY
+  MIDAS**. Its subtitles are `static/mv/demos/track-12.vtt`, word for word as
+  Whisper heard them (explicit lyrics included). `?demo=1` opens a demo built
+  from every maker's sprites.
+- **Lanes.** `T` subtitles, `▣` pictures, `◆` events. Tap a clip to edit it,
+  tap an empty lane to move the playhead, double-tap to add one. **TAP** sets
+  the BPM by hand, **◇ GRID** lines the grid up with the track, **SNAP** picks
+  BAR to 1/16. **IMPORT** takes a saved project (`.json`) or subtitles (`.vtt`,
+  `.srt`, `.lrc`).
+- **⚡ AUTO.** Listens to the track right in the browser (Whisper in a worker,
+  BETTER about 80 MB or FAST about 40 MB, downloaded once and then kept) and
+  writes what it hears onto an **AUTO SUBS** lane. The `</>` panel shows that
+  lane as VTT. It also measures the track's tempo along the song.
+- **Triggers.** Rules that place events by themselves:
+  - **WORD**: a word (or several, comma separated) said in a subtitle.
+  - **BPM OVER**: the tempo going over a BPM.
+  - **LOUD OVER**: the loudness climbing over a level, at most once per gap.
+
+  Each fires its own named event and can show a picture: **SUPER FINISH**
+  (the 2019 game's flashing finish background, read in place from
+  `game_ui.png`) or **AUDIO PARTY** (the
+  [audio-party-vue](https://easierbycode.com/audio-party-vue/) visualizer,
+  ported to Svelte).
+- **Keys.** `Space` play/pause, `Home` back to start, `←`/`→` a beat
+  (`Shift` for a bar, or moves the selected clip), `M` drops a MARK while
+  playing, `Ctrl/⌘+Z`/`Y` undo/redo, `Ctrl/⌘+D` duplicates, `Delete` removes,
+  `Esc` deselects.
+
+### Listening from code
+
+Everything the stage shows also fires as plain events, on every maker's
+`Timeline` (`static/every-maker/timeline.js`):
+
+```js
+mv.on("beat", ({ bar, beatInBar, bpm }) => …); // returns an unsubscribe
+mv.on("subtitle", ({ text, time }) => …);
+mv.on("legend", (d) => …);                      // a WORD trigger's event
+mv.emit("drop", { big: true });                 // fire one live, now
+document.addEventListener("em:beat", (e) => …); // same events, on the page
+```
+
+The events are `step`, `beat`, `bar`, `subtitle`, `play`, `pause`, `seek`,
+`end`, plus `event` and each event under its own name (a placed clip or a
+trigger). `mv.production` is the project as a production that
+`new Timeline(json)` plays anywhere, and `mv.project` is a snapshot of the
+project.
+
+### Saving and building
+
+Projects save themselves in the browser: the project JSON in `localStorage`
+(`mv:index` lists them) and the audio and pictures in IndexedDB. **EXPORT**
+downloads the project as `.mv.json` without the audio file, so load the track
+again after importing it elsewhere. A demo's track is read from its own
+address each time and never stored.
+
+The source is Svelte 5 in `svelte-src/mv/`. `deno task mv:build` writes
+`static/mv/app.js` (the site's `deno task build` runs it too).
