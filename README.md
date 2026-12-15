@@ -145,12 +145,44 @@ time you load the page.
 - **Sound** (or `M`) turns on the sound effects. They're off until you ask.
 - Drag the scene, or use `←` and `→`, to walk the camera around the precinct.
 
-## MV Creator: music video timeline
+## MV Creator: a music video timeline that reacts to BPM and keywords
 
 [mv.codemonkey.games](https://mv.codemonkey.games) (also
 [codemonkey.games/mv](https://codemonkey.games/mv)) is a timeline sequencer for
-music videos: load a track, lay subtitles, pictures and named events on lanes
-against its beat grid, and watch the stage play them back.
+music videos that **reacts to the song itself**. Load a track and it listens:
+it hears the lyrics, follows the tempo and the loudness, and fires events the
+moment a **keyword** is sung or the **BPM** climbs over a threshold. You can still
+lay subtitles, pictures and named events on lanes by hand against the beat
+grid.
+
+### Reacts to keywords and BPM
+
+- **Say the word, fire the event.** A **WORD** trigger watches the lyrics
+  (written for you by ⚡ AUTO, or your own subtitles) and fires the instant a
+  word is sung. In the Midas demo, *"legend"* at 1:56 throws up the SUPER FINISH
+  background.
+- **Speed up, light up.** A **BPM OVER** trigger follows the track's tempo along
+  the whole song and fires when it goes over your number. In the Midas demo,
+  going over 125 BPM at 1:20 starts AUDIO PARTY and keeps it going until the
+  song slows back down.
+- **Get loud.** A **LOUD OVER** trigger fires each time the track climbs over a
+  loudness level.
+
+No clips to place: set the rule once and every match in the song fires, on the
+stage, in your own code and in an export.
+
+```js
+// A WORD trigger fires "word" (rename it to anything):
+mv.on("word", ({ word, text }) => console.log(`heard "${word}" in: ${text}`));
+
+// A BPM OVER trigger fires "fast" when the tempo crosses the line:
+mv.on("fast", ({ bpm, over }) => console.log(`${bpm} BPM, over ${over}`));
+```
+
+Watch both fire live in [the Midas demo](https://mv.codemonkey.games/?demo=midas):
+its `mv.on(…)` box counts each callback as it happens.
+
+### Using it
 
 - **Demos.** [?demo=midas](https://mv.codemonkey.games/?demo=midas) plays Midas
   (Track 12) with the subtitles Whisper heard and a live `mv.on(…)` box that
@@ -191,7 +223,8 @@ Everything the stage shows also fires as plain events, on every maker's
 ```js
 mv.on("beat", ({ bar, beatInBar, bpm }) => …); // returns an unsubscribe
 mv.on("subtitle", ({ text, time }) => …);
-mv.on("legend", (d) => …);                      // a WORD trigger's event
+mv.on("word", ({ word }) => …);                // a WORD trigger's event
+mv.on("fast", ({ bpm }) => …);                 // a BPM OVER trigger's event
 mv.emit("drop", { big: true });                 // fire one live, now
 document.addEventListener("em:beat", (e) => …); // same events, on the page
 ```
