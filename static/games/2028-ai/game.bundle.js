@@ -668,6 +668,10 @@
         entry.ops = [];
       } else entry.ops.push(op);
     };
+    // A method handed out unlogged is bound once and kept: the SP lens calls
+    // its contexts dozens of times a frame, and a fresh bind per call was
+    // garbage for the collector to sweep up mid-fight.
+    const bound = new Map();
     const logged = new Proxy(ctx, {
       get(target, prop) {
         const value = Reflect.get(target, prop, target);
@@ -678,7 +682,13 @@
             return value.apply(target, args);
           };
         }
-        return value.bind(target);
+        let fn = bound.get(prop);
+        if (!fn || fn.of !== value) {
+          fn = value.bind(target);
+          fn.of = value;
+          bound.set(prop, fn);
+        }
+        return fn;
       },
       set(target, prop, value) {
         if (!entry.live) note({ set: prop, value });
@@ -692,6 +702,34 @@
     });
     canvas.addEventListener("contextrestored", () => scheduleCanvasRepaint());
     paintedCanvases.push(entry);
+  }
+
+  // A canvas whose texture was baked to an image (bakeCanvasTexture) needs its
+  // recipe no more: Phaser restores that texture from the image. Its log held
+  // every canvas it was drawn from, so foo's atlas, stacked three times, kept
+  // each earlier 2048-wide stack alive behind it (some 75 MB of pixels nothing
+  // showed). The entry goes now, and every entry whose canvas has since been
+  // collected goes on the next few sweeps, which lets the chain behind it go.
+  let canvasSweepTimer = 0;
+  function releaseCanvasRecipe(canvas) {
+    for (let i = paintedCanvases.length - 1; i >= 0; i--) {
+      if (paintedCanvases[i].ref.deref() === canvas) {
+        paintedCanvases[i].ops = [];
+        paintedCanvases[i].live = true;
+        paintedCanvases.splice(i, 1);
+      }
+    }
+    sweepCanvasRecipes(6);
+  }
+  function sweepCanvasRecipes(passes) {
+    if (canvasSweepTimer) clearTimeout(canvasSweepTimer);
+    canvasSweepTimer = setTimeout(() => {
+      canvasSweepTimer = 0;
+      for (let i = paintedCanvases.length - 1; i >= 0; i--) {
+        if (!paintedCanvases[i].ref.deref()) paintedCanvases.splice(i, 1);
+      }
+      if (passes > 1) sweepCanvasRecipes(passes - 1);
+    }, 5000);
   }
 
   function canvasContextLost(ctx) {
@@ -819,7 +857,108 @@
   // decoded again. Until the PNG is ready the canvas, with its recipe, stands
   // in. Resolves false and changes nothing where it cannot: no toBlob, a Phaser
   // without updateSource, or a texture re-stacked or removed meanwhile.
+  //
+  // The bake itself must cost the game nothing, and it cost a lot. A canvas's
+  // toBlob PNG is encoded on the page's own thread in Chrome, in idle slices
+  // that are finished in one go once they run late, and foo's atlas is stacked
+  // three times as it loads (its own art, the Cyber-Liberty sheet, the secret
+  // level's art), each stack baking its own 2048-wide sheet: three PNGs of
+  // about 2048 x 3000 that took 2.7 s of encoding on a desktop and far longer on
+  // a phone, so they ran on into the title and the first stage, and the swap
+  // then decoded the PNG and uploaded the whole sheet to the GPU again in the
+  // middle of a frame. So a bake now waits until its texture has stopped
+  // changing (BAKE_SETTLE_MS, so the three stacks make one PNG), encodes in a
+  // worker where one is to be had (OffscreenCanvas), decodes the image off the
+  // page's thread before it is used, and swaps it in without an upload under
+  // WebGL: the GPU already holds those very pixels, uploaded from the canvas,
+  // so only what Phaser re-uploads from after a GPU reset (the source and the
+  // GL texture's `pixels`) changes.
+  const BAKE_SETTLE_MS = 1500;
+  const pendingBakes = typeof WeakMap === "function" ? new WeakMap() : null;
   function bakeCanvasTexture(textures, key) {
+    if (!pendingBakes || !textures || typeof textures !== "object") return bakeCanvasTextureNow(textures, key);
+    let byKey = pendingBakes.get(textures);
+    if (!byKey) pendingBakes.set(textures, (byKey = new Map()));
+    const before = byKey.get(key);
+    if (before) {
+      clearTimeout(before.timer);
+      before.resolve(false);
+    }
+    return new Promise((resolve) => {
+      const entry = { resolve, timer: 0 };
+      entry.timer = setTimeout(() => {
+        if (byKey.get(key) === entry) byKey.delete(key);
+        bakeCanvasTextureNow(textures, key).then(resolve, () => resolve(false));
+      }, BAKE_SETTLE_MS);
+      byKey.set(key, entry);
+    });
+  }
+
+  // PNG-encode a canvas off the page's thread: an ImageBitmap of it goes to a
+  // worker that paints it on an OffscreenCanvas and encodes that. Null where a
+  // browser has no such worker; canvasPngBlob then falls back to toBlob.
+  let pngWorker = null;
+  let pngWorkerBroken = false;
+  let pngJobSeq = 0;
+  const pngJobs = new Map();
+  function pngWorkerFor() {
+    if (pngWorker || pngWorkerBroken) return pngWorker;
+    try {
+      if (
+        typeof Worker !== "function" || typeof OffscreenCanvas !== "function" ||
+        typeof createImageBitmap !== "function" || typeof Blob !== "function" ||
+        typeof OffscreenCanvas.prototype.convertToBlob !== "function"
+      ) throw new Error("no OffscreenCanvas worker");
+      const code = "self.onmessage=function(e){var d=e.data;try{var c=new OffscreenCanvas(d.bitmap.width,d.bitmap.height);" +
+        "c.getContext('2d').drawImage(d.bitmap,0,0);d.bitmap.close();c.convertToBlob({type:'image/png'})" +
+        ".then(function(b){self.postMessage({id:d.id,blob:b})},function(){self.postMessage({id:d.id,blob:null})})}" +
+        "catch(_e){self.postMessage({id:d.id,blob:null})}};";
+      const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+      pngWorker = new Worker(url);
+      pngWorker.onmessage = (e) => {
+        const job = pngJobs.get(e.data && e.data.id);
+        if (!job) return;
+        pngJobs.delete(e.data.id);
+        job(e.data.blob || null);
+      };
+      pngWorker.onerror = () => {
+        pngWorkerBroken = true;
+        for (const job of pngJobs.values()) job(null);
+        pngJobs.clear();
+        try {
+          pngWorker.terminate();
+        } catch (_e) { /* already gone */ }
+        pngWorker = null;
+      };
+    } catch (_e) {
+      pngWorkerBroken = true;
+      pngWorker = null;
+    }
+    return pngWorker;
+  }
+  function canvasPngBlob(canvas) {
+    const onPage = () => new Promise((resolve) => {
+      try {
+        canvas.toBlob((blob) => resolve(blob || null), "image/png");
+      } catch (_e) {
+        resolve(null);
+      }
+    });
+    const worker = pngWorkerFor();
+    if (!worker) return onPage();
+    return createImageBitmap(canvas).then((bitmap) => new Promise((resolve) => {
+      const id = ++pngJobSeq;
+      pngJobs.set(id, resolve);
+      try {
+        worker.postMessage({ id, bitmap }, [bitmap]);
+      } catch (_e) {
+        pngJobs.delete(id);
+        resolve(null);
+      }
+    })).catch(() => null).then((blob) => blob || onPage());
+  }
+
+  function bakeCanvasTextureNow(textures, key) {
     let texture = null;
     let source = null;
     let canvas = null;
@@ -835,28 +974,41 @@
       typeof canvas.toBlob !== "function" || typeof source.updateSource !== "function"
     ) return Promise.resolve(false);
     const bakeAt = perfNow();
-    return new Promise((resolve) => {
-      try {
-        canvas.toBlob((blob) => resolve(blob || null), "image/png");
-      } catch (_e) {
-        resolve(null);
-      }
-    }).then((blob) => {
+    const stale = () => {
+      const current = textures.exists(key) ? textures.get(key) : null;
+      return current !== texture || source.image !== canvas;
+    };
+    return canvasPngBlob(canvas).then((blob) => {
       perfEvent("bake " + key + " " + canvas.width + "x" + canvas.height + " png", perfNow() - bakeAt);
-      return blob ? loadImage(blob) : null;
+      return blob && !stale() ? loadImage(blob) : null;
+    }).then((img) => {
+      if (!img) return null;
+      // Decoded now, off the page's thread, rather than in the first frame
+      // that draws it or the upload that reads it.
+      return typeof img.decode === "function" ? img.decode().then(() => img, () => img) : img;
     }).then((img) => {
       if (!img) return false;
-      const current = textures.exists(key) ? textures.get(key) : null;
-      if (
-        current !== texture || source.image !== canvas ||
-        img.naturalWidth !== canvas.width || img.naturalHeight !== canvas.height
-      ) {
+      if (stale() || img.naturalWidth !== canvas.width || img.naturalHeight !== canvas.height) {
         if (typeof img.src === "string" && img.src.startsWith("blob:")) URL.revokeObjectURL(img.src);
         return false;
       }
       const swapAt = perfNow();
-      source.updateSource(img);
-      perfEvent("bake " + key + " upload", perfNow() - swapAt);
+      const gl = source.glTexture;
+      if (gl && typeof gl.update === "function" && "pixels" in gl) {
+        // The same pixels are on the GPU already: swap what a GPU reset
+        // re-uploads from, and upload nothing now.
+        const update = source.update;
+        source.update = function () { return this; };
+        try {
+          source.updateSource(img);
+        } finally {
+          delete source.update;
+          if (source.update !== update) source.update = update;
+        }
+        gl.pixels = img;
+      } else source.updateSource(img);
+      releaseCanvasRecipe(canvas);
+      perfEvent("bake " + key + " swap", perfNow() - swapAt);
       return true;
     }).catch(() => false);
   }
@@ -14453,40 +14605,43 @@
   // the whole of it, 35 ms a paint on a Pixel 9 for gs's 2048x2544 game_asset
   // (as much from a CPU copy or an ImageBitmap of it), against 0.1 ms from a
   // frame-sized canvas. gs stuttered every time something flew behind the
-  // disc. So the lens reads a canvas sheet's pixels once (createSpLens, while
-  // the scene is being built) and cuts each frame it meets into a canvas of
-  // its own the first time, on the CPU. Each GameScene builds a new lens, so
-  // art changed since is picked up at the next stage. A frame from an <img>
-  // sheet is drawn from the sheet, as before.
-  function spLensSheetPixels(lens, img) {
-    var sheets = lens.sheets || (lens.sheets = new Map());
-    var px = sheets.get(img);
-    if (px && px.width === img.width && px.height === img.height) return px;
-    var readAt = perfNow();
-    var ctx = img.getContext("2d");
-    px = ctx ? ctx.getImageData(0, 0, img.width, img.height) : null;
-    sheets.set(img, px);
-    perfEvent("lens reads sheet " + img.width + "x" + img.height, perfNow() - readAt);
-    return px;
-  }
+  // disc. So each frame the lens meets is cut once into a canvas of its own,
+  // the first time it crosses the disc, and drawn from that ever after.
+  //
+  // The cut used to come from the whole sheet's pixels, read once per lens and
+  // so once per stage: a copy of the atlas (29 MB for foo's 2048 x 3536) for
+  // every GameScene, and a frame from an <img> sheet (the atlas once its bake
+  // swapped in, bakeCanvasTexture) was drawn from the whole image every paint,
+  // which a phone may have to decode again. Now the cut reads only the frame's
+  // own rectangle, from a canvas sheet's pixels or the image alike, and the cuts
+  // are kept per sheet for the page's life rather than per scene.
+  var spLensCuts = typeof WeakMap === "function" ? new WeakMap() : null;
   function spLensFrameSource(lens, f) {
     var img = f && f.source && f.source.image;
     if (!img) return null;
     var whole = { el: img, x: f.cutX, y: f.cutY };
-    if (!lens || typeof HTMLCanvasElement === "undefined" || !(img instanceof HTMLCanvasElement)) return whole;
-    var px = spLensSheetPixels(lens, img);
-    if (!px) return whole;
-    var cuts = lens.cuts || (lens.cuts = new Map());
-    var cut = cuts.get(f);
-    if (cut && cut.px === px) return cut;
-    var el = document.createElement("canvas");
-    el.width = f.cutWidth;
-    el.height = f.cutHeight;
-    var ctx = el.getContext("2d", { willReadFrequently: true });
+    if (!spLensCuts || typeof document === "undefined") return whole;
+    var cuts = spLensCuts.get(img);
+    if (!cuts) spLensCuts.set(img, (cuts = new Map()));
+    var key = f.cutX + "," + f.cutY + "," + f.cutWidth + "," + f.cutHeight;
+    var cut = cuts.get(key);
+    if (cut) return cut;
+    var cutAt = perfNow();
+    var el = stableCanvas(f.cutWidth, f.cutHeight);
+    var ctx = el.getContext("2d");
     if (!ctx) return whole;
-    ctx.putImageData(px, -f.cutX, -f.cutY, f.cutX, f.cutY, f.cutWidth, f.cutHeight);
-    cut = { el: el, x: 0, y: 0, px: px };
-    cuts.set(f, cut);
+    if (typeof HTMLCanvasElement !== "undefined" && img instanceof HTMLCanvasElement) {
+      var sheet = img.getContext("2d");
+      if (!sheet) return whole;
+      ctx.putImageData(sheet.getImageData(f.cutX, f.cutY, f.cutWidth, f.cutHeight), 0, 0);
+    } else {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
+    }
+    cut = { el: el, x: 0, y: 0 };
+    cuts.set(key, cut);
+    var took = perfNow() - cutAt;
+    if (took > 2) perfEvent("lens cuts " + f.cutWidth + "x" + f.cutHeight, took);
     return cut;
   }
   // One sprite as the renderer draws it, into a window whose top-left is
@@ -14572,11 +14727,6 @@
         : stableCanvasTexture(scene, SP_LENS_TEXTURE, L, L);
       lens.tex.getContext().clearRect(0, 0, L, L);
       lens.tex.refresh();
-      // The pixels of the sheet nearly everything behind the disc is cut
-      // from, read now, while the scene is being built, rather than the first
-      // time a sprite crosses the disc mid-fight (spLensFrameSource).
-      var sheet = scene.textures.exists("game_asset") && scene.textures.get("game_asset").getSourceImage();
-      if (sheet instanceof HTMLCanvasElement) spLensSheetPixels(lens, sheet);
       spLensFollowButton(scene, lens);
       lens.image = scene.add.image(lens.ox, lens.oy, SP_LENS_TEXTURE);
       lens.image.setOrigin(0, 0);
