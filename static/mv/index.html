@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>MV CREATOR · codemonkey.games</title>
+    <meta name="description" content="MV Creator: a timeline sequencer for music videos. A track, a beat grid, and lanes of subtitles, pictures and events that any web page can listen for.">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+    <script src="/firebase-config.js"></script>
+  </head>
+  <body>
+    <!-- Svelte 5 UI: svelte-src/mv, built by `deno task mv:build`. It plays
+         through /every-maker/timeline.js, so every beat, subtitle and event
+         fires on `document` as em:beat, em:subtitle, em:<name>, and
+         window.mv.on(name, fn) listens from the console or another script. -->
+    <div id="app"></div>
+    <script type="module" src="/mv/app.js"></script>
+  </body>
+</html>
