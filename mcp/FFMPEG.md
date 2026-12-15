@@ -170,3 +170,7 @@ ffmpeg it found and the workspace it is fenced to.
 workspace fence and the filter chains, renders with every tool against real
 ffmpeg (skipped when ffmpeg is missing), and drives the server over stdio with
 the MCP client.
+
+## Posting renders
+
+To send a render to TikTok, see [`posting/POSTING.md`](../posting/POSTING.md).
