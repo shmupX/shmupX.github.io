@@ -6,6 +6,8 @@
 
     <access origin="*" />
     <allow-navigation href="*" />
+    <!-- Links the game opens (staff roll) go to the phone's browser. -->
+    <allow-intent href="https://*/*" />
 
     <preference name="Fullscreen" value="true" />
     <preference name="Orientation" value="portrait" />
