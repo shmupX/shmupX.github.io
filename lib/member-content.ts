@@ -206,6 +206,10 @@ export const REVIEW: readonly string[] = [
   "The engine and the 2028-ai bundle carry tables extracted from Dezaemon " +
   "2's binaries (packages/shmup-engine/data: boss movement and appearance " +
   "scripts, the accompaniment patterns, the tone bank map).",
+  "SQUAD's PS2 build (static/games/squad: squad.iso, squad-usb.zip, play/) " +
+  "carries the Street Fighter bosses' voices and boss_fang_bgm, converted " +
+  "for the PS2 when it was exported; packages/shmup-harbor's sound pack " +
+  "falls back to boss_fang_bgm for any boss without a track.",
   "Online, the Dezaemon shelf still lists the community library from the " +
   "Realtime Database, and eShop entries and emulator cores still download " +
   "on request, as they do on the website.",

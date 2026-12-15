@@ -29,6 +29,20 @@ const GAME_DIR = join(ROOT, "static", "games", "2028-ai");
 
 const ffmpeg = await findFfmpeg();
 const gated = { ignore: ffmpeg === null };
+
+// The bosses' music and voices are the 2028-ai-street-fighter member pack's
+// (lib/member-content.ts): git and the website carry none, so a test that
+// needs the whole stock soundtrack runs only where a pack restored it.
+const restored = (() => {
+  try {
+    return Deno.statSync(join(GAME_DIR, "assets/sounds/boss_bison_bgm.mp3"))
+      .isFile;
+  } catch {
+    return false;
+  }
+})();
+const gatedRestored = { ignore: !restored || gated.ignore };
+
 if (!ffmpeg) {
   console.log("  (sfx pack: skipped — no ffmpeg on this host)");
 }
@@ -63,7 +77,7 @@ Deno.test("every key the port loads has a request, at the port's own path", () =
   );
 });
 
-Deno.test("the base game answers every request", gated, async () => {
+Deno.test("the base game answers every request", gatedRestored, async () => {
   // A key with no source would be a silent effect on the console. With the
   // budget lifted, every one of them has to encode.
   const all = await buildSfxPack(GAME_DIR, { ffmpeg, budgetBytes: Infinity });
@@ -178,7 +192,7 @@ Deno.test("the music keys are the ones the port streams", () => {
   }
 });
 
-Deno.test("the base game answers every music request", gated, () => {
+Deno.test("the base game answers every music request", gatedRestored, () => {
   assertEquals(music!.files.length, bgmRequests().length);
   const staged = new Set(music!.files.map((f) => f.path));
   for (const { path } of bgmRequests()) {
@@ -253,17 +267,21 @@ Deno.test("a boss with a track plays it, once, and the rest stay off", () => {
   assertEquals(bgmPlan([], stock).keys, SCENE_BGM);
 });
 
-Deno.test("only the tracks the stages play are staged", gated, async () => {
-  const two = await buildBgmPack(GAME_DIR, {
-    ffmpeg,
-    bosses: [{ stage: 0, name: "geekstar" }, { stage: 1, name: "Daltonius" }],
-  });
-  assertEquals(two!.keys.sort(), [...SCENE_BGM, "boss_fang_bgm"].sort());
-  assertEquals(two!.alias!["boss_Daltonius_bgm"], "boss_fang_bgm");
-  for (const file of two!.files) {
-    assert(/^assets\/sounds\/\w+\.wav$/.test(file.path), file.path);
-  }
-});
+Deno.test(
+  "only the tracks the stages play are staged",
+  gatedRestored,
+  async () => {
+    const two = await buildBgmPack(GAME_DIR, {
+      ffmpeg,
+      bosses: [{ stage: 0, name: "geekstar" }, { stage: 1, name: "Daltonius" }],
+    });
+    assertEquals(two!.keys.sort(), [...SCENE_BGM, "boss_fang_bgm"].sort());
+    assertEquals(two!.alias!["boss_Daltonius_bgm"], "boss_fang_bgm");
+    for (const file of two!.files) {
+      assert(/^assets\/sounds\/\w+\.wav$/.test(file.path), file.path);
+    }
+  },
+);
 
 /** Peak of an audsrv .adp, decoded the way the SPU2 does. */
 function adpPeak(adp: Uint8Array): number {
