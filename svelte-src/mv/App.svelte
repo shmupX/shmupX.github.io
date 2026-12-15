@@ -973,6 +973,22 @@
     };
   }
 
+  // The subtitle lanes as WebVTT, to copy into a page or a <track>.
+  const vttTime = (x) => {
+    const ms = Math.max(0, Math.round(x * 1000));
+    const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}.${String(ms % 1000).padStart(3, "0")}`;
+  };
+  const vttText = $derived(
+    "WEBVTT\n\n" +
+      project.lanes
+        .filter((l) => l.kind === "subtitle" && !l.muted)
+        .flatMap((l) => l.clips)
+        .toSorted((x, y) => x.start - y.start)
+        .map((c) => `${vttTime(c.start)} --> ${vttTime(c.start + c.len)}\n${c.who ? `<v ${c.who}>` : ""}${String(c.text || "").replace(/\n{2,}/g, "\n")}`)
+        .join("\n\n"),
+  );
+
   const listenCode = `<script type="module">
 import { Timeline } from "https://codemonkey.games/every-maker/timeline.js";
 const mv = await (await fetch("my-video.mv.json")).json();
@@ -1036,6 +1052,11 @@ tl.play();
         <code>em:beat</code>, <code>em:subtitle</code>, <code>em:{eventName(markName)}</code>. An export plays anywhere:
       </p>
       <pre>{listenCode}</pre>
+      <details class="vtt">
+        <summary>SUBTITLES AS VTT</summary>
+        <button onclick={() => navigator.clipboard?.writeText(vttText).then(() => say("Subtitles copied as VTT."))}>COPY</button>
+        <pre>{vttText}</pre>
+      </details>
       <div class="panel-head">LIVE</div>
       <ul class="log">
         {#each log as l (l.id)}
@@ -1532,6 +1553,8 @@ tl.play();
   .lane-body.k-trig { position: relative; }
   .trig-pic { position: absolute; top: 0; bottom: 0; background: var(--warn); opacity: .22; pointer-events: none; }
   .trig-pic.party { background: #ffd23c; opacity: .3; }
+  .vtt summary { cursor: pointer; color: var(--accent); margin: 6px 0; }
+  .vtt pre { max-height: 40vh; }
   .trig { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 0; background: none; min-height: 0; }
   .trig::before { content: ""; position: absolute; inset: 4px; transform: rotate(45deg); background: var(--accent); border: 1px solid var(--bg); }
   .trig span { position: absolute; left: 18px; top: 0; font-size: 9px; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px var(--bg); }
