@@ -5688,7 +5688,7 @@
       { id: "art", en: "ART", ja: "アート" },
       { id: "gameTesting", en: "GAME TESTING", ja: "ゲームテスト" },
       { id: "makerTesting", en: "MAKER TESTING", ja: "メーカーテスト" },
-      { id: "plan", en: "PLAN", ja: "企画" },
+      { id: "marketing", en: "MARKETING", ja: "マーケティング" },
       { id: "program", en: "PROGRAM", ja: "プログラム" },
       { id: "sound", en: "SOUND", ja: "サウンド" },
       { id: "story", en: "STORY", ja: "ストーリー" }
@@ -5699,7 +5699,7 @@
       { id: "mcnamara", name: "SEAMUS MCNAMARA", roles: ["gameTesting"], made: [], cameo: "trooper_" },
       { id: "bass", name: "AGENT BASS", roles: ["makerTesting"], made: [], cameo: "soliderC" },
       { id: "smith", name: "AGENT SMITH", roles: ["makerTesting"], made: [], cameo: "duke_" },
-      { id: "bustillos", name: "JC BUSTILLOS", roles: ["plan"], made: [], cameo: "bison" },
+      { id: "bustillos", name: "JC BUSTILLOS", roles: ["marketing"], made: [], cameo: "bison" },
       { id: "codemonkey", name: "CODEMONKEY.GAMES", roles: ["program"], made: [], cameo: "player" },
       { id: "2d", name: "2-D", roles: ["sound"], made: [], cameo: "fang" },
       { id: "mydifferentbeats", name: "MYDIFFERENTBEATS", roles: ["sound"], made: [], cameo: "vega" },
