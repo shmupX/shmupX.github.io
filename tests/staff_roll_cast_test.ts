@@ -54,6 +54,7 @@ Deno.test("the ending's text roll is the cast's, role by role", () => {
     [".: PROGRAM :.", "CODEMONKEY.GAMES"],
     [".: SOUND :.", "2-D, MYDIFFERENTBEATS, JERREN"],
     [".: STORY :.", "BRANDON, AGENT BENAQUISTA"],
+    [".: SPECIAL THANKS :.", "AGENT ALBER"],
   ]);
 });
 
@@ -161,4 +162,18 @@ Deno.test("Agent Benaquista's face is the red crewmate, from the roll's own shee
   );
   assert(sheet.frames.crewmateRed, "the staff sheet lost the crewmate");
   assert(bundle.includes('path: "/games/2028-ai/assets/staff/faces"'));
+});
+
+Deno.test("Agent Alber is under SPECIAL THANKS, his face read from spriteX's shadow atlas", () => {
+  const { staff } = load();
+  const thanks = staff.roles.find((r) => r.id === "specialThanks")!;
+  assertEquals([thanks.en, thanks.ja], ["SPECIAL THANKS", "スペシャルサンクス"]);
+  assertEquals(staff.roles[staff.roles.length - 1].id, "specialThanks");
+  const alber = staff.people.find((p) => p.id === "alber")!;
+  assertEquals(alber.roles, ["specialThanks"]);
+  assertEquals(alber.face, "shadowDash");
+  // Read in place from Firebase atlases/shadow: a cut over one of its own
+  // frames, never a copy of its pixels in this repo.
+  assert(bundle.includes('rtdb: "atlases/shadow", cuts: { shadowDash: { of: "atlas_s7", x: 31 } }'));
+  assert(bundle.includes("staffLoadRtdbSheet(self, sheet, settle)"));
 });

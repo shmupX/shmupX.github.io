@@ -5999,7 +5999,8 @@
       { id: "marketing", en: "MARKETING", ja: "マーケティング" },
       { id: "program", en: "PROGRAM", ja: "プログラム" },
       { id: "sound", en: "SOUND", ja: "サウンド" },
-      { id: "story", en: "STORY", ja: "ストーリー" }
+      { id: "story", en: "STORY", ja: "ストーリー" },
+      { id: "specialThanks", en: "SPECIAL THANKS", ja: "スペシャルサンクス" }
     ],
     people: [
       { id: "dompom", name: "AGENT DOM POM", roles: ["art"], made: ["Daltonius"], cameo: "soliderA" },
@@ -6013,10 +6014,11 @@
       { id: "mydifferentbeats", name: "MYDIFFERENTBEATS", roles: ["sound"], made: [], cameo: "vega" },
       { id: "jerren", name: "JERREN", roles: ["sound"], made: [], cameo: "barlog", link: "https://linktr.ee/kerndeuce" },
       { id: "brandon", name: "BRANDON", roles: ["story"], made: [], cameo: "sagat" },
-      { id: "benaquista", name: "AGENT BENAQUISTA", roles: ["story"], made: [], cameo: "goki", face: "crewmateRed" }
+      { id: "benaquista", name: "AGENT BENAQUISTA", roles: ["story"], made: [], cameo: "goki", face: "crewmateRed" },
+      { id: "alber", name: "AGENT ALBER", roles: ["specialThanks"], made: [], cameo: "tora", face: "shadowDash" }
     ],
     roll: {
-      duration: 28.6,
+      duration: 30.8,
       loop: true,
       events: [
         { at: 0, type: "walk", who: "dompom" },
@@ -6030,7 +6032,8 @@
         { at: 17.6, type: "hop", who: "mydifferentbeats" },
         { at: 19.8, type: "walk", who: "brandon", from: "right" },
         { at: 22, type: "pace", who: "benaquista" },
-        { at: 24.2, type: "hop", who: "jerren", from: "right" }
+        { at: 24.2, type: "hop", who: "jerren", from: "right" },
+        { at: 26.4, type: "zip", who: "alber" }
       ]
     }
   };
@@ -6040,7 +6043,14 @@
   var STAFF_FACE_SHEETS = [
     { texture: "staffSheet_gs", path: "/games/squad/play/assets/level_atlas" },
     // The roll's own sheet, for a face no game has (crewmateRed).
-    { texture: "staffSheet_faces", path: "/games/2028-ai/assets/staff/faces" }
+    { texture: "staffSheet_faces", path: "/games/2028-ai/assets/staff/faces" },
+    // An atlas in spriteX's library (Firebase atlases/<name>, the json and
+    // png spriteX shows), read in place the same way. A `cuts` entry names
+    // part of one of its frames by that frame's key (`of`) and where to cut it, so
+    // a face can be one character from a frame that holds two (shadowDash
+    // is Shadow's half of atlas_s7, the half with Tikal left out). The cut
+    // is a frame over the atlas's own pixels; nothing is copied.
+    { texture: "staffSheet_spritexShadow", rtdb: "atlases/shadow", cuts: { shadowDash: { of: "atlas_s7", x: 31 } } }
   ];
   // The faces this game's atlas lacks, so the roll knows to load a sheet.
   function staffFacesMissing(textures) {
@@ -6101,6 +6111,50 @@
     }
     return atlas.has(key) ? [key] : [];
   }
+  // Puts one spriteX atlas in as a texture, with its cuts as frames on it,
+  // then calls done(ok). Offline it just fails, and the face falls back.
+  function staffLoadRtdbSheet(scene, sheet, done) {
+    fetch(FIREBASE_DB_URL + "/" + sheet.rtdb + ".json").then(function(res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function(entry) {
+      if (!entry || !entry.json || !entry.png) throw new Error("no atlas at " + sheet.rtdb);
+      var frames = {};
+      var listed = entry.json.frames || {};
+      if (Array.isArray(listed)) {
+        listed.forEach(function(f) { if (f && f.filename) frames[decodeFirebaseKey(f.filename)] = f; });
+      } else {
+        Object.keys(listed).forEach(function(k) { frames[decodeFirebaseKey(k)] = listed[k]; });
+      }
+      var png = String(entry.png);
+      if (png.indexOf("data:") !== 0) png = "data:image/png;base64," + png;
+      var img = new Image();
+      img.onload = function() {
+        try {
+          if (!scene.textures.exists(sheet.texture)) {
+            var tex = scene.textures.addAtlas(sheet.texture, img, { frames: frames });
+            Object.keys(sheet.cuts || {}).forEach(function(name) {
+              var cut = sheet.cuts[name];
+              var f = frames[cut.of] && frames[cut.of].frame;
+              if (!tex || !f) return;
+              var x = cut.x || 0, y = cut.y || 0;
+              tex.add(name, 0, f.x + x, f.y + y, cut.w || f.w - x, cut.h || f.h - y);
+            });
+          }
+          done(true);
+        } catch (e) {
+          console.warn("STAFF ROLL: could not read " + sheet.rtdb, e);
+          done(false);
+        }
+      };
+      img.onerror = function() { done(false); };
+      img.src = png;
+    }).catch(function(e) {
+      console.warn("STAFF ROLL: could not read " + sheet.rtdb, e);
+      done(false);
+    });
+  }
+
   // A person's face: the first character they made, else their cameo.
   // The characters of a person's `made` that this game's atlas can draw. A
   // character from another game (Daltonius flies in gs) draws nowhere else.
@@ -11510,15 +11564,30 @@
         if (this.staffSheetsLoading) return;
         this.staffSheetsLoading = true;
         var self = this;
-        STAFF_FACE_SHEETS.forEach(function(sheet) {
-          if (!self.textures.exists(sheet.texture)) self.load.atlas(sheet.texture, sheet.path + ".png", sheet.path + ".json");
-        });
-        this.load.once("complete", function() {
+        var pending = 1;
+        var queued = false;
+        var settle = function() {
+          if (--pending > 0) return;
           self.staffSheetsLoading = false;
           self.staffSheetsTried = true;
           if (self.scene.isActive() && !self.transitioning) self.showStaffroll();
+        };
+        STAFF_FACE_SHEETS.forEach(function(sheet) {
+          if (self.textures.exists(sheet.texture)) return;
+          if (sheet.rtdb) {
+            pending++;
+            staffLoadRtdbSheet(self, sheet, settle);
+          } else {
+            queued = true;
+            self.load.atlas(sheet.texture, sheet.path + ".png", sheet.path + ".json");
+          }
         });
-        this.load.start();
+        if (queued) {
+          pending++;
+          this.load.once("complete", settle);
+          this.load.start();
+        }
+        settle();
         return;
       }
       this.staffRollPanel = new StaffRollPanel(this);
