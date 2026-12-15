@@ -5626,6 +5626,16 @@
     if (!url) {
       return;
     }
+    // In the Android app, window.open would load the page over the game in
+    // the app's own WebView (config.xml allows navigation anywhere), so hand
+    // it to the phone's browser instead; that needs <allow-intent> for https.
+    try {
+      if (window.cordova && navigator.app && typeof navigator.app.loadUrl === "function") {
+        navigator.app.loadUrl(url, { openExternal: true });
+        return;
+      }
+    } catch (e) {
+    }
     try {
       window.open(url, "_blank");
     } catch (e) {
