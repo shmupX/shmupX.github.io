@@ -203,7 +203,11 @@ Deno.test("2028.Ai's baked record names the soundtrack, and no tone-bank one", a
   for (const [key, url] of Object.entries(SOUNDTRACK)) {
     assertEquals(foo.customAudioURLs[key], url, key);
   }
-  assertEquals(SOUNDTRACK.stage_bgm, "https://easierbycode.com/1.mp3");
+  assertEquals(SOUNDTRACK.stage_bgm, "https://easierbycode.com/sahara.mp3");
+  // Every stage theme but the hidden boss's names the stage track.
+  for (const boss of ["barlog", "bison", "fang", "sagat", "vega"]) {
+    assertEquals(SOUNDTRACK[`boss_${boss}_bgm`], SOUNDTRACK.stage_bgm, boss);
+  }
   assertEquals(SOUNDTRACK.stage_bgm_2min, "https://easierbycode.com/2.mp3");
   assertEquals(SOUNDTRACK.stage_bgm_4min, "https://easierbycode.com/4.mp3");
   // The title plays the four-minute cut.

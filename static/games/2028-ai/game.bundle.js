@@ -4184,7 +4184,7 @@
   // ids of the games that have it. A music key the level also names with
   // LOOP2_BGM_SUFFIX is the new track that loop unlocks, and from then on it
   // is the default in that key's place (stageBgmKey): 2028.Ai's stage track,
-  // stage_bgm (1.mp3), becomes stage_bgm_loop2 (bgm.mp3). Nothing downloads
+  // stage_bgm (sahara.mp3), becomes stage_bgm_loop2 (bgm.mp3). Nothing downloads
   // it before then (stagePlaysAudioKey); once the loop is on it is fetched
   // behind the game (loadLoop2Bgm), and a stage that opens before it lands
   // plays the track it replaces until it does (loop2TakeOver). This is not
