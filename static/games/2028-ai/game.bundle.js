@@ -6540,20 +6540,46 @@
       var lang = this.rollLang;
       var y = 102;
       var self = this;
+      // The rows close up when the cast outgrows the room above the parade
+      // (a role heading is 13 high, a person 14, at full size).
+      var roleCount = 0, personCount = 0;
+      SHMUPX_STAFF.roles.forEach(function(role) {
+        var n = staffPeopleIn(role.id).length;
+        if (n) {
+          roleCount++;
+          personCount += n;
+        }
+      });
+      var room = this.rollFloorY - 40 - y;
+      var squeeze = Math.min(1, room / (roleCount * 13 + personCount * 14));
+      var roleStep = Math.floor(13 * squeeze), personStep = Math.floor(14 * squeeze);
+      var maxW = this.GW - 36;
+      var widthOf = function(parts) {
+        return parts.reduce(function(w, p) {
+          return w + p.width * p.scaleX;
+        }, 0) + (parts.length - 1) * 8;
+      };
       SHMUPX_STAFF.roles.forEach(function(role) {
         var people = staffPeopleIn(role.id);
         if (!people.length) return;
         var parts = [];
         if (lang !== "ja") parts.push(self._rollText(".: " + role.en + " :.", "en", "#ffff00", 0, y + 2));
         if (lang !== "en" && role.ja) parts.push(self._rollText(role.ja, "ja", lang === "both" ? "#ffd27f" : "#ffff00", 0, y));
-        var total = parts.reduce(function(w, p) {
-          return w + p.width;
-        }, 0) + (parts.length - 1) * 8;
+        // A heading too wide for the card (SPECIAL THANKS in EN+JA) drops
+        // its .: :. first, then shrinks to fit.
+        if (widthOf(parts) > maxW && lang !== "ja") parts[0].setText(role.en);
+        if (widthOf(parts) > maxW) {
+          var shrink = maxW / widthOf(parts);
+          parts.forEach(function(p) {
+            p.setScale(shrink);
+          });
+        }
+        var total = widthOf(parts);
         var x = self.GCX - total / 2;
         parts.forEach(function(p) {
           p.setOrigin(0, 0);
           p.x = x;
-          x += p.width + 8;
+          x += p.width * p.scaleX + 8;
           p.setInteractive({ useHandCursor: true });
           p.on("pointerup", function() {
             if (!self.rollClosing) self._toggleRollFilter(role.id);
@@ -6561,7 +6587,7 @@
           rows.add(p);
         });
         self.rollRoleTexts.push({ role: role.id, parts: parts });
-        y += 13;
+        y += roleStep;
         people.forEach(function(person) {
           var label = person.name;
           if (lang === "ja" && person.nameJa) label = person.nameJa;
@@ -6591,7 +6617,7 @@
             rows.add(linkBtn);
           }
           self.rollPersonLines.push({ index: index, text: t, face: face, link: linkBtn, roles: person.roles });
-          y += 14;
+          y += personStep;
         });
       });
       this._refreshRollRows();
