@@ -23,6 +23,9 @@
   let row = $state(-1);
   let pct = $state(0);
   let scoreShown = $state(false);
+  let count = $state(0);
+  let rankShown = $state(false);
+  let stamped = $state(false);
   let toast = $state("");
 
   const card = $derived(STORY[index]);
@@ -44,6 +47,9 @@
     } else if (e.type === "row") row = e.row;
     else if (e.type === "pct") pct = e.value;
     else if (e.type === "score") scoreShown = true;
+    else if (e.type === "count") count = e.value;
+    else if (e.type === "rank") rankShown = true;
+    else if (e.type === "stamp") stamped = true;
   }
 
   function go(i) {
@@ -54,6 +60,9 @@
     row = -1;
     pct = 0;
     scoreShown = false;
+    count = 0;
+    rankShown = false;
+    stamped = false;
     story?.show(i);
     const url = new URL(location.href);
     if (i) url.searchParams.set("card", String(i));
@@ -206,6 +215,7 @@
             {#each card.bubble as line}<span>{line}</span>{/each}
           </div>
         {/if}
+        {#if card.tag}<span class="tag">{card.tag}</span>{/if}
         {#if card.sub}<p class="sub">{card.sub}</p>{/if}
         {#if card.burst}<div class="burst"><span>{card.burst}</span></div>{/if}
 
@@ -235,6 +245,54 @@
                 <b>{month}</b><span>{label}</span>
               </div>
             {/each}
+          </div>
+        {/if}
+
+        {#if card.era}
+          {@const [month, label, tone] = card.era}
+          <div class="era-head {tone}">
+            <b>{month}</b><span>{label}</span>
+          </div>
+          {#if card.line}<p class="line">{card.line}</p>{/if}
+          {#if card.videos}
+          <ul class="videos {tone}">
+            {#each card.videos as title, i}
+              <li class:on={row === i} style="--d: {500 + i * 300}ms">
+                <span class="crt" aria-hidden="true"><i>▶</i></span>
+                <span class="vt">{title}</span>
+              </li>
+            {/each}
+          </ul>
+          {/if}
+          {#if card.dossier}
+            <div class="dossier">
+              <span class="eyes">TOP SECRET · EYES ONLY</span>
+              {#each card.dossier as [k, v], i}
+                <div class="drow" style="--d: {500 + i * 220}ms">
+                  <span>{k}</span>
+                  {#if v === "REDACTED"}<i class="bar" aria-label="redacted"></i>{:else}<b>{v}</b>{/if}
+                </div>
+              {/each}
+              {#if stamped}<span class="stamp">DISCLOSED</span>{/if}
+            </div>
+          {/if}
+        {/if}
+
+        {#if card.fan}
+          {#if card.kicker}<span class="bonus">{card.kicker}</span>{/if}
+          <div class="receipt">
+            <div class="arrows" aria-hidden="true"></div>
+            <h2>{card.fan.headline}</h2>
+            <div class="seal" class:on={rankShown}><span>{rankShown ? card.fan.rank : "?"}</span></div>
+            <h3>{card.fan.channel}</h3>
+            <div class="barcode" aria-hidden="true"></div>
+            <div class="rank">
+              <span class="ticks" aria-hidden="true"></span>
+              <span>GLOBAL RANK<br /><b class:on={rankShown}>{rankShown ? card.fan.rank : "#---"}</b></span>
+              <span class="ticks" aria-hidden="true"></span>
+            </div>
+            <div class="watched"><span>VIDEOS WATCHED</span><b>{count}</b></div>
+            <div class="arrows" aria-hidden="true"></div>
           </div>
         {/if}
 
@@ -546,6 +604,296 @@
   }
   .era.red b {
     color: #d1162a;
+  }
+
+
+  /* YouTube recap tag on the eras card */
+  .tag {
+    position: absolute;
+    top: 7.5cqh;
+    right: 5cqw;
+    padding: 0.7cqh 2.6cqw;
+    background: #ff2a2a;
+    color: #fff;
+    border: 0.6cqw solid #111;
+    font: 900 3cqw var(--font-display, sans-serif);
+    letter-spacing: 0.1em;
+    rotate: 6deg;
+    animation: pop-in 480ms 450ms both;
+  }
+
+  /* One era and its videos */
+  .era-head {
+    position: absolute;
+    top: 4.5cqh;
+    left: 4cqw;
+    right: 4cqw;
+    display: flex;
+    gap: 4cqw;
+    align-items: flex-start;
+    padding: 1.6cqh 4cqw 2.2cqh;
+    border: 0.7cqw solid #111;
+    color: #111;
+    font: 900 5cqw/1.1 var(--font-display, "Arial Black", sans-serif);
+    clip-path: polygon(0 0, 100% 0, 100% 64%, 90% 100%, 0 100%);
+    animation: flip 520ms 100ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+    transform-origin: top center;
+  }
+  .era-head b {
+    flex: 0 0 auto;
+  }
+  .era-head.teal {
+    background: linear-gradient(#9ff0dc, #e6fff8);
+  }
+  .era-head.teal b {
+    color: #0b8a73;
+  }
+  .era-head.violet {
+    background: linear-gradient(#d2baff, #f6f0ff);
+  }
+  .era-head.violet b {
+    color: #7a2ee6;
+  }
+  .era-head.red {
+    background: linear-gradient(#ff9aa4, #ffecee);
+  }
+  .era-head.red b {
+    color: #d1162a;
+  }
+  .videos {
+    position: absolute;
+    top: 24cqh;
+    left: 32cqw;
+    right: 5cqw;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2cqh;
+  }
+  .videos li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9cqh;
+    color: #111;
+    font: 700 4.3cqw/1.15 var(--font-display, sans-serif);
+    transition: transform 160ms;
+    transform-origin: left center;
+    animation: rise 450ms var(--d) both;
+  }
+  .videos li.on {
+    transform: scale(1.04);
+  }
+  .crt {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    border: 0.8cqw solid #111;
+    border-radius: 2cqw;
+    background:
+      repeating-linear-gradient(0deg, rgb(0 0 0 / 0.28) 0 2px, transparent 2px 4px),
+      radial-gradient(circle at 50% 45%, #3a4b7a, #0c1020 75%);
+    box-shadow: 0 0.6cqh 0 rgb(0 0 0 / 0.3);
+    overflow: hidden;
+  }
+  .crt i {
+    font-style: normal;
+    color: rgb(255 255 255 / 0.7);
+    font-size: 9cqw;
+    transition: color 160ms, scale 160ms;
+  }
+  .videos li.on .crt {
+    background:
+      repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 2px, transparent 2px 4px),
+      radial-gradient(circle at 50% 45%, #ff4f6a, #3a0a18 80%);
+  }
+  .videos li.on .crt i {
+    color: #fff;
+    scale: 1.2;
+  }
+  .videos.teal li.on .crt {
+    background:
+      repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 2px, transparent 2px 4px),
+      radial-gradient(circle at 50% 45%, #4fffd2, #063a30 80%);
+  }
+  .videos.violet li.on .crt {
+    background:
+      repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 2px, transparent 2px 4px),
+      radial-gradient(circle at 50% 45%, #b07cff, #1c0a3a 80%);
+  }
+
+
+  .era-head.gold {
+    background: linear-gradient(#ffe08a, #fff8e2);
+  }
+  .era-head.gold b {
+    color: #c78a00;
+  }
+  .line {
+    position: absolute;
+    top: 16cqh;
+    left: 6cqw;
+    right: 6cqw;
+    margin: 0;
+    color: #111;
+    font: 700 3.6cqw/1.3 var(--font-display, sans-serif);
+    animation: rise 450ms 350ms both;
+  }
+  .bg-night .line {
+    color: #fff3a0;
+  }
+  .dossier {
+    position: absolute;
+    top: 25cqh;
+    left: 8cqw;
+    right: 8cqw;
+    padding: 2cqh 5cqw 2.4cqh;
+    background: #e9d3a1;
+    border: 0.6cqw solid #6b4a2b;
+    box-shadow: 0 1cqh 0 rgb(0 0 0 / 0.35);
+    color: #2a1a0c;
+    display: flex;
+    flex-direction: column;
+    gap: 1.3cqh;
+    font: 700 3.7cqw var(--font-mono, monospace);
+    rotate: -2deg;
+    animation: rise 500ms 250ms both;
+  }
+  .eyes {
+    align-self: center;
+    padding: 0.4cqh 2cqw;
+    border: 0.5cqw solid #b3121f;
+    color: #b3121f;
+    font: 900 3.2cqw var(--font-display, sans-serif);
+    letter-spacing: 0.12em;
+  }
+  .drow {
+    display: flex;
+    justify-content: space-between;
+    gap: 3cqw;
+    animation: rise 350ms var(--d) both;
+  }
+  .drow .bar {
+    flex: 0 0 34cqw;
+    height: 2.4cqh;
+    background: #111;
+  }
+  .stamp {
+    position: absolute;
+    right: 3cqw;
+    bottom: 1.5cqh;
+    padding: 0.6cqh 2.4cqw;
+    border: 0.8cqw solid #b3121f;
+    color: #b3121f;
+    font: 900 6cqw var(--font-display, "Arial Black", sans-serif);
+    rotate: -14deg;
+    opacity: 0.85;
+    animation: slam 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .bonus {
+    position: absolute;
+    top: 3.4cqh;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 1;
+    padding: 0.6cqh 3cqw;
+    border-radius: 99px;
+    background: #111;
+    color: #ffc83d;
+    font: 900 3.4cqw var(--font-display, sans-serif);
+    letter-spacing: 0.16em;
+    animation: slam 500ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+
+  /* Top fan receipt */
+  .receipt {
+    position: absolute;
+    top: 7.5cqh;
+    left: 9cqw;
+    right: 9cqw;
+    padding: 1.6cqh 6cqw;
+    background: #fff;
+    box-shadow: 0 1cqh 1.6cqh rgb(0 0 0 / 0.25);
+    color: #111;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.4cqh;
+    font-family: var(--font-display, sans-serif);
+    animation: rise 520ms both;
+  }
+  .receipt .arrows {
+    align-self: stretch;
+    height: 1.6cqh;
+    background: repeating-linear-gradient(90deg, #111 0 2.2cqw, transparent 2.2cqw 3.2cqw);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    mask: repeating-linear-gradient(90deg, #000 0 3.2cqw);
+  }
+  .receipt h2 {
+    margin: 0.6cqh 0 0;
+    font: 900 5.6cqw/1.05 var(--font-display, "Arial Black", sans-serif);
+    text-align: center;
+  }
+  .seal {
+    display: grid;
+    place-items: center;
+    width: 30cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #111;
+    background-image: radial-gradient(rgb(255 80 100 / 0.35) 1px, transparent 1.5px);
+    background-size: 2.4cqw 2.4cqw;
+  }
+  .seal span {
+    color: #ffc83d;
+    font: 900 9cqw/1 var(--font-display, "Arial Black", sans-serif);
+  }
+  .seal.on span {
+    animation: slam 500ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .receipt h3 {
+    margin: 0;
+    font: 900 5cqw var(--font-display, "Arial Black", sans-serif);
+    letter-spacing: 0.06em;
+  }
+  .barcode {
+    align-self: stretch;
+    height: 3cqh;
+    background: repeating-linear-gradient(90deg, #111 0 1px, transparent 1px 3px, #111 3px 5px, transparent 5px 6px);
+  }
+  .rank {
+    align-self: stretch;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    font: 600 4cqw/1.35 var(--font-display, sans-serif);
+  }
+  .rank b {
+    font-weight: 900;
+  }
+  .rank b.on {
+    display: inline-block;
+    animation: slam 500ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .ticks {
+    width: 6cqw;
+    height: 6cqh;
+    background: repeating-linear-gradient(0deg, #111 0 1px, transparent 1px 4px);
+  }
+  .watched {
+    align-self: stretch;
+    display: flex;
+    justify-content: space-between;
+    padding: 1.2cqh 0;
+    border-top: 0.4cqw dashed #111;
+    border-bottom: 0.4cqw dashed #111;
+    font: 900 4.2cqw var(--font-display, sans-serif);
+  }
+  .watched b {
+    font-family: var(--font-mono, monospace);
   }
 
   /* Final boss */
