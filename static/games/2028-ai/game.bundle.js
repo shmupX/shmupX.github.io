@@ -834,13 +834,17 @@
       !canvas || typeof HTMLCanvasElement === "undefined" || !(canvas instanceof HTMLCanvasElement) ||
       typeof canvas.toBlob !== "function" || typeof source.updateSource !== "function"
     ) return Promise.resolve(false);
+    const bakeAt = perfNow();
     return new Promise((resolve) => {
       try {
         canvas.toBlob((blob) => resolve(blob || null), "image/png");
       } catch (_e) {
         resolve(null);
       }
-    }).then((blob) => (blob ? loadImage(blob) : null)).then((img) => {
+    }).then((blob) => {
+      perfEvent("bake " + key + " " + canvas.width + "x" + canvas.height + " png", perfNow() - bakeAt);
+      return blob ? loadImage(blob) : null;
+    }).then((img) => {
       if (!img) return false;
       const current = textures.exists(key) ? textures.get(key) : null;
       if (
@@ -850,7 +854,9 @@
         if (typeof img.src === "string" && img.src.startsWith("blob:")) URL.revokeObjectURL(img.src);
         return false;
       }
+      const swapAt = perfNow();
       source.updateSource(img);
+      perfEvent("bake " + key + " upload", perfNow() - swapAt);
       return true;
     }).catch(() => false);
   }
@@ -969,6 +975,14 @@
     }
   }
   function stackedAtlasCanvas(scene, localSource, image, frameMap) {
+    const stackAt = perfNow();
+    try {
+      return stackedAtlasCanvasNow(scene, localSource, image, frameMap);
+    } finally {
+      perfEvent("stack atlas +" + image.width + "x" + image.height, perfNow() - stackAt);
+    }
+  }
+  function stackedAtlasCanvasNow(scene, localSource, image, frameMap) {
     const localH = localSource.height;
     const width = Math.max(localSource.width, image.width);
     const height = localH + image.height;
@@ -14448,9 +14462,11 @@
     var sheets = lens.sheets || (lens.sheets = new Map());
     var px = sheets.get(img);
     if (px && px.width === img.width && px.height === img.height) return px;
+    var readAt = perfNow();
     var ctx = img.getContext("2d");
     px = ctx ? ctx.getImageData(0, 0, img.width, img.height) : null;
     sheets.set(img, px);
+    perfEvent("lens reads sheet " + img.width + "x" + img.height, perfNow() - readAt);
     return px;
   }
   function spLensFrameSource(lens, f) {
@@ -23859,10 +23875,17 @@
     return typeof performance !== "undefined" ? performance.now() : Date.now();
   }
   var cmgPerf = null;
+  // A one-off piece of work (a bake, a stack, a sheet read), for the readout's
+  // event list: what it was, when, and how long it held the page.
+  function perfEvent(label, ms) {
+    if (!cmgPerf) return;
+    cmgPerf.events.push({ at: Math.round(perfNow() / 100) / 10, label: label, ms: Math.round(ms) });
+    if (cmgPerf.events.length > 60) cmgPerf.events.shift();
+  }
   function armPerfHud(game) {
     if (readParam("perf") !== "1" || typeof document === "undefined") return;
     var P = cmgPerf = {
-      gaps: [], long: [], decodes: [], frame: 0, last: 0, t: 0,
+      gaps: [], long: [], decodes: [], events: [], frame: 0, last: 0, t: 0,
       upd: 0, rnd: 0, up: 0, upPx: 0, lens: 0, steps: 0,
       zeroSteps: 0, multiSteps: 0, framesWithSteps: 0
     };
@@ -23877,6 +23900,10 @@
       var gl = r && r.gl;
       if (!gl || gl.__cmgPerf) return;
       gl.__cmgPerf = true;
+      if (game.canvas) {
+        game.canvas.addEventListener("webglcontextlost", function () { perfEvent("GL CONTEXT LOST", 0); });
+        game.canvas.addEventListener("webglcontextrestored", function () { perfEvent("GL context restored", 0); });
+      }
       ["texImage2D", "texSubImage2D"].forEach(function (name) {
         var fn = gl[name];
         gl[name] = function () {
@@ -23966,6 +23993,9 @@
       P.long.slice(-8).forEach(function (l) {
         lines.push("@" + l.at + "s gap " + l.gap + " upd " + l.upd + " rnd " + l.rnd + " up " + l.up + "/" + l.upKpx + "kpx " +
           l.upMs + "ms lens " + l.lens + " st " + l.steps + " objs " + l.objs + " heap " + l.heap);
+      });
+      P.events.slice(-8).forEach(function (e) {
+        lines.push("ev @" + e.at + "s " + e.label + " " + e.ms + "ms");
       });
       P.decodes.slice(-4).forEach(function (d) {
         lines.push("decode @" + (d.at / 1000).toFixed(1) + "s " + d.mb + "MB -> " + (d.ms == null ? "..." : d.ms + "ms " + d.sec + "s " + d.pcmMB + "MB pcm"));
