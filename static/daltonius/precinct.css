@@ -611,6 +611,20 @@ img.px {
   border-color: var(--accent-2);
 }
 
+/* Once the fight starts, and on through his death scene, DEMO PLAY, PRESS
+   START and the buttons fade out of the way; the title brings them back. */
+.hud-bottom,
+.controls {
+  transition: opacity 0.4s, visibility 0s;
+}
+
+.playing .hud-bottom,
+.playing .controls {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s, visibility 0s 0.4s;
+}
+
 .fade {
   position: fixed;
   inset: 0;
