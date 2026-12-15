@@ -110,5 +110,5 @@ jobs:
               --notes "shmupX as Switch homebrew (nx.js). Copy a .nro to sd:/switch/ and open it from hbmenu (hold R while starting a game for full memory). Rebuilt by the switch-nro workflow."
           fi
           shopt -s nullglob
-          gh release upload switch-nro nro/*/*.nro nro/*/*.sav --clobber
+          gh release upload switch-nro nro/*.nro nro/*.sav nro/*/*.nro nro/*/*.sav --clobber
           gh release view switch-nro --json assets --jq '.assets[] | "\(.name) \(.url)"'
