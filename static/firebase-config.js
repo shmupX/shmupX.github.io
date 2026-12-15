@@ -31,3 +31,65 @@ window.__FIREBASE_CONFIG__ = {
 window.firebaseConfig = window.firebaseConfig || window.__FIREBASE_CONFIG__;
 window.__RTDB_ROOT__ = "shmupX";
 window.__CHARACTERS_DB__ = window.__FIREBASE_CONFIG__.databaseURL + "/" + window.__RTDB_ROOT__;
+
+// Who is writing. A page that also loads firebase-auth-compat.js signs each
+// visitor in anonymously as soon as the deferred SDK has run: no login screen,
+// just an invisible per-browser account, so database rules can tell a real
+// page from a bare script (database.rules.json; README-Technical.md, Locking
+// down the shared database). A page without the auth SDK — an exported app,
+// an older shell — skips this and writes exactly as before, and a sign-in that
+// fails (the provider switched off in the console, no network) costs nothing:
+// the rules in force today do not require it. __FIREBASE_SESSION__ resolves
+// to the signed-in user, or null, for code that wants to wait for it.
+//
+// App Check rides the same hook. With a reCAPTCHA Enterprise site key in
+// __FIREBASE_APPCHECK_SITE_KEY__ the page loads the App Check SDK and attests
+// itself; without one (the default) nothing is loaded. Keep App Check in the
+// console's monitoring mode: enforcing it would also refuse the REST writers
+// that have no page to attest (the MCP server, the desktop export worker, the
+// scripts, the watch bridge).
+window.__FIREBASE_APPCHECK_SITE_KEY__ = window.__FIREBASE_APPCHECK_SITE_KEY__ || "";
+window.__FIREBASE_SESSION__ = window.__FIREBASE_SESSION__ || new Promise(function (resolve) {
+  function start() {
+    var fb = window.firebase;
+    if (!fb || typeof fb.initializeApp !== "function") return resolve(null);
+    try {
+      if (!fb.apps || fb.apps.length === 0) fb.initializeApp(window.__FIREBASE_CONFIG__);
+    } catch (_) {
+      return resolve(null);
+    }
+    var siteKey = window.__FIREBASE_APPCHECK_SITE_KEY__;
+    if (siteKey) {
+      var s = document.createElement("script");
+      s.src = "https://www.gstatic.com/firebasejs/10.12.5/firebase-app-check-compat.js";
+      s.onload = function () {
+        try {
+          fb.appCheck().activate(new fb.appCheck.ReCaptchaEnterpriseProvider(siteKey), true);
+        } catch (e) {
+          console.warn("[firebase] App Check did not start:", e && e.message);
+        }
+      };
+      document.head.appendChild(s);
+    }
+    if (typeof fb.auth !== "function") return resolve(null);
+    var auth = fb.auth();
+    if (auth.currentUser) return resolve(auth.currentUser);
+    var stop = auth.onAuthStateChanged(function (user) {
+      if (!user) return;
+      stop();
+      resolve(user);
+    });
+    auth.signInAnonymously().catch(function (e) {
+      stop();
+      console.info("[firebase] anonymous sign-in unavailable:", e && e.code);
+      resolve(null);
+    });
+  }
+  // Deferred scripts (the compat SDK) have all run by DOMContentLoaded.
+  if (typeof document === "undefined") return resolve(null);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start, { once: true });
+  } else {
+    start();
+  }
+});

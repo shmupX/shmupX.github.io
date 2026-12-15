@@ -1,3 +1,13 @@
+example level
+https://foo.codemonkey.games
+
+here is the level editor where you can make your own
+https://codemonkey.games
+
+bonus level YouTube
+https://youtube.com/shorts/9_i-6YZkuQI?is=ORCYNR4VbyYmQPr6
+
+
 ```
                        _/\/\/\_
                       /########\

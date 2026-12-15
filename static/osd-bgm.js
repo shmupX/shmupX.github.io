@@ -22,7 +22,7 @@
 //
 // A track can be locked: the row offers it only once a game has unlocked it.
 // bgm.mp3 (3:00, a plain MP3) is 2028.Ai's loop 2 — the runs after one that
-// beat its bonus level, RonaGun — where it is the stage music in 1.mp3's
+// beat its bonus level, RonaGun — where it is the stage music in sahara.mp3's
 // place (game.bundle.js, unlockLoop2). The game says so with
 // { type: 'cmg-bgm-unlock', urls }; a URL there only ever unlocks a track of
 // this list, matched exactly, and what is kept (BGM_UNLOCKED_KEY) is the

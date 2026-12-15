@@ -46,11 +46,18 @@ export const LEVEL = "foo";
 const CUT = (minutes: 1 | 2 | 4) => `https://easierbycode.com/${minutes}.mp3`;
 
 /**
+ * Sahara, the stage music since 2026-12-15 (Daniel's pick), in the
+ * one-minute cut's place: every stage plays it, and the five stage themes
+ * name it too. The alien story plays the same file.
+ */
+export const SAHARA = "https://easierbycode.com/sahara.mp3";
+
+/**
  * 2028.Ai's music, as its `customAudioURLs` names it.
  *
- * `stage_bgm` is every stage's track and `stage_bgm_<N>min` the cut for a
- * stage that runs N minutes or longer. The five stage themes name the first
- * cut too, for what reads a level's music by its boss: the exporters, and a
+ * `stage_bgm` is every stage's track, Sahara, and `stage_bgm_<N>min` the cut
+ * for a stage that runs N minutes or longer. The five stage themes name
+ * Sahara too, for what reads a level's music by its boss: the exporters, and a
  * runtime from before the stage tracks. `title_bgm` is the title's, the
  * four-minute cut. The hidden boss's theme is Diamond Eyes, a track of its
  * own, whatever the stage's length.
@@ -63,14 +70,14 @@ const CUT = (minutes: 1 | 2 | 4) => `https://easierbycode.com/${minutes}.mp3`;
  */
 export const SOUNDTRACK: Readonly<Record<string, string>> = {
   boss2_bgm: "https://easierbycode.com/boss.mp3",
-  boss_barlog_bgm: CUT(1),
-  boss_bison_bgm: CUT(1),
-  boss_fang_bgm: CUT(1),
+  boss_barlog_bgm: SAHARA,
+  boss_bison_bgm: SAHARA,
+  boss_fang_bgm: SAHARA,
   boss_goki_bgm: "https://easierbycode.com/diamond-eyes.mp3",
-  boss_sagat_bgm: CUT(1),
-  boss_vega_bgm: CUT(1),
+  boss_sagat_bgm: SAHARA,
+  boss_vega_bgm: SAHARA,
   stage4_bgm: CUT(2),
-  stage_bgm: CUT(1),
+  stage_bgm: SAHARA,
   stage_bgm_loop2: "https://easierbycode.com/bgm.mp3",
   stage_bgm_2min: CUT(2),
   stage_bgm_4min: CUT(4),

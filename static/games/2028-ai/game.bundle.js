@@ -148,6 +148,9 @@
   // The secret level's sounds, in the audio cache: its keys are the game's own
   // keys (boss_bison_bgm), so they cannot share a name with them.
   const SECRET_AUDIO_PREFIX = "secret:";
+  // What fetches and decodes those sounds (loadSecretAudio), held until a run
+  // comes near the secret level (startLateAudio in the game), then cleared.
+  let lateSecretAudio = null;
 
   // The level a record names as its secret level, or null.
   function secretLevelName(levelData) {
@@ -668,6 +671,10 @@
         entry.ops = [];
       } else entry.ops.push(op);
     };
+    // A method handed out unlogged is bound once and kept: the SP lens calls
+    // its contexts dozens of times a frame, and a fresh bind per call was
+    // garbage for the collector to sweep up mid-fight.
+    const bound = new Map();
     const logged = new Proxy(ctx, {
       get(target, prop) {
         const value = Reflect.get(target, prop, target);
@@ -678,7 +685,13 @@
             return value.apply(target, args);
           };
         }
-        return value.bind(target);
+        let fn = bound.get(prop);
+        if (!fn || fn.of !== value) {
+          fn = value.bind(target);
+          fn.of = value;
+          bound.set(prop, fn);
+        }
+        return fn;
       },
       set(target, prop, value) {
         if (!entry.live) note({ set: prop, value });
@@ -692,6 +705,34 @@
     });
     canvas.addEventListener("contextrestored", () => scheduleCanvasRepaint());
     paintedCanvases.push(entry);
+  }
+
+  // A canvas whose texture was baked to an image (bakeCanvasTexture) needs its
+  // recipe no more: Phaser restores that texture from the image. Its log held
+  // every canvas it was drawn from, so foo's atlas, stacked three times, kept
+  // each earlier 2048-wide stack alive behind it (some 75 MB of pixels nothing
+  // showed). The entry goes now, and every entry whose canvas has since been
+  // collected goes on the next few sweeps, which lets the chain behind it go.
+  let canvasSweepTimer = 0;
+  function releaseCanvasRecipe(canvas) {
+    for (let i = paintedCanvases.length - 1; i >= 0; i--) {
+      if (paintedCanvases[i].ref.deref() === canvas) {
+        paintedCanvases[i].ops = [];
+        paintedCanvases[i].live = true;
+        paintedCanvases.splice(i, 1);
+      }
+    }
+    sweepCanvasRecipes(6);
+  }
+  function sweepCanvasRecipes(passes) {
+    if (canvasSweepTimer) clearTimeout(canvasSweepTimer);
+    canvasSweepTimer = setTimeout(() => {
+      canvasSweepTimer = 0;
+      for (let i = paintedCanvases.length - 1; i >= 0; i--) {
+        if (!paintedCanvases[i].ref.deref()) paintedCanvases.splice(i, 1);
+      }
+      if (passes > 1) sweepCanvasRecipes(passes - 1);
+    }, 5000);
   }
 
   function canvasContextLost(ctx) {
@@ -819,7 +860,108 @@
   // decoded again. Until the PNG is ready the canvas, with its recipe, stands
   // in. Resolves false and changes nothing where it cannot: no toBlob, a Phaser
   // without updateSource, or a texture re-stacked or removed meanwhile.
+  //
+  // The bake itself must cost the game nothing, and it cost a lot. A canvas's
+  // toBlob PNG is encoded on the page's own thread in Chrome, in idle slices
+  // that are finished in one go once they run late, and foo's atlas is stacked
+  // three times as it loads (its own art, the Cyber-Liberty sheet, the secret
+  // level's art), each stack baking its own 2048-wide sheet: three PNGs of
+  // about 2048 x 3000 that took 2.7 s of encoding on a desktop and far longer on
+  // a phone, so they ran on into the title and the first stage, and the swap
+  // then decoded the PNG and uploaded the whole sheet to the GPU again in the
+  // middle of a frame. So a bake now waits until its texture has stopped
+  // changing (BAKE_SETTLE_MS, so the three stacks make one PNG), encodes in a
+  // worker where one is to be had (OffscreenCanvas), decodes the image off the
+  // page's thread before it is used, and swaps it in without an upload under
+  // WebGL: the GPU already holds those very pixels, uploaded from the canvas,
+  // so only what Phaser re-uploads from after a GPU reset (the source and the
+  // GL texture's `pixels`) changes.
+  const BAKE_SETTLE_MS = 1500;
+  const pendingBakes = typeof WeakMap === "function" ? new WeakMap() : null;
   function bakeCanvasTexture(textures, key) {
+    if (!pendingBakes || !textures || typeof textures !== "object") return bakeCanvasTextureNow(textures, key);
+    let byKey = pendingBakes.get(textures);
+    if (!byKey) pendingBakes.set(textures, (byKey = new Map()));
+    const before = byKey.get(key);
+    if (before) {
+      clearTimeout(before.timer);
+      before.resolve(false);
+    }
+    return new Promise((resolve) => {
+      const entry = { resolve, timer: 0 };
+      entry.timer = setTimeout(() => {
+        if (byKey.get(key) === entry) byKey.delete(key);
+        bakeCanvasTextureNow(textures, key).then(resolve, () => resolve(false));
+      }, BAKE_SETTLE_MS);
+      byKey.set(key, entry);
+    });
+  }
+
+  // PNG-encode a canvas off the page's thread: an ImageBitmap of it goes to a
+  // worker that paints it on an OffscreenCanvas and encodes that. Null where a
+  // browser has no such worker; canvasPngBlob then falls back to toBlob.
+  let pngWorker = null;
+  let pngWorkerBroken = false;
+  let pngJobSeq = 0;
+  const pngJobs = new Map();
+  function pngWorkerFor() {
+    if (pngWorker || pngWorkerBroken) return pngWorker;
+    try {
+      if (
+        typeof Worker !== "function" || typeof OffscreenCanvas !== "function" ||
+        typeof createImageBitmap !== "function" || typeof Blob !== "function" ||
+        typeof OffscreenCanvas.prototype.convertToBlob !== "function"
+      ) throw new Error("no OffscreenCanvas worker");
+      const code = "self.onmessage=function(e){var d=e.data;try{var c=new OffscreenCanvas(d.bitmap.width,d.bitmap.height);" +
+        "c.getContext('2d').drawImage(d.bitmap,0,0);d.bitmap.close();c.convertToBlob({type:'image/png'})" +
+        ".then(function(b){self.postMessage({id:d.id,blob:b})},function(){self.postMessage({id:d.id,blob:null})})}" +
+        "catch(_e){self.postMessage({id:d.id,blob:null})}};";
+      const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+      pngWorker = new Worker(url);
+      pngWorker.onmessage = (e) => {
+        const job = pngJobs.get(e.data && e.data.id);
+        if (!job) return;
+        pngJobs.delete(e.data.id);
+        job(e.data.blob || null);
+      };
+      pngWorker.onerror = () => {
+        pngWorkerBroken = true;
+        for (const job of pngJobs.values()) job(null);
+        pngJobs.clear();
+        try {
+          pngWorker.terminate();
+        } catch (_e) { /* already gone */ }
+        pngWorker = null;
+      };
+    } catch (_e) {
+      pngWorkerBroken = true;
+      pngWorker = null;
+    }
+    return pngWorker;
+  }
+  function canvasPngBlob(canvas) {
+    const onPage = () => new Promise((resolve) => {
+      try {
+        canvas.toBlob((blob) => resolve(blob || null), "image/png");
+      } catch (_e) {
+        resolve(null);
+      }
+    });
+    const worker = pngWorkerFor();
+    if (!worker) return onPage();
+    return createImageBitmap(canvas).then((bitmap) => new Promise((resolve) => {
+      const id = ++pngJobSeq;
+      pngJobs.set(id, resolve);
+      try {
+        worker.postMessage({ id, bitmap }, [bitmap]);
+      } catch (_e) {
+        pngJobs.delete(id);
+        resolve(null);
+      }
+    })).catch(() => null).then((blob) => blob || onPage());
+  }
+
+  function bakeCanvasTextureNow(textures, key) {
     let texture = null;
     let source = null;
     let canvas = null;
@@ -834,23 +976,42 @@
       !canvas || typeof HTMLCanvasElement === "undefined" || !(canvas instanceof HTMLCanvasElement) ||
       typeof canvas.toBlob !== "function" || typeof source.updateSource !== "function"
     ) return Promise.resolve(false);
-    return new Promise((resolve) => {
-      try {
-        canvas.toBlob((blob) => resolve(blob || null), "image/png");
-      } catch (_e) {
-        resolve(null);
-      }
-    }).then((blob) => (blob ? loadImage(blob) : null)).then((img) => {
-      if (!img) return false;
+    const bakeAt = perfNow();
+    const stale = () => {
       const current = textures.exists(key) ? textures.get(key) : null;
-      if (
-        current !== texture || source.image !== canvas ||
-        img.naturalWidth !== canvas.width || img.naturalHeight !== canvas.height
-      ) {
+      return current !== texture || source.image !== canvas;
+    };
+    return canvasPngBlob(canvas).then((blob) => {
+      perfEvent("bake " + key + " " + canvas.width + "x" + canvas.height + " png", perfNow() - bakeAt);
+      return blob && !stale() ? loadImage(blob) : null;
+    }).then((img) => {
+      if (!img) return null;
+      // Decoded now, off the page's thread, rather than in the first frame
+      // that draws it or the upload that reads it.
+      return typeof img.decode === "function" ? img.decode().then(() => img, () => img) : img;
+    }).then((img) => {
+      if (!img) return false;
+      if (stale() || img.naturalWidth !== canvas.width || img.naturalHeight !== canvas.height) {
         if (typeof img.src === "string" && img.src.startsWith("blob:")) URL.revokeObjectURL(img.src);
         return false;
       }
-      source.updateSource(img);
+      const swapAt = perfNow();
+      const gl = source.glTexture;
+      if (gl && typeof gl.update === "function" && "pixels" in gl) {
+        // The same pixels are on the GPU already: swap what a GPU reset
+        // re-uploads from, and upload nothing now.
+        const update = source.update;
+        source.update = function () { return this; };
+        try {
+          source.updateSource(img);
+        } finally {
+          delete source.update;
+          if (source.update !== update) source.update = update;
+        }
+        gl.pixels = img;
+      } else source.updateSource(img);
+      releaseCanvasRecipe(canvas);
+      perfEvent("bake " + key + " swap", perfNow() - swapAt);
       return true;
     }).catch(() => false);
   }
@@ -969,6 +1130,14 @@
     }
   }
   function stackedAtlasCanvas(scene, localSource, image, frameMap) {
+    const stackAt = perfNow();
+    try {
+      return stackedAtlasCanvasNow(scene, localSource, image, frameMap);
+    } finally {
+      perfEvent("stack atlas +" + image.width + "x" + image.height, perfNow() - stackAt);
+    }
+  }
+  function stackedAtlasCanvasNow(scene, localSource, image, frameMap) {
     const localH = localSource.height;
     const width = Math.max(localSource.width, image.width);
     const height = localH + image.height;
@@ -1321,6 +1490,42 @@
             return false;
           }
           return this._stackAtlas(img, this._withoutStockCutins(img, levelData.atlasFrames), atlasKey);
+        });
+      }
+      // A ship drawn on a sheet that lives elsewhere (playerData.sheet: { url,
+      // frameWidth, frameHeight }) is read from there in place, not copied into
+      // the level's atlas: its cells, left to right and top to bottom, are laid
+      // over the names in playerData.texture (_stackAtlas, incoming wins). foo
+      // flies Daniel's female Cyber-Liberty this way, from easierbycode.com's
+      // assets/spritesheets/cyber-liberty.png. A sheet that does not load (no
+      // network, an exported app) leaves the atlas's own frames of those names.
+      applyPlayerSheet(levelData, atlasKey) {
+        const pd = levelData && levelData.playerData;
+        const sheet = pd && pd.sheet;
+        const names = pd && Array.isArray(pd.texture) ? pd.texture : [];
+        if (!sheet || typeof sheet.url !== "string" || !/^https:\/\//.test(sheet.url) || !names.length || typeof Image === "undefined") {
+          return Promise.resolve(false);
+        }
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = sheet.url;
+        }).then((img) => {
+          if (!img) {
+            console.warn("Player sheet failed to load, using the atlas's ship: " + sheet.url);
+            return false;
+          }
+          const fw = sheet.frameWidth > 0 ? sheet.frameWidth : img.height;
+          const fh = sheet.frameHeight > 0 ? sheet.frameHeight : img.height;
+          const cols = Math.max(1, Math.floor(img.width / fw));
+          const rows = Math.max(1, Math.floor(img.height / fh));
+          const frames = {};
+          names.forEach((name, i) => {
+            if (i < cols * rows) frames[name] = { frame: { x: (i % cols) * fw, y: Math.floor(i / cols) * fh, w: fw, h: fh } };
+          });
+          return this._stackAtlas(img, frames, atlasKey);
         });
       }
       // Stack `image` beneath the loaded atlas and rebuild the frame map so both
@@ -1953,7 +2158,12 @@
 
       // The secret level's own sounds, decoded behind the game instead of with
       // its own: the run needs them minutes from now, if at all, and a song is
-      // megabytes. Each lands in the audio cache as "secret:<key>", and
+      // megabytes. Nor are they fetched at load any more: foo's secret level
+      // brings a five-minute song, 99 MB once decoded, which sat in a phone's
+      // memory from the title on, beside the game's own music, for a level few
+      // runs reach. The keys go on the list now; the fetch and the decode wait
+      // for a run on the stage before the secret level's first, or inside it
+      // (startLateAudio), and the stage waits for its song (awaitSecretBgm). Each lands in the audio cache as "secret:<key>", and
       // span.audioKeys lists the keys that are in or still coming, which is
       // what the stage picks its music from. One that fails leaves the list,
       // and the stage plays the game's own track for it.
@@ -1971,7 +2181,7 @@
           (byUrl[url] = byUrl[url] || []).push(key);
           span.audioKeys.push(key);
         }
-        for (const url in byUrl) {
+        lateSecretAudio = () => Object.keys(byUrl).forEach((url) => {
           fetch(url).then((res) => {
             if (!res.ok) throw new Error("HTTP " + res.status);
             return res.arrayBuffer();
@@ -1981,7 +2191,7 @@
             console.warn("Secret level audio failed to load (" + url + "):", err);
             span.audioKeys = span.audioKeys.filter((k) => byUrl[url].indexOf(k) < 0);
           });
-        }
+        });
       }
 
       // ---- Custom audio -----------------------------------------------------
@@ -2246,7 +2456,7 @@
         return this.fetchLevel(levelName, o).then((data) => {
           const levelKey = this.resolvedLevelName || levelName;
           if ((explicitLevel || exportedApp) && !(data && data.ownCutin)) this.applyCustomCutin(o.atlasKey, o.customCutinKey);
-          return this.applyCabinet(data).then(() => this.applyUiAtlases(data).then(() => this.mergeAtlas(data, o.atlasKey)).then(() => this.applyStageBackgrounds(data)).then(() => {
+          return this.applyCabinet(data).then(() => this.applyUiAtlases(data).then(() => this.mergeAtlas(data, o.atlasKey)).then(() => this.applyPlayerSheet(data, o.atlasKey)).then(() => this.applyStageBackgrounds(data)).then(() => {
             const recipe = this.mergeRecipe(baseRecipe, data, o.atlasKey);
             this.applyTitleImages(data, o.titleImageKeys);
             // What of its title the level brought, and its name, for TitleScene
@@ -4133,6 +4343,9 @@
     // A loop-2 track is fetched behind the game, and only once the loop is
     // unlocked (loadLoop2Bgm): a run that never gets there never downloads it.
     if (isLoop2BgmKey(key)) return false;
+    // A track only a hidden boss plays comes down when a run nears him
+    // (LATE_BGM_STAGE, loadLateBgm), not with the game.
+    if (isLateBgmKey(key)) return false;
     if (stageBgmMinutes(key) < 0) return true;
     var ids = recipeStageIds(recipe);
     for (var i = 0; i < ids.length; i++) {
@@ -4148,7 +4361,7 @@
   // ids of the games that have it. A music key the level also names with
   // LOOP2_BGM_SUFFIX is the new track that loop unlocks, and from then on it
   // is the default in that key's place (stageBgmKey): 2028.Ai's stage track,
-  // stage_bgm (1.mp3), becomes stage_bgm_loop2 (bgm.mp3). Nothing downloads
+  // stage_bgm (sahara.mp3), becomes stage_bgm_loop2 (bgm.mp3). Nothing downloads
   // it before then (stagePlaysAudioKey); once the loop is on it is fetched
   // behind the game (loadLoop2Bgm), and a stage that opens before it lands
   // plays the track it replaces until it does (loop2TakeOver). This is not
@@ -4222,15 +4435,6 @@
     if (!onLoop2() || gameState.lowModeFlg || typeof fetch !== "function") return;
     var ctx = game && game.sound && game.sound.context;
     if (!ctx || typeof ctx.decodeAudioData !== "function" || !game.cache || !game.cache.audio) return;
-    var manifest = {};
-    try {
-      manifest = game.cache.json.exists(DEFAULTS.audio.manifestKey) ? game.cache.json.get(DEFAULTS.audio.manifestKey) || {} : {};
-    } catch (e) {
-    }
-    var downloaded = {};
-    for (var mk in manifest) downloaded[manifest[mk]] = true;
-    var baseEl = typeof document !== "undefined" ? document.getElementById(DEFAULTS.audio.baseUrlElementId) : null;
-    var baseUrl = baseEl ? baseEl.textContent.trim() : "./";
     var byUrl = {};
     var own = loop2BgmURLs();
     for (var key in own) {
@@ -4240,18 +4444,7 @@
     }
     Object.keys(byUrl).forEach(function(url) {
       var keys = byUrl[url];
-      var file = customBgmFileName(url);
-      var sources = downloaded[file] ? [baseUrl + DEFAULTS.audio.customBgmDir + file, url] : [url];
-      var fetchFrom = function(i) {
-        return fetch(sources[i]).then(function(res) {
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          return res.arrayBuffer();
-        }).catch(function(err) {
-          if (i + 1 < sources.length) return fetchFrom(i + 1);
-          throw err;
-        });
-      };
-      fetchFrom(0).then(function(bytes) {
+      fetchBgmBytes(game, url).then(function(bytes) {
         return ctx.decodeAudioData(bytes);
       }).then(function(buffer) {
         for (var i = 0; i < keys.length; i++) game.cache.audio.add(keys[i], buffer);
@@ -4289,6 +4482,116 @@
     scene.stageBgmName = key;
     scene.playBgm(key, base);
     return true;
+  }
+  // A track's bytes: the deploy's downloaded copy where its custom-bgm
+  // manifest has one, else the source URL.
+  function fetchBgmBytes(game, url) {
+    var manifest = {};
+    try {
+      manifest = game.cache.json.exists(DEFAULTS.audio.manifestKey) ? game.cache.json.get(DEFAULTS.audio.manifestKey) || {} : {};
+    } catch (e) {
+    }
+    var downloaded = {};
+    for (var mk in manifest) downloaded[manifest[mk]] = true;
+    var baseEl = typeof document !== "undefined" ? document.getElementById(DEFAULTS.audio.baseUrlElementId) : null;
+    var baseUrl = baseEl ? baseEl.textContent.trim() : "./";
+    var file = customBgmFileName(url);
+    var sources = downloaded[file] ? [baseUrl + DEFAULTS.audio.customBgmDir + file, url] : [url];
+    var fetchFrom = function(i) {
+      return fetch(sources[i]).then(function(res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.arrayBuffer();
+      }).catch(function(err) {
+        if (i + 1 < sources.length) return fetchFrom(i + 1);
+        throw err;
+      });
+    };
+    return fetchFrom(0);
+  }
+  // ---- Music decoded late ------------------------------------------------
+  // Every track a level names used to be decoded as the game loaded, and a
+  // decoded song is big: foo's came to some 350 MB on the title screen, the
+  // hidden boss's theme (Diamond Eyes, 85 MB) and the secret level's song
+  // (99 MB) among them, both for parts of the game most runs never see. That
+  // much memory on a phone is room the game's own frames do not get. So a key
+  // here is skipped at load (stagePlaysAudioKey) and fetched and decoded behind
+  // the game once a run starts the stage it can be heard on, its number here:
+  // Akuma comes after stage 3's boss, a minute in. Until it lands the stock
+  // track the game shipped stays under the key; a hidden boss who arrives
+  // first keeps the stage's music until his own is in (whenLateBgm), and a
+  // track that fails leaves the stock one. A key whose track the level also
+  // names for a key loaded up front is filed from that one at once.
+  var LATE_BGM_STAGE = { boss_goki_bgm: 3 };
+  var lateBgm = {};
+  function isLateBgmKey(key) {
+    return Object.prototype.hasOwnProperty.call(LATE_BGM_STAGE, key);
+  }
+  function loadLateBgm(game, key) {
+    if (lateBgm[key] || gameState.lowModeFlg || typeof fetch !== "function") return;
+    var urls = gameState.bgmSourceURLs;
+    var url = urls && typeof urls[key] === "string" ? urls[key] : "";
+    var ctx = game && game.sound && game.sound.context;
+    if (!url || !ctx || typeof ctx.decodeAudioData !== "function" || !game.cache || !game.cache.audio) return;
+    var state = lateBgm[key] = { done: false, waiters: [] };
+    var land = function(buffer) {
+      if (buffer) {
+        try {
+          var stale = game.sound.get(key);
+          if (stale && !stale.isPlaying) game.sound.removeByKey(key);
+        } catch (e) {
+        }
+        game.cache.audio.add(key, buffer);
+      }
+      state.done = true;
+      var waiters = state.waiters;
+      state.waiters = [];
+      for (var i = 0; i < waiters.length; i++) {
+        try {
+          waiters[i](!!buffer);
+        } catch (e) {
+        }
+      }
+    };
+    for (var other in urls) {
+      if (other === key || urls[other] !== url || isLateBgmKey(other) || isLoop2BgmKey(other)) continue;
+      if (stageBgmMinutes(other) >= 0 && RESOURCE_PATHS[other]) continue;
+      if (game.cache.audio.exists(other)) {
+        land(game.cache.audio.get(other));
+        return;
+      }
+    }
+    fetchBgmBytes(game, url).then(function(bytes) {
+      return ctx.decodeAudioData(bytes);
+    }).then(land, function(err) {
+      console.warn("Late audio failed to load (" + url + "):", err);
+      land(null);
+    });
+  }
+  // The scene's stage music is starting on `stageId`: fetch what that stage,
+  // or the next, can play (LATE_BGM_STAGE: only on that very stage, so a run
+  // opened straight onto the secret level does not decode Akuma's theme; a
+  // secret level's sounds from the stage before its first).
+  function startLateAudio(scene, stageId) {
+    var game = scene && scene.sys && scene.sys.game;
+    for (var key in LATE_BGM_STAGE) {
+      if (stageId === LATE_BGM_STAGE[key]) loadLateBgm(game, key);
+    }
+    var secret = secretSpan(scene.recipe || recipeData());
+    if (secret && stageId >= secret.first - 1 && lateSecretAudio) {
+      var start = lateSecretAudio;
+      lateSecretAudio = null;
+      start();
+    }
+  }
+  // Run `then(landed)` once a late key is in (at once where it is in, or was
+  // never late); false, at once, where it is not coming.
+  function whenLateBgm(game, key, then) {
+    if (!isLateBgmKey(key)) return then(true);
+    if (!lateBgm[key]) loadLateBgm(game, key);
+    var state = lateBgm[key];
+    if (!state) return then(false);
+    if (state.done) return then(true);
+    state.waiters.push(then);
   }
   // Once the game is known (the boot, startGameScores): whether this browser
   // has beaten it through its bonus level already, and if so its loop-2
@@ -5674,6 +5977,15 @@
   // nothing to memory on hardware that the game did not load anyway. A key
   // the atlas lacks just draws no sprite.
   //
+  // `face` (optional) picks the person's icon by key, ahead of `made` and
+  // `cameo`. A face this game's atlas lacks is read from another game's
+  // sheet the site already serves (STAFF_FACE_SHEETS), in place: Clevin
+  // flies in gs, so foo's roll shows him from gs's own sheet, not a copy.
+  //
+  // `link` (optional, https only) brings back what the 2019 roll had: a name
+  // with a link button beside it (staffrollLinkBtn.gif, the stock button)
+  // that opens the person's page, on the row and on their card.
+  //
   // `roll` is the parade along the card's floor, written as an every maker
   // Production (static/every-maker/timeline.js): events on a clock, each
   // `type` a motion and `who` the person it moves, `tag` the line that rides
@@ -5684,26 +5996,29 @@
       { id: "art", en: "ART", ja: "アート" },
       { id: "gameTesting", en: "GAME TESTING", ja: "ゲームテスト" },
       { id: "makerTesting", en: "MAKER TESTING", ja: "メーカーテスト" },
-      { id: "plan", en: "PLAN", ja: "企画" },
+      { id: "marketing", en: "MARKETING", ja: "マーケティング" },
       { id: "program", en: "PROGRAM", ja: "プログラム" },
       { id: "sound", en: "SOUND", ja: "サウンド" },
-      { id: "story", en: "STORY", ja: "ストーリー" }
+      { id: "story", en: "STORY", ja: "ストーリー" },
+      { id: "specialThanks", en: "SPECIAL THANKS", ja: "スペシャルサンクス" }
     ],
     people: [
-      { id: "dompom", name: "AGENT DOM POM", roles: ["art"], made: [], cameo: "soliderA" },
-      { id: "preslar", name: "AGENT PRESLAR", roles: ["art"], made: [], cameo: "soliderB" },
+      { id: "dompom", name: "AGENT DOM POM", roles: ["art"], made: ["Daltonius"], cameo: "soliderA" },
+      { id: "preslar", name: "AGENT PRESLAR", roles: ["art"], made: [], cameo: "soliderB", face: "clevin" },
       { id: "mcnamara", name: "SEAMUS MCNAMARA", roles: ["gameTesting"], made: [], cameo: "trooper_" },
       { id: "bass", name: "AGENT BASS", roles: ["makerTesting"], made: [], cameo: "soliderC" },
       { id: "smith", name: "AGENT SMITH", roles: ["makerTesting"], made: [], cameo: "duke_" },
-      { id: "bustillos", name: "JC BUSTILLOS", roles: ["plan"], made: [], cameo: "bison" },
-      { id: "codemonkey", name: "CODEMONKEY.GAMES", roles: ["program"], made: [], cameo: "player" },
+      { id: "bustillos", name: "JC BUSTILLOS", roles: ["marketing"], made: [], cameo: "bison" },
+      { id: "codemonkey", name: "CODEMONKEY.GAMES", roles: ["program"], face: "goki", made: ["trump", "elon", "flirtyGirl", "monkeyBrain", "stickman", "tiger", "redEyeOcto", "ufo", "flirtyRevenge", "orbous", "asteroidFace", "pyramidNewer"], cameo: "player" },
       { id: "2d", name: "2-D", roles: ["sound"], made: [], cameo: "fang" },
-      { id: "mydifferentbeats", name: "MYDIFFERENTBEATS", roles: ["sound"], made: [], cameo: "vega" },
+      { id: "mydifferentbeats", name: "MYDIFFERENTBEATS", roles: ["sound"], made: [], cameo: "vega", link: "https://www.instagram.com/edwin_robinson_ii/" },
+      { id: "jerren", name: "JERREN", roles: ["sound"], made: [], cameo: "barlog", link: "https://linktr.ee/kerndeuce" },
       { id: "brandon", name: "BRANDON", roles: ["story"], made: [], cameo: "sagat" },
-      { id: "benaquista", name: "AGENT BENAQUISTA", roles: ["story"], made: [], cameo: "goki" }
+      { id: "benaquista", name: "AGENT BENAQUISTA", roles: ["story"], made: [], cameo: "goki", face: "crewmateRed" },
+      { id: "alber", name: "AGENT ALBER", roles: ["specialThanks"], made: [], cameo: "tora", face: "shadowDash" }
     ],
     roll: {
-      duration: 26,
+      duration: 30.8,
       loop: true,
       events: [
         { at: 0, type: "walk", who: "dompom" },
@@ -5716,10 +6031,34 @@
         { at: 15.4, type: "float", who: "2d", from: "right" },
         { at: 17.6, type: "hop", who: "mydifferentbeats" },
         { at: 19.8, type: "walk", who: "brandon", from: "right" },
-        { at: 22, type: "pace", who: "benaquista" }
+        { at: 22, type: "pace", who: "benaquista" },
+        { at: 24.2, type: "hop", who: "jerren", from: "right" },
+        { at: 26.4, type: "zip", who: "alber" }
       ]
     }
   };
+  // Other games' sheets the site already serves, read in place when a
+  // person's `face` is not in the running game's atlas. Loaded only then,
+  // once, when the STAFF ROLL opens.
+  var STAFF_FACE_SHEETS = [
+    { texture: "staffSheet_gs", path: "/games/squad/play/assets/level_atlas" },
+    // The roll's own sheet, for a face no game has (crewmateRed).
+    { texture: "staffSheet_faces", path: "/games/2028-ai/assets/staff/faces" },
+    // An atlas in spriteX's library (Firebase atlases/<name>, the json and
+    // png spriteX shows), read in place the same way. A `cuts` entry names
+    // part of one of its frames by that frame's key (`of`) and where to cut it, so
+    // a face can be one character from a frame that holds two (shadowDash
+    // is Shadow's half of atlas_s7, the half with Tikal left out). The cut
+    // is a frame over the atlas's own pixels; nothing is copied.
+    { texture: "staffSheet_spritexShadow", rtdb: "atlases/shadow", cuts: { shadowDash: { of: "atlas_s7", x: 31 } } }
+  ];
+  // The faces this game's atlas lacks, so the roll knows to load a sheet.
+  function staffFacesMissing(textures) {
+    var atlas = textures.get("game_asset");
+    return SHMUPX_STAFF.people.some(function(p) {
+      return p.face && !staffCharacterFrames(atlas, p.face).length;
+    });
+  }
   // How long each motion takes to cross the floor, in seconds.
   var STAFF_MOTION_SECONDS = { walk: 6, hop: 5, pace: 7, float: 6, zip: 2.4 };
   function staffRole(id) {
@@ -5753,25 +6092,90 @@
   // atlas has none of them.
   function staffCharacterFrames(atlas, key) {
     if (!atlas || !key) return [];
+    // A level's own art comes in as .png (trump1.png, Daltonius_idle0.png),
+    // and some series start at 1, so both are tried.
     var patterns = [
       function(i) { return key + "_idle" + i + ".gif"; },
+      function(i) { return key + "_idle" + i + ".png"; },
       function(i) { return key + i + ".gif"; },
+      function(i) { return key + i + ".png"; },
       function(i) { return key + "0" + i + ".gif"; },
       function(i) { return key + i; },
       function(i) { return key + "_" + i; }
     ];
     for (var p = 0; p < patterns.length; p++) {
       var out = [];
-      for (var i = 0; i < 16 && atlas.has(patterns[p](i)); i++) out.push(patterns[p](i));
+      var first = atlas.has(patterns[p](0)) ? 0 : 1;
+      for (var i = first; i < first + 16 && atlas.has(patterns[p](i)); i++) out.push(patterns[p](i));
       if (out.length) return out;
     }
     return atlas.has(key) ? [key] : [];
   }
+  // Puts one spriteX atlas in as a texture, with its cuts as frames on it,
+  // then calls done(ok). Offline it just fails, and the face falls back.
+  function staffLoadRtdbSheet(scene, sheet, done) {
+    fetch(FIREBASE_DB_URL + "/" + sheet.rtdb + ".json").then(function(res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function(entry) {
+      if (!entry || !entry.json || !entry.png) throw new Error("no atlas at " + sheet.rtdb);
+      var frames = {};
+      var listed = entry.json.frames || {};
+      if (Array.isArray(listed)) {
+        listed.forEach(function(f) { if (f && f.filename) frames[decodeFirebaseKey(f.filename)] = f; });
+      } else {
+        Object.keys(listed).forEach(function(k) { frames[decodeFirebaseKey(k)] = listed[k]; });
+      }
+      var png = String(entry.png);
+      if (png.indexOf("data:") !== 0) png = "data:image/png;base64," + png;
+      var img = new Image();
+      img.onload = function() {
+        try {
+          if (!scene.textures.exists(sheet.texture)) {
+            var tex = scene.textures.addAtlas(sheet.texture, img, { frames: frames });
+            Object.keys(sheet.cuts || {}).forEach(function(name) {
+              var cut = sheet.cuts[name];
+              var f = frames[cut.of] && frames[cut.of].frame;
+              if (!tex || !f) return;
+              var x = cut.x || 0, y = cut.y || 0;
+              tex.add(name, 0, f.x + x, f.y + y, cut.w || f.w - x, cut.h || f.h - y);
+            });
+          }
+          done(true);
+        } catch (e) {
+          console.warn("STAFF ROLL: could not read " + sheet.rtdb, e);
+          done(false);
+        }
+      };
+      img.onerror = function() { done(false); };
+      img.src = png;
+    }).catch(function(e) {
+      console.warn("STAFF ROLL: could not read " + sheet.rtdb, e);
+      done(false);
+    });
+  }
+
   // A person's face: the first character they made, else their cameo.
-  function staffFaceKey(person) {
+  // The characters of a person's `made` that this game's atlas can draw. A
+  // character from another game (Daltonius flies in gs) draws nowhere else.
+  function staffMadeHere(person, atlas) {
+    if (!person || !person.made) return [];
+    return person.made.filter(function(key) {
+      return staffCharacterFrames(atlas, key).length > 0;
+    });
+  }
+  // A person's face: the first character they made that this game has, else
+  // their cameo.
+  function staffFaceKey(person, atlas) {
     if (!person) return null;
-    if (person.made && person.made.length) return person.made[0];
+    var made = atlas ? staffMadeHere(person, atlas) : person.made || [];
+    if (made.length) return made[0];
     return person.cameo || null;
+  }
+  // A person's link, when it is one the roll will open: https only.
+  function staffLinkOf(person) {
+    var url = person && typeof person.link === "string" ? person.link.trim() : "";
+    return /^https:\/\/[^\s]+$/i.test(url) ? url : null;
   }
   // Where a motion puts its sprite, k = 0..1 through it: x from 0 (the side it
   // came in) to 1 (the far side), dy above the floor, and which way it faces.
@@ -5983,7 +6387,8 @@
     // to show only its people; tap a person for their card; drag along the bar
     // under the floor to scrub the parade. Keys: up/down pick a person,
     // left/right switch language, ENTER/SPACE opens or closes their card, P
-    // pauses, S changes the speed, X or BACKSPACE closes (ESC stays the
+    // pauses, S changes the speed, O opens the picked person's link, X or
+    // BACKSPACE closes (ESC stays the
     // page's PAUSE). A pad: up/down picks, left/right switches language, a
     // face button opens or closes a card, START closes the roll.
     _buildShmupxRoll() {
@@ -6081,16 +6486,48 @@
     }
     // A sprite of a character key, animated by the roll's own clock (so
     // PAUSE holds it) — or null when the loaded atlas has none of its art.
-    _rollSprite(key, maxH, maxW) {
-      var frames = staffCharacterFrames(this.rollAtlas, key);
+    // A person's icon: their `face` (from this game's atlas, else another
+    // game's sheet), else their first made character here, else their cameo.
+    _rollFace(person, maxH, maxW) {
+      if (person && person.face) {
+        var s = this._rollSprite(person.face, maxH, maxW);
+        for (var i = 0; !s && i < STAFF_FACE_SHEETS.length; i++) {
+          var tex = STAFF_FACE_SHEETS[i].texture;
+          if (this.scene.textures.exists(tex)) s = this._rollSprite(person.face, maxH, maxW, tex);
+        }
+        if (s) return s;
+      }
+      return this._rollSprite(staffFaceKey(person, this.rollAtlas), maxH, maxW);
+    }
+    _rollSprite(key, maxH, maxW, textureKey) {
+      var texture = textureKey || "game_asset";
+      var frames = staffCharacterFrames(textureKey ? this.scene.textures.get(texture) : this.rollAtlas, key);
       if (!frames.length) return null;
-      var s = this.scene.add.sprite(0, 0, "game_asset", frames[0]);
+      var s = this.scene.add.sprite(0, 0, texture, frames[0]);
       var scale = Math.min(maxH / s.height, maxW / s.width);
       if (scale >= 1) scale = Math.min(Math.floor(scale), 2);
       s.setScale(scale);
       s.rollFrames = frames;
       this.rollAnimated.push(s);
       return s;
+    }
+    // The stock link button (or, where a game's atlas lacks it, a LINK chip)
+    // that opens `url` in a new tab, as the 2019 roll's buttons did.
+    _rollLinkButton(url, scale) {
+      var b;
+      var ui = this.scene.textures.get("game_ui");
+      if (ui && ui.has && ui.has("staffrollLinkBtn.gif")) {
+        b = this.scene.add.sprite(0, 0, "game_ui", "staffrollLinkBtn.gif");
+        b.setScale(scale);
+      } else {
+        b = this.scene.add.text(0, 0, "LINK", { ...this.rollStyles.en, fill: "#7fd8ff", backgroundColor: "#202020", padding: { x: 3, y: 2 } });
+      }
+      b.setOrigin(0, 0.5);
+      b.setInteractive({ useHandCursor: true });
+      b.on("pointerup", () => {
+        if (!this.rollClosing) openExternalUrl(url);
+      });
+      return b;
     }
     _layoutRollRows() {
       var rows = this.rollRows;
@@ -6103,20 +6540,46 @@
       var lang = this.rollLang;
       var y = 102;
       var self = this;
+      // The rows close up when the cast outgrows the room above the parade
+      // (a role heading is 13 high, a person 14, at full size).
+      var roleCount = 0, personCount = 0;
+      SHMUPX_STAFF.roles.forEach(function(role) {
+        var n = staffPeopleIn(role.id).length;
+        if (n) {
+          roleCount++;
+          personCount += n;
+        }
+      });
+      var room = this.rollFloorY - 40 - y;
+      var squeeze = Math.min(1, room / (roleCount * 13 + personCount * 14));
+      var roleStep = Math.floor(13 * squeeze), personStep = Math.floor(14 * squeeze);
+      var maxW = this.GW - 36;
+      var widthOf = function(parts) {
+        return parts.reduce(function(w, p) {
+          return w + p.width * p.scaleX;
+        }, 0) + (parts.length - 1) * 8;
+      };
       SHMUPX_STAFF.roles.forEach(function(role) {
         var people = staffPeopleIn(role.id);
         if (!people.length) return;
         var parts = [];
         if (lang !== "ja") parts.push(self._rollText(".: " + role.en + " :.", "en", "#ffff00", 0, y + 2));
         if (lang !== "en" && role.ja) parts.push(self._rollText(role.ja, "ja", lang === "both" ? "#ffd27f" : "#ffff00", 0, y));
-        var total = parts.reduce(function(w, p) {
-          return w + p.width;
-        }, 0) + (parts.length - 1) * 8;
+        // A heading too wide for the card (SPECIAL THANKS in EN+JA) drops
+        // its .: :. first, then shrinks to fit.
+        if (widthOf(parts) > maxW && lang !== "ja") parts[0].setText(role.en);
+        if (widthOf(parts) > maxW) {
+          var shrink = maxW / widthOf(parts);
+          parts.forEach(function(p) {
+            p.setScale(shrink);
+          });
+        }
+        var total = widthOf(parts);
         var x = self.GCX - total / 2;
         parts.forEach(function(p) {
           p.setOrigin(0, 0);
           p.x = x;
-          x += p.width + 8;
+          x += p.width * p.scaleX + 8;
           p.setInteractive({ useHandCursor: true });
           p.on("pointerup", function() {
             if (!self.rollClosing) self._toggleRollFilter(role.id);
@@ -6124,7 +6587,7 @@
           rows.add(p);
         });
         self.rollRoleTexts.push({ role: role.id, parts: parts });
-        y += 13;
+        y += roleStep;
         people.forEach(function(person) {
           var label = person.name;
           if (lang === "ja" && person.nameJa) label = person.nameJa;
@@ -6137,7 +6600,7 @@
             if (!self.rollClosing) self._openRollCard(index);
           });
           rows.add(t);
-          var face = self._rollSprite(staffFaceKey(person), 14, 18);
+          var face = self._rollFace(person, 13, 18);
           if (face) {
             face.setPosition(self.GCX - t.width / 2 - 12, y + 7);
             face.setInteractive({ useHandCursor: true });
@@ -6146,8 +6609,15 @@
             });
             rows.add(face);
           }
-          self.rollPersonLines.push({ index: index, text: t, face: face, roles: person.roles });
-          y += 15;
+          var linkBtn = null;
+          var url = staffLinkOf(person);
+          if (url) {
+            linkBtn = self._rollLinkButton(url, 0.6);
+            linkBtn.setPosition(self.GCX + t.width / 2 + 4, y + 7);
+            rows.add(linkBtn);
+          }
+          self.rollPersonLines.push({ index: index, text: t, face: face, link: linkBtn, roles: person.roles });
+          y += personStep;
         });
       });
       this._refreshRollRows();
@@ -6164,6 +6634,7 @@
         var on = !filter || line.roles.indexOf(filter) >= 0;
         line.text.setAlpha(on ? 1 : 0.35);
         if (line.face) line.face.setAlpha(on ? 1 : 0.35);
+        if (line.link) line.link.setAlpha(on ? 1 : 0.35);
         line.text.setColor(line.index === selected ? "#7fd8ff" : "#ffffff");
       });
     }
@@ -6215,7 +6686,8 @@
       var scene = this.scene;
       var card = scene.add.container(0, 0);
       var top = 150;
-      var h = person.made && person.made.length ? 168 : 128;
+      var madeHere = staffMadeHere(person, this.rollAtlas);
+      var h = (madeHere.length ? 168 : 128) + (staffLinkOf(person) ? 30 : 0);
       var g = scene.add.graphics();
       g.fillStyle(1052688, 1);
       g.fillRoundedRect(32, top, this.GW - 64, h, 6);
@@ -6228,7 +6700,7 @@
         if (!this.rollClosing) this._closeRollCard();
       });
       card.add(hit);
-      var face = this._rollSprite(staffFaceKey(person), 48, 64);
+      var face = this._rollFace(person, 48, 64);
       if (face) {
         face.setPosition(this.GCX, top + 32);
         card.add(face);
@@ -6246,10 +6718,17 @@
       if (lang !== "ja") line(roles.map(function(r) { return r.en; }).join(" / "), "en", "#ffffff");
       if (lang !== "en") line(roles.map(function(r) { return r.ja || r.en; }).join(" / "), "ja", "#ffd27f");
       if (person.tagline) line(person.tagline, /[　-鿿]/.test(person.tagline) ? "ja" : "en", "#7fd8ff");
-      if (person.made && person.made.length) {
+      var url = staffLinkOf(person);
+      if (url) {
+        var btn = this._rollLinkButton(url, 1);
+        btn.setPosition(this.GCX - btn.displayWidth / 2, y + btn.displayHeight / 2 + 2);
+        card.add(btn);
+        y += btn.displayHeight + 6;
+      }
+      if (madeHere.length) {
         y += 4;
         line(lang === "ja" ? "作ったキャラ" : "MADE", lang === "ja" ? "ja" : "en", "#888888");
-        var made = person.made.slice(0, 6);
+        var made = madeHere.slice(0, 6);
         var x = this.GCX - (made.length - 1) * 15;
         for (var i = 0; i < made.length; i++) {
           var s = this._rollSprite(made[i], 24, 26);
@@ -6341,7 +6820,7 @@
         seen[e.who] = true;
         var actor = this.rollStageSprites[e.who];
         if (!actor) {
-          var sprite = this._rollSprite(staffFaceKey(person), 24, 32);
+          var sprite = this._rollFace(person, 24, 32);
           var tag = this._rollText("", "en", "#7fd8ff", 0, 0);
           tag.setOrigin(0.5, 1);
           if (sprite) {
@@ -6434,6 +6913,13 @@
         case "L":
           this._cycleRollLang(1);
           break;
+        case "o":
+        case "O": {
+          var picked = SHMUPX_STAFF.people[this.rollSelected];
+          var url = staffLinkOf(picked);
+          if (url) openExternalUrl(url);
+          break;
+        }
         // Not ESC: the page's own ESC opens the PAUSE panel.
         case "Backspace":
         case "x":
@@ -11098,6 +11584,38 @@
       if ((this.dezaTitle || isImportedLevel()) && !dezaHasStaffRoll(gameState._phaserRecipe)) {
         return;
       }
+      // A face from another game's sheet (STAFF_FACE_SHEETS) loads first,
+      // once; the card opens when it is in, or without it if it fails.
+      if (!this.staffSheetsTried && staffFacesMissing(this.textures)) {
+        if (this.staffSheetsLoading) return;
+        this.staffSheetsLoading = true;
+        var self = this;
+        var pending = 1;
+        var queued = false;
+        var settle = function() {
+          if (--pending > 0) return;
+          self.staffSheetsLoading = false;
+          self.staffSheetsTried = true;
+          if (self.scene.isActive() && !self.transitioning) self.showStaffroll();
+        };
+        STAFF_FACE_SHEETS.forEach(function(sheet) {
+          if (self.textures.exists(sheet.texture)) return;
+          if (sheet.rtdb) {
+            pending++;
+            staffLoadRtdbSheet(self, sheet, settle);
+          } else {
+            queued = true;
+            self.load.atlas(sheet.texture, sheet.path + ".png", sheet.path + ".json");
+          }
+        });
+        if (queued) {
+          pending++;
+          this.load.once("complete", settle);
+          this.load.start();
+        }
+        settle();
+        return;
+      }
       this.staffRollPanel = new StaffRollPanel(this);
     }
     tweet() {
@@ -14283,38 +14801,43 @@
   // the whole of it, 35 ms a paint on a Pixel 9 for gs's 2048x2544 game_asset
   // (as much from a CPU copy or an ImageBitmap of it), against 0.1 ms from a
   // frame-sized canvas. gs stuttered every time something flew behind the
-  // disc. So the lens reads a canvas sheet's pixels once (createSpLens, while
-  // the scene is being built) and cuts each frame it meets into a canvas of
-  // its own the first time, on the CPU. Each GameScene builds a new lens, so
-  // art changed since is picked up at the next stage. A frame from an <img>
-  // sheet is drawn from the sheet, as before.
-  function spLensSheetPixels(lens, img) {
-    var sheets = lens.sheets || (lens.sheets = new Map());
-    var px = sheets.get(img);
-    if (px && px.width === img.width && px.height === img.height) return px;
-    var ctx = img.getContext("2d");
-    px = ctx ? ctx.getImageData(0, 0, img.width, img.height) : null;
-    sheets.set(img, px);
-    return px;
-  }
+  // disc. So each frame the lens meets is cut once into a canvas of its own,
+  // the first time it crosses the disc, and drawn from that ever after.
+  //
+  // The cut used to come from the whole sheet's pixels, read once per lens and
+  // so once per stage: a copy of the atlas (29 MB for foo's 2048 x 3536) for
+  // every GameScene, and a frame from an <img> sheet (the atlas once its bake
+  // swapped in, bakeCanvasTexture) was drawn from the whole image every paint,
+  // which a phone may have to decode again. Now the cut reads only the frame's
+  // own rectangle, from a canvas sheet's pixels or the image alike, and the cuts
+  // are kept per sheet for the page's life rather than per scene.
+  var spLensCuts = typeof WeakMap === "function" ? new WeakMap() : null;
   function spLensFrameSource(lens, f) {
     var img = f && f.source && f.source.image;
     if (!img) return null;
     var whole = { el: img, x: f.cutX, y: f.cutY };
-    if (!lens || typeof HTMLCanvasElement === "undefined" || !(img instanceof HTMLCanvasElement)) return whole;
-    var px = spLensSheetPixels(lens, img);
-    if (!px) return whole;
-    var cuts = lens.cuts || (lens.cuts = new Map());
-    var cut = cuts.get(f);
-    if (cut && cut.px === px) return cut;
-    var el = document.createElement("canvas");
-    el.width = f.cutWidth;
-    el.height = f.cutHeight;
-    var ctx = el.getContext("2d", { willReadFrequently: true });
+    if (!spLensCuts || typeof document === "undefined") return whole;
+    var cuts = spLensCuts.get(img);
+    if (!cuts) spLensCuts.set(img, (cuts = new Map()));
+    var key = f.cutX + "," + f.cutY + "," + f.cutWidth + "," + f.cutHeight;
+    var cut = cuts.get(key);
+    if (cut) return cut;
+    var cutAt = perfNow();
+    var el = stableCanvas(f.cutWidth, f.cutHeight);
+    var ctx = el.getContext("2d");
     if (!ctx) return whole;
-    ctx.putImageData(px, -f.cutX, -f.cutY, f.cutX, f.cutY, f.cutWidth, f.cutHeight);
-    cut = { el: el, x: 0, y: 0, px: px };
-    cuts.set(f, cut);
+    if (typeof HTMLCanvasElement !== "undefined" && img instanceof HTMLCanvasElement) {
+      var sheet = img.getContext("2d");
+      if (!sheet) return whole;
+      ctx.putImageData(sheet.getImageData(f.cutX, f.cutY, f.cutWidth, f.cutHeight), 0, 0);
+    } else {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
+    }
+    cut = { el: el, x: 0, y: 0 };
+    cuts.set(key, cut);
+    var took = perfNow() - cutAt;
+    if (took > 2) perfEvent("lens cuts " + f.cutWidth + "x" + f.cutHeight, took);
     return cut;
   }
   // One sprite as the renderer draws it, into a window whose top-left is
@@ -14400,11 +14923,6 @@
         : stableCanvasTexture(scene, SP_LENS_TEXTURE, L, L);
       lens.tex.getContext().clearRect(0, 0, L, L);
       lens.tex.refresh();
-      // The pixels of the sheet nearly everything behind the disc is cut
-      // from, read now, while the scene is being built, rather than the first
-      // time a sprite crosses the disc mid-fight (spLensFrameSource).
-      var sheet = scene.textures.exists("game_asset") && scene.textures.get("game_asset").getSourceImage();
-      if (sheet instanceof HTMLCanvasElement) spLensSheetPixels(lens, sheet);
       spLensFollowButton(scene, lens);
       lens.image = scene.add.image(lens.ox, lens.oy, SP_LENS_TEXTURE);
       lens.image.setOrigin(0, 0);
@@ -17862,14 +18380,21 @@
           // (2028.Ai's is its four-minute cut), and where that is the very
           // track the stage is already playing, it plays on instead of
           // starting over (sameBgmTrack).
+          // His theme is fetched late (loadLateBgm): one still coming takes
+          // over when it lands, while he is still on, and the stage's music
+          // plays until then.
           if (!scene._dezaBgm && !sameBgmTrack(scene.stageBgmName, "boss_goki_bgm")) {
-            try {
-              var oldBgm = scene.sound.get(scene.stageBgmName);
-              if (oldBgm && oldBgm.isPlaying) oldBgm.stop();
-            } catch (e) {
-            }
-            scene.stageBgmName = "boss_goki_bgm";
-            scene.playBgm("boss_goki_bgm", 0.4);
+            whenLateBgm(scene.sys.game, "boss_goki_bgm", function() {
+              if (!scene.sys || !scene.sys.settings.active || scene.stageCleared || !scene.bossIsGoki) return;
+              if (sameBgmTrack(scene.stageBgmName, "boss_goki_bgm")) return;
+              try {
+                var oldBgm = scene.sound.get(scene.stageBgmName);
+                if (oldBgm && oldBgm.isPlaying) oldBgm.stop();
+              } catch (e) {
+              }
+              scene.stageBgmName = "boss_goki_bgm";
+              scene.playBgm("boss_goki_bgm", 0.4);
+            });
           }
           var gokiRestY = GH10 / 4 + gokiSprite.height / 2;
           scene.bossBaseY = gokiRestY;
@@ -20549,6 +21074,7 @@
           return;
         }
       }
+      startLateAudio(this, stageId);
       var bossNames = ["bison", "barlog", "sagat", "vega", "fang"];
       var name = bossNames[assetStageId(stageId)] || "bison";
       // The stage track the stage's length calls for, or its theme where the
@@ -20639,7 +21165,12 @@
       refreshApply(refresh, this, this._accumulator);
       // The SP button's X-ray lens, once per rendered frame, after every
       // fixed step has moved what it shows.
-      if (this.spLens) updateSpLens(this, this.spLens, time);
+      if (cmgPerf) {
+        cmgPerf.steps = steps;
+        var lensAt = perfNow();
+        if (this.spLens) updateSpLens(this, this.spLens, time);
+        cmgPerf.lens = perfNow() - lensAt;
+      } else if (this.spLens) updateSpLens(this, this.spLens, time);
     }
     fixedUpdate(time, step) {
       var anyAlive = !allPlayersDead(this);
@@ -23670,6 +24201,7 @@
     retypeTextsAfterGpuReset(game);
     armCanvasRepaint(game);
     armAtlasInfo(game);
+    armPerfHud(game);
     console.log("[2028.Ai] Phaser game started");
     if (typeof window !== "undefined") {
       if (typeof window.__fitCanvas === "function") window.__fitCanvas();
@@ -23685,6 +24217,146 @@
   // label) stays invisible. So once the context is back, every Text on a
   // running scene is typed again: now if its canvas is back already, else on
   // the canvas's own contextrestored.
+  // ?perf=1: a frame-time readout over the game, for finding a stutter on the
+  // device that shows it. Per rendered frame it notes the gap since the last
+  // one, the time the scenes' update and the render took, the fixed steps the
+  // game scene ran, what was uploaded to the GPU (texImage2D/texSubImage2D:
+  // count and pixels) and the SP lens's paint; a frame whose gap runs past
+  // 1.6x the usual one goes on the long-frame list with all of that. Audio
+  // decodes are logged with their length. window.__cmgPerf holds the lot.
+  // Nothing runs without the parameter.
+  function perfNow() {
+    return typeof performance !== "undefined" ? performance.now() : Date.now();
+  }
+  var cmgPerf = null;
+  // A one-off piece of work (a bake, a stack, a sheet read), for the readout's
+  // event list: what it was, when, and how long it held the page.
+  function perfEvent(label, ms) {
+    if (!cmgPerf) return;
+    cmgPerf.events.push({ at: Math.round(perfNow() / 100) / 10, label: label, ms: Math.round(ms) });
+    if (cmgPerf.events.length > 60) cmgPerf.events.shift();
+  }
+  function armPerfHud(game) {
+    if (readParam("perf") !== "1" || typeof document === "undefined") return;
+    var P = cmgPerf = {
+      gaps: [], long: [], decodes: [], events: [], frame: 0, last: 0, t: 0,
+      upd: 0, rnd: 0, up: 0, upPx: 0, lens: 0, steps: 0,
+      zeroSteps: 0, multiSteps: 0, framesWithSteps: 0
+    };
+    try { window.__cmgPerf = P; } catch (e) {}
+    var pxOf = function (args) {
+      if (args.length >= 9) return (args[3] || 0) * (args[4] || 0);
+      var s = args[5];
+      return s ? (s.width || s.videoWidth || 0) * (s.height || s.videoHeight || 0) : 0;
+    };
+    var wrapGl = function () {
+      var r = game.renderer;
+      var gl = r && r.gl;
+      if (!gl || gl.__cmgPerf) return;
+      gl.__cmgPerf = true;
+      if (game.canvas) {
+        game.canvas.addEventListener("webglcontextlost", function () { perfEvent("GL CONTEXT LOST", 0); });
+        game.canvas.addEventListener("webglcontextrestored", function () { perfEvent("GL context restored", 0); });
+      }
+      ["texImage2D", "texSubImage2D"].forEach(function (name) {
+        var fn = gl[name];
+        gl[name] = function () {
+          var t = perfNow();
+          var out = fn.apply(gl, arguments);
+          P.up++;
+          P.upPx += pxOf(arguments);
+          P.upMs = (P.upMs || 0) + (perfNow() - t);
+          return out;
+        };
+      });
+    };
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && AC.prototype.decodeAudioData && !AC.prototype.__cmgPerf) {
+        AC.prototype.__cmgPerf = true;
+        var dec = AC.prototype.decodeAudioData;
+        AC.prototype.decodeAudioData = function (bytes) {
+          var rec = { at: Math.round(perfNow()), mb: +(bytes && bytes.byteLength / 1048576 || 0).toFixed(1) };
+          P.decodes.push(rec);
+          var pr = dec.apply(this, arguments);
+          if (pr && pr.then) pr.then(function (b) {
+            rec.ms = Math.round(perfNow() - rec.at);
+            rec.sec = b ? Math.round(b.duration) : 0;
+            rec.pcmMB = b ? Math.round(b.length * b.numberOfChannels * 4 / 1048576) : 0;
+          }, function () { rec.ms = -1; });
+          return pr;
+        };
+      }
+    } catch (e) {}
+    var t0 = 0, r0 = 0;
+    game.events.on("prestep", function (time) {
+      wrapGl();
+      var now = perfNow();
+      if (P.last) {
+        var gap = now - P.last;
+        P.gaps.push(gap);
+        if (P.gaps.length > 600) P.gaps.shift();
+        var sorted = P.gaps.slice().sort(function (a, b) { return a - b; });
+        var med = sorted[sorted.length >> 1] || 16;
+        if (P.gaps.length > 30 && gap > med * 1.6 && gap > 12) {
+          var sc = null;
+          try { sc = game.scene.getScene("PhaserGameScene"); } catch (e) {}
+          var heap = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1;
+          P.long.push({
+            at: Math.round(now / 100) / 10, gap: Math.round(gap), upd: +P.upd.toFixed(1), rnd: +P.rnd.toFixed(1),
+            up: P.up, upKpx: Math.round(P.upPx / 1000), upMs: +(P.upMs || 0).toFixed(1), lens: +P.lens.toFixed(1),
+            steps: P.steps, objs: sc && sc.sys && sc.sys.settings.active ? sc.children.list.length : -1, heap: heap
+          });
+          if (P.long.length > 200) P.long.shift();
+        }
+      }
+      P.last = now;
+      P.frame++;
+      P.up = 0; P.upPx = 0; P.upMs = 0; P.lens = 0; P.steps = -1;
+      t0 = now;
+    });
+    game.events.on("poststep", function () { P.upd = perfNow() - t0; });
+    game.events.on("prerender", function () { r0 = perfNow(); });
+    game.events.on("postrender", function () {
+      P.rnd = perfNow() - r0;
+      if (P.steps >= 0) {
+        P.framesWithSteps++;
+        if (P.steps === 0) P.zeroSteps++;
+        else if (P.steps > 1) P.multiSteps++;
+      }
+    });
+    var box = document.createElement("pre");
+    box.id = "cmg-perf";
+    box.style.cssText = "position:fixed;left:0;top:0;z-index:99999;margin:0;padding:4px 6px;max-width:100vw;" +
+      "background:rgba(0,0,0,.72);color:#7fff7f;font:10px/1.25 monospace;pointer-events:none;white-space:pre-wrap;";
+    var attach = function () { if (document.body && !box.parentNode) document.body.appendChild(box); };
+    setInterval(function () {
+      attach();
+      var g = P.gaps.slice(-240);
+      if (!g.length) return;
+      var s = g.slice().sort(function (a, b) { return a - b; });
+      var pct = function (q) { return s[Math.min(s.length - 1, Math.floor(s.length * q))].toFixed(1); };
+      var avg = g.reduce(function (a, b) { return a + b; }, 0) / g.length;
+      var heap = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + "MB" : "?";
+      var lines = [
+        "fps " + (1000 / avg).toFixed(1) + "  gap p50 " + pct(0.5) + " p95 " + pct(0.95) + " max " + s[s.length - 1].toFixed(1),
+        "upd " + P.upd.toFixed(1) + " rnd " + P.rnd.toFixed(1) + " lens " + P.lens.toFixed(2) + " heap " + heap +
+          " " + (game.renderer && game.renderer.gl ? "webgl" : "canvas"),
+        "steps/frame: 0x " + P.zeroSteps + "  2+x " + P.multiSteps + "  of " + P.framesWithSteps + "  long " + P.long.length
+      ];
+      P.long.slice(-8).forEach(function (l) {
+        lines.push("@" + l.at + "s gap " + l.gap + " upd " + l.upd + " rnd " + l.rnd + " up " + l.up + "/" + l.upKpx + "kpx " +
+          l.upMs + "ms lens " + l.lens + " st " + l.steps + " objs " + l.objs + " heap " + l.heap);
+      });
+      P.events.slice(-8).forEach(function (e) {
+        lines.push("ev @" + e.at + "s " + e.label + " " + e.ms + "ms");
+      });
+      P.decodes.slice(-4).forEach(function (d) {
+        lines.push("decode @" + (d.at / 1000).toFixed(1) + "s " + d.mb + "MB -> " + (d.ms == null ? "..." : d.ms + "ms " + d.sec + "s " + d.pcmMB + "MB pcm"));
+      });
+      box.textContent = lines.join("\n");
+    }, 500);
+  }
   // ?atlasInfo=1: a readout over the game of what the GPU was handed and
   // what it kept. Image Seal drew nothing from its sprite sheet on a Pixel 9
   // in Chrome, while Brave, Canary and a MacBook drew the stock game, and the

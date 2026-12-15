@@ -3,7 +3,7 @@
   // the chrome (progress, taps, pause, sound); scene.js is the Phaser canvas
   // that plays each frame of story.js.
   import { onDestroy, onMount } from "svelte";
-  import { FRAMES, H, W } from "./story.js";
+  import { BGM, FRAMES, H, W } from "./story.js";
   import { startStory } from "./scene.js";
   import { setMuted, unlock } from "../digi-story/sfx.js";
 
@@ -25,6 +25,7 @@
   const progress = $derived(!typed ? 0 : frame.ms ? Math.min(1, elapsed / frame.ms) : 1);
 
   let story = null;
+  let music = null;
   let raf = 0;
   let last = 0;
   let downAt = 0;
@@ -66,9 +67,29 @@
     raf = requestAnimationFrame(tick);
   }
 
+  // Sound can only start on a tap or a key, so the first one starts the
+  // background music too. It loops under every frame and follows the mute.
+  function wake() {
+    unlock();
+    if (!BGM?.src) return;
+    if (!music) {
+      music = new Audio(BGM.src);
+      music.loop = true;
+      music.volume = BGM.volume ?? 0.5;
+    }
+    music.muted = muted;
+    if (music.paused && !document.hidden) music.play().catch(() => {});
+  }
+
+  function visibility() {
+    if (!music) return;
+    if (document.hidden) music.pause();
+    else music.play().catch(() => {});
+  }
+
   function down(e) {
     if (e.target.closest("button")) return;
-    unlock();
+    wake();
     downAt = performance.now();
     held = false;
     clearTimeout(holdTimer);
@@ -99,16 +120,16 @@
 
   function key(e) {
     if (e.key === "ArrowRight" || e.key === " ") {
-      unlock();
+      wake();
       next();
       e.preventDefault();
     } else if (e.key === "ArrowLeft") prev();
   }
 
   function toggleMute() {
-    unlock();
     muted = !muted;
     setMuted(muted);
+    wake();
   }
 
   onMount(() => {
@@ -136,11 +157,14 @@
     };
     raf = requestAnimationFrame(tick);
     addEventListener("keydown", key);
+    document.addEventListener("visibilitychange", visibility);
   });
 
   onDestroy(() => {
     cancelAnimationFrame(raf);
     removeEventListener("keydown", key);
+    document.removeEventListener("visibilitychange", visibility);
+    music?.pause();
     story?.destroy();
   });
 </script>

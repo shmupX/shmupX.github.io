@@ -1029,7 +1029,7 @@ they are written out in full.
     there. `tests/god_mode_test.ts` pins the watermark and the lines,
     `tests/game_scores_test.ts` the score. Upstream homes are
     `2019-es7/src/firebaseScores.js`, `highScoreUi.js`, `TitleScene.js`,
-    `GameScene.js` and `EndingScene.js`.
+    `GameScene.js` and `EndingScene.js`. A person may carry an optional `link` (https only); the roll then draws the 2019 link button beside the name and in the person card, and O opens the picked person's link. A person's `made` keys that this game's atlas can't draw (Daltonius flies in gs, not foo) are skipped, and their face falls back to the cameo. An optional `face` key picks a person's icon first; a face the running game lacks is read in place from another game's sheet the site already serves (`STAFF_FACE_SHEETS`: gs's for Clevin, and the roll's own `static/games/2028-ai/assets/staff/faces` for a face no game has, like Agent Benaquista's red crewmate), loaded once when the card opens. A `STAFF_FACE_SHEETS` entry can also name an atlas in spriteX's library by its Firebase path (`rtdb: "atlases/shadow"`), fetched when the card opens and added as a texture; its `cuts` name part of one of that atlas's own frames (`shadowDash` is Shadow's half of `atlas_s7`, Agent Alber's face under SPECIAL THANKS), so nothing is copied. Offline, that face falls back to the cameo.
 - `lib/rtdb-root.ts` — where shmupX's own games sit in the Realtime Database it
   shares with cmg: `levels`, `levelAliases`, `atlases` and `characters` under
   `shmupX/`, beside cmg's root copies (see **shmupX's corner of the shared
@@ -7085,11 +7085,17 @@ whichever ending the run reached: the normal one, or the secret stage.
   `sceneAfterStory` sends a beaten game to the first one instead of the ending,
   and the ending plays after the last. Each stage plays `stageRecipe`, the
   game's recipe with the level's enemies and stage rules. The ship stays the
-  game's own and wears the level's ship trail where it has none (foo's duke
-  wears RonaGun's blue thruster). Each boss flies the stock routine of its
+  game's own and wears the level's ship trail where it has none (foo's
+  Cyber-Liberty wears RonaGun's blue thruster). Each boss flies the stock routine of its
   stage number in its own game (`ownStageId`). The stage opens on the black
   "another challenger" card with the level's logo, and plays the level's own
   music.
+- **A ship on its own sheet.** `playerData.sheet` (`{ url, frameWidth, frameHeight }`, https)
+  names a sheet that lives elsewhere; `applyPlayerSheet` (2019-es7: `mergePlayerSheet`)
+  reads it in place after the level atlas and lays its cells, left to right, over the
+  names in `playerData.texture`. foo flies Daniel's female Cyber-Liberty this way, from
+  easierbycode.com's `assets/spritesheets/cyber-liberty.png`; if the sheet can't load,
+  the atlas's robot-face `cyberLiberty0/1` frames fly instead.
 - **Editing.** The editor keeps `secretLevel` through a cloud load and SAVE.
 
 It replaced the bonus stage of PRs 99-102, which played RonaGun only after the
@@ -7385,6 +7391,89 @@ found, `/characters` exports no names, the MCP catalog is empty, and the
 preview-verify CI gate, which clones `shmupX/characters/dezaBoss0`, goes red.
 Only a plain visit is unaffected — it plays the baked `foo.json`. Seed it before
 deploying a build of this tree.
+
+## Locking down the shared database
+
+The database is open to read and, until these rules, was open to write: one
+`PUT /.json` from anyone could wipe every game, character and board. The rules
+in [`database.rules.json`](database.rules.json) keep it open for everything that
+writes it today (the game, the editors, the MCP server, the desktop export
+worker, the eShop, cmg) and take away the ways to destroy it:
+
+- **Nothing is written whole.** The root, `shmupX/`, and every catalog node
+  (`levels`, `levelAliases`, `characters`, `atlases` under `shmupX/` and cmg's
+  root copies, plus `sprites`, `pixelSprites`, `fonts`, `maps`, `tilemaps`,
+  `dezaemon`, `dezaemonSfc`, `shmupX/storeListings`) take writes only per item,
+  so a catalog cannot be replaced or deleted in one request. A node the rules do
+  not name (cmg's `game`, `games`, anything new) takes any item, and a whole
+  write only when it leaves something there.
+- **A catalog item can be added or edited, never deleted**, except by an admin.
+  Removing a field inside a level is still an edit.
+- **A board only goes up.** `leaderboards/<gameId>/allTime` and
+  `daily/<YYYY-MM-DD>` take a whole number of points from 0 to 999,999,999, no
+  lower than what is there; `holder` has to look like a champion id; boards and
+  days cannot be deleted. Older bundles' `{value, updatedAt}` on the board node
+  itself gets the same check. A made-up score under the cap still lands: the
+  game runs on the player's machine, so only a server could check a run.
+- **Hand-off stores stay hand-offs.** The export queue (`exportWorkers`,
+  `exportQueue`, `exportBlobs`, `exportInputs`), `builders`, `pixelRooms`,
+  `spritePicker`, `netplay`, `eshop/<node>/<id>` and `shmupX/champions` items
+  come and go as before.
+- **Admins** are the uids under `admins/` (`admins/<uid>: true`), which no
+  client can write; set them in the console. An admin signed in on a page can
+  delete; a service-account request (a restore) skips the rules altogether.
+
+`tests/database_rules_test.ts` checks the shape every run and, under the
+emulator, sends the real requests each tool makes:
+
+```sh
+npx firebase-tools emulators:exec --only database --project evil-invaders \
+  "deno test -A tests/database_rules_test.ts"
+npx firebase-tools deploy --only database --project evil-invaders   # publish the rules
+```
+
+**Anonymous sign-in.** The hosted game pages (`/games/2028-ai` and every
+`<name>.codemonkey.games` page from `lib/game-page.ts`) load
+`firebase-auth-compat.js`, and `static/firebase-config.js` signs each visitor in
+anonymously once it has loaded: no login screen, one invisible account per
+browser. `window.__FIREBASE_SESSION__` resolves to that user, or null when the
+provider is off or the network is out, and nothing waits on it: the rules above
+do not require sign-in yet. Exported apps (Steam, itch.io, mobile) do not load
+the auth SDK and write exactly as before.
+
+**App Check** is wired but off. Put a reCAPTCHA Enterprise site key in
+`window.__FIREBASE_APPCHECK_SITE_KEY__` (firebase-config.js) and the hosted
+pages attest themselves. Leave it in the console's monitoring mode: enforcing it
+would refuse every writer with no web page behind it (the MCP server, the
+desktop export worker, the scripts, the watch bridge, exported apps).
+
+**Next step, not taken yet: require sign-in.** Swapping each `true` write in the
+rules for `auth != null`, and catalog writes for admins only, closes the
+remaining hole (overwriting an item with junk). It needs every REST writer to
+send an ID token first (`?auth=<idToken>`): `mcp/lib/rtdb.ts`, the export worker
+and `static/export-queue.js`, `static/eshop-library.js`, `static/champion/`, the
+sprite-picker extension, the watch bridge, the level and pixel/tilemap editors,
+exported apps, and cmg.
+
+**Backups.** `.github/workflows/rtdb-backup.yml` saves every node nightly at
+07:17 UTC (`deno task rtdb:backup`) and keeps 30 days of them as artifacts; a
+node too big for one GET is saved child by child, and `exportBlobs` (transient
+build bytes) is skipped. `rtdb-restore.yml` puts one back from the Actions tab:
+a path (`shmupX/levels/rando`) or `ALL`, a dry run first, then **write**. It
+PUTs the saved value over the path, so anything added there since that night is
+replaced, and nodes the backup lacks are never touched. Locally:
+
+```sh
+deno task rtdb:backup --out /tmp/bk
+deno task rtdb:restore /tmp/bk --path shmupX/levels/rando            # dry run
+FIREBASE_SERVICE_ACCOUNT_FILE=~/sa.json deno task rtdb:restore /tmp/bk --path shmupX/levels/rando --write
+```
+
+Writing needs a service account key (Firebase console → Project settings →
+Service accounts → Generate new private key) as the `FIREBASE_SERVICE_ACCOUNT`
+repository secret, or a file outside the checkout. The backup artifacts of a
+public repository can be downloaded by any signed-in GitHub user; the database
+is public to read anyway, and the champion boxes in it are sealed.
 
 ## Friday meeting flyers
 

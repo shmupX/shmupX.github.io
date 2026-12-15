@@ -124,3 +124,6 @@ DAILY_CHAMPION_KEYS*
 # wrangler's scratch folder. posting/.env.example is the template.
 /posting/.env
 /posting/.wrangler/
+
+# Firebase emulator logs
+*-debug.log
