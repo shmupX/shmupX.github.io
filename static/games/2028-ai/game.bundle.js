@@ -1211,6 +1211,10 @@
     }
     return map;
   }
+  // The lettering a game PLAYed from the editor keeps when the editor's copy
+  // of it does not say: the games whose cloud record names one.
+  const EDITOR_UI_LETTERING = { foo: "gold" };
+
   // A level's `uiLettering: "gold"` paints the stage-card lettering (ROUND 1-3,
   // FINAL ROUND, FIGHT, STAGE CLEAR, K.O. and GAME OVER) in Evil Invaders'
   // gold over a blue shadow, in place, in the frames the UI atlas already has:
@@ -2507,6 +2511,13 @@
           // name yet and wears the stock plates and the stock cut-in. A game that
           // keeps the cut-in it has says so (`ownCutin`, below).
           const editorName = recipe.meta && recipe.meta.editorLevelName;
+          // A game's card lettering from an editor whose copy predates it (an
+          // older play recipe, a browser autosave): foo's is Evil Invaders' gold,
+          // as its cloud record and baked copy say (EDITOR_UI_LETTERING).
+          if (!recipe.uiLettering) {
+            const letteringKey = String(recipe.meta && (recipe.meta.editorGameKey || editorName) || "").trim().toLowerCase();
+            if (EDITOR_UI_LETTERING[letteringKey]) recipe.uiLettering = EDITOR_UI_LETTERING[letteringKey];
+          }
           if (editorName && !recipe.ownCutin) this.applyCustomCutin(o.atlasKey, o.customCutinKey);
           return this.applyCabinet(recipe).then(() => this.applyUiAtlases(recipe).then(() => this.mergeEditorAtlas(o)).then(() => this.applyStageBackgrounds(recipe)).then(() => {
             // The game's title art, for the title the ending returns to: PLAY

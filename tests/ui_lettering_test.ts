@@ -119,9 +119,14 @@ Deno.test("foo wears the gold, and the editor keeps it", async () => {
   const editor = await read("static/editor/index.html");
   assert(
     editor.includes(
-      "payload.uiLettering = (gameData && gameData.uiLettering) || null;",
+      "payload.uiLettering = uiLetteringFor(name);",
     ),
     "the cloud save drops uiLettering",
+  );
+  assert(
+    editor.includes("const UI_LETTERING_BY_NAME = { foo: 'gold' };") &&
+      editor.includes("if (lettering) r.uiLettering = lettering;"),
+    "PLAY from an editor copy without uiLettering leaves foo orange",
   );
   assert(
     editor.includes(
@@ -129,4 +134,18 @@ Deno.test("foo wears the gold, and the editor keeps it", async () => {
     ),
     "a cloud load drops uiLettering",
   );
+});
+
+Deno.test("editor PLAY of foo is gold even from an older recipe", async () => {
+  for (const path of PATHS) {
+    const js = await read(path);
+    assert(
+      js.includes('const EDITOR_UI_LETTERING = { foo: "gold" };'),
+      `${path}: no EDITOR_UI_LETTERING`,
+    );
+    const at = js.indexOf("const editorName = recipe.meta && recipe.meta.editorLevelName;");
+    const fill = js.indexOf("recipe.uiLettering = EDITOR_UI_LETTERING[letteringKey]", at);
+    const ui = js.indexOf("this.applyUiAtlases(recipe)", at);
+    assert(at > 0 && fill > at && ui > fill, `${path}: the editor recipe gets no lettering before its UI`);
+  }
 });
