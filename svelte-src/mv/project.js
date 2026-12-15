@@ -51,6 +51,10 @@ export function newProject(title = "UNTITLED MV") {
     snap: "beat",
     audio: null, // { name, duration } — the file itself sits in IndexedDB
     lanes: [newLane("subtitle"), newLane("image"), newLane("event")],
+    // Rules that fire events by themselves: a word in the subtitles, the
+    // track's tempo going over a BPM, or its loudness going over a level.
+    // See triggers.js; they're worked out again whenever anything changes.
+    triggers: [],
   };
 }
 
@@ -126,7 +130,7 @@ export function eventData(clip) {
  * reference into a URL (MV Creator maps idb: keys to object URLs, an export
  * inlines them); it defaults to leaving src alone.
  */
-export function toProduction(p, { duration, resolve = (s) => s } = {}) {
+export function toProduction(p, { duration, resolve = (s) => s, extra = [] } = {}) {
   const cues = [];
   const events = [];
   for (const lane of p.lanes) {
@@ -141,6 +145,8 @@ export function toProduction(p, { duration, resolve = (s) => s } = {}) {
       }
     }
   }
+  // Events the triggers worked out (already named and timed).
+  for (const e of extra) events.push(e);
   cues.sort((a, b) => a.start - b.start);
   events.sort((a, b) => a.at - b.at);
   return {
@@ -219,6 +225,7 @@ export function normalize(p) {
       id: l.id || uid("l"),
       clips: (l.clips ?? []).map((c) => ({ ...newClip(l.kind, 0, 1), ...c, id: c.id || uid() })),
     }));
+  out.triggers = (Array.isArray(p.triggers) ? p.triggers : []).filter((r) => r && typeof r === "object");
   return out;
 }
 

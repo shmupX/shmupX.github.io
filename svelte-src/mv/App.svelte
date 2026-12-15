@@ -22,6 +22,17 @@
     currentProjectId, deleteMedia, deleteProject, getMedia, listProjects, loadProject, mediaDataURL,
     mediaURL, putMedia, saveProject,
   } from "./store.js";
+  import {
+    analyse, chunksToClips, newTrigger, parseLRC, PICTURE_PRESETS, TRIGGER_KINDS, TRIGGER_LABEL, triggerEvents,
+    triggerImagesAt, triggerPicture,
+  } from "./triggers.js";
+
+  // Automatic subtitles: Whisper in a worker. BETTER hears sung words more
+  // often; FAST downloads about half as much.
+  const MODELS = [
+    { id: "onnx-community/whisper-base.en", label: "BETTER (~80 MB)" },
+    { id: "onnx-community/whisper-tiny.en", label: "FAST (~40 MB)" },
+  ];
 
   const THEMES = ["xbox", "xbox360", "nintendo"];
   const THEME_NAME = { xbox: "XBOX", xbox360: "360", nintendo: "NINTENDO" };
@@ -50,6 +61,9 @@
   let theme = $state("xbox");
   let notice = $state("");
   let addKind = $state("event");
+  let analysis = $state.raw(null); // what the track sounds like (triggers.js analyse)
+  let auto = $state({ state: "", stage: "", loaded: 0, total: 0, started: 0, model: MODELS[0].id });
+  let autoNow = $state(0);
 
   /** @type {Timeline} */
   let tl;
@@ -67,11 +81,16 @@
   let taps = [];
   let actx = null;
   const offs = [];
+  let trackBuf = null; // the decoded track, for listening (not reactive: big)
+  let worker = null;
+  let autoTick = 0;
 
   // ---------------------------------------------------------------- derived
   const duration = $derived(Math.max(1, audioDuration > 0 ? audioDuration : project.duration || 30));
   const resolveSrc = (s) => resolved[s] ?? (s?.startsWith?.("idb:") || s?.startsWith?.("sprite:") ? "" : s);
-  const production = $derived(toProduction(project, { duration, resolve: resolveSrc }));
+  // Trigger rules worked out into events (and pictures) on every change.
+  const autoEvents = $derived(triggerEvents(project, analysis, duration));
+  const production = $derived(toProduction(project, { duration, resolve: resolveSrc, extra: autoEvents }));
   const beatPx = $derived(beatLen(project) * pps);
   const barPx = $derived(barLen(project) * pps);
   const contentW = $derived(Math.ceil(duration * pps) + 48);
@@ -88,7 +107,14 @@
   });
   const selLane = $derived(sel ? project.lanes.find((l) => l.id === sel.lane) : null);
   const selClip = $derived(selLane ? selLane.clips.find((c) => c.id === sel.clip) : null);
-  const onStage = $derived(imagesAt(project, t));
+  // Trigger pictures go under the lanes' pictures: the finish background is a background.
+  const onStage = $derived([...triggerImagesAt(autoEvents, t), ...imagesAt(project, t)]);
+  const lanePictures = $derived(project.lanes.flatMap((l) => (l.kind === "image" ? l.clips.filter((c) => c.src) : [])));
+  const autoFires = $derived(autoEvents.filter((e) => e.type !== "image"));
+  const tempoRange = $derived.by(() => {
+    const bpms = (analysis?.tempo ?? []).map((p) => p.bpm).filter(Boolean);
+    return bpms.length ? [Math.min(...bpms), Math.max(...bpms)] : null;
+  });
   const subtitle = $derived.by(() => {
     const live = production.cues.filter((c) => c.start <= t && t < c.end);
     return live[live.length - 1] ?? null;
@@ -144,7 +170,7 @@
       /** Fire a live event now, as if it were on the timeline. */
       emit: (type, detail) => tl.emit(type, detail),
       get production() {
-        return toProduction(project, { duration, resolve: resolveSrc });
+        return toProduction(project, { duration, resolve: resolveSrc, extra: autoEvents });
       },
       get project() {
         return $state.snapshot(project);
@@ -172,6 +198,8 @@
   });
 
   onDestroy(() => {
+    worker?.terminate();
+    clearInterval(autoTick);
     offs.forEach((off) => off?.());
     tl?.pause();
     clearTimeout(saveTimer);
@@ -327,7 +355,15 @@
     if (!file) return;
     const text = await file.text();
     try {
-      if (/\.(vtt|srt)$/i.test(file.name) || text.trimStart().startsWith("WEBVTT")) {
+      if (/\.lrc$/i.test(file.name) || /^\s*\[\d+:\d+/.test(text)) {
+        const clips = parseLRC(text, duration);
+        if (!clips.length) throw new Error("No timed lyrics found in that file.");
+        const lane = newLane("subtitle", "LYRICS");
+        lane.clips = clips;
+        project.lanes.unshift(lane);
+        commit();
+        say(`Added ${clips.length} lyric lines.`);
+      } else if (/\.(vtt|srt)$/i.test(file.name) || text.trimStart().startsWith("WEBVTT")) {
         const cues = parseVTT(text.startsWith("WEBVTT") ? text : "WEBVTT\n\n" + text.replace(/(\d),(\d{3})/g, "$1.$2"));
         if (!cues.length) throw new Error("No subtitles found in that file.");
         let lane = project.lanes.find((l) => l.kind === "subtitle");
@@ -357,7 +393,12 @@
     const snap = $state.snapshot(project);
     const urls = {};
     for (const lane of snap.lanes) for (const c of lane.clips) if (lane.kind === "image" && c.src) urls[c.src] = await inline(c.src);
-    const prod = toProduction(snap, { duration, resolve: (s) => urls[s] ?? s });
+    // Trigger pictures are the site's own files: give them full addresses so
+    // the export plays from anywhere.
+    const extra = triggerEvents(snap, analysis, duration).map((e) =>
+      e.src?.startsWith?.("/") ? { ...e, src: new URL(e.src, location.href).href } : e
+    );
+    const prod = toProduction(snap, { duration, resolve: (s) => urls[s] ?? s, extra });
     const out = { ...prod, audio: snap.audio?.name ?? null, mv: snap };
     const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -414,6 +455,11 @@
       const ctx = audioCtx();
       const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
       peaks = computePeaks(buf);
+      trackBuf = buf;
+      // Listen once for tempo and loudness (a second or so for a song).
+      setTimeout(() => {
+        if (trackBuf === buf) analysis = analyse(buf);
+      }, 30);
     } catch {
       peaks = null; // plays, just no waveform
     }
@@ -429,6 +475,9 @@
     }
     audioDuration = 0;
     peaks = null;
+    trackBuf = null;
+    analysis = null;
+    stopAuto();
     audioState = "";
     if (clearProject && project.audio) project.audio = null;
   }
@@ -471,6 +520,119 @@
     o.connect(g).connect(ctx.destination);
     o.start();
     o.stop(ctx.currentTime + 0.06);
+  }
+
+  // -------------------------------------------------- automatic subtitles
+  async function autoSubtitles() {
+    if (!trackBuf) return say(project.audio ? "The track is still loading." : "Load a track first: ♪ LOAD TRACK.");
+    stopAuto();
+    auto.state = "run";
+    auto.stage = "prepare";
+    auto.loaded = auto.total = 0;
+    auto.started = Date.now();
+    autoNow = auto.started;
+    autoTick = setInterval(() => (autoNow = Date.now()), 500);
+    try {
+      // Whisper hears 16 kHz mono.
+      const len = Math.ceil(trackBuf.duration * 16000);
+      const off = new OfflineAudioContext(1, len, 16000);
+      const src = off.createBufferSource();
+      src.buffer = trackBuf;
+      src.connect(off.destination);
+      src.start();
+      const pcm = (await off.startRendering()).getChannelData(0);
+      if (auto.state !== "run") return;
+      worker = new Worker("/mv/transcribe-worker.js", { type: "module" });
+      worker.onmessage = (e) => {
+        const m = e.data;
+        if (m.kind === "progress") {
+          auto.stage = m.stage;
+          if (m.total) {
+            auto.loaded = m.loaded;
+            auto.total = m.total;
+          }
+        } else if (m.kind === "done") {
+          const clips = chunksToClips(m.chunks, duration);
+          let lane = project.lanes.find((l) => l.kind === "subtitle" && l.name === "AUTO SUBS");
+          if (!lane) {
+            project.lanes.unshift(newLane("subtitle", "AUTO SUBS"));
+            lane = project.lanes[0];
+          }
+          lane.clips = clips;
+          commit();
+          finishAuto();
+          say(clips.length ? `Heard ${clips.length} lines: they're on AUTO SUBS. Fix any word by tapping its clip.` : "It didn't hear any words in this track.");
+        } else if (m.kind === "error") {
+          finishAuto(m.message);
+        }
+      };
+      worker.onerror = (e) => finishAuto(e.message || "The listener couldn't start in this browser.");
+      worker.postMessage({ audio: pcm, model: auto.model }, [pcm.buffer]);
+    } catch (err) {
+      finishAuto(String(err?.message ?? err));
+    }
+  }
+
+  function finishAuto(error = "") {
+    worker?.terminate();
+    worker = null;
+    clearInterval(autoTick);
+    auto.state = error ? "error" : "";
+    auto.stage = error;
+  }
+
+  function stopAuto() {
+    if (auto.state === "run") finishAuto();
+  }
+
+  const autoLabel = $derived.by(() => {
+    if (auto.state === "error") return "Couldn't listen: " + auto.stage;
+    if (auto.state !== "run") return "";
+    const secs = Math.max(0, Math.round((autoNow - auto.started) / 1000));
+    if (auto.stage === "download" && auto.total) {
+      return `DOWNLOADING THE LISTENER ${Math.round((100 * auto.loaded) / auto.total)}% · ${(auto.total / 1e6).toFixed(0)} MB`;
+    }
+    if (auto.stage === "listen") return `LISTENING… ${secs}s (a song takes a minute or two)`;
+    return `GETTING READY… ${secs}s`;
+  });
+
+  // ---------------------------------------------------------------- triggers
+  function addTrigger(kind) {
+    const r = newTrigger(kind);
+    if (kind === "bpm" && analysis?.bpm) r.over = Math.round(analysis.bpm + 5);
+    project.triggers.push(r);
+    commit();
+  }
+
+  function removeTrigger(r) {
+    project.triggers = project.triggers.filter((x) => x.id !== r.id);
+    commit();
+  }
+
+  function setTriggerPicture(r, value) {
+    if (!value) r.picture = null;
+    else if (PICTURE_PRESETS[value]) r.picture = value;
+    else {
+      const c = project.lanes.flatMap((l) => (l.kind === "image" ? l.clips : [])).find((x) => x.id === value);
+      if (c) r.picture = { src: resolveSrc(c.src) || c.src, name: c.name, x: c.x, y: c.y, scale: c.scale, frames: c.frames || 1, fps: c.fps || 8 };
+    }
+    commit();
+  }
+
+  function pictureValue(r) {
+    if (!r.picture) return "";
+    if (typeof r.picture === "string") return r.picture;
+    return "own";
+  }
+
+  const firesOf = (r) => autoFires.filter((e) => e.trigger === r.id);
+
+  function useDetectedTempo() {
+    if (!analysis?.bpm) return say("Load a track first, then this sets the BPM from it.");
+    project.bpm = Math.round(analysis.bpm * 10) / 10;
+    project.offset = analysis.offset;
+    commit();
+    say(`BPM set to ${project.bpm} from the track; grid starts at ${fmtTime(analysis.offset)}.`);
   }
 
   // ------------------------------------------------------------- transport
@@ -810,7 +972,7 @@ tl.play();
     <section class="panel">
       <div class="panel-head">OPEN <button class="x" onclick={() => (menu = "")} aria-label="Close">✕</button></div>
       <div class="row wrap">
-        <label class="btn">IMPORT JSON / VTT<input type="file" accept=".json,.vtt,.srt,application/json,text/vtt" onchange={importFile} hidden /></label>
+        <label class="btn">IMPORT JSON / VTT / LRC<input type="file" accept=".json,.vtt,.srt,.lrc,application/json,text/vtt" onchange={importFile} hidden /></label>
         <button onclick={openDemo}>DEMO: EVERY MAKER S0</button>
       </div>
       {#if saved.length}
@@ -849,6 +1011,73 @@ tl.play();
     </section>
   {/if}
 
+  {#if menu === "auto"}
+    <section class="panel auto">
+      <div class="panel-head">AUTO SUBTITLES <button class="x" onclick={() => (menu = "")} aria-label="Close">✕</button></div>
+      <p class="dim">Listens to the track in this browser and writes what it hears onto an AUTO SUBS lane. The first time downloads the listener; after that it's kept.</p>
+      <div class="row wrap">
+        <select bind:value={auto.model} aria-label="Listener" disabled={auto.state === "run"}>
+          {#each MODELS as m}<option value={m.id}>{m.label}</option>{/each}
+        </select>
+        {#if auto.state === "run"}
+          <button class="danger" onclick={stopAuto}>STOP</button>
+        {:else}
+          <button class="hot" onclick={autoSubtitles} disabled={!project.audio}>T LISTEN</button>
+        {/if}
+        <span class="dim" class:warn={auto.state === "error"}>{autoLabel || (project.audio ? "" : "Load a track first.")}</span>
+      </div>
+      {#if auto.state === "run" && auto.stage === "download" && auto.total}
+        <progress max={auto.total} value={auto.loaded}></progress>
+      {/if}
+
+      <div class="panel-head">TRIGGERS</div>
+      <p class="dim">
+        Each rule fires an event by itself: <code>mv.on("name", …)</code> or <code>em:name</code>. It can also show a picture.
+        {#if analysis}Track: about <b>{Math.round(analysis.bpm)}</b> BPM{#if tempoRange && tempoRange[0] !== tempoRange[1]}{" "}({tempoRange[0]}–{tempoRange[1]} along it){/if}.
+          <button class="link" onclick={useDetectedTempo}>USE IT FOR THE GRID</button>{/if}
+      </p>
+      <ul class="rules">
+        {#each project.triggers as r (r.id)}
+          {@const fires = firesOf(r)}
+          <li class:off={!r.on}>
+            <span class="kind">{TRIGGER_LABEL[r.kind]}</span>
+            {#if r.kind === "word"}
+              <input class="word" bind:value={r.word} onchange={commit} placeholder="perfect, go" aria-label="Words" />
+            {:else if r.kind === "bpm"}
+              <input type="number" min="20" max="400" value={r.over} onchange={numberInput(r, "over", { min: 20, max: 400 })} aria-label="BPM" />
+            {:else}
+              <input type="number" min="1" max="100" value={r.over} onchange={numberInput(r, "over", { min: 1, max: 100 })} aria-label="Level percent" />%
+            {/if}
+            <label>FIRES <input class="ev" bind:value={r.type} onchange={commit} aria-label="Event name" /></label>
+            <label>SHOW
+              <select value={pictureValue(r)} onchange={(e) => setTriggerPicture(r, e.currentTarget.value)}>
+                <option value="">NOTHING</option>
+                {#each Object.entries(PICTURE_PRESETS) as [id, pre]}<option value={id}>{pre.name}</option>{/each}
+                {#if pictureValue(r) === "own"}<option value="own">{r.picture.name || "PICTURE"}</option>{/if}
+                {#each lanePictures as c (c.id)}<option value={c.id}>{c.name || "PICTURE"} @ {fmtTime(c.start)}</option>{/each}
+              </select></label>
+            {#if r.picture}<label>FOR <input type="number" min="0.1" max="60" step="0.1" value={r.hold} onchange={numberInput(r, "hold", { min: 0.1, max: 60 })} aria-label="Seconds" />s</label>{/if}
+            <span class="fires">
+              {#if fires.length}
+                {#each fires.slice(0, 6) as f (f.at)}<button class="link" onclick={() => seekTo(f.at)}>{fmtTime(f.at)}</button>{/each}
+                {#if fires.length > 6}<span class="dim">+{fires.length - 6}</span>{/if}
+              {:else}
+                <span class="dim">{r.kind === "word" ? (r.word ? "not said in any subtitle yet" : "type a word") : r.kind === "loud" && !analysis ? "needs a track" : "doesn't fire"}</span>
+              {/if}
+            </span>
+            <button class:on={!r.on} onclick={() => { r.on = !r.on; commit(); }} title="Turn off">{r.on ? "ON" : "OFF"}</button>
+            <button class="x" onclick={() => removeTrigger(r)} aria-label="Delete rule">✕</button>
+          </li>
+        {:else}
+          <li class="dim">No rules yet.</li>
+        {/each}
+      </ul>
+      <div class="row wrap">
+        {#each TRIGGER_KINDS as k}<button onclick={() => addTrigger(k)}>+ {TRIGGER_LABEL[k]}</button>{/each}
+      </div>
+    </section>
+  {/if}
+
   <main class="top">
     <section class="stage-wrap">
       <div
@@ -861,7 +1090,29 @@ tl.play();
       >
         {#each onStage as c (c.id)}
           {@const url = resolveSrc(c.src)}
-          {#if url}
+          {#if url && c.crop}
+            <!-- A cut from a bigger sheet (an atlas), read in place: frames side by side inside crop. -->
+            {@const n = Math.max(1, Math.floor(c.frames || 1))}
+            {@const fw = c.crop.w / n}
+            {@const f = frameAt(c, t)}
+            <div
+              class="pic crop"
+              style:left="{c.x * 100}%"
+              style:top="{c.y * 100}%"
+              style:width={c.fit === "fill" ? "100cqw" : c.fit === "cover" ? `max(100cqw, calc(100cqh * ${fw / c.crop.h}))` : `${c.scale * 100}%`}
+              style:height={c.fit === "fill" ? "100cqh" : null}
+              style:aspect-ratio={c.fit === "fill" ? null : `${fw} / ${c.crop.h}`}
+            >
+              <img
+                src={url}
+                alt={c.name}
+                style:width="{((c.sheet?.w || c.crop.w) / fw) * 100}%"
+                style:height={c.fit === "fill" ? `${((c.sheet?.h || c.crop.h) / c.crop.h) * 100}%` : null}
+                style:left="{(-(c.crop.x + f * fw) / fw) * 100}%"
+                style:top="{(-c.crop.y / c.crop.h) * 100}%"
+              />
+            </div>
+          {:else if url}
             {@const n = Math.max(1, Math.floor(c.frames || 1))}
             <div class="pic" style:left="{c.x * 100}%" style:top="{c.y * 100}%" style:width="{c.scale * 100}%">
               <img
@@ -990,6 +1241,7 @@ tl.play();
     <div class="group">
       <label class="btn" title="Load an audio file">♪ {project.audio ? "TRACK" : "LOAD TRACK"}<input type="file" accept="audio/*" onchange={loadAudioFile} hidden /></label>
       {#if project.audio}<button class="icon" onclick={removeAudio} aria-label="Remove track">✕</button>{/if}
+      <button class:on={menu === "auto"} onclick={() => (menu = menu === "auto" ? "" : "auto")} title="Automatic subtitles and triggers">⚡ AUTO</button>
       <button class="hot" onclick={mark} title="Drop an event on the playhead (M)">● MARK</button>
     </div>
   </div>
@@ -1085,6 +1337,23 @@ tl.play();
           </div>
         </div>
       {/each}
+
+      {#if project.triggers.length}
+        <div class="row lane-row trig-row">
+          <div class="lane-head">
+            <span class="glyph k-event">⚡</span><span class="name">TRIGGERS</span>
+            <span class="tools"><button onclick={() => (menu = "auto")} title="Edit the rules" aria-label="Edit triggers">✎</button></span>
+          </div>
+          <div class="lane-body k-trig" style:width="{contentW}px" style:--beat="{beatPx}px" style:--bar="{barPx}px" style:--off="{(project.offset || 0) * pps}px">
+            {#each autoEvents.filter((e) => e.type === "image") as e (e.id)}
+              <span class="trig-pic" style:left="{e.at * pps}px" style:width="{Math.max(4, e.for * pps)}px"></span>
+            {/each}
+            {#each autoFires as e, i (e.trigger + i)}
+              <button class="trig" style:left="{e.at * pps}px" onclick={() => seekTo(e.at)} title="{e.type} at {fmtTime(e.at)}{e.word ? ` (“${e.word}”)` : ""}"><span>{e.type}</span></button>
+            {/each}
+          </div>
+        </div>
+      {/if}
 
       <div class="row add-row">
         <div class="lane-head">
@@ -1202,6 +1471,21 @@ tl.play();
   }
   .pic { position: absolute; transform: translate(-50%, -50%); overflow: hidden; pointer-events: none; }
   .pic img { display: block; max-width: none; image-rendering: pixelated; }
+  .pic.crop img { position: absolute; }
+  .rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .rules li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .rules li.off { opacity: .55; }
+  .rules .kind { font-family: var(--font-display); font-size: var(--t-micro-fixed); letter-spacing: .12em; color: var(--select); min-width: 7em; }
+  .rules input[type="number"] { width: 4.5em; }
+  .rules input.word { width: 10em; }
+  .rules input.ev { width: 6em; }
+  .rules .fires { display: flex; gap: 4px; flex-wrap: wrap; flex: 1 1 8em; }
+  .auto progress { width: 100%; accent-color: var(--accent); }
+  .lane-body.k-trig { position: relative; }
+  .trig-pic { position: absolute; top: 0; bottom: 0; background: var(--warn); opacity: .22; pointer-events: none; }
+  .trig { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 0; background: none; min-height: 0; }
+  .trig::before { content: ""; position: absolute; inset: 4px; transform: rotate(45deg); background: var(--accent); border: 1px solid var(--bg); }
+  .trig span { position: absolute; left: 18px; top: 0; font-size: 9px; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px var(--bg); }
   .flash { position: absolute; inset: 0; background: var(--ink-hi); opacity: 0; pointer-events: none; }
   .flash.go { animation: flash .25s ease-out; }
   @keyframes flash { from { opacity: .35; } to { opacity: 0; } }
