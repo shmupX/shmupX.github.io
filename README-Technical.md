@@ -7099,7 +7099,14 @@ whichever ending the run reached: the normal one, or the secret stage.
 - **A story portrait in place of G.** `storyData.portrait` (`{ url, frameWidth, frameHeight, frame }`,
   https) is drawn, cell scaled up pixel for pixel on blue rays, wherever a part would show
   G's stock picture (`advBgDone`), and G's voice line is skipped there. `storyData.speaker`
-  names the plate. foo's are Cyber-Liberty and her ship's sheet (`_applyPortrait`).- **Editing.** The editor keeps `secretLevel` through a cloud load and SAVE.
+  names the plate. foo's are Cyber-Liberty and her ship's sheet (`_applyPortrait`).
+- **Gold card lettering.** `uiLettering: "gold"` repaints game_ui's card lettering
+  (ROUND 1-3, FINAL ROUND, FIGHT, STAGE CLEAR, K.O., GAME OVER) in place in Evil
+  Invaders' gold, #b19e33 down to #8a7d33 over a #354d7e shadow, read off its ROUND 1
+  card (`applyUiLettering`, `GOLD_LETTERING` in game.bundle.js). Each frame keeps its
+  own dither and gradient; outlines stay. foo sets it in both cloud copies and the
+  baked foo.json. No second copy of the art ships.
+- **Editing.** The editor keeps `secretLevel` and `uiLettering` through a cloud load and SAVE.
 
 It replaced the bonus stage of PRs 99-102, which played RonaGun only after the
 secret stage. `tests/secret_level_test.ts` pins it. A run that beats the secret

@@ -15997,6 +15997,9 @@ function GAME3D_RUNTIME(DATA) {
                 // The level that plays after the game's ending (level-loader's
                 // secretLevel): foo names hellophaser, RonaGun.
                 payload.secretLevel = (gameData && gameData.secretLevel) || null;
+                // The stage-card lettering's colour (the bundle's GOLD_LETTERING):
+                // foo's is "gold", Evil Invaders' ROUND card.
+                payload.uiLettering = (gameData && gameData.uiLettering) || null;
                 payload.godMode = godModeOn;
                 // Save audio URL overrides
                 var urlEntries = {};
@@ -16253,6 +16256,9 @@ function GAME3D_RUNTIME(DATA) {
                 // secretLevel), so a SAVE does not drop it and PLAY reaches it.
                 if (d.secretLevel) gameData.secretLevel = d.secretLevel;
                 else delete gameData.secretLevel;
+                // ...and its card lettering's colour (the bundle's uiLettering).
+                if (d.uiLettering) gameData.uiLettering = d.uiLettering;
+                else delete gameData.uiLettering;
                 syncNoStoryKnob();
                 if (typeof d.godMode === 'boolean') applyGodMode(d.godMode);
                 titleBgDataURL = d.titleBgDataURL || null;

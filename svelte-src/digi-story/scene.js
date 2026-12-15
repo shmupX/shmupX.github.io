@@ -20,7 +20,13 @@ const BG = {
   mint: [0xa9f0dc, 0xa9f0dc, 0xf3fff9, 0xf3fff9],
   violet: [0x8f6bff, 0x8f6bff, 0x1a1033, 0x1a1033],
   night: [0x0d1b3d, 0x0d1b3d, 0x02040c, 0x02040c],
+  lilac: [0xd8c4ff, 0xd8c4ff, 0xfbf8ff, 0xfbf8ff],
+  blush: [0xff9ea6, 0xff9ea6, 0xfff1f2, 0xfff1f2],
 };
+
+// Floor line for the YouTube era cards: the words and video tiles sit above
+// it, Digi Daniel and his prop act along the strip below it.
+const ERA_FLOOR = 300;
 
 export function startStory(parent, { onReady, onEvent, onError }) {
   const P = globalThis.Phaser;
@@ -134,6 +140,138 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       run.call(this, card, this.gen).catch((e) => console.warn("[digi-story]", e));
     }
   }
+
+
+  // ── props for the YouTube era cards ─────────────────────────────────
+  // build(floor) draws the prop into this.layer and returns what beat needs;
+  // beat(dan, state, row, gen) is one go at it while tile `row` is lit.
+  const ERA_PROPS = {
+    // JAN: an arcade cabinet that wakes up when it gets hit.
+    arcade: {
+      standX: 100,
+      build(floor) {
+        const cab = this.add.container(150, floor).setScale(1.5);
+        const c = this.add.graphics();
+        c.fillStyle(0x1d1d2b).fillRect(-16, -62, 32, 62);
+        c.fillStyle(0xff3355).fillRect(-16, -62, 32, 9);
+        c.fillStyle(0xffe14d).fillRect(-12, -59, 24, 3);
+        c.fillStyle(0x0a0a12).fillRect(-12, -49, 24, 19);
+        c.fillStyle(0x3a3a55).fillRect(-18, -28, 36, 6);
+        c.fillStyle(0xff3355).fillRect(-12, -27, 3, 3);
+        c.fillStyle(0x4fffd2).fillRect(-2, -27, 3, 3).fillRect(4, -27, 3, 3);
+        c.fillStyle(0xffe14d).fillRect(-4, -14, 8, 4);
+        cab.add(c);
+        const screen = this.add.rectangle(0, -40, 22, 17, 0x223355).setOrigin(0.5);
+        cab.add(screen);
+        this.layer.add(cab);
+        return { cab, screen };
+      },
+      async beat(dan, { cab, screen }, row, gen) {
+        const words = row ? ["ROUND 2", "#ffe14d"] : ["COIN IN!", "#4fffd2"];
+        dan.play(A(row ? "kick" : "punch"));
+        await this.wait(100);
+        if (!this.alive(gen)) return;
+        sfx.hit();
+        this.shake(cab, 2);
+        screen.setFillStyle(row ? 0xff7a4f : 0x4fffd2);
+        this.tweens.add({ targets: screen, alpha: 0.4, duration: 120, yoyo: true, repeat: 3 });
+        this.pop(words[0], 140, ERA_FLOOR - 112, words[1]);
+        await new Promise((r) => dan.once("animationcomplete", r));
+        dan.play(A("idle"));
+        await this.wait(1100);
+        if (this.alive(gen)) screen.setFillStyle(0x223355);
+      },
+    },
+
+    // MAR: the training stage. A dummy with a green hurtbox, and a red hitbox
+    // that shows for the active frames of each move.
+    framedata: {
+      standX: 92,
+      build(floor) {
+        const grid = this.add.graphics();
+        grid.lineStyle(1, 0x7a2ee6, 0.25);
+        for (let x = 0; x <= W; x += 12) grid.lineBetween(x, floor - 110, x, floor);
+        for (let y = floor - 108; y <= floor; y += 12) grid.lineBetween(0, y, W, y);
+        this.layer.add(grid);
+        const dummy = this.add.container(146, floor).setScale(1.5);
+        const d = this.add.graphics();
+        d.fillStyle(0x6b4a2b).fillRect(-2, -10, 4, 10);
+        d.fillStyle(0xc89a5c).fillRect(-7, -46, 14, 36);
+        d.fillStyle(0xc89a5c).fillCircle(0, -52, 6);
+        d.lineStyle(1, 0x22cc66, 1).strokeRect(-9, -58, 18, 50);
+        dummy.add(d);
+        const hit = this.add.rectangle(0, 0, 20, 12).setStrokeStyle(1, 0xff2244).setFillStyle(0xff2244, 0.35).setVisible(false);
+        this.layer.add([dummy, hit]);
+        return { dummy, hit };
+      },
+      async beat(dan, { dummy, hit }, row, gen) {
+        const move = row ? "kick" : "punch";
+        const tag = row ? ["ACTIVE 3F", "+2 ON BLOCK"] : ["STARTUP 4F", "-1 ON BLOCK"];
+        dan.play(A(move));
+        await this.wait(90);
+        if (!this.alive(gen)) return;
+        hit.setPosition(dan.x + 32, dan.y - (row ? 34 : 66)).setVisible(true);
+        sfx.block();
+        this.shake(dummy, 2);
+        this.pop(tag[0], 128, ERA_FLOOR - 124, "#ff2244");
+        await this.wait(140);
+        hit.setVisible(false);
+        await new Promise((r) => dan.once("animationcomplete", r));
+        dan.play(A("idle"));
+        await this.wait(500);
+        if (!this.alive(gen)) return;
+        this.pop(tag[1], 128, ERA_FLOOR - 108, "#22cc66");
+        await this.wait(700);
+      },
+    },
+
+    // SEP: a run with a hole in the level. He clips into it and the clock
+    // drops.
+    speedrun: {
+      standX: 40,
+      build(floor) {
+        const hole = this.add.container(140, floor - 44).setScale(1.4);
+        const h = this.add.graphics();
+        h.fillStyle(0x7c3cff, 0.5).fillCircle(0, 0, 15);
+        h.fillStyle(0x2a0a55, 1).fillCircle(0, 0, 10);
+        h.fillStyle(0x000000, 1).fillCircle(0, 0, 5);
+        hole.add(h);
+        this.tweens.add({ targets: hole, angle: 360, duration: 1400, repeat: -1 });
+        this.tweens.add({ targets: hole, scale: 1.15, duration: 500, yoyo: true, repeat: -1 });
+        this.layer.add(hole);
+        return { hole, time: 61.27 };
+      },
+      async beat(dan, state, row, gen) {
+        dan.setFlipX(false);
+        dan.play(A("walk"));
+        dan.anims.timeScale = 2.2;
+        await this.tweenTo(dan, { x: 104, duration: 520 });
+        if (!this.alive(gen)) return;
+        dan.anims.timeScale = 1;
+        dan.play(A("uppercut"));
+        sfx.whiff();
+        await this.tweenTo(dan, { x: 140, y: ERA_FLOOR - 36, scale: 0.8, duration: 360, ease: "Quad.easeOut" });
+        if (!this.alive(gen)) return;
+        sfx.hit();
+        this.tweens.add({ targets: dan, alpha: 0, duration: 60, yoyo: true, repeat: 4 });
+        await this.wait(420);
+        if (!this.alive(gen)) return;
+        state.time = Math.max(9.99, state.time - (row ? 7.42 : 12.88));
+        this.pop("GLITCH!", 140, ERA_FLOOR - 100, "#7c3cff");
+        const t = state.time;
+        const m = Math.floor(t / 60);
+        const sec = (t % 60).toFixed(2).padStart(5, "0");
+        this.pop(`${m}:${sec}`, 60, ERA_FLOOR - 124, "#ffe14d");
+        dan.setAlpha(0).setScale(3).setPosition(-24, ERA_FLOOR);
+        dan.play(A("walk"));
+        dan.setAlpha(1);
+        await this.tweenTo(dan, { x: 40, duration: 500 });
+        if (!this.alive(gen)) return;
+        dan.play(A("idle"));
+        await this.wait(400);
+      },
+    },
+  };
 
   // ── the cards ─────────────────────────────────────────────────────────
   const ROUTINES = {
@@ -312,6 +450,135 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         dan.play(A("idle"));
         await this.wait(400);
       }
+    },
+
+    // One YouTube era: two video tiles in HTML, and down here a little prop
+    // that Digi Daniel works over while each tile lights up in turn.
+    async eraVideos(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, 0);
+      const g = this.add.graphics();
+      g.fillStyle(0x000000, 0.18).fillRect(0, floor, W, H - floor);
+      g.fillStyle(0x111111, 0.5).fillRect(0, floor, W, 1);
+      this.layer.add(g);
+      const prop = ERA_PROPS[card.theme] ?? ERA_PROPS.arcade;
+      const state = prop.build.call(this, floor);
+      const dan = this.fighter(-24, floor, 3);
+      dan.play(A("walk"));
+      await this.tweenTo(dan, { x: prop.standX, duration: 1100 });
+      if (!this.alive(gen)) return;
+      dan.play(A("idle"));
+      let row = 0;
+      while (this.alive(gen)) {
+        onEvent?.({ type: "row", row });
+        await prop.beat.call(this, dan, state, row, gen);
+        if (!this.alive(gen)) return;
+        row = 1 - row;
+        await this.wait(500);
+      }
+    },
+
+    // JUL: a saucer comes down, beams him up, keeps him a while and drops
+    // him back off.
+    async ufo(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, floor);
+      const stars = this.add.graphics();
+      for (let i = 0; i < 40; i++) {
+        stars.fillStyle(0xffffff, 0.3 + ((i * 37) % 7) / 10).fillRect((i * 53) % W, 60 + ((i * 97) % 230), 1, 1);
+      }
+      this.layer.add(stars);
+      const dan = this.fighter(W / 2, floor, 2);
+      const beam = this.add.graphics();
+      beam.fillStyle(0xfff3a0, 0.35).fillTriangle(W / 2 - 8, 206, W / 2 + 8, 206, W / 2 + 34, floor);
+      beam.fillTriangle(W / 2 - 8, 206, W / 2 - 34, floor, W / 2 + 34, floor);
+      beam.setAlpha(0);
+      const ship = this.add.container(-40, 196);
+      const s = this.add.graphics();
+      s.fillStyle(0x9fe8ff, 0.8).fillEllipse(0, -6, 18, 12);
+      s.fillStyle(0x8a93a8).fillEllipse(0, 2, 46, 11);
+      s.fillStyle(0x5b6276).fillRect(-23, 2, 46, 2);
+      ship.add(s);
+      const lights = [];
+      for (let i = -2; i <= 2; i++) {
+        const l = this.add.rectangle(i * 8, 3, 3, 2, 0xffe14d);
+        lights.push(l);
+        ship.add(l);
+      }
+      this.layer.add([beam, dan, ship]);
+      this.tweens.add({ targets: lights, alpha: 0.2, duration: 180, yoyo: true, repeat: -1, delay: (_t, _k, _v, i) => i * 60 });
+      this.tweens.add({ targets: ship, y: 192, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      while (this.alive(gen)) {
+        dan.setPosition(W / 2, floor).setAlpha(1).setScale(2).setAngle(0);
+        dan.play(A("idle"));
+        ship.x = -40;
+        await this.tweenTo(ship, { x: W / 2, duration: 1100, ease: "Quad.easeOut" });
+        if (!this.alive(gen)) return;
+        sfx.tick();
+        await this.tweenTo(beam, { alpha: 1, duration: 250 });
+        if (!this.alive(gen)) return;
+        dan.play(A("hurt"));
+        this.pop("?!", W / 2 + 22, floor - 70, "#ffe14d");
+        sfx.whiff();
+        await this.tweenTo(dan, { y: 214, angle: 360, scale: 0.8, duration: 1200, ease: "Sine.easeIn" });
+        if (!this.alive(gen)) return;
+        dan.setAlpha(0);
+        await this.tweenTo(beam, { alpha: 0, duration: 200 });
+        await this.wait(900);
+        if (!this.alive(gen)) return;
+        sfx.hit();
+        await this.tweenTo(beam, { alpha: 1, duration: 150 });
+        dan.setAlpha(1).setAngle(0);
+        await this.tweenTo(dan, { y: floor, scale: 2, duration: 500, ease: "Bounce.easeOut" });
+        if (!this.alive(gen)) return;
+        this.tweenTo(beam, { alpha: 0, duration: 200 });
+        dan.play(A("win"));
+        sfx.win();
+        onEvent?.({ type: "stamp" });
+        this.pop("DISCLOSED!", W / 2, floor - 84, "#ffe14d");
+        await this.tweenTo(ship, { x: W + 50, duration: 900, ease: "Quad.easeIn" });
+        await this.wait(1200);
+      }
+    },
+
+    // Syntax: top 0.1% of viewers. The count runs up to the videos watched,
+    // one punch per tick, then the rank lands.
+    async topFan(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, 0);
+      const g = this.add.graphics();
+      g.fillStyle(0x000000, 0.12).fillEllipse(W / 2, floor, 60, 8);
+      this.layer.add(g);
+      const dan = this.fighter(W / 2, floor, 2);
+      const total = card.fan.watched;
+      await this.wait(900);
+      const moves = ["punch", "punch", "kick", "uppercut"];
+      let n = 0;
+      let count = 0;
+      while (count < total && this.alive(gen)) {
+        count = Math.min(total, count + Math.ceil(total / 9) + (n % 3));
+        onEvent?.({ type: "count", value: count });
+        sfx.tick();
+        await this.act(dan, moves[n++ % moves.length]);
+      }
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "count", value: total });
+      await this.wait(250);
+      sfx.win();
+      onEvent?.({ type: "rank" });
+      dan.play(A("win"));
+      const confetti = this.add.particles(W / 2, floor - 60, "px", {
+        speed: { min: 50, max: 130 },
+        angle: { min: 200, max: 340 },
+        gravityY: 160,
+        lifespan: 1400,
+        scale: { min: 1, max: 2 },
+        tint: [0xffc83d, 0xff3355, 0x111111, 0xffffff],
+        emitting: false,
+      });
+      this.layer.add(confetti);
+      confetti.explode(40);
+      this.pop("TOP 0.1%", W / 2, floor - 84, "#ffc83d");
     },
 
     async loading(card, gen) {
