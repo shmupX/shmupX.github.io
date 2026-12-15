@@ -57,7 +57,8 @@ notification._
 - **RC0, January 7, 2027:** the maker (the level editor at
   [codemonkey.games](https://codemonkey.games)) and one demo game, **2028**,
   loaded in **slot 1**.
-- **Beta, January 23, 2027:** all three demo games.
+- **Beta, January 23, 2027:** all three demo games: **2028**, **rando** and
+  **UNKNOWN**.
 
 How to play with shmupX. Building, exporting and everything under the hood is in
 the [technical README](README-Technical.md). How close each target plays a
