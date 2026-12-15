@@ -27,6 +27,7 @@ type Staff = {
     roles: string[];
     made: string[];
     cameo?: string;
+    link?: string;
   }[];
   roll: {
     duration: number;
@@ -50,7 +51,7 @@ Deno.test("the ending's text roll is the cast's, role by role", () => {
     [".: MAKER TESTING :.", "AGENT BASS, AGENT SMITH"],
     [".: PLAN :.", "JC BUSTILLOS"],
     [".: PROGRAM :.", "CODEMONKEY.GAMES"],
-    [".: SOUND :.", "2-D, MYDIFFERENTBEATS"],
+    [".: SOUND :.", "2-D, MYDIFFERENTBEATS, JERREN"],
     [".: STORY :.", "BRANDON, AGENT BENAQUISTA"],
   ]);
 });
@@ -102,4 +103,17 @@ Deno.test("the title's card builds the cast and the pad reaches it", () => {
     bundle.indexOf("padInput(gp) {"),
   );
   assert(!keys.includes('"Escape"'));
+});
+
+Deno.test("a credit can carry a link, https only, as the 2019 roll's could", () => {
+  const { staff } = load();
+  const jerren = staff.people.find((p) => p.id === "jerren");
+  assert(jerren, "Jerren is not in the roll");
+  assertEquals(jerren.roles, ["sound"]);
+  assertEquals(jerren.link, "https://linktr.ee/kerndeuce");
+  for (const p of staff.people) {
+    if (p.link === undefined) continue;
+    assert(/^https:\/\/\S+$/.test(p.link), `${p.id}: not an https link`);
+  }
+  assert(bundle.includes('"game_ui", "staffrollLinkBtn.gif"'));
 });

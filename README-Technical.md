@@ -1029,7 +1029,7 @@ they are written out in full.
     there. `tests/god_mode_test.ts` pins the watermark and the lines,
     `tests/game_scores_test.ts` the score. Upstream homes are
     `2019-es7/src/firebaseScores.js`, `highScoreUi.js`, `TitleScene.js`,
-    `GameScene.js` and `EndingScene.js`.
+    `GameScene.js` and `EndingScene.js`. A person may carry an optional `link` (https only); the roll then draws the 2019 link button beside the name and in the person card, and O opens the picked person's link.
 - `lib/rtdb-root.ts` — where shmupX's own games sit in the Realtime Database it
   shares with cmg: `levels`, `levelAliases`, `atlases` and `characters` under
   `shmupX/`, beside cmg's root copies (see **shmupX's corner of the shared

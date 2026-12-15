@@ -5674,6 +5674,10 @@
   // nothing to memory on hardware that the game did not load anyway. A key
   // the atlas lacks just draws no sprite.
   //
+  // `link` (optional, https only) brings back what the 2019 roll had: a name
+  // with a link button beside it (staffrollLinkBtn.gif, the stock button)
+  // that opens the person's page, on the row and on their card.
+  //
   // `roll` is the parade along the card's floor, written as an every maker
   // Production (static/every-maker/timeline.js): events on a clock, each
   // `type` a motion and `who` the person it moves, `tag` the line that rides
@@ -5699,11 +5703,12 @@
       { id: "codemonkey", name: "CODEMONKEY.GAMES", roles: ["program"], made: [], cameo: "player" },
       { id: "2d", name: "2-D", roles: ["sound"], made: [], cameo: "fang" },
       { id: "mydifferentbeats", name: "MYDIFFERENTBEATS", roles: ["sound"], made: [], cameo: "vega" },
+      { id: "jerren", name: "JERREN", roles: ["sound"], made: [], cameo: "barlog", link: "https://linktr.ee/kerndeuce" },
       { id: "brandon", name: "BRANDON", roles: ["story"], made: [], cameo: "sagat" },
       { id: "benaquista", name: "AGENT BENAQUISTA", roles: ["story"], made: [], cameo: "goki" }
     ],
     roll: {
-      duration: 26,
+      duration: 28.6,
       loop: true,
       events: [
         { at: 0, type: "walk", who: "dompom" },
@@ -5716,7 +5721,8 @@
         { at: 15.4, type: "float", who: "2d", from: "right" },
         { at: 17.6, type: "hop", who: "mydifferentbeats" },
         { at: 19.8, type: "walk", who: "brandon", from: "right" },
-        { at: 22, type: "pace", who: "benaquista" }
+        { at: 22, type: "pace", who: "benaquista" },
+        { at: 24.2, type: "hop", who: "jerren", from: "right" }
       ]
     }
   };
@@ -5772,6 +5778,11 @@
     if (!person) return null;
     if (person.made && person.made.length) return person.made[0];
     return person.cameo || null;
+  }
+  // A person's link, when it is one the roll will open: https only.
+  function staffLinkOf(person) {
+    var url = person && typeof person.link === "string" ? person.link.trim() : "";
+    return /^https:\/\/[^\s]+$/i.test(url) ? url : null;
   }
   // Where a motion puts its sprite, k = 0..1 through it: x from 0 (the side it
   // came in) to 1 (the far side), dy above the floor, and which way it faces.
@@ -5983,7 +5994,8 @@
     // to show only its people; tap a person for their card; drag along the bar
     // under the floor to scrub the parade. Keys: up/down pick a person,
     // left/right switch language, ENTER/SPACE opens or closes their card, P
-    // pauses, S changes the speed, X or BACKSPACE closes (ESC stays the
+    // pauses, S changes the speed, O opens the picked person's link, X or
+    // BACKSPACE closes (ESC stays the
     // page's PAUSE). A pad: up/down picks, left/right switches language, a
     // face button opens or closes a card, START closes the roll.
     _buildShmupxRoll() {
@@ -6092,6 +6104,24 @@
       this.rollAnimated.push(s);
       return s;
     }
+    // The stock link button (or, where a game's atlas lacks it, a LINK chip)
+    // that opens `url` in a new tab, as the 2019 roll's buttons did.
+    _rollLinkButton(url, scale) {
+      var b;
+      var ui = this.scene.textures.get("game_ui");
+      if (ui && ui.has && ui.has("staffrollLinkBtn.gif")) {
+        b = this.scene.add.sprite(0, 0, "game_ui", "staffrollLinkBtn.gif");
+        b.setScale(scale);
+      } else {
+        b = this.scene.add.text(0, 0, "LINK", { ...this.rollStyles.en, fill: "#7fd8ff", backgroundColor: "#202020", padding: { x: 3, y: 2 } });
+      }
+      b.setOrigin(0, 0.5);
+      b.setInteractive({ useHandCursor: true });
+      b.on("pointerup", () => {
+        if (!this.rollClosing) openExternalUrl(url);
+      });
+      return b;
+    }
     _layoutRollRows() {
       var rows = this.rollRows;
       rows.removeAll(true);
@@ -6137,7 +6167,7 @@
             if (!self.rollClosing) self._openRollCard(index);
           });
           rows.add(t);
-          var face = self._rollSprite(staffFaceKey(person), 14, 18);
+          var face = self._rollSprite(staffFaceKey(person), 13, 18);
           if (face) {
             face.setPosition(self.GCX - t.width / 2 - 12, y + 7);
             face.setInteractive({ useHandCursor: true });
@@ -6146,8 +6176,15 @@
             });
             rows.add(face);
           }
-          self.rollPersonLines.push({ index: index, text: t, face: face, roles: person.roles });
-          y += 15;
+          var linkBtn = null;
+          var url = staffLinkOf(person);
+          if (url) {
+            linkBtn = self._rollLinkButton(url, 0.6);
+            linkBtn.setPosition(self.GCX + t.width / 2 + 4, y + 7);
+            rows.add(linkBtn);
+          }
+          self.rollPersonLines.push({ index: index, text: t, face: face, link: linkBtn, roles: person.roles });
+          y += 14;
         });
       });
       this._refreshRollRows();
@@ -6164,6 +6201,7 @@
         var on = !filter || line.roles.indexOf(filter) >= 0;
         line.text.setAlpha(on ? 1 : 0.35);
         if (line.face) line.face.setAlpha(on ? 1 : 0.35);
+        if (line.link) line.link.setAlpha(on ? 1 : 0.35);
         line.text.setColor(line.index === selected ? "#7fd8ff" : "#ffffff");
       });
     }
@@ -6215,7 +6253,7 @@
       var scene = this.scene;
       var card = scene.add.container(0, 0);
       var top = 150;
-      var h = person.made && person.made.length ? 168 : 128;
+      var h = (person.made && person.made.length ? 168 : 128) + (staffLinkOf(person) ? 30 : 0);
       var g = scene.add.graphics();
       g.fillStyle(1052688, 1);
       g.fillRoundedRect(32, top, this.GW - 64, h, 6);
@@ -6246,6 +6284,13 @@
       if (lang !== "ja") line(roles.map(function(r) { return r.en; }).join(" / "), "en", "#ffffff");
       if (lang !== "en") line(roles.map(function(r) { return r.ja || r.en; }).join(" / "), "ja", "#ffd27f");
       if (person.tagline) line(person.tagline, /[　-鿿]/.test(person.tagline) ? "ja" : "en", "#7fd8ff");
+      var url = staffLinkOf(person);
+      if (url) {
+        var btn = this._rollLinkButton(url, 1);
+        btn.setPosition(this.GCX - btn.displayWidth / 2, y + btn.displayHeight / 2 + 2);
+        card.add(btn);
+        y += btn.displayHeight + 6;
+      }
       if (person.made && person.made.length) {
         y += 4;
         line(lang === "ja" ? "作ったキャラ" : "MADE", lang === "ja" ? "ja" : "en", "#888888");
@@ -6434,6 +6479,13 @@
         case "L":
           this._cycleRollLang(1);
           break;
+        case "o":
+        case "O": {
+          var picked = SHMUPX_STAFF.people[this.rollSelected];
+          var url = staffLinkOf(picked);
+          if (url) openExternalUrl(url);
+          break;
+        }
         // Not ESC: the page's own ESC opens the PAUSE panel.
         case "Backspace":
         case "x":
