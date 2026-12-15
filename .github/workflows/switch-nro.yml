@@ -6,7 +6,8 @@
 # touches the Switch build it makes the base game and rando; a manual run
 # builds whichever level is typed in (blank = the base game).
 #
-# Every NRO built is also attached to the `switch-nro` prerelease, replacing
+# A named level also gets its Dezaemon 2 cart save (.sav). Every NRO and
+# save built is also attached to the `switch-nro` prerelease, replacing
 # the one of the same name, so it has a direct download link that needs no
 # GitHub sign-in and does not expire like a run artifact.
 
@@ -62,6 +63,25 @@ jobs:
           path: build/switch-ci/*/*.nro
           if-no-files-found: error
           retention-days: 30
+      # The same level as a Dezaemon 2 cart save, for a Saturn that loads it
+      # from a backup cartridge (the level only, no disc). --no-author keeps
+      # the level's own staff roll rather than crediting the runner account.
+      - name: Build the cart save
+        if: matrix.level != ''
+        env:
+          LEVEL: ${{ matrix.level }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/sav-ci
+          deno task build:sav "$LEVEL" --no-author --out "build/sav-ci/$LEVEL.sav"
+          ls -la build/sav-ci
+      - uses: actions/upload-artifact@v4
+        if: matrix.level != ''
+        with:
+          name: ${{ steps.build.outputs.name }}-sav
+          path: build/sav-ci/*.sav
+          if-no-files-found: error
+          retention-days: 30
 
   publish:
     needs: nro
@@ -83,11 +103,12 @@ jobs:
       - name: Attach to the switch-nro prerelease
         run: |
           set -euo pipefail
-          find nro -name "*.nro" -print
+          find nro -name "*.nro" -o -name "*.sav" | sort
           if ! gh release view switch-nro >/dev/null 2>&1; then
             gh release create switch-nro --prerelease --target "$TARGET" \
               --title "Switch NRO builds" \
               --notes "shmupX as Switch homebrew (nx.js). Copy a .nro to sd:/switch/ and open it from hbmenu (hold R while starting a game for full memory). Rebuilt by the switch-nro workflow."
           fi
-          gh release upload switch-nro nro/*/*.nro --clobber
+          shopt -s nullglob
+          gh release upload switch-nro nro/*/*.nro nro/*/*.sav --clobber
           gh release view switch-nro --json assets --jq '.assets[] | "\(.name) \(.url)"'
