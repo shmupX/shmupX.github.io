@@ -148,6 +148,9 @@
   // The secret level's sounds, in the audio cache: its keys are the game's own
   // keys (boss_bison_bgm), so they cannot share a name with them.
   const SECRET_AUDIO_PREFIX = "secret:";
+  // What fetches and decodes those sounds (loadSecretAudio), held until a run
+  // comes near the secret level (startLateAudio in the game), then cleared.
+  let lateSecretAudio = null;
 
   // The level a record names as its secret level, or null.
   function secretLevelName(levelData) {
@@ -2155,7 +2158,12 @@
 
       // The secret level's own sounds, decoded behind the game instead of with
       // its own: the run needs them minutes from now, if at all, and a song is
-      // megabytes. Each lands in the audio cache as "secret:<key>", and
+      // megabytes. Nor are they fetched at load any more: foo's secret level
+      // brings a five-minute song, 99 MB once decoded, which sat in a phone's
+      // memory from the title on, beside the game's own music, for a level few
+      // runs reach. The keys go on the list now; the fetch and the decode wait
+      // for a run on the stage before the secret level's first, or inside it
+      // (startLateAudio), and the stage waits for its song (awaitSecretBgm). Each lands in the audio cache as "secret:<key>", and
       // span.audioKeys lists the keys that are in or still coming, which is
       // what the stage picks its music from. One that fails leaves the list,
       // and the stage plays the game's own track for it.
@@ -2173,7 +2181,7 @@
           (byUrl[url] = byUrl[url] || []).push(key);
           span.audioKeys.push(key);
         }
-        for (const url in byUrl) {
+        lateSecretAudio = () => Object.keys(byUrl).forEach((url) => {
           fetch(url).then((res) => {
             if (!res.ok) throw new Error("HTTP " + res.status);
             return res.arrayBuffer();
@@ -2183,7 +2191,7 @@
             console.warn("Secret level audio failed to load (" + url + "):", err);
             span.audioKeys = span.audioKeys.filter((k) => byUrl[url].indexOf(k) < 0);
           });
-        }
+        });
       }
 
       // ---- Custom audio -----------------------------------------------------
@@ -4335,6 +4343,9 @@
     // A loop-2 track is fetched behind the game, and only once the loop is
     // unlocked (loadLoop2Bgm): a run that never gets there never downloads it.
     if (isLoop2BgmKey(key)) return false;
+    // A track only a hidden boss plays comes down when a run nears him
+    // (LATE_BGM_STAGE, loadLateBgm), not with the game.
+    if (isLateBgmKey(key)) return false;
     if (stageBgmMinutes(key) < 0) return true;
     var ids = recipeStageIds(recipe);
     for (var i = 0; i < ids.length; i++) {
@@ -4424,15 +4435,6 @@
     if (!onLoop2() || gameState.lowModeFlg || typeof fetch !== "function") return;
     var ctx = game && game.sound && game.sound.context;
     if (!ctx || typeof ctx.decodeAudioData !== "function" || !game.cache || !game.cache.audio) return;
-    var manifest = {};
-    try {
-      manifest = game.cache.json.exists(DEFAULTS.audio.manifestKey) ? game.cache.json.get(DEFAULTS.audio.manifestKey) || {} : {};
-    } catch (e) {
-    }
-    var downloaded = {};
-    for (var mk in manifest) downloaded[manifest[mk]] = true;
-    var baseEl = typeof document !== "undefined" ? document.getElementById(DEFAULTS.audio.baseUrlElementId) : null;
-    var baseUrl = baseEl ? baseEl.textContent.trim() : "./";
     var byUrl = {};
     var own = loop2BgmURLs();
     for (var key in own) {
@@ -4442,18 +4444,7 @@
     }
     Object.keys(byUrl).forEach(function(url) {
       var keys = byUrl[url];
-      var file = customBgmFileName(url);
-      var sources = downloaded[file] ? [baseUrl + DEFAULTS.audio.customBgmDir + file, url] : [url];
-      var fetchFrom = function(i) {
-        return fetch(sources[i]).then(function(res) {
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          return res.arrayBuffer();
-        }).catch(function(err) {
-          if (i + 1 < sources.length) return fetchFrom(i + 1);
-          throw err;
-        });
-      };
-      fetchFrom(0).then(function(bytes) {
+      fetchBgmBytes(game, url).then(function(bytes) {
         return ctx.decodeAudioData(bytes);
       }).then(function(buffer) {
         for (var i = 0; i < keys.length; i++) game.cache.audio.add(keys[i], buffer);
@@ -4491,6 +4482,115 @@
     scene.stageBgmName = key;
     scene.playBgm(key, base);
     return true;
+  }
+  // A track's bytes: the deploy's downloaded copy where its custom-bgm
+  // manifest has one, else the source URL.
+  function fetchBgmBytes(game, url) {
+    var manifest = {};
+    try {
+      manifest = game.cache.json.exists(DEFAULTS.audio.manifestKey) ? game.cache.json.get(DEFAULTS.audio.manifestKey) || {} : {};
+    } catch (e) {
+    }
+    var downloaded = {};
+    for (var mk in manifest) downloaded[manifest[mk]] = true;
+    var baseEl = typeof document !== "undefined" ? document.getElementById(DEFAULTS.audio.baseUrlElementId) : null;
+    var baseUrl = baseEl ? baseEl.textContent.trim() : "./";
+    var file = customBgmFileName(url);
+    var sources = downloaded[file] ? [baseUrl + DEFAULTS.audio.customBgmDir + file, url] : [url];
+    var fetchFrom = function(i) {
+      return fetch(sources[i]).then(function(res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.arrayBuffer();
+      }).catch(function(err) {
+        if (i + 1 < sources.length) return fetchFrom(i + 1);
+        throw err;
+      });
+    };
+    return fetchFrom(0);
+  }
+  // ---- Music decoded late ------------------------------------------------
+  // Every track a level names used to be decoded as the game loaded, and a
+  // decoded song is big: foo's came to some 350 MB on the title screen, the
+  // hidden boss's theme (Diamond Eyes, 85 MB) and the secret level's song
+  // (99 MB) among them, both for parts of the game most runs never see. That
+  // much memory on a phone is room the game's own frames do not get. So a key
+  // here is skipped at load (stagePlaysAudioKey) and fetched and decoded behind
+  // the game once a run starts the stage it can be heard on, its number here:
+  // Akuma comes after stage 3's boss, a minute in. Until it lands the stock
+  // track the game shipped stays under the key; a hidden boss who arrives
+  // first keeps the stage's music until his own is in (whenLateBgm), and a
+  // track that fails leaves the stock one. A key whose track the level also
+  // names for a key loaded up front is filed from that one at once.
+  var LATE_BGM_STAGE = { boss_goki_bgm: 3 };
+  var lateBgm = {};
+  function isLateBgmKey(key) {
+    return Object.prototype.hasOwnProperty.call(LATE_BGM_STAGE, key);
+  }
+  function loadLateBgm(game, key) {
+    if (lateBgm[key] || gameState.lowModeFlg || typeof fetch !== "function") return;
+    var urls = gameState.bgmSourceURLs;
+    var url = urls && typeof urls[key] === "string" ? urls[key] : "";
+    var ctx = game && game.sound && game.sound.context;
+    if (!url || !ctx || typeof ctx.decodeAudioData !== "function" || !game.cache || !game.cache.audio) return;
+    var state = lateBgm[key] = { done: false, waiters: [] };
+    var land = function(buffer) {
+      if (buffer) {
+        try {
+          var stale = game.sound.get(key);
+          if (stale && !stale.isPlaying) game.sound.removeByKey(key);
+        } catch (e) {
+        }
+        game.cache.audio.add(key, buffer);
+      }
+      state.done = true;
+      var waiters = state.waiters;
+      state.waiters = [];
+      for (var i = 0; i < waiters.length; i++) {
+        try {
+          waiters[i](!!buffer);
+        } catch (e) {
+        }
+      }
+    };
+    for (var other in urls) {
+      if (other === key || urls[other] !== url || isLateBgmKey(other) || isLoop2BgmKey(other)) continue;
+      if (stageBgmMinutes(other) >= 0 && RESOURCE_PATHS[other]) continue;
+      if (game.cache.audio.exists(other)) {
+        land(game.cache.audio.get(other));
+        return;
+      }
+    }
+    fetchBgmBytes(game, url).then(function(bytes) {
+      return ctx.decodeAudioData(bytes);
+    }).then(land, function(err) {
+      console.warn("Late audio failed to load (" + url + "):", err);
+      land(null);
+    });
+  }
+  // The scene's stage music is starting on `stageId`: fetch what that stage,
+  // or the next, can play (LATE_BGM_STAGE; a secret level's sounds from the
+  // stage before its first).
+  function startLateAudio(scene, stageId) {
+    var game = scene && scene.sys && scene.sys.game;
+    for (var key in LATE_BGM_STAGE) {
+      if (stageId >= LATE_BGM_STAGE[key]) loadLateBgm(game, key);
+    }
+    var secret = secretSpan(scene.recipe || recipeData());
+    if (secret && stageId >= secret.first - 1 && lateSecretAudio) {
+      var start = lateSecretAudio;
+      lateSecretAudio = null;
+      start();
+    }
+  }
+  // Run `then(landed)` once a late key is in (at once where it is in, or was
+  // never late); false, at once, where it is not coming.
+  function whenLateBgm(game, key, then) {
+    if (!isLateBgmKey(key)) return then(true);
+    if (!lateBgm[key]) loadLateBgm(game, key);
+    var state = lateBgm[key];
+    if (!state) return then(false);
+    if (state.done) return then(true);
+    state.waiters.push(then);
   }
   // Once the game is known (the boot, startGameScores): whether this browser
   // has beaten it through its bonus level already, and if so its loop-2
@@ -18184,14 +18284,21 @@
           // (2028.Ai's is its four-minute cut), and where that is the very
           // track the stage is already playing, it plays on instead of
           // starting over (sameBgmTrack).
+          // His theme is fetched late (loadLateBgm): one still coming takes
+          // over when it lands, while he is still on, and the stage's music
+          // plays until then.
           if (!scene._dezaBgm && !sameBgmTrack(scene.stageBgmName, "boss_goki_bgm")) {
-            try {
-              var oldBgm = scene.sound.get(scene.stageBgmName);
-              if (oldBgm && oldBgm.isPlaying) oldBgm.stop();
-            } catch (e) {
-            }
-            scene.stageBgmName = "boss_goki_bgm";
-            scene.playBgm("boss_goki_bgm", 0.4);
+            whenLateBgm(scene.sys.game, "boss_goki_bgm", function() {
+              if (!scene.sys || !scene.sys.settings.active || scene.stageCleared || !scene.bossIsGoki) return;
+              if (sameBgmTrack(scene.stageBgmName, "boss_goki_bgm")) return;
+              try {
+                var oldBgm = scene.sound.get(scene.stageBgmName);
+                if (oldBgm && oldBgm.isPlaying) oldBgm.stop();
+              } catch (e) {
+              }
+              scene.stageBgmName = "boss_goki_bgm";
+              scene.playBgm("boss_goki_bgm", 0.4);
+            });
           }
           var gokiRestY = GH10 / 4 + gokiSprite.height / 2;
           scene.bossBaseY = gokiRestY;
@@ -20871,6 +20978,7 @@
           return;
         }
       }
+      startLateAudio(this, stageId);
       var bossNames = ["bison", "barlog", "sagat", "vega", "fang"];
       var name = bossNames[assetStageId(stageId)] || "bison";
       // The stage track the stage's length calls for, or its theme where the
