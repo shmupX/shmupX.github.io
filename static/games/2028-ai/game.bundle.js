@@ -20795,7 +20795,12 @@
       refreshApply(refresh, this, this._accumulator);
       // The SP button's X-ray lens, once per rendered frame, after every
       // fixed step has moved what it shows.
-      if (this.spLens) updateSpLens(this, this.spLens, time);
+      if (cmgPerf) {
+        cmgPerf.steps = steps;
+        var lensAt = perfNow();
+        if (this.spLens) updateSpLens(this, this.spLens, time);
+        cmgPerf.lens = perfNow() - lensAt;
+      } else if (this.spLens) updateSpLens(this, this.spLens, time);
     }
     fixedUpdate(time, step) {
       var anyAlive = !allPlayersDead(this);
@@ -23826,6 +23831,7 @@
     retypeTextsAfterGpuReset(game);
     armCanvasRepaint(game);
     armAtlasInfo(game);
+    armPerfHud(game);
     console.log("[2028.Ai] Phaser game started");
     if (typeof window !== "undefined") {
       if (typeof window.__fitCanvas === "function") window.__fitCanvas();
@@ -23841,6 +23847,132 @@
   // label) stays invisible. So once the context is back, every Text on a
   // running scene is typed again: now if its canvas is back already, else on
   // the canvas's own contextrestored.
+  // ?perf=1: a frame-time readout over the game, for finding a stutter on the
+  // device that shows it. Per rendered frame it notes the gap since the last
+  // one, the time the scenes' update and the render took, the fixed steps the
+  // game scene ran, what was uploaded to the GPU (texImage2D/texSubImage2D:
+  // count and pixels) and the SP lens's paint; a frame whose gap runs past
+  // 1.6x the usual one goes on the long-frame list with all of that. Audio
+  // decodes are logged with their length. window.__cmgPerf holds the lot.
+  // Nothing runs without the parameter.
+  function perfNow() {
+    return typeof performance !== "undefined" ? performance.now() : Date.now();
+  }
+  var cmgPerf = null;
+  function armPerfHud(game) {
+    if (readParam("perf") !== "1" || typeof document === "undefined") return;
+    var P = cmgPerf = {
+      gaps: [], long: [], decodes: [], frame: 0, last: 0, t: 0,
+      upd: 0, rnd: 0, up: 0, upPx: 0, lens: 0, steps: 0,
+      zeroSteps: 0, multiSteps: 0, framesWithSteps: 0
+    };
+    try { window.__cmgPerf = P; } catch (e) {}
+    var pxOf = function (args) {
+      if (args.length >= 9) return (args[3] || 0) * (args[4] || 0);
+      var s = args[5];
+      return s ? (s.width || s.videoWidth || 0) * (s.height || s.videoHeight || 0) : 0;
+    };
+    var wrapGl = function () {
+      var r = game.renderer;
+      var gl = r && r.gl;
+      if (!gl || gl.__cmgPerf) return;
+      gl.__cmgPerf = true;
+      ["texImage2D", "texSubImage2D"].forEach(function (name) {
+        var fn = gl[name];
+        gl[name] = function () {
+          var t = perfNow();
+          var out = fn.apply(gl, arguments);
+          P.up++;
+          P.upPx += pxOf(arguments);
+          P.upMs = (P.upMs || 0) + (perfNow() - t);
+          return out;
+        };
+      });
+    };
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && AC.prototype.decodeAudioData && !AC.prototype.__cmgPerf) {
+        AC.prototype.__cmgPerf = true;
+        var dec = AC.prototype.decodeAudioData;
+        AC.prototype.decodeAudioData = function (bytes) {
+          var rec = { at: Math.round(perfNow()), mb: +(bytes && bytes.byteLength / 1048576 || 0).toFixed(1) };
+          P.decodes.push(rec);
+          var pr = dec.apply(this, arguments);
+          if (pr && pr.then) pr.then(function (b) {
+            rec.ms = Math.round(perfNow() - rec.at);
+            rec.sec = b ? Math.round(b.duration) : 0;
+            rec.pcmMB = b ? Math.round(b.length * b.numberOfChannels * 4 / 1048576) : 0;
+          }, function () { rec.ms = -1; });
+          return pr;
+        };
+      }
+    } catch (e) {}
+    var t0 = 0, r0 = 0;
+    game.events.on("prestep", function (time) {
+      wrapGl();
+      var now = perfNow();
+      if (P.last) {
+        var gap = now - P.last;
+        P.gaps.push(gap);
+        if (P.gaps.length > 600) P.gaps.shift();
+        var sorted = P.gaps.slice().sort(function (a, b) { return a - b; });
+        var med = sorted[sorted.length >> 1] || 16;
+        if (P.gaps.length > 30 && gap > med * 1.6 && gap > 12) {
+          var sc = null;
+          try { sc = game.scene.getScene("PhaserGameScene"); } catch (e) {}
+          var heap = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1;
+          P.long.push({
+            at: Math.round(now / 100) / 10, gap: Math.round(gap), upd: +P.upd.toFixed(1), rnd: +P.rnd.toFixed(1),
+            up: P.up, upKpx: Math.round(P.upPx / 1000), upMs: +(P.upMs || 0).toFixed(1), lens: +P.lens.toFixed(1),
+            steps: P.steps, objs: sc && sc.sys && sc.sys.settings.active ? sc.children.list.length : -1, heap: heap
+          });
+          if (P.long.length > 200) P.long.shift();
+        }
+      }
+      P.last = now;
+      P.frame++;
+      P.up = 0; P.upPx = 0; P.upMs = 0; P.lens = 0; P.steps = -1;
+      t0 = now;
+    });
+    game.events.on("poststep", function () { P.upd = perfNow() - t0; });
+    game.events.on("prerender", function () { r0 = perfNow(); });
+    game.events.on("postrender", function () {
+      P.rnd = perfNow() - r0;
+      if (P.steps >= 0) {
+        P.framesWithSteps++;
+        if (P.steps === 0) P.zeroSteps++;
+        else if (P.steps > 1) P.multiSteps++;
+      }
+    });
+    var box = document.createElement("pre");
+    box.id = "cmg-perf";
+    box.style.cssText = "position:fixed;left:0;top:0;z-index:99999;margin:0;padding:4px 6px;max-width:100vw;" +
+      "background:rgba(0,0,0,.72);color:#7fff7f;font:10px/1.25 monospace;pointer-events:none;white-space:pre-wrap;";
+    var attach = function () { if (document.body && !box.parentNode) document.body.appendChild(box); };
+    setInterval(function () {
+      attach();
+      var g = P.gaps.slice(-240);
+      if (!g.length) return;
+      var s = g.slice().sort(function (a, b) { return a - b; });
+      var pct = function (q) { return s[Math.min(s.length - 1, Math.floor(s.length * q))].toFixed(1); };
+      var avg = g.reduce(function (a, b) { return a + b; }, 0) / g.length;
+      var heap = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + "MB" : "?";
+      var lines = [
+        "fps " + (1000 / avg).toFixed(1) + "  gap p50 " + pct(0.5) + " p95 " + pct(0.95) + " max " + s[s.length - 1].toFixed(1),
+        "upd " + P.upd.toFixed(1) + " rnd " + P.rnd.toFixed(1) + " lens " + P.lens.toFixed(2) + " heap " + heap +
+          " " + (game.renderer && game.renderer.gl ? "webgl" : "canvas"),
+        "steps/frame: 0x " + P.zeroSteps + "  2+x " + P.multiSteps + "  of " + P.framesWithSteps + "  long " + P.long.length
+      ];
+      P.long.slice(-8).forEach(function (l) {
+        lines.push("@" + l.at + "s gap " + l.gap + " upd " + l.upd + " rnd " + l.rnd + " up " + l.up + "/" + l.upKpx + "kpx " +
+          l.upMs + "ms lens " + l.lens + " st " + l.steps + " objs " + l.objs + " heap " + l.heap);
+      });
+      P.decodes.slice(-4).forEach(function (d) {
+        lines.push("decode @" + (d.at / 1000).toFixed(1) + "s " + d.mb + "MB -> " + (d.ms == null ? "..." : d.ms + "ms " + d.sec + "s " + d.pcmMB + "MB pcm"));
+      });
+      box.textContent = lines.join("\n");
+    }, 500);
+  }
   // ?atlasInfo=1: a readout over the game of what the GPU was handed and
   // what it kept. Image Seal drew nothing from its sprite sheet on a Pixel 9
   // in Chrome, while Brave, Canary and a MacBook drew the stock game, and the
