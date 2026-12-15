@@ -4568,12 +4568,13 @@
     });
   }
   // The scene's stage music is starting on `stageId`: fetch what that stage,
-  // or the next, can play (LATE_BGM_STAGE; a secret level's sounds from the
-  // stage before its first).
+  // or the next, can play (LATE_BGM_STAGE: only on that very stage, so a run
+  // opened straight onto the secret level does not decode Akuma's theme; a
+  // secret level's sounds from the stage before its first).
   function startLateAudio(scene, stageId) {
     var game = scene && scene.sys && scene.sys.game;
     for (var key in LATE_BGM_STAGE) {
-      if (stageId >= LATE_BGM_STAGE[key]) loadLateBgm(game, key);
+      if (stageId === LATE_BGM_STAGE[key]) loadLateBgm(game, key);
     }
     var secret = secretSpan(scene.recipe || recipeData());
     if (secret && stageId >= secret.first - 1 && lateSecretAudio) {
