@@ -1,0 +1,125 @@
+# One-off: the RC0.121526 release candidate, v2026.12.15.
+#
+# Runs on a push to the release/rc0-121526 branch only. It builds the two
+# files RC0 is about and attaches them to a GitHub release tagged
+# v<deno.json version>, after the v2026.9.14 launcher release:
+#
+#   shmupX-RC0.121526-linux-x86_64.AppImage  the maker (the launcher), built
+#                                            the way release-desktop.yml does
+#   shmupX-RC0.121526-2028.apk               the 2028 demo game (level foo),
+#                                            a debug APK to sideload, built the
+#                                            way level-release.yml does
+#
+# It publishes no update manifest and commits nothing, so installed launchers
+# are left alone: the AppImage here only becomes the baseline a later
+# release-desktop run can patch from.
+name: release-rc0-121526
+run-name: "Release · RC0.121526"
+
+on:
+  push:
+    branches:
+      - release/rc0-121526
+  workflow_dispatch:
+
+env:
+  LABEL: RC0.121526
+  LEVEL: foo
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
+      - name: Dependencies
+        run: deno install
+      - name: Build the launcher
+        run: deno task build:linux
+      - name: Name it for the release
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp build/desktop/shmupX-linux-x86_64.AppImage "out/shmupX-$LABEL-linux-x86_64.AppImage"
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: out/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Android SDK packages and Cordova
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" || true
+          yes | sdkmanager --licenses >/dev/null || true
+          npm i -g cordova@12
+      - name: Build the APK
+        env:
+          CORDOVA_ANDROID_GRADLE_DISTRIBUTION_URL: https://services.gradle.org/distributions/gradle-8.14.2-bin.zip
+        run: |
+          set -euo pipefail
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          node packages/shmup-harbor/tools/build-level "$LEVEL" android --out build/rel/android
+          mkdir -p out
+          apk=$(find build/rel/android/dist -name '*.apk' ! -name '._*' | head -1)
+          [ -n "$apk" ] || { echo "::error title=APK::no APK came out of the build"; exit 1; }
+          cp "$apk" "out/shmupX-$LABEL-2028.apk"
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: [linux, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish the release
+        run: |
+          set -euo pipefail
+          version="$(jq -r .version deno.json)"
+          tag="v$version"
+          ls -lh files
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" \
+              --title "shmupX $version ($LABEL)" \
+              --notes "Release candidate $LABEL, ahead of RC0 on January 7, 2027: the maker and the 2028 demo game.
+
+          - shmupX-$LABEL-linux-x86_64.AppImage: the Linux launcher (the maker), version $version.
+          - shmupX-$LABEL-2028.apk: the 2028 demo game (level $LEVEL), a debug build to sideload on Android.
+
+          No update manifest was published with this release, so installed launchers stay where they are."
+          fi
+          gh release upload "$tag" files/* --clobber
+          gh release view "$tag" --json assets --jq '.assets[] | "\(.name) \(.size) \(.url)"'
