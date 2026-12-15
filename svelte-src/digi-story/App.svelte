@@ -281,7 +281,7 @@
         {#if card.fan}
           {#if card.kicker}<span class="bonus">{card.kicker}</span>{/if}
           <div class="receipt">
-            <div class="arrows" aria-hidden="true"></div>
+            <div class="arrows" aria-hidden="true">{"▶".repeat(40)}</div>
             <h2>{card.fan.headline}</h2>
             <div class="seal" class:on={rankShown}><span>{rankShown ? card.fan.rank : "?"}</span></div>
             <h3>{card.fan.channel}</h3>
@@ -292,7 +292,7 @@
               <span class="ticks" aria-hidden="true"></span>
             </div>
             <div class="watched"><span>VIDEOS WATCHED</span><b>{count}</b></div>
-            <div class="arrows" aria-hidden="true"></div>
+            <div class="arrows" aria-hidden="true">{"▶".repeat(40)}</div>
           </div>
         {/if}
 
@@ -610,15 +610,15 @@
   /* YouTube recap tag on the eras card */
   .tag {
     position: absolute;
-    top: 7.5cqh;
-    right: 5cqw;
+    top: 20.5cqh;
+    left: 6cqw;
     padding: 0.7cqh 2.6cqw;
     background: #ff2a2a;
     color: #fff;
     border: 0.6cqw solid #111;
     font: 900 3cqw var(--font-display, sans-serif);
     letter-spacing: 0.1em;
-    rotate: 6deg;
+    rotate: -4deg;
     animation: pop-in 480ms 450ms both;
   }
 
@@ -662,28 +662,29 @@
   }
   .videos {
     position: absolute;
-    top: 24cqh;
-    left: 32cqw;
+    top: 25cqh;
+    left: 5cqw;
     right: 5cqw;
     margin: 0;
     padding: 0;
     list-style: none;
     display: flex;
-    flex-direction: column;
-    gap: 2cqh;
+    gap: 4cqw;
   }
   .videos li {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 0.9cqh;
     color: #111;
-    font: 700 4.3cqw/1.15 var(--font-display, sans-serif);
+    font: 700 3.9cqw/1.2 var(--font-display, sans-serif);
     transition: transform 160ms;
-    transform-origin: left center;
+    transform-origin: center top;
     animation: rise 450ms var(--d) both;
   }
   .videos li.on {
-    transform: scale(1.04);
+    transform: scale(1.06) rotate(-1.5deg);
   }
   .crt {
     position: relative;
@@ -701,7 +702,7 @@
   .crt i {
     font-style: normal;
     color: rgb(255 255 255 / 0.7);
-    font-size: 9cqw;
+    font-size: 7cqw;
     transition: color 160ms, scale 160ms;
   }
   .videos li.on .crt {
@@ -826,10 +827,11 @@
   }
   .receipt .arrows {
     align-self: stretch;
-    height: 1.6cqh;
-    background: repeating-linear-gradient(90deg, #111 0 2.2cqw, transparent 2.2cqw 3.2cqw);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-    mask: repeating-linear-gradient(90deg, #000 0 3.2cqw);
+    overflow: hidden;
+    white-space: nowrap;
+    font: 3.4cqw/1 sans-serif;
+    letter-spacing: -0.2cqw;
+    color: #111;
   }
   .receipt h2 {
     margin: 0.6cqh 0 0;

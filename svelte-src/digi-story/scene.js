@@ -148,9 +148,9 @@ export function startStory(parent, { onReady, onEvent, onError }) {
   const ERA_PROPS = {
     // JAN: an arcade cabinet that wakes up when it gets hit.
     arcade: {
-      standX: 112,
+      standX: 100,
       build(floor) {
-        const cab = this.add.container(150, floor);
+        const cab = this.add.container(150, floor).setScale(1.5);
         const c = this.add.graphics();
         c.fillStyle(0x1d1d2b).fillRect(-16, -62, 32, 62);
         c.fillStyle(0xff3355).fillRect(-16, -62, 32, 9);
@@ -175,7 +175,7 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         this.shake(cab, 2);
         screen.setFillStyle(row ? 0xff7a4f : 0x4fffd2);
         this.tweens.add({ targets: screen, alpha: 0.4, duration: 120, yoyo: true, repeat: 3 });
-        this.pop(words[0], 150, ERA_FLOOR - 76, words[1]);
+        this.pop(words[0], 140, ERA_FLOOR - 112, words[1]);
         await new Promise((r) => dan.once("animationcomplete", r));
         dan.play(A("idle"));
         await this.wait(1100);
@@ -186,21 +186,21 @@ export function startStory(parent, { onReady, onEvent, onError }) {
     // MAR: the training stage. A dummy with a green hurtbox, and a red hitbox
     // that shows for the active frames of each move.
     framedata: {
-      standX: 104,
+      standX: 92,
       build(floor) {
         const grid = this.add.graphics();
         grid.lineStyle(1, 0x7a2ee6, 0.25);
-        for (let x = 0; x <= W; x += 12) grid.lineBetween(x, floor - 70, x, floor);
-        for (let y = floor - 70; y <= floor; y += 12) grid.lineBetween(0, y, W, y);
+        for (let x = 0; x <= W; x += 12) grid.lineBetween(x, floor - 110, x, floor);
+        for (let y = floor - 108; y <= floor; y += 12) grid.lineBetween(0, y, W, y);
         this.layer.add(grid);
-        const dummy = this.add.container(146, floor);
+        const dummy = this.add.container(146, floor).setScale(1.5);
         const d = this.add.graphics();
         d.fillStyle(0x6b4a2b).fillRect(-2, -10, 4, 10);
         d.fillStyle(0xc89a5c).fillRect(-7, -46, 14, 36);
         d.fillStyle(0xc89a5c).fillCircle(0, -52, 6);
         d.lineStyle(1, 0x22cc66, 1).strokeRect(-9, -58, 18, 50);
         dummy.add(d);
-        const hit = this.add.rectangle(0, 0, 14, 8).setStrokeStyle(1, 0xff2244).setFillStyle(0xff2244, 0.35).setVisible(false);
+        const hit = this.add.rectangle(0, 0, 20, 12).setStrokeStyle(1, 0xff2244).setFillStyle(0xff2244, 0.35).setVisible(false);
         this.layer.add([dummy, hit]);
         return { dummy, hit };
       },
@@ -210,17 +210,17 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         dan.play(A(move));
         await this.wait(90);
         if (!this.alive(gen)) return;
-        hit.setPosition(dan.x + 22, dan.y - (row ? 22 : 44)).setVisible(true);
+        hit.setPosition(dan.x + 32, dan.y - (row ? 34 : 66)).setVisible(true);
         sfx.block();
         this.shake(dummy, 2);
-        this.pop(tag[0], 140, ERA_FLOOR - 86, "#ff2244");
+        this.pop(tag[0], 128, ERA_FLOOR - 124, "#ff2244");
         await this.wait(140);
         hit.setVisible(false);
         await new Promise((r) => dan.once("animationcomplete", r));
         dan.play(A("idle"));
         await this.wait(500);
         if (!this.alive(gen)) return;
-        this.pop(tag[1], 140, ERA_FLOOR - 74, "#22cc66");
+        this.pop(tag[1], 128, ERA_FLOOR - 108, "#22cc66");
         await this.wait(700);
       },
     },
@@ -230,7 +230,7 @@ export function startStory(parent, { onReady, onEvent, onError }) {
     speedrun: {
       standX: 40,
       build(floor) {
-        const hole = this.add.container(138, floor - 30);
+        const hole = this.add.container(140, floor - 44).setScale(1.4);
         const h = this.add.graphics();
         h.fillStyle(0x7c3cff, 0.5).fillCircle(0, 0, 15);
         h.fillStyle(0x2a0a55, 1).fillCircle(0, 0, 10);
@@ -245,24 +245,24 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         dan.setFlipX(false);
         dan.play(A("walk"));
         dan.anims.timeScale = 2.2;
-        await this.tweenTo(dan, { x: 112, duration: 520 });
+        await this.tweenTo(dan, { x: 104, duration: 520 });
         if (!this.alive(gen)) return;
         dan.anims.timeScale = 1;
         dan.play(A("uppercut"));
         sfx.whiff();
-        await this.tweenTo(dan, { x: 138, y: ERA_FLOOR - 26, scale: 0.6, duration: 360, ease: "Quad.easeOut" });
+        await this.tweenTo(dan, { x: 140, y: ERA_FLOOR - 36, scale: 0.8, duration: 360, ease: "Quad.easeOut" });
         if (!this.alive(gen)) return;
         sfx.hit();
         this.tweens.add({ targets: dan, alpha: 0, duration: 60, yoyo: true, repeat: 4 });
         await this.wait(420);
         if (!this.alive(gen)) return;
         state.time = Math.max(9.99, state.time - (row ? 7.42 : 12.88));
-        this.pop("GLITCH!", 138, ERA_FLOOR - 70, "#7c3cff");
+        this.pop("GLITCH!", 140, ERA_FLOOR - 100, "#7c3cff");
         const t = state.time;
         const m = Math.floor(t / 60);
         const sec = (t % 60).toFixed(2).padStart(5, "0");
-        this.pop(`${m}:${sec}`, 70, ERA_FLOOR - 56, "#ffe14d");
-        dan.setAlpha(0).setScale(2).setPosition(-16, ERA_FLOOR);
+        this.pop(`${m}:${sec}`, 60, ERA_FLOOR - 124, "#ffe14d");
+        dan.setAlpha(0).setScale(3).setPosition(-24, ERA_FLOOR);
         dan.play(A("walk"));
         dan.setAlpha(1);
         await this.tweenTo(dan, { x: 40, duration: 500 });
@@ -463,7 +463,7 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       this.layer.add(g);
       const prop = ERA_PROPS[card.theme] ?? ERA_PROPS.arcade;
       const state = prop.build.call(this, floor);
-      const dan = this.fighter(-16, floor, 2);
+      const dan = this.fighter(-24, floor, 3);
       dan.play(A("walk"));
       await this.tweenTo(dan, { x: prop.standX, duration: 1100 });
       if (!this.alive(gen)) return;
