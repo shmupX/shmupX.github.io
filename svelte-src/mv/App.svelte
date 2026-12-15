@@ -12,6 +12,7 @@
   // The stage is worked out from the time (pictures and subtitles), so
   // scrubbing is exact; the timeline's one-shot events add the flashes.
   import { onDestroy, onMount, untrack } from "svelte";
+  import Party from "./Party.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { listAssets, spriteURL } from "../every-maker/library.js";
   import {
@@ -23,7 +24,7 @@
     mediaURL, putMedia, saveProject,
   } from "./store.js";
   import {
-    analyse, chunksToClips, newTrigger, parseLRC, PICTURE_PRESETS, TRIGGER_KINDS, TRIGGER_LABEL, triggerEvents,
+    analyse, chunksToClips, newTrigger, parseLRC, partyAt, PICTURE_PRESETS, tempoAt, TRIGGER_KINDS, TRIGGER_LABEL, triggerEvents,
     triggerImagesAt, triggerPicture,
   } from "./triggers.js";
 
@@ -84,6 +85,10 @@
   let trackBuf = null; // the decoded track, for listening (not reactive: big)
   let worker = null;
   let autoTick = 0;
+  // The track's sound, read 16 bars wide for the AUDIO PARTY visualizer.
+  // Made once, on a tap (play), because a browser only lets sound through
+  // an AudioContext after one.
+  let analyser = $state.raw(null);
 
   // ---------------------------------------------------------------- derived
   const duration = $derived(Math.max(1, audioDuration > 0 ? audioDuration : project.duration || 30));
@@ -110,7 +115,13 @@
   // Trigger pictures go under the lanes' pictures: the finish background is a background.
   const onStage = $derived([...triggerImagesAt(autoEvents, t), ...imagesAt(project, t)]);
   const lanePictures = $derived(project.lanes.flatMap((l) => (l.kind === "image" ? l.clips.filter((c) => c.src) : [])));
-  const autoFires = $derived(autoEvents.filter((e) => e.type !== "image"));
+  const autoFires = $derived(autoEvents.filter((e) => e.type !== "image" && !e.show));
+  const autoSpans = $derived(autoEvents.filter((e) => e.type === "image" || e.show));
+  const bpmNow = $derived(tempoAt(analysis, t));
+  // A BPM OVER rule is past its threshold right now: the visualizer runs hot.
+  const tempoHot = $derived(project.triggers.some((r) => r.on && r.kind === "bpm" && bpmNow > (Number(r.over) || 0)));
+  const partyWanted = $derived(project.party || project.triggers.some((r) => r.on && r.picture === "party"));
+  const partyOn = $derived(project.party || partyAt(autoEvents, t));
   const tempoRange = $derived.by(() => {
     const bpms = (analysis?.tempo ?? []).map((p) => p.bpm).filter(Boolean);
     return bpms.length ? [Math.min(...bpms), Math.max(...bpms)] : null;
@@ -510,6 +521,26 @@
     return actx;
   }
 
+  function ensureAnalyser() {
+    if (analyser || !audio?.src) return;
+    try {
+      const ctx = audioCtx();
+      const a = ctx.createAnalyser();
+      a.fftSize = 32; // 16 bars, as audio-party-vue has it
+      ctx.createMediaElementSource(audio).connect(a);
+      a.connect(ctx.destination);
+      analyser = a;
+    } catch (err) {
+      console.warn("MV Creator: no analyser for the party", err);
+    }
+  }
+
+  function setParty(on) {
+    project.party = on;
+    if (on) ensureAnalyser();
+    commit();
+  }
+
   function click(accent) {
     const ctx = audioCtx();
     const o = ctx.createOscillator();
@@ -640,7 +671,9 @@
 
   // ------------------------------------------------------------- transport
   function toggle() {
-    if (metronome) audioCtx();
+    if (partyWanted) ensureAnalyser();
+    // Once the track runs through the AudioContext it has to be awake to be heard.
+    if (metronome || analyser) audioCtx();
     if (tl.playing) tl.pause();
     else {
       if (t >= duration - 0.01) tl.seek(0);
@@ -1059,7 +1092,8 @@ tl.play();
                 {#if pictureValue(r) === "own"}<option value="own">{r.picture.name || "PICTURE"}</option>{/if}
                 {#each lanePictures as c (c.id)}<option value={c.id}>{c.name || "PICTURE"} @ {fmtTime(c.start)}</option>{/each}
               </select></label>
-            {#if r.picture}<label>FOR <input type="number" min="0.1" max="60" step="0.1" value={r.hold} onchange={numberInput(r, "hold", { min: 0.1, max: 60 })} aria-label="Seconds" />s</label>{/if}
+            {#if r.picture && r.kind === "bpm"}<span class="dim">WHILE OVER</span>
+            {:else if r.picture}<label>FOR <input type="number" min="0.1" max="60" step="0.1" value={r.hold} onchange={numberInput(r, "hold", { min: 0.1, max: 60 })} aria-label="Seconds" />s</label>{/if}
             <span class="fires">
               {#if fires.length}
                 {#each fires.slice(0, 6) as f (f.at)}<button class="link" onclick={() => seekTo(f.at)}>{fmtTime(f.at)}</button>{/each}
@@ -1078,6 +1112,16 @@ tl.play();
       <div class="row wrap">
         {#each TRIGGER_KINDS as k}<button onclick={() => addTrigger(k)}>+ {TRIGGER_LABEL[k]}</button>{/each}
       </div>
+
+      <div class="panel-head">AUDIO PARTY</div>
+      <p class="dim">
+        The visualizer from <a href="https://easierbycode.com/audio-party-vue/" target="_blank" rel="noopener">audio-party-vue</a>: lights, lips and stars that move
+        with the music, 16 bars along the bottom. Bars turn gold while a BPM OVER rule is past its number. A rule can bring it on with SHOW AUDIO PARTY.
+      </p>
+      <div class="row wrap">
+        <button class:on={!project.party} onclick={() => setParty(false)}>ON TRIGGERS</button>
+        <button class:on={project.party} onclick={() => setParty(true)}>ALWAYS</button>
+      </div>
     </section>
   {/if}
 
@@ -1091,6 +1135,7 @@ tl.play();
         style:--pulse={playing ? 1 - beatPhase : 0}
         data-flash={flash % 2}
       >
+        <Party {analyser} active={partyOn} hot={tempoHot} bpm={analysis && partyOn ? bpmNow : 0} {playing} />
         {#each onStage as c (c.id)}
           {@const url = resolveSrc(c.src)}
           {#if url && c.crop}
@@ -1348,8 +1393,8 @@ tl.play();
             <span class="tools"><button onclick={() => (menu = "auto")} title="Edit the rules" aria-label="Edit triggers">✎</button></span>
           </div>
           <div class="lane-body k-trig" style:width="{contentW}px" style:--beat="{beatPx}px" style:--bar="{barPx}px" style:--off="{(project.offset || 0) * pps}px">
-            {#each autoEvents.filter((e) => e.type === "image") as e (e.id)}
-              <span class="trig-pic" style:left="{e.at * pps}px" style:width="{Math.max(4, e.for * pps)}px"></span>
+            {#each autoSpans as e (e.id)}
+              <span class="trig-pic" class:party={e.show === "party"} style:left="{e.at * pps}px" style:width="{Math.max(4, e.for * pps)}px"></span>
             {/each}
             {#each autoFires as e, i (e.trigger + i)}
               <button class="trig" style:left="{e.at * pps}px" onclick={() => seekTo(e.at)} title="{e.type} at {fmtTime(e.at)}{e.word ? ` (“${e.word}”)` : ""}"><span>{e.type}</span></button>
@@ -1486,6 +1531,7 @@ tl.play();
   .auto progress { width: 100%; accent-color: var(--accent); }
   .lane-body.k-trig { position: relative; }
   .trig-pic { position: absolute; top: 0; bottom: 0; background: var(--warn); opacity: .22; pointer-events: none; }
+  .trig-pic.party { background: #ffd23c; opacity: .3; }
   .trig { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 0; background: none; min-height: 0; }
   .trig::before { content: ""; position: absolute; inset: 4px; transform: rotate(45deg); background: var(--accent); border: 1px solid var(--bg); }
   .trig span { position: absolute; left: 18px; top: 0; font-size: 9px; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px var(--bg); }

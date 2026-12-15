@@ -43,6 +43,10 @@ export const PICTURE_PRESETS = {
     scale: 1,
     fit: "fill", // stretched to the whole screen, as the game shows it
   },
+  // Not a picture: Daniel's audio-party-vue visualizer (Party.svelte) takes
+  // the stage while the rule holds. Its pictures load in place from
+  // easierbycode.com/audio-party-vue.
+  party: { name: "AUDIO PARTY", party: true },
 };
 
 export function newTrigger(kind) {
@@ -227,11 +231,15 @@ export function triggerEvents(p, analysis, duration = Infinity) {
     } else if (r.kind === "bpm") {
       const over = Number(r.over) || 0;
       const curve = analysis?.tempo?.length ? analysis.tempo : [{ at: 0, bpm: p.bpm || 120 }];
-      let above = false;
+      // Each fire holds until the tempo drops back to the threshold (or the end).
+      let open = null;
       for (const pt of curve) {
         const now = pt.bpm > over;
-        if (now && !above) out.push({ ...base, at: round(pt.at), bpm: pt.bpm, over });
-        above = now;
+        if (now && !open) out.push(open = { ...base, at: round(pt.at), bpm: pt.bpm, over, until: duration });
+        else if (!now && open) {
+          open.until = round(pt.at);
+          open = null;
+        }
       }
     } else if (r.kind === "loud" && analysis?.level) {
       const over = Math.max(0.01, Math.min(1, (Number(r.over) || 80) / 100));
@@ -249,18 +257,23 @@ export function triggerEvents(p, analysis, duration = Infinity) {
       }
     }
   }
-  // A trigger with a picture also shows it for `hold` seconds from each fire.
+  // A trigger with a picture also shows it for `hold` seconds from each fire
+  // (a BPM rule: for as long as the tempo stays over).
   const withPics = [];
   for (const e of out) {
     if (e.at > duration) continue;
-    withPics.push({ ...e, for: holdOf(p, e.trigger) });
+    const hold = Number.isFinite(e.until) ? round(Math.max(0.1, Math.min(duration, e.until) - e.at)) : holdOf(p, e.trigger);
+    delete e.until;
+    withPics.push({ ...e, for: hold });
     const r = (p.triggers ?? []).find((x) => x.id === e.trigger);
     const pic = triggerPicture(r);
-    if (pic) {
+    if (pic?.party) {
+      withPics.push({ at: e.at, type: "party", show: "party", trigger: e.trigger, auto: true, lane: "TRIGGERS", id: `${e.trigger}@${e.at}#${withPics.length}`, for: hold });
+    } else if (pic) {
       const { name = "", src, x = 0.5, y = 0.5, scale = 1, frames = 1, fps = 8, crop, sheet, fit } = pic;
       withPics.push({
         at: e.at, type: "image", trigger: e.trigger, auto: true, lane: "TRIGGERS", id: `${e.trigger}@${e.at}#${withPics.length}`,
-        src, name, for: holdOf(p, e.trigger), x, y, scale, frames, fps, ...(crop ? { crop, sheet } : {}), ...(fit ? { fit } : {}),
+        src, name, for: hold, x, y, scale, frames, fps, ...(crop ? { crop, sheet } : {}), ...(fit ? { fit } : {}),
       });
     }
   }
@@ -276,6 +289,23 @@ function holdOf(p, id) {
 export function triggerImagesAt(events, t) {
   return events.filter((e) => e.type === "image" && e.auto && t >= e.at && t < e.at + e.for)
     .map((e) => ({ ...e, start: e.at, len: e.for }));
+}
+
+/** Is a rule's AUDIO PARTY on the stage at time t? */
+export function partyAt(events, t) {
+  return events.some((e) => e.show === "party" && t >= e.at && t < e.at + e.for);
+}
+
+/** The measured tempo at time t (0 with no analysis). */
+export function tempoAt(analysis, t) {
+  const curve = analysis?.tempo;
+  if (!curve?.length) return analysis?.bpm || 0;
+  let bpm = curve[0].bpm;
+  for (const pt of curve) {
+    if (pt.at > t) break;
+    bpm = pt.bpm;
+  }
+  return bpm;
 }
 
 /** Whisper's chunks → subtitle clips (drops "[Music]" and the like). */
