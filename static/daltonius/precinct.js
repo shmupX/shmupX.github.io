@@ -1488,7 +1488,9 @@ let orbit = 0; // the viewer's own turn, from the arrow keys or a drag
 function resize() {
   // A portrait screen gives up the racks at the edges for a bigger fight.
   const across = innerWidth < innerHeight ? 620 : 900;
-  fit = clamp(Math.min(innerWidth / across, innerHeight / 640), 0.4, 1.6);
+  // A browser zoomed in a long way (a phone at 300% is about 137x308) needs
+  // the stage much smaller than 0.4, or the precinct spills off both edges.
+  fit = clamp(Math.min(innerWidth / across, innerHeight / 640), 0.15, 1.6);
 }
 
 function stepCamera() {
