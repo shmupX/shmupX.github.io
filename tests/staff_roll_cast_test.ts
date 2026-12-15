@@ -150,3 +150,15 @@ Deno.test("Preslar's face is Clevin and codemonkey.games's is Akuma, read from s
   assert(sheet.frames.clevin, "gs's sheet lost Clevin");
   assert(bundle.includes('path: "/games/squad/play/assets/level_atlas"'));
 });
+
+Deno.test("Agent Benaquista's face is the red crewmate, from the roll's own sheet", async () => {
+  const { staff } = load();
+  assertEquals(staff.people.find((p) => p.id === "benaquista")!.face, "crewmateRed");
+  const sheet = JSON.parse(
+    await Deno.readTextFile(
+      new URL("../static/games/2028-ai/assets/staff/faces.json", import.meta.url),
+    ),
+  );
+  assert(sheet.frames.crewmateRed, "the staff sheet lost the crewmate");
+  assert(bundle.includes('path: "/games/2028-ai/assets/staff/faces"'));
+});

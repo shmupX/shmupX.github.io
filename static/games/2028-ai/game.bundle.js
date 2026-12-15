@@ -5710,7 +5710,7 @@
       { id: "mydifferentbeats", name: "MYDIFFERENTBEATS", roles: ["sound"], made: [], cameo: "vega" },
       { id: "jerren", name: "JERREN", roles: ["sound"], made: [], cameo: "barlog", link: "https://linktr.ee/kerndeuce" },
       { id: "brandon", name: "BRANDON", roles: ["story"], made: [], cameo: "sagat" },
-      { id: "benaquista", name: "AGENT BENAQUISTA", roles: ["story"], made: [], cameo: "goki" }
+      { id: "benaquista", name: "AGENT BENAQUISTA", roles: ["story"], made: [], cameo: "goki", face: "crewmateRed" }
     ],
     roll: {
       duration: 28.6,
@@ -5735,7 +5735,9 @@
   // person's `face` is not in the running game's atlas. Loaded only then,
   // once, when the STAFF ROLL opens.
   var STAFF_FACE_SHEETS = [
-    { texture: "staffSheet_gs", path: "/games/squad/play/assets/level_atlas" }
+    { texture: "staffSheet_gs", path: "/games/squad/play/assets/level_atlas" },
+    // The roll's own sheet, for a face no game has (crewmateRed).
+    { texture: "staffSheet_faces", path: "/games/2028-ai/assets/staff/faces" }
   ];
   // The faces this game's atlas lacks, so the roll knows to load a sheet.
   function staffFacesMissing(textures) {
