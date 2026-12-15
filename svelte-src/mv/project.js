@@ -55,6 +55,9 @@ export function newProject(title = "UNTITLED MV") {
     // track's tempo going over a BPM, or its loudness going over a level.
     // See triggers.js; they're worked out again whenever anything changes.
     triggers: [],
+    // Daniel's audio-party-vue visualizer on the stage the whole time (a
+    // trigger can also bring it on for a while: SHOW AUDIO PARTY).
+    party: false,
   };
 }
 
@@ -226,6 +229,7 @@ export function normalize(p) {
       clips: (l.clips ?? []).map((c) => ({ ...newClip(l.kind, 0, 1), ...c, id: c.id || uid() })),
     }));
   out.triggers = (Array.isArray(p.triggers) ? p.triggers : []).filter((r) => r && typeof r === "object");
+  out.party = !!p.party;
   return out;
 }
 
