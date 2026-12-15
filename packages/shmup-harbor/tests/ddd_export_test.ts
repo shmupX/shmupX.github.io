@@ -198,7 +198,7 @@ Deno.test({
           `enemy${letter} has a texture in 0GR: ${keys.join(", ")}`,
         );
       }
-      // and the CGR sheet has a ship (foo names no playerData, so the stock one)
+      // and the CGR sheet has a ship (foo's own, Cyber-Liberty)
       const common = (result.report as {
         project: { common: { textures: { key: string }[] } };
       }).project.common;

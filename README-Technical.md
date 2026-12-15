@@ -7085,8 +7085,8 @@ whichever ending the run reached: the normal one, or the secret stage.
   `sceneAfterStory` sends a beaten game to the first one instead of the ending,
   and the ending plays after the last. Each stage plays `stageRecipe`, the
   game's recipe with the level's enemies and stage rules. The ship stays the
-  game's own and wears the level's ship trail where it has none (foo's duke
-  wears RonaGun's blue thruster). Each boss flies the stock routine of its
+  game's own and wears the level's ship trail where it has none (foo's
+  Cyber-Liberty wears RonaGun's blue thruster). Each boss flies the stock routine of its
   stage number in its own game (`ownStageId`). The stage opens on the black
   "another challenger" card with the level's logo, and plays the level's own
   music.
