@@ -5694,13 +5694,13 @@
       { id: "story", en: "STORY", ja: "ストーリー" }
     ],
     people: [
-      { id: "dompom", name: "AGENT DOM POM", roles: ["art"], made: [], cameo: "soliderA" },
+      { id: "dompom", name: "AGENT DOM POM", roles: ["art"], made: ["Daltonius"], cameo: "soliderA" },
       { id: "preslar", name: "AGENT PRESLAR", roles: ["art"], made: [], cameo: "soliderB" },
       { id: "mcnamara", name: "SEAMUS MCNAMARA", roles: ["gameTesting"], made: [], cameo: "trooper_" },
       { id: "bass", name: "AGENT BASS", roles: ["makerTesting"], made: [], cameo: "soliderC" },
       { id: "smith", name: "AGENT SMITH", roles: ["makerTesting"], made: [], cameo: "duke_" },
       { id: "bustillos", name: "JC BUSTILLOS", roles: ["marketing"], made: [], cameo: "bison" },
-      { id: "codemonkey", name: "CODEMONKEY.GAMES", roles: ["program"], made: [], cameo: "player" },
+      { id: "codemonkey", name: "CODEMONKEY.GAMES", roles: ["program"], made: ["trump", "elon", "flirtyGirl", "monkeyBrain", "stickman", "tiger", "redEyeOcto", "ufo", "flirtyRevenge", "orbous", "asteroidFace", "pyramidNewer"], cameo: "player" },
       { id: "2d", name: "2-D", roles: ["sound"], made: [], cameo: "fang" },
       { id: "mydifferentbeats", name: "MYDIFFERENTBEATS", roles: ["sound"], made: [], cameo: "vega" },
       { id: "jerren", name: "JERREN", roles: ["sound"], made: [], cameo: "barlog", link: "https://linktr.ee/kerndeuce" },
@@ -5759,24 +5759,40 @@
   // atlas has none of them.
   function staffCharacterFrames(atlas, key) {
     if (!atlas || !key) return [];
+    // A level's own art comes in as .png (trump1.png, Daltonius_idle0.png),
+    // and some series start at 1, so both are tried.
     var patterns = [
       function(i) { return key + "_idle" + i + ".gif"; },
+      function(i) { return key + "_idle" + i + ".png"; },
       function(i) { return key + i + ".gif"; },
+      function(i) { return key + i + ".png"; },
       function(i) { return key + "0" + i + ".gif"; },
       function(i) { return key + i; },
       function(i) { return key + "_" + i; }
     ];
     for (var p = 0; p < patterns.length; p++) {
       var out = [];
-      for (var i = 0; i < 16 && atlas.has(patterns[p](i)); i++) out.push(patterns[p](i));
+      var first = atlas.has(patterns[p](0)) ? 0 : 1;
+      for (var i = first; i < first + 16 && atlas.has(patterns[p](i)); i++) out.push(patterns[p](i));
       if (out.length) return out;
     }
     return atlas.has(key) ? [key] : [];
   }
   // A person's face: the first character they made, else their cameo.
-  function staffFaceKey(person) {
+  // The characters of a person's `made` that this game's atlas can draw. A
+  // character from another game (Daltonius flies in gs) draws nowhere else.
+  function staffMadeHere(person, atlas) {
+    if (!person || !person.made) return [];
+    return person.made.filter(function(key) {
+      return staffCharacterFrames(atlas, key).length > 0;
+    });
+  }
+  // A person's face: the first character they made that this game has, else
+  // their cameo.
+  function staffFaceKey(person, atlas) {
     if (!person) return null;
-    if (person.made && person.made.length) return person.made[0];
+    var made = atlas ? staffMadeHere(person, atlas) : person.made || [];
+    if (made.length) return made[0];
     return person.cameo || null;
   }
   // A person's link, when it is one the roll will open: https only.
@@ -6167,7 +6183,7 @@
             if (!self.rollClosing) self._openRollCard(index);
           });
           rows.add(t);
-          var face = self._rollSprite(staffFaceKey(person), 13, 18);
+          var face = self._rollSprite(staffFaceKey(person, self.rollAtlas), 13, 18);
           if (face) {
             face.setPosition(self.GCX - t.width / 2 - 12, y + 7);
             face.setInteractive({ useHandCursor: true });
@@ -6253,7 +6269,8 @@
       var scene = this.scene;
       var card = scene.add.container(0, 0);
       var top = 150;
-      var h = (person.made && person.made.length ? 168 : 128) + (staffLinkOf(person) ? 30 : 0);
+      var madeHere = staffMadeHere(person, this.rollAtlas);
+      var h = (madeHere.length ? 168 : 128) + (staffLinkOf(person) ? 30 : 0);
       var g = scene.add.graphics();
       g.fillStyle(1052688, 1);
       g.fillRoundedRect(32, top, this.GW - 64, h, 6);
@@ -6266,7 +6283,7 @@
         if (!this.rollClosing) this._closeRollCard();
       });
       card.add(hit);
-      var face = this._rollSprite(staffFaceKey(person), 48, 64);
+      var face = this._rollSprite(staffFaceKey(person, this.rollAtlas), 48, 64);
       if (face) {
         face.setPosition(this.GCX, top + 32);
         card.add(face);
@@ -6291,10 +6308,10 @@
         card.add(btn);
         y += btn.displayHeight + 6;
       }
-      if (person.made && person.made.length) {
+      if (madeHere.length) {
         y += 4;
         line(lang === "ja" ? "作ったキャラ" : "MADE", lang === "ja" ? "ja" : "en", "#888888");
-        var made = person.made.slice(0, 6);
+        var made = madeHere.slice(0, 6);
         var x = this.GCX - (made.length - 1) * 15;
         for (var i = 0; i < made.length; i++) {
           var s = this._rollSprite(made[i], 24, 26);
@@ -6386,7 +6403,7 @@
         seen[e.who] = true;
         var actor = this.rollStageSprites[e.who];
         if (!actor) {
-          var sprite = this._rollSprite(staffFaceKey(person), 24, 32);
+          var sprite = this._rollSprite(staffFaceKey(person, this.rollAtlas), 24, 32);
           var tag = this._rollText("", "en", "#7fd8ff", 0, 0);
           tag.setOrigin(0.5, 1);
           if (sprite) {

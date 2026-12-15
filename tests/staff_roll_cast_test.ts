@@ -117,3 +117,20 @@ Deno.test("a credit can carry a link, https only, as the 2019 roll's could", () 
   }
   assert(bundle.includes('"game_ui", "staffrollLinkBtn.gif"'));
 });
+
+Deno.test("Daniel made the cast's characters so far, Agent Dom Pom made Daltonius", () => {
+  const { staff } = load();
+  const by = (id: string) => staff.people.find((p) => p.id === id)!;
+  assertEquals(by("dompom").made, ["Daltonius"]);
+  const daniel = by("codemonkey").made;
+  for (const key of ["trump", "elon", "flirtyGirl", "monkeyBrain"]) {
+    assert(daniel.includes(key), `codemonkey.games should list ${key}`);
+  }
+  for (const p of staff.people) {
+    if (p.id === "dompom" || p.id === "codemonkey") continue;
+    assertEquals(p.made, [], `${p.id} made nothing yet`);
+  }
+  // A character another game flies draws nothing here, and the face falls
+  // back to the cameo instead of going blank.
+  assert(bundle.includes("function staffMadeHere(person, atlas)"));
+});
