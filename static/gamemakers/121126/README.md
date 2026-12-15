@@ -31,4 +31,29 @@
 - 💵 Test the LP-OS Cash App kiosk before selling samples
 - 🎮 First boot of the PS2 skin in PCSX2, then on the console
 
+### 📝 SPRINT 3 NOTES
+Handwritten "GIST_ME" page, copied as written. [?] marks words I couldn't read.
+
+- 🏁 **SPRINT 3** · 12.11.26 · UNLISTED · LIVE
+- 🧮 **PMI** · fix sigma sh*t
+- ⏰ sched shouldn't EVER be expected of a software developer · we can't get ourselves anywhere on time
+- 🎶 **MUSIC_PROJ** · COLLAB · 121126 until 012327
+- 🏆 **DEF_OF_SUCCESS** · 1+ WISHLIST
+- 🔔 **TRIGG_OF_SUCC** · `WISHLIST += 1`
+- ⭐ **MY_COMMITMENTS** · 1_HOUR_DAILY · 1_24-HR_WK-DA[?] PER_W[?]
+- 🎤 **FI** / SOLO_RANT
+
+### 🔀 PIVOT IDEAS
+- 📖 **STORY VISUALIZER**
+- 🎓 **8-Bit Philosophy Teacher** · scriptable · video-out · YOUTUBE_UL
+
+### 🔢 MATH BOX COVENANT
+- #'s are powerful?
+- zerøes Arent Real
+- All Proofs ØCasts [?]
+- Golden Ivory Lizard
+- Math Masons
+- Ministry of Numbe[?] Wizardry [?]
+- hid their dark know[?]
+
 <!-- weekly template: keep header + 4 sections; notebook/pictograph panel slots in below -->
