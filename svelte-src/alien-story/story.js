@@ -17,17 +17,27 @@
 // and, if it moves:
 //   layers  pictures (or a sprite) drawn over bg, in order, each with any of
 //           bob [pixels, ms], pulse [alpha from, alpha to, ms], blink ms,
-//           jitter ms (a hologram's flicker),
+//           jitter ms (a hologram's flicker), talk ms (shown on and off
+//           while the caption types: a mouth), lids ms (shown for a blink
+//           every ms: closed eyes),
 //           onBeat "hop" | "flash", and for a sprite x, y (its feet), scale,
 //           anim, dropAnim and perBeat (frames per beat after the drop)
 //   intro   "flash": the frame slams in with a white flash and a shake
+//   cut     true: no fade and no plate drop, so the frame follows straight on
+//           from the one before (subtitles of one speech across frames)
+//   cell    pixels per letter when it isn't 6 (12 for the 2x subtitles)
 //   drop    a BPM: once the caption has typed, the beat starts
+//   glitch  ms: a scan bar rolls down, and about every ms a burst splits the
+//           colours, tears rows sideways and jolts the picture
 //
 // To add a frame: put frameNN_bg.png and frameNN_text.png in the art folder
 // and copy the entry below with that frame's numbers.
 
 export const W = 256;
 export const H = 480;
+
+// Background music: starts on the first tap or key and loops under every frame.
+export const BGM = { src: "https://easierbycode.com/sahara.mp3", volume: 0.45 };
 
 // Sprite atlases a frame's layers can use.
 export const SPRITES = {
@@ -114,6 +124,308 @@ export const FRAMES = [
       },
     ],
     cell: 6,
+    ms: 0,
+  },
+  // Frames 4-12: the AI-Demon's transmission, one subtitle a frame, from
+  // Daniel's nine screenshots. They follow on and hold 1.5s each; the last
+  // waits for a tap.
+  {
+    bg: "frame04_bg.png",
+    text: "frame04_text.png",
+    intro: "flash",
+    layers: [
+      { img: "tx_scan.png", pulse: [0.6, 1, 700] },
+      { img: "tx_logo.png", jitter: 160 },
+      { img: "tx_fire.png", pulse: [0.45, 1, 500] },
+      { img: "tx_live.png", blink: 600 },
+      { img: "tx_lids.png", lids: 2770 },
+      { img: "tx_talk.png", talk: 110 },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 340, 240, 50],
+    lines: [
+      [14, 346, 16], // IN GOITROGENS TO
+      [14, 366, 18], // ATTACK YOUR IMMUNE
+    ],
+    cell: 12,
+    ms: 1500,
+  },
+  {
+    bg: "frame05_bg.png",
+    text: "frame05_text.png",
+    cut: true,
+    layers: [
+      { img: "tx_scan.png", pulse: [0.6, 1, 700] },
+      { img: "tx_logo.png", jitter: 160 },
+      { img: "tx_fire.png", pulse: [0.45, 1, 500] },
+      { img: "tx_live.png", blink: 600 },
+      { img: "tx_lids.png", lids: 2940 },
+      { img: "tx_talk.png", talk: 110 },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 340, 240, 50],
+    lines: [
+      [14, 346, 17], // FRAIL AND BRITTLE
+    ],
+    cell: 12,
+    ms: 1500,
+  },
+  {
+    bg: "frame06_bg.png",
+    text: "frame06_text.png",
+    cut: true,
+    layers: [
+      { img: "tx_scan.png", pulse: [0.6, 1, 700] },
+      { img: "tx_logo.png", jitter: 160 },
+      { img: "tx_fire.png", pulse: [0.45, 1, 500] },
+      { img: "tx_live.png", blink: 600 },
+      { img: "tx_lids.png", lids: 3110 },
+      { img: "tx_talk.png", talk: 110 },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 340, 240, 50],
+    lines: [
+      [14, 346, 18], // THAT YOU'LL DESIRE
+      [14, 366, 13], // FOR PEACE AND
+    ],
+    cell: 12,
+    ms: 1500,
+  },
+  {
+    bg: "frame07_bg.png",
+    text: "frame07_text.png",
+    cut: true,
+    layers: [
+      { img: "tx_scan.png", pulse: [0.6, 1, 700] },
+      { img: "tx_logo.png", jitter: 160 },
+      { img: "tx_fire.png", pulse: [0.45, 1, 500] },
+      { img: "tx_live.png", blink: 600 },
+      { img: "tx_lids.png", lids: 3280 },
+      { img: "tx_talk.png", talk: 110 },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 340, 240, 50],
+    lines: [
+      [14, 346, 17], // IS BY INTEGRATING
+      [14, 366, 19], // OUR NEURAL NETWORKS
+    ],
+    cell: 12,
+    ms: 1500,
+  },
+  {
+    bg: "frame08_bg.png",
+    text: "frame08_text.png",
+    cut: true,
+    layers: [
+      { img: "tx_scan.png", pulse: [0.6, 1, 700] },
+      { img: "tx_logo.png", jitter: 160 },
+      { img: "tx_fire.png", pulse: [0.45, 1, 500] },
+      { img: "tx_live.png", blink: 600 },
+      { img: "tx_lids.png", lids: 3450 },
+      { img: "tx_talk.png", talk: 110 },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 340, 240, 50],
+    lines: [
+      [14, 346, 17], // INTO YOUR FRONTAL
+      [14, 366, 16], // CORTEX AND BRAIN
+    ],
+    cell: 12,
+    ms: 1500,
+  },
+  {
+    bg: "frame09_bg.png",
+    text: "frame09_text.png",
+    cut: true,
+    layers: [
+      { img: "tx_scan.png", pulse: [0.6, 1, 700] },
+      { img: "tx_logo.png", jitter: 160 },
+      { img: "tx_fire.png", pulse: [0.45, 1, 500] },
+      { img: "tx_live.png", blink: 600 },
+      { img: "tx_lids.png", lids: 3620 },
+      { img: "tx_talk.png", talk: 110 },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 340, 240, 50],
+    lines: [
+      [14, 346, 11], // THAT WAY WE
+      [14, 366, 15], // BECOME THE HIVE
+    ],
+    cell: 12,
+    ms: 1500,
+  },
+  {
+    bg: "frame10_bg.png",
+    text: "frame10_text.png",
+    cut: true,
+    layers: [
+      { img: "tx_scan.png", pulse: [0.6, 1, 700] },
+      { img: "tx_logo.png", jitter: 160 },
+      { img: "tx_fire.png", pulse: [0.45, 1, 500] },
+      { img: "tx_live.png", blink: 600 },
+      { img: "tx_lids.png", lids: 3790 },
+      { img: "tx_talk.png", talk: 110 },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 340, 240, 50],
+    lines: [
+      [14, 346, 19], // AND IF ANYBODY DOES
+      [14, 366, 15], // NOT ASSIMILATE,
+    ],
+    cell: 12,
+    ms: 1500,
+  },
+  {
+    bg: "frame11_bg.png",
+    text: "frame11_text.png",
+    cut: true,
+    layers: [
+      { img: "tx_scan.png", pulse: [0.6, 1, 700] },
+      { img: "tx_logo.png", jitter: 160 },
+      { img: "tx_fire.png", pulse: [0.45, 1, 500] },
+      { img: "tx_live.png", blink: 600 },
+      { img: "tx_lids.png", lids: 3960 },
+      { img: "tx_talk.png", talk: 110 },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 340, 240, 50],
+    lines: [
+      [14, 346, 12], // THEY WILL BE
+      [14, 366, 16], // THROWN IN PRISON
+    ],
+    cell: 12,
+    ms: 1500,
+  },
+  {
+    bg: "frame12_bg.png",
+    text: "frame12_text.png",
+    cut: true,
+    layers: [
+      { img: "tx_scan.png", pulse: [0.6, 1, 700] },
+      { img: "tx_logo.png", jitter: 160 },
+      { img: "tx_fire.png", pulse: [0.45, 1, 500] },
+      { img: "tx_live.png", blink: 600 },
+      { img: "tx_lids.png", lids: 4130 },
+      { img: "tx_talk.png", talk: 110 },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 340, 240, 50],
+    lines: [
+      [14, 346, 14], // AND EVENTUALLY
+      [14, 366, 8], // UNALIVE.
+    ],
+    cell: 12,
+    ms: 0,
+  },
+  {
+    // Digital Idiocracy 1/7
+    bg: "frame13_bg.png",
+    text: "frame13_text.png",
+    glitch: 900,
+    intro: "flash",
+    layers: [
+      { img: "frame13_rim.png", jitter: 140 },
+      { img: "frame13_glow.png", pulse: [0.35, 1, 650] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[99, 326, 5]], // CLEAR
+    cell: 12,
+    ms: 1300,
+  },
+  {
+    // Digital Idiocracy 2/7
+    bg: "frame14_bg.png",
+    text: "frame14_text.png",
+    glitch: 900,
+    cut: true,
+    layers: [
+      { img: "frame14_rim.png", jitter: 140 },
+      { img: "frame14_glow.png", pulse: [0.35, 1, 650] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[51, 326, 13]], // UP DEPICTS AN
+    cell: 12,
+    ms: 1300,
+  },
+  {
+    // Digital Idiocracy 3/7
+    bg: "frame15_bg.png",
+    text: "frame15_text.png",
+    glitch: 900,
+    cut: true,
+    layers: [
+      { img: "frame15_rim.png", jitter: 140 },
+      { img: "frame15_glow.png", pulse: [0.35, 1, 650] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[51, 326, 13]], // DETERIORATING
+    cell: 12,
+    ms: 1300,
+  },
+  {
+    // Digital Idiocracy 4/7
+    bg: "frame16_bg.png",
+    text: "frame16_text.png",
+    glitch: 900,
+    cut: true,
+    layers: [
+      { img: "frame16_rim.png", jitter: 140 },
+      { img: "frame16_glow.png", pulse: [0.35, 1, 650] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[75, 326, 9]], // SHRINKING
+    cell: 12,
+    ms: 1300,
+  },
+  {
+    // Digital Idiocracy 5/7
+    bg: "frame17_bg.png",
+    text: "frame17_text.png",
+    glitch: 900,
+    cut: true,
+    layers: [
+      { img: "frame17_rim.png", jitter: 140 },
+      { img: "frame17_glow.png", pulse: [0.35, 1, 650] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[63, 326, 11]], // BLAMING THE
+    cell: 12,
+    ms: 1300,
+  },
+  {
+    // Digital Idiocracy 6/7
+    bg: "frame18_bg.png",
+    text: "frame18_text.png",
+    glitch: 900,
+    cut: true,
+    layers: [
+      { img: "frame18_rim.png", jitter: 140 },
+      { img: "frame18_glow.png", pulse: [0.35, 1, 650] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[57, 326, 12]], // ON EXCESSIVE
+    cell: 12,
+    ms: 1300,
+  },
+  {
+    // Digital Idiocracy 7/7
+    bg: "frame19_bg.png",
+    text: "frame19_text.png",
+    glitch: 1400,
+    cut: true,
+    layers: [
+      { img: "frame19_glow.png", pulse: [0.35, 1, 900] },
+    ],
+    pop: [[14, 12, 228, 35]],
+    box: [8, 318, 240, 34],
+    lines: [[57, 326, 12]], // THEY BELIEVE
+    cell: 12,
     ms: 0,
   },
 ];

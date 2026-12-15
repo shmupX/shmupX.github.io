@@ -1794,3 +1794,111 @@ body.theme-xbox360 .add-btn {
   outline-offset: 3px;
   border-radius: 6px;
 }
+
+/* ── Games screens on a tiny viewport ──────────────────────────────────────
+   A phone with the browser zoomed far in (Chrome's per-site zoom at 200-300%
+   leaves ~140-210 CSS px across). The pixel floors that suit a TV — 140px
+   disc, 96px strip tiles, 54px icons, 240px Nintendo cards, 40px panel
+   gutters — would add up to more than the screen, so here everything sizes
+   off the viewport instead: the disc/meta column goes (the selected row
+   already names the game), the strip head keeps only its label and counter,
+   and the panel sits between the HUD line and the footer buttons. */
+@media (max-width: 360px), (max-height: 360px) {
+  .games-panel, .games-panel.with-strip,
+  body.theme-nintendo .games-panel, body.theme-nintendo .games-panel.with-strip {
+    width: 100%; height: 100%; max-width: none; max-height: none;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 2vmin;
+    padding: calc(4vmin + var(--t-small) * 1.8) 3vmin calc(6vmin + 28px);
+  }
+  .games-panel.with-strip, body.theme-nintendo .games-panel.with-strip { grid-template-rows: auto minmax(0, 1fr); }
+  .disc-col { display: none; }
+  .strip-block { gap: .6vmin; }
+  .strip-head { gap: 1em; letter-spacing: .14em; white-space: nowrap; overflow: hidden; }
+  .strip-head .strip-core { display: none; }
+  .strip-head > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .cmg-strip, .cmg-strip:not(.on) { padding: .8vmin 3vmin; gap: 2vmin; }
+  .strip-tile, body.theme-nintendo .strip-tile { width: clamp(26px, 12vmin, 96px); }
+  .cmg-strip:not(.on) .strip-tile { width: clamp(22px, 8vmin, 60px); }
+  .strip-disc .mark, .strip-disc .mark.long,
+  .cmg-strip:not(.on) .strip-disc .mark, .cmg-strip:not(.on) .strip-disc .mark.long { font-size: clamp(6px, 2.4vmin, 14px); }
+  .strip-name { display: none; }
+  .games-right { gap: 1.4vmin; }
+  .games-header, .games-panel.with-strip .games-header { height: auto; min-height: 0; max-height: none; gap: 1.4vmin; }
+  .title-bar, .games-panel.with-strip .title-bar, body.theme-xbox360 .title-bar {
+    height: auto; padding: .45em 4vmin; letter-spacing: .14em;
+    font-size: min(var(--t-title), max(10px, 6vw), max(10px, 8vh));
+  }
+  .counter { min-width: 0; font-size: var(--t-micro); letter-spacing: .08em; }
+  .add-btn { padding: 4px; }
+  .games-list { padding: 1.4vmin 1vmin 1.4vmin 2vmin; gap: 1.6vmin; }
+  .game-row, body.theme-xbox360 .game-row { height: clamp(26px, 13vmin, 58px); min-height: 0; max-height: none; gap: 2vmin; }
+  .game-icon, .submenu-icon, body.theme-xbox360 .game-icon {
+    width: clamp(22px, 12vmin, 54px); height: clamp(22px, 12vmin, 54px); min-width: 0; min-height: 0;
+  }
+  .game-icon .glass .ph { font-size: clamp(8px, 4vmin, 16px); }
+  .game-bar, body.theme-xbox360 .game-bar { padding: 0 4vmin 0 2.4vmin; font-size: max(10px, min(15px, 5vw, 6vh)); letter-spacing: .08em; }
+  .shelf-badge, .row-fav { display: none; }
+  body.theme-nintendo .games-list { padding: 2vmin 3vmin; gap: 2vmin; }
+  /* The coverflow cards fill the list's height: the cover takes what the
+     name line leaves, rather than a fixed 120px+ that overflows. */
+  body.theme-nintendo .games-list { align-items: stretch; }
+  body.theme-nintendo .game-row { width: min(62vw, 90vh); min-width: 0; height: auto; }
+  body.theme-nintendo .game-icon, body.theme-nintendo .submenu-icon { flex: 1 1 0; height: auto; min-height: 0; max-height: none; }
+  body.theme-nintendo .game-icon::before, body.theme-nintendo .submenu-icon::before { width: 2.4vmin; }
+  body.theme-nintendo .game-bar { flex: 0 0 auto; padding: 1.4vmin 2vmin; row-gap: .6vmin; font-size: max(9px, min(15px, 4.4vmin)); }
+  .btn-hint { min-width: 26px; min-height: 26px; }
+  /* The single-section screens' corner caption would sit on the brand. */
+  .strip-top { display: none; }
+  /* eShop: the title takes the header line and the filter chips go under it,
+     so neither squeezes the other to nothing; the GET pill gets smaller. */
+  .games-header:has(.eshop-filters) { flex-wrap: wrap; row-gap: 1.2vmin; }
+  .games-header .eshop-filters { order: 3; flex: 1 0 100%; gap: 1vmin; }
+  .eshop-filter { font-size: var(--t-micro); letter-spacing: .08em; padding: .35em .7em; }
+  .net-badge { margin-left: 1vmin; padding: 1px 5px; letter-spacing: .04em; }
+}
+/* Too narrow for B BACK and A LAUNCH side by side: each word goes under its
+   button in small type, so B still reads as Back and A says what it does. */
+@media (max-width: 340px) {
+  .footer.left, .footer.left ~ .footer { flex-direction: column; gap: 3px; }
+  .footer.left > span, .footer.left ~ .footer > span {
+    font-size: var(--t-micro-fixed, 9px); letter-spacing: .08em; line-height: 1;
+    white-space: nowrap; text-align: center;
+  }
+  .games-panel, .games-panel.with-strip,
+  body.theme-nintendo .games-panel, body.theme-nintendo .games-panel.with-strip {
+    padding-bottom: calc(6vmin + 28px + 12px);
+  }
+}
+/* Narrow and very short as well: no room for the words under the buttons, so
+   B and A keep just their letters and the home menu clears them. */
+@media (max-width: 340px) and (max-height: 260px) {
+  .footer.left > span, .footer.left ~ .footer > span { display: none; }
+}
+/* Phone widths: the strip's header line stays one line, the hint text giving
+   way first, rather than wrapping a word per line down the screen. */
+@media (max-width: 720px) {
+  .strip-head { gap: 1.2em; white-space: nowrap; overflow: hidden; }
+  .strip-head > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+/* A phone on its side at that zoom (~140px tall): the B and A buttons lose
+   their words and the panel runs between them down to the bottom edge, and
+   the strip's header line goes (the counter is in the title row), so two
+   rows of games still show under the strip and the title. */
+@media (orientation: landscape) and (max-height: 200px) {
+  .footer.left, .footer.left ~ .footer { flex-direction: column; gap: 3px; }
+  .footer.left > span, .footer.left ~ .footer > span {
+    font-size: var(--t-micro-fixed, 9px); letter-spacing: .04em; line-height: 1;
+    white-space: nowrap; text-align: center;
+  }
+  .games-panel, .games-panel.with-strip,
+  body.theme-nintendo .games-panel, body.theme-nintendo .games-panel.with-strip {
+    padding: calc(3vmin + var(--t-small) * 1.8) calc(6vmin + 28px) 3vmin;
+  }
+  .strip-head { display: none; }
+  body.theme-nintendo .game-bar .sub, body.theme-nintendo .game-bar::after { display: none; }
+}
+/* A phone on its side at normal zoom: the library panel starts under the
+   HUD line instead of running its strip header into the brand. */
+@media (orientation: landscape) and (max-height: 480px) and (min-height: 361px) {
+  .games-panel.with-strip, body.theme-nintendo .games-panel.with-strip { height: calc(100vh - 2 * (3vmin + var(--t-small) * 1.8)); }
+}

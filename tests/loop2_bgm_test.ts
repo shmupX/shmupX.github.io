@@ -3,7 +3,7 @@
 // foo names RonaGun (hellophaser) as its secret level, the bonus level that
 // plays after its ending. A run that beats it puts the game on loop 2 for
 // good in that browser, and loop 2 unlocks a new track: 2028.Ai's stage
-// music, stage_bgm (1.mp3), gives way to stage_bgm_loop2 (bgm.mp3) from the
+// music, stage_bgm (sahara.mp3), gives way to stage_bgm_loop2 (bgm.mp3) from the
 // next run on. The track is fetched behind the game once the loop is on,
 // never with the level, and the launcher's Guide is told so it can offer it
 // (tests/osd_bgm_test.ts has that end).
@@ -37,6 +37,7 @@ function constSource(js: string, name: string): string {
 }
 
 const BGM_1 = "https://easierbycode.com/1.mp3";
+const SAHARA = "https://easierbycode.com/sahara.mp3";
 const BGM_LOOP2 = "https://easierbycode.com/bgm.mp3";
 
 type State = Record<string, unknown>;
@@ -234,12 +235,12 @@ Deno.test("a loop-2 key names the key it stands in for", async () => {
   assertEquals(api.loop1BgmKey("boss_goki_bgm"), "boss_goki_bgm");
 });
 
-Deno.test("2028.Ai's loop 2 unlocks bgm.mp3, in 1.mp3's place", async () => {
-  assertEquals(SOUNDTRACK.stage_bgm, BGM_1);
+Deno.test("2028.Ai's loop 2 unlocks bgm.mp3, in Sahara's place", async () => {
+  assertEquals(SOUNDTRACK.stage_bgm, SAHARA);
   assertEquals(SOUNDTRACK.stage_bgm_loop2, BGM_LOOP2);
   const foo = JSON.parse(await read("static/games/2028-ai/foo.json"));
   assertEquals(foo.customAudioURLs.stage_bgm_loop2, BGM_LOOP2);
-  assertEquals(foo.customAudioURLs.stage_bgm, BGM_1);
+  assertEquals(foo.customAudioURLs.stage_bgm, SAHARA);
   // The loop is reachable: foo has a bonus level to beat.
   assertEquals(foo.secretLevel, "hellophaser");
 });

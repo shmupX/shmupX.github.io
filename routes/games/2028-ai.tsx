@@ -85,6 +85,16 @@ export default define.page(function Game2028() {
         >
         </script>
         {
+          /* Signs each visitor in anonymously, with no login screen, so the
+             database rules can tell a player's page from a bare script
+             (firebase-config.js does the sign-in once this has loaded). */
+        }
+        <script
+          defer
+          src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"
+        >
+        </script>
+        {
           /* The daily world champion: a TODAY'S BEST can ask for a push at
              UTC midnight if it stood (static/champion/champion.js). It gives
              the bundle the champion id it writes onto today's board, and is
