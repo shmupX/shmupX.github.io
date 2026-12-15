@@ -58,7 +58,9 @@ export function newProject(title = "UNTITLED MV") {
 export function newClip(kind, start, len) {
   const base = { id: uid(), start: round(start), len: kind === "event" ? 0 : round(len) };
   if (kind === "subtitle") return { ...base, text: "NEW LINE", who: "" };
-  if (kind === "image") return { ...base, src: "", name: "", x: 0.5, y: 0.5, scale: 0.4 };
+  // frames > 1: the picture is a horizontal strip of that many frames,
+  // played at fps from the clip's start (a sprite sheet).
+  if (kind === "image") return { ...base, src: "", name: "", x: 0.5, y: 0.5, scale: 0.4, frames: 1, fps: 8 };
   return { ...base, type: "hit", data: "" };
 }
 
@@ -133,7 +135,7 @@ export function toProduction(p, { duration, resolve = (s) => s } = {}) {
       if (lane.kind === "subtitle") {
         cues.push({ id: c.id, start: c.start, end: round(c.start + Math.max(0.05, c.len)), text: c.text, who: c.who || "", lane: lane.name });
       } else if (lane.kind === "image") {
-        events.push({ at: c.start, type: "image", id: c.id, src: resolve(c.src), name: c.name || "", for: c.len, x: c.x, y: c.y, scale: c.scale, lane: lane.name });
+        events.push({ at: c.start, type: "image", id: c.id, src: resolve(c.src), name: c.name || "", for: c.len, x: c.x, y: c.y, scale: c.scale, frames: c.frames || 1, fps: c.fps || 8, lane: lane.name });
       } else {
         events.push({ ...eventData(c), at: c.start, type: eventName(c.type), id: c.id, ...(c.len > 0 ? { for: c.len } : {}), lane: lane.name });
       }
@@ -151,6 +153,12 @@ export function toProduction(p, { duration, resolve = (s) => s } = {}) {
     cues,
     events,
   };
+}
+
+/** Which frame of a sprite-sheet clip shows at time t (0 for a still). */
+export function frameAt(c, t) {
+  const n = Math.max(1, Math.floor(c.frames || 1));
+  return n > 1 ? Math.floor(Math.max(0, t - c.start) * (c.fps || 8)) % n : 0;
 }
 
 /** Images on stage at time t, bottom lane first so the top lane draws over. */
@@ -189,7 +197,7 @@ export function fromJSON(json) {
   for (const e of json.events ?? []) {
     const { at, type, for: len, id: _id, lane: _lane, ...rest } = e;
     if (type === "image" && rest.src) {
-      imgs.clips.push({ id: uid(), start: round(at), len: round(len || barLen(p)), src: rest.src, name: rest.name || "", x: rest.x ?? 0.5, y: rest.y ?? 0.5, scale: rest.scale ?? 0.4 });
+      imgs.clips.push({ id: uid(), start: round(at), len: round(len || barLen(p)), src: rest.src, name: rest.name || "", x: rest.x ?? 0.5, y: rest.y ?? 0.5, scale: rest.scale ?? 0.4, frames: rest.frames || 1, fps: rest.fps || 8 });
     } else {
       evs.clips.push({ id: uid(), start: round(at), len: round(len || 0), type: String(type || "hit"), data: Object.keys(rest).length ? JSON.stringify(rest) : "" });
     }
