@@ -195,6 +195,15 @@ they are written out in full.
     roads in (`mergeAtlas` and `mergeEditorAtlas`), since a `?level=` visit goes
     straight into the stage. `tests/stage_backgrounds_test.ts` checks the two
     copies carry it.
+  - **Boss entrance shimmer.** While a boss rides in, its shadow is swapped
+    for a rippling reflection: the boss's own frame, mirrored like the shadow,
+    tinted water-blue and moved by a 64x64 `noisecell4d` normal map through a
+    Displacement filter (the effect from the Phaser 4 sandbox's Cellular Noise
+    example). The entry tween's `onComplete` fades it out and the plain shadow
+    back in. WebGL only; Dezaemon imports keep their traced drop-shadow pass, and
+    `?reflect=0` turns it off. `armBossReflection`, `syncBossReflection` (called
+    from `syncBossVisuals`) and `fadeBossReflection` sit under `Shadow.js` in the
+    bundle. Upstream home is `2019-es7/src/phaser/game-objects/BossReflection.js`.
   - **A stage's music by how long the stage runs.** A level's
     `customAudioURLs` may name its stage music by length instead of by boss:
     `stage_bgm` for every stage and `stage_bgm_<N>min` for a stage that runs
