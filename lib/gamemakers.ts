@@ -3,7 +3,9 @@
 //   gamemakers.codemonkey.games/            -> every week, newest first
 //   gamemakers.codemonkey.games/121126      -> Fri Dec 11, 2026 as a page
 //   gamemakers.codemonkey.games/121126.md   -> the same week's README.md, raw
-//   codemonkey.games/gamemakers/...         -> the same three on the apex
+//   gamemakers.codemonkey.games/sprints     -> every sprint's notes on one page
+//   gamemakers.codemonkey.games/sprints.md  -> the same notes, raw
+//   codemonkey.games/gamemakers/...         -> the same on the apex
 //
 // The source is static/gamemakers/<MMDDYY>/README.md, so GitHub renders each
 // week in its folder too. The server reads the copies embedded in
@@ -14,7 +16,7 @@
 // Asked ahead of the level subdomains, so the gamemakers root is never a NEW
 // GAME named "gamemakers".
 
-import { FLYERS } from "./gamemakers-flyers.ts";
+import { FLYERS, SPRINTS } from "./gamemakers-flyers.ts";
 import { subdomainOf } from "./level-subdomain.ts";
 
 /** The subdomain label the flyers answer on. */
@@ -41,7 +43,9 @@ export function flyerLabel(id: string): string {
 export type GamemakersRoute =
   | { kind: "index"; base: string }
   | { kind: "page"; base: string; id: string }
-  | { kind: "raw"; id: string };
+  | { kind: "raw"; id: string }
+  | { kind: "sprints"; base: string }
+  | { kind: "sprints-raw" };
 
 /** What a request for `pathname` on `host` gets, or null to pass it on. */
 export function gamemakersRoute(
@@ -61,6 +65,12 @@ export function gamemakersRoute(
     return null;
   }
   if (rest === "" || rest === "/") return { kind: "index", base };
+  if (rest === "/sprints" || rest === "/sprints/") {
+    return { kind: "sprints", base };
+  }
+  if (rest === "/sprints.md" || rest === "/sprints/README.md") {
+    return { kind: "sprints-raw" };
+  }
   const m = /^\/(\d{6})(\/|\.md|\/README\.md)?$/.exec(rest);
   if (!m || !(m[1] in FLYERS)) return null;
   const id = m[1];
@@ -78,14 +88,17 @@ export function handleGamemakers(req: Request): Response | null {
     url.pathname,
   );
   if (route === null) return null;
+  const html = (page: string) => ["text/html; charset=utf-8", page];
+  const text = (md: string) => ["text/plain; charset=utf-8", md];
   const [type, body] = route.kind === "raw"
-    ? ["text/plain; charset=utf-8", FLYERS[route.id]]
-    : [
-      "text/html; charset=utf-8",
-      route.kind === "index"
-        ? indexPage(route.base)
-        : flyerPage(route.base, route.id),
-    ];
+    ? text(FLYERS[route.id])
+    : route.kind === "sprints-raw"
+    ? text(SPRINTS)
+    : route.kind === "sprints"
+    ? html(sprintsPage(route.base))
+    : route.kind === "index"
+    ? html(indexPage(route.base))
+    : html(flyerPage(route.base, route.id));
   return new Response(req.method === "HEAD" ? null : body, {
     status: 200,
     headers: { "content-type": type, "cache-control": "public, max-age=300" },
@@ -227,7 +240,7 @@ export function indexPage(base: string): string {
     `<header class="head">
   <div class="eyebrow"><a href="https://codemonkey.games/">codemonkey.games</a> · game makers</div>
   <h1>Friday meetings</h1>
-  <p class="eyebrow">One flyer a week</p>
+  <p class="eyebrow">One flyer a week · <a href="${base}/sprints">Sprint notes</a></p>
 </header>
 <ul class="weeks">
 ${rows}
@@ -259,6 +272,24 @@ ${renderMarkdown(FLYERS[id])}
 </article>
 <nav class="foot">
   ${nav}
+</nav>`,
+  );
+}
+
+/** Every sprint's notes on one page. */
+export function sprintsPage(base: string): string {
+  return shell(
+    "Sprint notes · Game Makers",
+    `<header class="head">
+  <div class="eyebrow"><a href="${base}/">game makers</a> · <a href="https://codemonkey.games/">codemonkey.games</a></div>
+</header>
+<article class="flyer">
+${renderMarkdown(SPRINTS)}
+</article>
+<nav class="foot">
+  <a href="${base}/">All weeks</a>
+  <a href="${base}/sprints.md">README.md</a>
+  <a href="${SOURCE_URL}/sprints/README.md">GitHub</a>
 </nav>`,
   );
 }

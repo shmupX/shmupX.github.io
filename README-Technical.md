@@ -7495,9 +7495,13 @@ Each Friday's meeting is one ASCII flyer, `static/gamemakers/<MMDDYY>/README.md`
   newest first, each row with a `#<MMDDYY>` link to itself.
 - `/<MMDDYY>`: that week as a page, each section heading with a `#` link.
 - `/<MMDDYY>.md`: the README itself, as plain text.
+- `/sprints` and `/sprints.md`: every sprint's handwritten notes on one page,
+  from `static/gamemakers/sprints/README.md`. Add a sprint at the bottom as
+  `### <emoji> SPRINT N`, so its anchor is `#sprint-n`.
 
 The server never reads the folder: Deploy runs a bundled server, so the flyers
-are embedded in `lib/gamemakers-flyers.ts`. To add a week, write its README and
+and sprint notes are embedded in `lib/gamemakers-flyers.ts`. To add a week or a
+sprint, write its README and
 run `deno task gamemakers:build`; `tests/gamemakers_test.ts` fails when the two
 disagree.
 
