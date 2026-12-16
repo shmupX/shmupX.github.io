@@ -48,12 +48,13 @@ Handwritten "GIST_ME" page, copied as written. [?] marks words I couldn't read.
 - 🎓 **8-Bit Philosophy Teacher** · scriptable · video-out · YOUTUBE_UL
 
 ### 🔢 MATH BOX COVENANT
-- #'s are powerful?
-- zerøes Arent Real
-- All Proofs ØCasts [?]
-- Golden Ivory Lizard
-- Math Masons
-- Ministry of Numbe[?] Wizardry [?]
-- hid their dark know[?]
+A silly riff on the recent math news about zero.
+
+- 📦 #'s are powerful?
+- 🕳️ zerøes Arent Real
+- 🎭 All Proofs ØCasts · every proof is cast from nothing
+- 🦎 the Golden Ivory Lizard guards the box
+- 🧱 the Math Masons swore never to divide by it
+- 🧙 the Ministry of Number Wizardry hid their dark knowledge inside the Ø
 
 <!-- weekly template: keep header + 4 sections; notebook/pictograph panel slots in below -->
