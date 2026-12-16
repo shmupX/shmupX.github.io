@@ -647,9 +647,9 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       const floor = ERA_FLOOR;
       this.background(card.bg, 0);
       const g = this.add.graphics();
-      g.fillStyle(0x000000, 0.22).fillEllipse(W / 2, floor, 64, 9);
+      g.fillStyle(0x000000, 0.22).fillEllipse(W / 2, floor, 44, 7);
       this.layer.add(g);
-      const dan = this.fighter(W / 2, floor, 3);
+      const dan = this.fighter(W / 2, floor, 2);
       await this.wait(700);
       const moves = ["uppercut", "punch", "kick", "block"];
       for (let i = 0; i < card.roster.length; i++) {
@@ -677,7 +677,7 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       onEvent?.({ type: "stamp" });
       sfx.win();
       dan.play(A("win"));
-      this.pop("P1 READY", W / 2 + 46, floor - 50, "#ffe14d");
+      this.pop("P1 READY", W / 2 + 40, floor - 40, "#ffe14d");
     },
 
     // The longest streak as a combo on a training dummy, one hit per day.

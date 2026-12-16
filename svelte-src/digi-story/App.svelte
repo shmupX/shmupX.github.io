@@ -360,9 +360,9 @@
         {#if card.versus}
           {@const v = card.versus}
           <div class="hud">
-            <div class="hp p1"><i></i></div>
+            <div class="hp mine"><i></i></div>
             <span class="vs">VS</span>
-            <div class="hp p2"><i style="width: {hp}%"></i></div>
+            <div class="hp theirs"><i style="width: {hp}%"></i></div>
             <span class="nm">{v.p1}</span>
             <span></span>
             <span class="nm r">{v.p2}</span>
@@ -1150,7 +1150,7 @@
     grid-column: 1 / -1;
     font: 700 3.5cqw/1.15 var(--font-display, sans-serif);
   }
-  .lrow:first-of-type .lname {
+  .lmonth + .lrow .lname {
     color: var(--tone);
     font-size: 4.2cqw;
   }
@@ -1201,7 +1201,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.7cqh;
-    min-height: 18cqh;
     padding: 1.4cqh 3cqw 1.6cqh;
     background: #fff;
     border: 0.7cqw solid #111;
@@ -1228,7 +1227,7 @@
     opacity: 0.45;
   }
   .share {
-    font: 900 8.5cqw/1 var(--font-display, "Arial Black", sans-serif);
+    font: 900 7.5cqw/1 var(--font-display, "Arial Black", sans-serif);
   }
   .pname {
     font: 800 3.2cqw/1.15 var(--font-display, sans-serif);
@@ -1251,14 +1250,16 @@
   }
   .pline {
     position: absolute;
-    top: 61.5cqh;
-    left: 6cqw;
-    right: 6cqw;
+    top: 65cqh;
+    left: 8cqw;
+    right: 8cqw;
     margin: 0;
+    padding: 1cqh 3cqw;
+    background: #111;
+    border-radius: 2cqw;
     text-align: center;
-    color: #fff;
-    font: 800 3.5cqw/1.3 var(--font-display, sans-serif);
-    text-shadow: 0.3cqw 0.3cqw 0 #111;
+    color: #ffe14d;
+    font: 800 3.4cqw/1.3 var(--font-display, sans-serif);
     animation: rise 300ms both;
   }
 
@@ -1336,7 +1337,7 @@
   }
   .median {
     position: absolute;
-    top: 55cqh;
+    top: 58.5cqh;
     left: 50%;
     translate: -50% 0;
     padding: 0.8cqh 3cqw;
@@ -1374,7 +1375,7 @@
     background: linear-gradient(#ffe14d, #ffb020);
     transition: width 380ms ease-out;
   }
-  .hp.p1 {
+  .hp.mine {
     justify-content: flex-end;
   }
   .vs {
