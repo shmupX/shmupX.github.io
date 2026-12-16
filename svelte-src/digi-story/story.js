@@ -183,6 +183,93 @@ export const STORY = [
       ["SETUP", "3 OS", "MOST HOURS ON WINDOWS · MOST GAMES ON LINUX · A BIT OF MACOS"],
     ],
   },
+  // Chapter 5: Daniel's Discord 2026 recap, told as an online lobby. His own
+  // numbers, from his recap screens. Friends are their display names only
+  // (no profile pictures), and the game picks on the world card are
+  // Discord-wide, not his. No logos, box art or Discord's own artwork.
+  {
+    scene: "discordVoice",
+    ms: 9500,
+    bg: "teal",
+    kicker: "CHAPTER 5 · DISCORD",
+    title: "VOICE CHAT",
+    voice: { minutes: 161, label: "VOICE MINUTES", long: "2 HR 41 MIN ON THE MIC" },
+    caption: "Discord asked how much of that he was muted for. The historian is not telling.",
+  },
+  {
+    scene: "discordChat",
+    ms: 10000,
+    bg: "teal",
+    kicker: "TEXT CHAT",
+    title: "FIREBALL MODE",
+    chat: {
+      sent: 40,
+      ghosted: "GHOSTED: NOT COUNTED",
+      emoji: 11,
+      faves: [
+        ["❤️", "HEART"],
+        ["😅", "SWEAT SMILE"],
+        ["🤘", "ROCK ON"],
+        ["SOON™", "CUSTOM EMOJI"],
+      ],
+    },
+  },
+  {
+    scene: "discordStage",
+    ms: 11000,
+    bg: "teal",
+    kicker: "FAVORITE SERVERS",
+    title: "STAGE SELECT",
+    servers: [
+      { name: "GOOGLE DEVELOPER COMMUNITY", note: "DEVFEST 2026 · VIRTUAL", voice: 116, msgs: 0, tone: "#ffc83d" },
+      { name: "TIKTOK SHOP FOR CREATORS…", note: "STAGE 2", tone: "#ff4f7a" },
+      { name: "GAMEHUB FOR MAC", note: "STAGE 3", tone: "#4fb3ff" },
+    ],
+    days: { value: 11, line: "DAYS IN HIS TOP SERVER", rank: "TOP 38% OF SERVER VISITORS" },
+  },
+  {
+    scene: "discordWorld",
+    ms: 10500,
+    bg: "night",
+    kicker: "DISCORD-WIDE · NOT HIS",
+    title: "WORLD RANKINGS",
+    world: [
+      ["MOST POPULAR", "ROBLOX"],
+      ["BREAKOUT HIT", "MECCHA CHAMELEON"],
+      ["BIGGEST INDIE", "MECCHA CHAMELEON"],
+      ["MOST WATCHED", "LEAGUE OF LEGENDS"],
+      ["NEVER SKIPPED A GAME DAY", "120,000 PLAYERS"],
+    ],
+    verdict: ["DISCORD: \"YOU WEREN'T KEEPING SCORE\"", "CHAPTER 4: 8-DAY COMBO"],
+  },
+  {
+    scene: "discordSquad",
+    ms: 10500,
+    bg: "violet",
+    kicker: "YOUR DISCORD SQUAD",
+    title: "TAG TEAM",
+    squad: [
+      ["KYLE | LP HQ", "#ff7a2f"],
+      ["LIFEPRENEUR", "#ffc83d"],
+      ["KENNY B 2.0", "#4fffd2"],
+    ],
+    sidekick: { name: "KYLE | LP HQ", msgs: 0, voice: 370, line: "Zero messages. 370 voice minutes. Peak friendship." },
+  },
+  {
+    scene: "discordUnlocks",
+    ms: 11000,
+    bg: "teal",
+    kicker: "BONUS STAGE",
+    title: "NEW GEAR",
+    unlocks: [
+      ["CONFUSED", "FACE", "HOPPED IN VOICE"],
+      ["HEADBAND", "HEAD", "HIT UP HIS TOP SERVER"],
+      ["COWPOKE", "OUTFIT", "POPPED OFF A MESSAGE"],
+      ["PLATFORMS", "SHOES", "DROPPED AN EMOJI"],
+      ["TAKE OUT BAG", "HAND", "PLAYED AT LEAST ONE GAME"],
+    ],
+    earned: "EARNED 7/15 · 6/14",
+  },
   {
     scene: "loading",
     ms: 9000,
