@@ -109,6 +109,80 @@ export const STORY = [
       watched: 225,
     },
   },
+  // Chapter 4: Daniel's Steam 2026 year in review, told as an arcade run.
+  // Game names are words only: no box art, no logos and none of Steam's own
+  // screens. Shares are the playtime percentages Steam gave for each month.
+  {
+    scene: "steamLadder",
+    ms: 13500,
+    bg: "night",
+    kicker: "CHAPTER 4 · STEAM",
+    title: "ARCADE LADDER",
+    ladder: [
+      ["MAY", "#ff4fd8", [["DEMONIZER (DEMO)", "93%"], ["SUBNAUTICA", "6%"], ["STREET FIGHTER V", "<1%"]]],
+      ["JUN", "#ff7a4f", [["CRIMSONLAND", "66%"], ["VENGEFUL GUARDIAN: MOONRIDER", "13%"], ["HUNTDOWN", "8%"]]],
+      ["JUL", "#4fffd2", [["CASTLE CRASHERS", "43%"], ["CRIMSONLAND", "22%"], ["STREET FIGHTER V", "15%"]]],
+      ["SEP", "#ffe14d", [["STREET FIGHTER V", "37%"], ["HUNTDOWN", "13%"], ["SAMURAI SHODOWN NEOGEO COLL.", "9%"]]],
+      ["OCT", "#7c8cff", [["STREET FIGHTER V", "57%"], ["SF 30TH ANNIVERSARY COLL.", "23%"], ["ULTRA STREET FIGHTER IV", "10%"]]],
+      ["NOV", "#ff3355", [["ULTRA STREET FIGHTER IV", "57%"], ["SF 30TH ANNIVERSARY COLL.", "22%"], ["SHOOTY SKIES", "18%"]]],
+    ],
+  },
+  {
+    scene: "steamSelect",
+    ms: 10500,
+    bg: "violet",
+    kicker: "YOUR TOP 4 ON STEAM",
+    title: "PLAYER SELECT",
+    roster: [
+      { name: "ULTRA STREET FIGHTER IV", share: "39%", stats: "29 SESSIONS · 7-DAY STREAK", line: "FIRST PLAYED IN OCTOBER. INSTANTLY HOOKED." },
+      { name: "SF 30TH ANNIVERSARY COLLECTION", share: "16%", stats: "20 SESSIONS · 3-DAY STREAK", line: "NEW IN 2026. STARTED IN OCTOBER." },
+      { name: "STREET FIGHTER V", share: "12%", stats: "108 SESSIONS · 6-DAY STREAK", line: "BACK SINCE FEBRUARY. 38% OF IT IN SEPTEMBER." },
+      { name: "SHOOTY SKIES", share: "12%", stats: "3 SESSIONS · 2-DAY STREAK", line: "THREE SITTINGS. TWELVE PERCENT OF THE YEAR." },
+    ],
+  },
+  {
+    scene: "steamCombo",
+    ms: 9000,
+    bg: "blush",
+    kicker: "LONGEST DAILY STREAK",
+    title: "8-DAY COMBO",
+    combo: {
+      hits: 8,
+      from: "FRI NOV 13",
+      to: "SAT NOV 21",
+      median: 6,
+      games: ["ULTRA SF IV", "SF 30TH", "STREET FIGHTER V", "CRIMSONLAND", "SHOOTY SKIES", "KUSAN (DEMO)"],
+    },
+  },
+  {
+    scene: "steamVersus",
+    ms: 10000,
+    bg: "dusk",
+    versus: {
+      p1: "DIGI DANIEL",
+      p2: "AVG STEAM PLAYER",
+      tape: [
+        ["LONGEST STREAK", "8 DAYS", "6 DAYS"],
+        ["TIME IN 2026 RELEASES", "40%", "10%"],
+      ],
+      style: "FIGHTING · 2D FIGHTER · SHOOT 'EM UP · TOP-DOWN SHOOTER",
+    },
+  },
+  {
+    scene: "steamBonus",
+    ms: 10000,
+    bg: "sky",
+    kicker: "STAGE CLEAR",
+    title: "BONUS TALLY",
+    tally: [
+      ["WITH A CONTROLLER", "31%", "16 GAMES · 137 SESSIONS"],
+      ["DEMOS TRIED", "22", "63 SESSIONS · DEMONIZER GOT 59% OF DEMO TIME"],
+      ["ACHIEVEMENTS", "6", "UNLOCKED THIS YEAR"],
+      ["BADGES", "4", "EARNED"],
+      ["NEW FRIENDS", "2", "ADDED"],
+      ["SETUP", "3 OS", "MOST HOURS ON WINDOWS · MOST GAMES ON LINUX · A BIT OF MACOS"],
+    ],
+  },
   {
     scene: "loading",
     ms: 9000,

@@ -27,6 +27,7 @@
   let rankShown = $state(false);
   let stamped = $state(false);
   let toast = $state("");
+  let hp = $state(100);
 
   const card = $derived(STORY[index]);
   const progress = $derived(card.ms ? Math.min(1, elapsed / card.ms) : 1);
@@ -50,6 +51,7 @@
     else if (e.type === "count") count = e.value;
     else if (e.type === "rank") rankShown = true;
     else if (e.type === "stamp") stamped = true;
+    else if (e.type === "hp") hp = Math.max(0, e.value);
   }
 
   function go(i) {
@@ -63,6 +65,7 @@
     count = 0;
     rankShown = false;
     stamped = false;
+    hp = 100;
     story?.show(i);
     const url = new URL(location.href);
     if (i) url.searchParams.set("card", String(i));
@@ -146,6 +149,9 @@
       /* the share sheet was closed */
     }
   }
+
+  // "93%" -> 93, "<1%" -> 1: how wide a share bar on the Steam ladder is.
+  const barWidth = (share) => Math.max(1, parseFloat(share.replace(/[^0-9.]/g, "")) || 0);
 
   function flash(t) {
     toast = t;
@@ -294,6 +300,94 @@
             <div class="watched"><span>VIDEOS WATCHED</span><b>{count}</b></div>
             <div class="arrows" aria-hidden="true">{"▶".repeat(40)}</div>
           </div>
+        {/if}
+
+        {#if card.ladder}
+          {@const pick = row >= 0 ? card.ladder[row] : null}
+          {#if pick}
+            {#key row}
+              <div class="lpanel" style="--tone: {pick[1]}">
+                <div class="lmonth"><b>{pick[0]}</b><span>TOP 3 · SHARE OF PLAYTIME</span></div>
+                {#each pick[2] as [name, share], i}
+                  <div class="lrow" style="--d: {120 + i * 130}ms">
+                    <span class="lname">{name}</span>
+                    <span class="lbar"><i style="width: {barWidth(share)}%"></i></span>
+                    <b>{share}</b>
+                  </div>
+                {/each}
+              </div>
+            {/key}
+          {:else}
+            <div class="lpanel idle"><span>INSERT COIN</span></div>
+          {/if}
+          <div class="marquees" aria-hidden="true">
+            {#each card.ladder as [month, tone], i}
+              <span class:on={i <= row} style="left: {((22 + i * 27) / 180) * 100}%; --tone: {tone}">{month}</span>
+            {/each}
+          </div>
+        {/if}
+
+        {#if card.roster}
+          <div class="roster">
+            {#each card.roster as f, i}
+              <div class="pick" class:on={row === i} class:locked={stamped && i === 0} style="--d: {250 + i * 120}ms">
+                <span class="slot">{i + 1}</span>
+                <b class="share">{f.share}</b>
+                <span class="pname">{f.name}</span>
+                <span class="pstats">{f.stats}</span>
+                {#if row === i}<span class="p1">{stamped ? "P1 ✔" : "P1"}</span>{/if}
+              </div>
+            {/each}
+          </div>
+          {#if row >= 0}
+            {#key row}<p class="pline">{card.roster[row].line}</p>{/key}
+          {/if}
+        {/if}
+
+        {#if card.combo}
+          {@const c = card.combo}
+          <div class="combo" class:on={count > 0}>
+            {#key count}<b>{count}</b>{/key}<span>{count === 1 ? "HIT" : "HITS"}</span>
+          </div>
+          <div class="dates"><span>{c.from}</span><i></i><span>{c.to}</span></div>
+          <div class="chips">
+            <span class="chips-head">{c.games.length} GAMES IN THE COMBO</span>
+            {#each c.games as game, i}<span class="chip" style="--d: {500 + i * 90}ms">{game}</span>{/each}
+          </div>
+          {#if stamped}<div class="median">STEAM MEDIAN: {c.median} DAYS</div>{/if}
+        {/if}
+
+        {#if card.versus}
+          {@const v = card.versus}
+          <div class="hud">
+            <div class="hp p1"><i></i></div>
+            <span class="vs">VS</span>
+            <div class="hp p2"><i style="width: {hp}%"></i></div>
+            <span class="nm">{v.p1}</span>
+            <span></span>
+            <span class="nm r">{v.p2}</span>
+          </div>
+          <div class="tape">
+            <span class="tape-head">TALE OF THE TAPE</span>
+            {#each v.tape as [label, a, b], i}
+              <div class="trow" class:on={row >= i}>
+                <b class="a">{a}</b><span>{label}</span><b class="b">{b}</b>
+              </div>
+            {/each}
+            <div class="tstyle"><span>FIGHTING STYLE</span>{v.style}</div>
+          </div>
+          {#if stamped}<div class="ko">K.O.</div>{/if}
+        {/if}
+
+        {#if card.tally}
+          <ol class="tally">
+            {#each card.tally as [label, value, note], i}
+              <li class:on={row >= i}>
+                <span class="tl">{label}</span><b class="tv">{value}</b>
+                <span class="tn">{note}</span>
+              </li>
+            {/each}
+          </ol>
         {/if}
 
         {#if card.scene === "loading"}
@@ -997,6 +1091,437 @@
     padding: 1cqw;
     cursor: pointer;
     opacity: 0.8;
+  }
+
+  /* ── Chapter 4: the Steam year ─────────────────────────────────────── */
+  /* Arcade ladder: the month's top three above a row of cabinets. */
+  .lpanel {
+    position: absolute;
+    top: 19.5cqh;
+    left: 6cqw;
+    right: 6cqw;
+    padding: 1.8cqh 4cqw 2.2cqh;
+    background: #0a0a12;
+    border: 0.8cqw solid var(--tone, #fff);
+    border-radius: 2cqw;
+    box-shadow: 0 0 3cqw color-mix(in srgb, var(--tone, #fff) 55%, transparent), 0 1cqh 0 rgb(0 0 0 / 0.5);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 1.6cqh;
+    animation: flip 420ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+    transform-origin: top center;
+  }
+  .lpanel.idle {
+    align-items: center;
+    padding: 6cqh 0;
+    border-color: #555;
+    box-shadow: none;
+    font: 900 6cqw var(--font-display, sans-serif);
+    color: #ffe14d;
+    letter-spacing: 0.1em;
+  }
+  .lpanel.idle span {
+    animation: blink 0.9s steps(1) infinite;
+  }
+  .lmonth {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 3cqw;
+  }
+  .lmonth b {
+    color: var(--tone);
+    font: 900 9cqw/1 var(--font-display, "Arial Black", sans-serif);
+  }
+  .lmonth span {
+    color: rgb(255 255 255 / 0.65);
+    font: 700 3cqw var(--font-mono, monospace);
+    text-align: right;
+  }
+  .lrow {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.6cqh 3cqw;
+    align-items: center;
+    animation: rise 380ms var(--d) both;
+  }
+  .lname {
+    grid-column: 1 / -1;
+    font: 700 3.5cqw/1.15 var(--font-display, sans-serif);
+  }
+  .lrow:first-of-type .lname {
+    color: var(--tone);
+    font-size: 4.2cqw;
+  }
+  .lbar {
+    height: 1.4cqh;
+    background: rgb(255 255 255 / 0.12);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .lbar i {
+    display: block;
+    height: 100%;
+    background: var(--tone);
+    border-radius: inherit;
+    transform-origin: left center;
+    animation: grow 700ms calc(var(--d) + 150ms) cubic-bezier(0.2, 1, 0.3, 1) both;
+  }
+  .lrow b {
+    min-width: 11cqw;
+    text-align: right;
+    font: 700 4.4cqw var(--font-mono, monospace);
+  }
+  .marquees span {
+    position: absolute;
+    top: 69.5cqh;
+    translate: -50% 0;
+    color: rgb(255 255 255 / 0.35);
+    font: 900 3cqw var(--font-display, sans-serif);
+    transition: color 200ms;
+  }
+  .marquees span.on {
+    color: var(--tone);
+    text-shadow: 0 0 1.5cqw var(--tone);
+  }
+
+  /* Player select: the top four as a 2x2 roster. */
+  .roster {
+    position: absolute;
+    top: 19cqh;
+    left: 5cqw;
+    right: 5cqw;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3cqw;
+  }
+  .pick {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7cqh;
+    min-height: 18cqh;
+    padding: 1.4cqh 3cqw 1.6cqh;
+    background: #fff;
+    border: 0.7cqw solid #111;
+    border-radius: 2cqw;
+    color: #111;
+    box-shadow: 0 0.8cqh 0 rgb(0 0 0 / 0.35);
+    transition: transform 140ms, box-shadow 140ms, background 140ms;
+    animation: rise 420ms var(--d) both;
+  }
+  .pick.on {
+    background: #ffe14d;
+    transform: translateY(-0.8cqh) rotate(-1.2deg);
+    box-shadow: 0 0 0 0.9cqw #ff3355, 0 1.4cqh 0 rgb(0 0 0 / 0.35);
+  }
+  .pick.locked {
+    background: #ff3355;
+    color: #fff;
+  }
+  .slot {
+    position: absolute;
+    top: 1cqh;
+    right: 2.4cqw;
+    font: 900 3.4cqw var(--font-display, sans-serif);
+    opacity: 0.45;
+  }
+  .share {
+    font: 900 8.5cqw/1 var(--font-display, "Arial Black", sans-serif);
+  }
+  .pname {
+    font: 800 3.2cqw/1.15 var(--font-display, sans-serif);
+  }
+  .pstats {
+    margin-top: auto;
+    font: 700 3cqw/1.2 var(--font-mono, monospace);
+    opacity: 0.8;
+  }
+  .p1 {
+    position: absolute;
+    top: -2.2cqh;
+    left: 2cqw;
+    padding: 0.3cqh 2cqw;
+    background: #ff3355;
+    border: 0.5cqw solid #111;
+    color: #fff;
+    font: 900 3.2cqw var(--font-display, sans-serif);
+    animation: pop-in 260ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .pline {
+    position: absolute;
+    top: 61.5cqh;
+    left: 6cqw;
+    right: 6cqw;
+    margin: 0;
+    text-align: center;
+    color: #fff;
+    font: 800 3.5cqw/1.3 var(--font-display, sans-serif);
+    text-shadow: 0.3cqw 0.3cqw 0 #111;
+    animation: rise 300ms both;
+  }
+
+  /* 8-day combo */
+  .combo {
+    position: absolute;
+    top: 18.5cqh;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 2cqw;
+    color: #ffe14d;
+    font-family: var(--font-display, "Arial Black", sans-serif);
+    text-shadow: 0.6cqw 0.6cqw 0 #111, -0.35cqw -0.35cqw 0 #111, 0.35cqw -0.35cqw 0 #111, -0.35cqw 0.35cqw 0 #111;
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+  .combo.on {
+    opacity: 1;
+  }
+  .combo b {
+    display: inline-block;
+    font: 900 20cqw/1 var(--font-display, "Arial Black", sans-serif);
+    animation: slam 260ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .combo span {
+    font: 900 8cqw/1 var(--font-display, "Arial Black", sans-serif);
+    color: #ff3355;
+  }
+  .dates {
+    position: absolute;
+    top: 33cqh;
+    left: 6cqw;
+    right: 6cqw;
+    display: flex;
+    align-items: center;
+    gap: 2cqw;
+    color: #111;
+    font: 800 3.6cqw var(--font-mono, monospace);
+    animation: rise 400ms 300ms both;
+  }
+  .dates i {
+    flex: 1;
+    height: 0.8cqh;
+    background: repeating-linear-gradient(90deg, #111 0 2cqw, transparent 2cqw 3cqw);
+  }
+  .chips {
+    position: absolute;
+    top: 38.5cqh;
+    left: 5cqw;
+    right: 5cqw;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.2cqh 2cqw;
+  }
+  .chips-head {
+    flex: 0 0 100%;
+    text-align: center;
+    color: #111;
+    font: 900 3.4cqw var(--font-display, sans-serif);
+    letter-spacing: 0.08em;
+    animation: rise 400ms 400ms both;
+  }
+  .chip {
+    padding: 0.7cqh 2.6cqw;
+    background: #fff;
+    border: 0.6cqw solid #111;
+    border-radius: 99px;
+    color: #111;
+    font: 800 3.2cqw var(--font-display, sans-serif);
+    animation: pop-in 360ms var(--d) cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .median {
+    position: absolute;
+    top: 55cqh;
+    left: 50%;
+    translate: -50% 0;
+    padding: 0.8cqh 3cqw;
+    background: #111;
+    color: #ffe14d;
+    font: 900 3.8cqw var(--font-display, sans-serif);
+    white-space: nowrap;
+    rotate: -3deg;
+    animation: slam 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+
+  /* Mirror match: health bars and the tale of the tape */
+  .hud {
+    position: absolute;
+    top: 4cqh;
+    left: 4cqw;
+    right: 4cqw;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0.8cqh 2cqw;
+    align-items: center;
+    animation: rise 400ms both;
+  }
+  .hp {
+    height: 3cqh;
+    background: #b3121f;
+    border: 0.6cqw solid #fff;
+    outline: 0.5cqw solid #111;
+    display: flex;
+    overflow: hidden;
+  }
+  .hp i {
+    display: block;
+    width: 100%;
+    background: linear-gradient(#ffe14d, #ffb020);
+    transition: width 380ms ease-out;
+  }
+  .hp.p1 {
+    justify-content: flex-end;
+  }
+  .vs {
+    color: #ffe14d;
+    font: 900 6cqw var(--font-display, "Arial Black", sans-serif);
+    text-shadow: 0.4cqw 0.4cqw 0 #111;
+  }
+  .nm {
+    color: #fff;
+    font: 900 3.2cqw var(--font-display, sans-serif);
+    text-shadow: 0.3cqw 0.3cqw 0 #111;
+  }
+  .nm.r {
+    text-align: right;
+  }
+  .tape {
+    position: absolute;
+    top: 17cqh;
+    left: 6cqw;
+    right: 6cqw;
+    padding: 1.8cqh 4cqw 2cqh;
+    background: #fff;
+    border: 0.7cqw solid #111;
+    border-radius: 3cqw;
+    color: #111;
+    display: flex;
+    flex-direction: column;
+    gap: 1.6cqh;
+    box-shadow: 0 1cqh 0 rgb(0 0 0 / 0.35);
+    animation: rise 480ms 250ms both;
+  }
+  .tape-head {
+    align-self: center;
+    padding: 0.4cqh 3cqw;
+    background: #111;
+    color: #fff;
+    font: 900 3.2cqw var(--font-display, sans-serif);
+    letter-spacing: 0.14em;
+  }
+  .trow {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr 1fr;
+    align-items: center;
+    gap: 2cqw;
+    text-align: center;
+    opacity: 0.25;
+    transition: opacity 200ms;
+  }
+  .trow span {
+    font: 800 3.1cqw/1.2 var(--font-display, sans-serif);
+  }
+  .trow b {
+    font: 900 5.4cqw/1 var(--font-mono, monospace);
+  }
+  .trow .a {
+    color: #e0245e;
+  }
+  .trow .b {
+    color: #777;
+  }
+  .trow.on {
+    opacity: 1;
+  }
+  .trow.on .a {
+    animation: slam 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .tstyle {
+    padding-top: 1.4cqh;
+    border-top: 0.4cqw dashed #111;
+    text-align: center;
+    font: 800 3.2cqw/1.35 var(--font-display, sans-serif);
+  }
+  .tstyle span {
+    display: block;
+    margin-bottom: 0.4cqh;
+    color: #e0245e;
+    font-size: 2.9cqw;
+    letter-spacing: 0.12em;
+  }
+  .ko {
+    position: absolute;
+    top: 51cqh;
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: #ff3355;
+    font: 900 16cqw/1 var(--font-display, "Arial Black", sans-serif);
+    text-shadow: 0.8cqw 0.8cqw 0 #111, -0.4cqw -0.4cqw 0 #fff, 0.4cqw -0.4cqw 0 #fff, -0.4cqw 0.4cqw 0 #fff;
+    rotate: -5deg;
+    animation: slam 520ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+
+  /* Bonus tally */
+  .tally {
+    position: absolute;
+    top: 19cqh;
+    left: 6cqw;
+    right: 6cqw;
+    margin: 0;
+    padding: 1.4cqh 4cqw;
+    list-style: none;
+    background: #fff;
+    border: 0.7cqw solid #111;
+    border-radius: 3cqw;
+    box-shadow: 0 1cqh 0 rgb(0 0 0 / 0.25);
+    display: flex;
+    flex-direction: column;
+    animation: rise 450ms 200ms both;
+  }
+  .tally li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 0.2cqh 3cqw;
+    padding: 1cqh 0;
+    color: #10213a;
+    opacity: 0;
+  }
+  .tally li + li {
+    border-top: 0.35cqw dotted rgb(16 33 58 / 0.4);
+  }
+  .tally li.on {
+    animation: rise 320ms both;
+    opacity: 1;
+  }
+  .tl {
+    font: 800 3.5cqw var(--font-display, sans-serif);
+  }
+  .tv {
+    color: #e0245e;
+    font: 900 5.4cqw/1 var(--font-mono, monospace);
+  }
+  .tn {
+    grid-column: 1 / -1;
+    font: 700 3cqw/1.25 var(--font-mono, monospace);
+    opacity: 0.75;
+  }
+
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
   }
 
   @keyframes pop-in {
