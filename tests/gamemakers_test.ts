@@ -7,8 +7,12 @@ import {
   handleGamemakers,
   renderMarkdown,
 } from "../lib/gamemakers.ts";
-import { FLYERS } from "../lib/gamemakers-flyers.ts";
-import { moduleSource, readFlyers } from "../scripts/build-gamemakers.ts";
+import { FLYERS, SPRINTS } from "../lib/gamemakers-flyers.ts";
+import {
+  moduleSource,
+  readFlyers,
+  readSprints,
+} from "../scripts/build-gamemakers.ts";
 
 const SUB = "gamemakers.codemonkey.games";
 const APEX = "codemonkey.games";
@@ -97,9 +101,26 @@ Deno.test("gamemakers: markdown escapes and keeps only safe links", () => {
 });
 
 Deno.test("gamemakers: the embedded flyers match static/gamemakers/", async () => {
-  const onDisk = moduleSource(await readFlyers());
+  const onDisk = moduleSource(await readFlyers(), await readSprints());
   const committed = await Deno.readTextFile(
     new URL("../lib/gamemakers-flyers.ts", import.meta.url),
   );
   assertEquals(committed, onDisk);
+});
+
+Deno.test("gamemakers: every sprint's notes on one page, linked from the index", async () => {
+  assertEquals(gamemakersRoute(SUB, "/sprints"), { kind: "sprints", base: "" });
+  assertEquals(gamemakersRoute(APEX, "/gamemakers/sprints/"), {
+    kind: "sprints",
+    base: "/gamemakers",
+  });
+  assertEquals(gamemakersRoute(SUB, "/sprints.md"), { kind: "sprints-raw" });
+  const page = await get("https://gamemakers.codemonkey.games/sprints")!.text();
+  for (const n of [0, 1, 2, 3]) {
+    assertStringIncludes(page, `id="sprint-${n}"`);
+  }
+  const raw = get("https://gamemakers.codemonkey.games/sprints.md")!;
+  assertEquals(await raw.text(), SPRINTS);
+  const index = await get("https://gamemakers.codemonkey.games/")!.text();
+  assertStringIncludes(index, `href="/sprints"`);
 });
