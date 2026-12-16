@@ -1,0 +1,129 @@
+# One game as files you can download and install: an Android APK to sideload
+# and an offline web zip (index.html at its root, plays with no network).
+#
+# Both come out of tools/build-level, the tool the editor's export and the
+# store workflows already use, so the game in them is the same game.bundle.js,
+# assets and level record that codemonkey.games plays. The level record and
+# its music are fetched at build time and staged into the app; nothing is
+# fetched from Firebase when the app runs.
+#
+# Every run attaches what it built to a prerelease named <level>-builds, so the
+# files have plain download links (a run's own artifacts need a GitHub login
+# and expire). A pull request that edits this file builds foo.
+#
+# The APK is a debug build (Cordova's debug key): it installs by sideloading,
+# not through Google Play, and a later debug build from another machine needs
+# the old one removed first. Its app id is com.easierbycode.<level>, so it
+# sits beside the PsyOps.ai app instead of replacing it.
+name: level-release
+run-name: "Builds · ${{ inputs.level || 'foo' }}"
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/level-release.yml"
+  workflow_dispatch:
+    inputs:
+      level:
+        description: The game, a shmupX/levels name or an alias of one.
+        required: true
+        default: foo
+        type: string
+
+env:
+  LEVEL: ${{ inputs.level || 'foo' }}
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Stage the offline web build
+        run: |
+          set -euo pipefail
+          node packages/shmup-harbor/tools/build-level "$LEVEL" linux --stage-only --out build/rel/web
+          www=build/rel/web/www
+          [ -f "$www/index.html" ] || cp "$www/phaser-game.html" "$www/index.html"
+          mkdir -p out
+          (cd "$www" && zip -qr "$GITHUB_WORKSPACE/out/$LEVEL-web.zip" .)
+          ls -lh out
+          echo "bgm files: $(ls "$www/assets/custom-bgm" 2>/dev/null | wc -l)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: out/*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          # The action's default list starts with the legacy "tools" package,
+          # which Google no longer serves.
+          packages: platform-tools
+      - name: Android SDK packages and Cordova
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" || true
+          yes | sdkmanager --licenses >/dev/null || true
+          npm i -g cordova@12
+      - name: Build the APK
+        env:
+          CORDOVA_ANDROID_GRADLE_DISTRIBUTION_URL: https://services.gradle.org/distributions/gradle-8.14.2-bin.zip
+        run: |
+          set -euo pipefail
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          node packages/shmup-harbor/tools/build-level "$LEVEL" android --out build/rel/android
+          mkdir -p out
+          apk=$(find build/rel/android/dist -name '*.apk' ! -name '._*' | head -1)
+          [ -n "$apk" ] || { echo "::error title=APK::no APK came out of the build"; exit 1; }
+          cp "$apk" "out/$LEVEL.apk"
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: [web, android]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Attach to the <level>-builds prerelease
+        run: |
+          set -euo pipefail
+          tag="$LEVEL-builds"
+          ls -lh files
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --prerelease --target "$TARGET" \
+              --title "$LEVEL: APK and offline web build" \
+              --notes "Test builds of $LEVEL, rebuilt by the level-release workflow. $LEVEL.apk is a debug build to sideload on Android. $LEVEL-web.zip plays offline: unzip and open index.html from a local web server."
+          fi
+          gh release upload "$tag" files/* --clobber
+          gh release view "$tag" --json assets --jq '.assets[] | "\(.name) \(.size) \(.url)"'
