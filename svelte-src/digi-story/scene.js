@@ -22,6 +22,22 @@ const BG = {
   night: [0x0d1b3d, 0x0d1b3d, 0x02040c, 0x02040c],
   lilac: [0xd8c4ff, 0xd8c4ff, 0xfbf8ff, 0xfbf8ff],
   blush: [0xff9ea6, 0xff9ea6, 0xfff1f2, 0xfff1f2],
+  teal: [0x12606a, 0x12606a, 0x02090c, 0x02090c],
+};
+
+// Where his head sits in each frame of the sprite: [x of the top outline's
+// first pixel, its row]. The Discord headband (Chapter 5) is drawn from this
+// at run time, so the sprite sheet stays the one sheet. The block frame is the
+// red guard outline and gets no headband.
+const HEADS = {
+  idle0: [7, 2], idle1: [7, 2], idle2: [7, 2], idle3: [7, 3],
+  walk0: [7, 2], walk1: [7, 3], walk2: [7, 2], walk3: [7, 3],
+  punch0: [7, 2], punch1: [8, 2], punch2: [7, 2],
+  uppercut0: [7, 3], uppercut1: [8, 1], uppercut2: [7, 2],
+  kick0: [6, 2], kick1: [5, 3], kick2: [7, 2],
+  hurt0: [5, 2], hurt1: [6, 2],
+  ko0: [4, 3], ko1: [6, 8], ko2: [8, 13],
+  win0: [7, 2], win1: [7, 3],
 };
 
 // Floor line for the YouTube era cards: the words and video tiles sit above
@@ -42,6 +58,11 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       super("story");
       this.gen = 0;
       this.layer = null;
+      this.followers = [];
+    }
+
+    update() {
+      for (const f of this.followers) f();
     }
 
     preload() {
@@ -128,12 +149,45 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       return dan;
     }
 
+    // A purple headband with a pink badge, tied at the back, redrawn every
+    // frame over whichever pose he is in. Hidden until `band.visible = true`.
+    headband(dan) {
+      const g = this.add.graphics().setVisible(false);
+      this.layer.add(g);
+      this.followers.push(() => {
+        g.clear();
+        const head = HEADS[dan.frame.name.replace("digidaniel_", "")];
+        if (!g.visible || !head) return;
+        const [hx, ht] = head;
+        const sc = dan.scaleX;
+        const flip = dan.flipX;
+        const px = (x, y, w, h, color) => {
+          const wx = dan.x + (flip ? 8 - x - w : x - 8) * sc;
+          g.fillStyle(color, dan.alpha).fillRect(wx, dan.y + (y - 32) * sc, w * sc, h * sc);
+        };
+        px(hx - 1, ht + 1, 6, 1, 0x6e34aa);
+        px(hx - 2, ht + 2, 8, 1, 0x6e34aa);
+        px(hx + 3, ht + 1, 1, 2, 0xf064d2);
+        px(hx - 3, ht + 2, 1, 2, 0x6e34aa);
+        px(hx - 4, ht + 3, 1, 1, 0x6e34aa);
+      });
+      return g;
+    }
+
+    // A ring that grows out of (x, y) and fades, like sound on a mic.
+    ring(x, y, color = 0x3ee6f0) {
+      const r = this.add.circle(x, y, 6).setStrokeStyle(1, color, 1);
+      this.layer.add(r);
+      this.tweens.add({ targets: r, scale: 7, alpha: 0, duration: 1300, ease: "Quad.easeOut", onComplete: () => r.destroy() });
+    }
+
     // ── card switching ───────────────────────────────────────────────────
     showCard(i) {
       this.gen++;
       this.tweens.killAll();
       this.time.removeAllEvents();
       if (this.layer) this.layer.destroy();
+      this.followers = [];
       this.layer = this.add.container(0, 0);
       const card = STORY[i];
       const run = ROUTINES[card.scene];
@@ -815,6 +869,307 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         lifespan: 1400,
         scale: { min: 1, max: 2 },
         tint: [0xffc83d, 0xff3355, 0x4fffd2, 0xffffff],
+        emitting: false,
+      });
+      this.layer.add(confetti);
+      confetti.explode(36);
+    },
+
+    // ── Chapter 5: the Discord year ─────────────────────────────────────
+    // Voice chat: he talks into a mic, the minutes count up to 161, and the
+    // mic keeps flicking to MUTED (Discord's own question: how much of that
+    // were you muted?).
+    async discordVoice(card, gen) {
+      const floor = 236;
+      this.background(card.bg, floor);
+      const stand = this.add.graphics();
+      stand.fillStyle(0x0b1d22).fillRect(128, floor - 56, 2, 56).fillRect(120, floor - 2, 18, 2);
+      stand.fillStyle(0x0b1d22).fillRect(110, floor - 58, 20, 2);
+      stand.fillStyle(0x3ee6f0).fillRoundedRect(104, floor - 68, 7, 11, 3);
+      this.layer.add(stand);
+      const slash = this.add.rectangle(107, floor - 62, 16, 2, 0xff3355).setAngle(-45).setVisible(false);
+      this.layer.add(slash);
+      const dan = this.fighter(68, floor, 3);
+      const total = card.voice.minutes;
+      let shown = 0;
+      let muted = false;
+      await this.wait(900);
+      const steps = 46;
+      for (let i = 1; i <= steps; i++) {
+        if (!this.alive(gen)) return;
+        if (i % 9 === 4) {
+          muted = !muted;
+          slash.setVisible(muted);
+          onEvent?.({ type: "mute", value: muted });
+          if (muted) sfx.block();
+        }
+        if (!muted && i % 3 === 0) this.ring(112, floor - 62);
+        if (!muted && i % 7 === 0) dan.play(A(i % 14 ? "punch" : "kick")).once("animationcomplete", () => dan.play(A("idle")));
+        shown = Math.round((total * i) / steps);
+        onEvent?.({ type: "count", value: shown });
+        if (i % 2 === 0) sfx.tick();
+        await this.wait(72);
+      }
+      if (!this.alive(gen)) return;
+      slash.setVisible(false);
+      onEvent?.({ type: "mute", value: false });
+      onEvent?.({ type: "stamp" });
+      sfx.win();
+      dan.play(A("win"));
+      for (let k = 0; k < 3 && this.alive(gen); k++) {
+        this.ring(112, floor - 62);
+        await this.wait(260);
+      }
+    },
+
+    // Text chat: every message is a speech bubble he throws like a fireball.
+    // Forty of them, then his four favourite emoji as a move list.
+    async discordChat(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, floor);
+      const dan = this.fighter(-20, floor, 2.5);
+      dan.play(A("walk"));
+      await this.tweenTo(dan, { x: 34, duration: 600 });
+      if (!this.alive(gen)) return;
+      dan.play(A("idle"));
+      const bubble = (y) => {
+        const b = this.add.container(52, y);
+        const g = this.add.graphics();
+        g.fillStyle(0xffffff).fillRoundedRect(-6, -4, 12, 8, 2);
+        g.fillStyle(0xffffff).fillTriangle(-4, 3, -1, 3, -6, 7);
+        g.fillStyle(0x12606a).fillRect(-3, -1, 2, 2).fillRect(0, -1, 2, 2).fillRect(3, -1, 2, 2);
+        b.add(g);
+        this.layer.add(b);
+        this.tweens.add({ targets: b, x: W + 20, duration: 700, ease: "Linear", onComplete: () => b.destroy() });
+      };
+      const sent = card.chat.sent;
+      const per = 5;
+      for (let i = 0; i < sent / per; i++) {
+        if (!this.alive(gen)) return;
+        dan.play(A(i % 2 ? "kick" : "punch"));
+        const done = new Promise((r) => dan.once("animationcomplete", r));
+        await this.wait(90);
+        for (let k = 0; k < per; k++) {
+          if (!this.alive(gen)) return;
+          bubble(floor - 58 + ((k * 7 + i * 3) % 26));
+          onEvent?.({ type: "count", value: i * per + k + 1 });
+          sfx.whiff();
+          await this.wait(55);
+        }
+        await done;
+        dan.play(A("idle"));
+        await this.wait(120);
+      }
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "stamp" });
+      sfx.block();
+      await this.wait(900);
+      const moves = ["punch", "uppercut", "kick", "punch"];
+      for (let i = 0; i < card.chat.faves.length; i++) {
+        if (!this.alive(gen)) return;
+        onEvent?.({ type: "row", row: i });
+        dan.play(A(moves[i]));
+        await this.wait(90);
+        if (!this.alive(gen)) return;
+        sfx.hit();
+        this.pop(card.chat.faves[i][0], 80, floor - 80, "#fff");
+        await new Promise((r) => dan.once("animationcomplete", r));
+        dan.play(A("idle"));
+        await this.wait(650);
+      }
+      if (!this.alive(gen)) return;
+      dan.play(A("win"));
+      sfx.win();
+    },
+
+    // Favourite servers as a stage select. The cursor (HTML) climbs from
+    // number three to number one and locks it; he warps onto that stage.
+    async discordStage(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, floor);
+      const plat = this.add.graphics();
+      plat.fillStyle(0x0b1d22).fillRect(46, floor - 6, 88, 6);
+      const glow = this.add.rectangle(W / 2, floor - 7, 88, 2, 0x3ee6f0).setAlpha(0.4);
+      this.layer.add([plat, glow]);
+      const dan = this.fighter(W / 2, floor - 6, 2.5).setAlpha(0);
+      await this.wait(800);
+      const order = [2, 1, 0];
+      for (const i of order) {
+        if (!this.alive(gen)) return;
+        onEvent?.({ type: "row", row: i });
+        sfx.tick();
+        glow.setFillStyle(parseInt(card.servers[i].tone.slice(1), 16)).setAlpha(0.8);
+        await this.wait(900);
+      }
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "stamp" });
+      sfx.win();
+      this.cameras.main.flash(160, 255, 255, 255);
+      dan.setAlpha(1);
+      this.ring(W / 2, floor - 40, 0xffc83d);
+      dan.play(A("win"));
+      await this.wait(900);
+      for (let d = 1; d <= card.days.value; d++) {
+        if (!this.alive(gen)) return;
+        onEvent?.({ type: "count", value: d });
+        sfx.tick();
+        if (d % 3 === 0) {
+          dan.play(A(d % 2 ? "kick" : "punch"));
+          dan.once("animationcomplete", () => dan.play(A("idle")));
+        }
+        await this.wait(170);
+      }
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "rank" });
+      sfx.win();
+      dan.play(A("win"));
+    },
+
+    // The world's picks (Discord-wide, not his) roll in while a crowd of
+    // tiny players marches past. Then he cuts through the crowd: he wasn't
+    // keeping score here, but Chapter 4 was.
+    async discordWorld(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, floor);
+      const tones = [0x3ee6f0, 0xff4fd8, 0xffe14d, 0x7c8cff, 0xff7a4f, 0x4fffd2];
+      const crowd = [];
+      for (let i = 0; i < 40; i++) {
+        const p = this.add.container(-10 - i * 9, floor);
+        const g = this.add.graphics();
+        g.fillStyle(tones[i % tones.length]).fillRect(-1, -6, 3, 4);
+        g.fillStyle(0xf2c9a0).fillRect(-1, -8, 3, 2);
+        g.fillStyle(0x0b1d22).fillRect(-1, -2, 1, 2).fillRect(1, -2, 1, 2);
+        p.add(g);
+        this.layer.add(p);
+        crowd.push(p);
+      }
+      const march = this.tweens.add({ targets: crowd, x: `+=${W + 380}`, duration: 9000 });
+      for (const [i, p] of crowd.entries()) {
+        this.tweens.add({ targets: p, y: floor - 1, duration: 140, yoyo: true, repeat: -1, delay: (i % 5) * 50 });
+      }
+      const dan = this.fighter(W - 30, floor, 2).setFlipX(true);
+      await this.wait(600);
+      for (let i = 0; i < card.world.length; i++) {
+        if (!this.alive(gen)) return;
+        onEvent?.({ type: "row", row: i });
+        sfx.tick();
+        await this.wait(1150);
+      }
+      if (!this.alive(gen)) return;
+      march.pause();
+      onEvent?.({ type: "stamp" });
+      dan.play(A("walk"));
+      await this.tweenTo(dan, { x: W / 2 + 10, duration: 500 });
+      if (!this.alive(gen)) return;
+      dan.play(A("uppercut"));
+      await this.wait(100);
+      sfx.ko();
+      this.cameras.main.shake(200, 0.015);
+      for (const p of crowd) {
+        if (Math.abs(p.x - dan.x) < 50) {
+          this.tweens.add({ targets: p, y: floor - 40 - Math.random() * 40, x: p.x + (p.x < dan.x ? -30 : 30), angle: 180, alpha: 0, duration: 600, ease: "Quad.easeOut" });
+        }
+      }
+      this.pop("8-DAY COMBO", W / 2, floor - 96, "#ffe14d");
+      await new Promise((r) => dan.once("animationcomplete", r));
+      if (!this.alive(gen)) return;
+      dan.play(A("win"));
+      sfx.win();
+    },
+
+    // His squad steps up one at a time (HTML cards), then the sidekick links
+    // up: a headset orb on a voice line that counts to 370 minutes.
+    async discordSquad(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, floor);
+      const dan = this.fighter(52, floor, 2.5);
+      await this.wait(700);
+      for (let i = 0; i < card.squad.length; i++) {
+        if (!this.alive(gen)) return;
+        onEvent?.({ type: "row", row: i });
+        sfx.tick();
+        await this.act(dan, i === 1 ? "kick" : "punch");
+        await this.wait(650);
+      }
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "stamp" });
+      const orb = this.add.container(138, floor - 62);
+      const o = this.add.graphics();
+      o.fillStyle(0x2a1a55).fillCircle(0, 0, 12);
+      o.lineStyle(2, 0xff7a2f).strokeCircle(0, 0, 12);
+      o.lineStyle(2, 0xffffff).beginPath().arc(0, 0, 7, Math.PI, 0).strokePath();
+      o.fillStyle(0xffffff).fillRect(-8, -1, 3, 5).fillRect(5, -1, 3, 5);
+      orb.add(o);
+      const line = this.add.graphics();
+      this.layer.add([line, orb]);
+      orb.setScale(0);
+      sfx.win();
+      await this.tweenTo(orb, { scale: 1, duration: 380, ease: "Back.easeOut" });
+      if (!this.alive(gen)) return;
+      this.tweens.add({ targets: orb, y: floor - 66, duration: 700, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.followers.push(() => {
+        line.clear();
+        line.lineStyle(1, 0x3ee6f0, 0.9).lineBetween(dan.x + 6, dan.y - 66, orb.x - 12, orb.y);
+      });
+      const total = card.sidekick.voice;
+      const steps = 40;
+      for (let i = 1; i <= steps; i++) {
+        if (!this.alive(gen)) return;
+        onEvent?.({ type: "count", value: Math.round((total * i) / steps) });
+        if (i % 4 === 0) {
+          this.ring(orb.x, orb.y, 0xff7a2f);
+          sfx.tick();
+        }
+        await this.wait(60);
+      }
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "rank" });
+      dan.play(A("win"));
+      sfx.win();
+    },
+
+    // Bonus stage: his Discord avatar unlocks, read off one by one on a
+    // display stand under a light ring. When the headband unlocks he puts
+    // it on and keeps it on.
+    async discordUnlocks(card, gen) {
+      const floor = 262;
+      this.background(card.bg, 0);
+      const g = this.add.graphics();
+      g.fillStyle(0x0b1d22).fillEllipse(W / 2, floor + 4, 70, 14);
+      g.fillStyle(0x1d3a40).fillEllipse(W / 2, floor, 62, 10);
+      g.lineStyle(1, 0x3ee6f0, 0.7).strokeEllipse(W / 2, floor, 62, 10);
+      this.layer.add(g);
+      const halo = this.add.ellipse(W / 2, floor - 120, 46, 9).setStrokeStyle(2, 0x3ee6f0, 1);
+      this.layer.add(halo);
+      this.tweens.add({ targets: halo, alpha: 0.4, duration: 600, yoyo: true, repeat: -1 });
+      const dan = this.fighter(W / 2, floor, 3);
+      const band = this.headband(dan);
+      await this.wait(800);
+      const moves = ["hurt", "punch", "kick", "uppercut", "punch"];
+      for (let i = 0; i < card.unlocks.length; i++) {
+        if (!this.alive(gen)) return;
+        onEvent?.({ type: "row", row: i });
+        sfx.tick();
+        this.cameras.main.flash(90, 62, 230, 240);
+        if (i === 1) {
+          band.setVisible(true);
+          sfx.win();
+          this.pop("HEADBAND ON", W / 2, floor - 112, "#f064d2");
+        }
+        await this.act(dan, moves[i]);
+        await this.wait(800);
+      }
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "stamp" });
+      dan.play(A("win"));
+      sfx.win();
+      const confetti = this.add.particles(W / 2, floor - 60, "px", {
+        speed: { min: 50, max: 120 },
+        angle: { min: 200, max: 340 },
+        gravityY: 160,
+        lifespan: 1400,
+        scale: { min: 1, max: 2 },
+        tint: [0x6e34aa, 0xf064d2, 0x3ee6f0, 0xffffff],
         emitting: false,
       });
       this.layer.add(confetti);

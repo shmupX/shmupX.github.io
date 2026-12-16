@@ -28,6 +28,7 @@
   let stamped = $state(false);
   let toast = $state("");
   let hp = $state(100);
+  let micOff = $state(false);
 
   const card = $derived(STORY[index]);
   const progress = $derived(card.ms ? Math.min(1, elapsed / card.ms) : 1);
@@ -52,6 +53,7 @@
     else if (e.type === "rank") rankShown = true;
     else if (e.type === "stamp") stamped = true;
     else if (e.type === "hp") hp = Math.max(0, e.value);
+    else if (e.type === "mute") micOff = e.value;
   }
 
   function go(i) {
@@ -66,6 +68,7 @@
     rankShown = false;
     stamped = false;
     hp = 100;
+    micOff = false;
     story?.show(i);
     const url = new URL(location.href);
     if (i) url.searchParams.set("card", String(i));
@@ -388,6 +391,116 @@
               </li>
             {/each}
           </ol>
+        {/if}
+
+        <!-- Chapter 5: the Discord year -->
+        {#if card.voice}
+          <div class="vcount">
+            <b>{count}</b>
+            <span class="vlabel">{card.voice.label}</span>
+            {#if stamped}<span class="vlong">{card.voice.long}</span>
+            {:else}<span class="mic" class:off={micOff}>{micOff ? "MUTED" : "● LIVE"}</span>{/if}
+          </div>
+        {/if}
+
+        {#if card.chat}
+          {@const c = card.chat}
+          <div class="vcount chat">
+            <b>{count}</b>
+            <span class="vlabel">MESSAGES SENT</span>
+            {#if stamped}<span class="ghost">{c.ghosted}</span>{/if}
+          </div>
+          {#if stamped}
+            <div class="moves">
+              <span class="moves-head">{c.emoji} EMOJI USED · FAVE MOVES</span>
+              {#each c.faves as [glyph, name], i}
+                <div class="move" class:on={row === i} class:done={row > i} style="--d: {i * 90}ms">
+                  <span class="mn">{i + 1}</span>
+                  <span class="glyph" class:word={glyph.length > 2}>{glyph}</span>
+                  <span class="mname">{name}</span>
+                </div>
+              {/each}
+            </div>
+          {/if}
+        {/if}
+
+        {#if card.servers}
+          <div class="stages">
+            {#each card.servers as srv, i}
+              <div
+                class="stagecard"
+                class:on={row === i}
+                class:locked={stamped && i === 0}
+                style="--tone: {srv.tone}; --d: {250 + i * 140}ms"
+              >
+                <span class="snum">#{i + 1}</span>
+                <span class="sname">{srv.name}</span>
+                <span class="snote">
+                  {srv.note}{#if srv.voice !== undefined && stamped && i === 0}&nbsp;· 🎙 {srv.voice} MIN · 💬 {srv.msgs}{/if}
+                </span>
+                {#if row === i}<span class="cursor">{stamped && i === 0 ? "LOCKED" : "▶"}</span>{/if}
+              </div>
+            {/each}
+          </div>
+          {#if stamped}
+            <div class="days">
+              <b>{count}</b><span>{card.days.line}</span>
+              {#if rankShown}<em>{card.days.rank}</em>{/if}
+            </div>
+          {/if}
+        {/if}
+
+        {#if card.world}
+          <div class="board">
+            {#each card.world as [label, value], i}
+              <div class="brow" class:on={row >= i}>
+                <span>{label}</span><b>{value}</b>
+              </div>
+            {/each}
+          </div>
+          {#if stamped}
+            <div class="verdict">
+              <span>{card.verdict[0]}</span>
+              <b>{card.verdict[1]}</b>
+            </div>
+          {/if}
+        {/if}
+
+        {#if card.squad}
+          {@const sk = card.sidekick}
+          <div class="squad">
+            {#each card.squad as [name, tone], i}
+              <div class="mate" class:on={row >= i} style="--tone: {tone}">
+                <span class="badge" aria-hidden="true">{name[0]}</span>
+                <span class="mname2">{name}</span>
+                <span class="pn">P{i + 2}</span>
+              </div>
+            {/each}
+          </div>
+          {#if stamped}
+            <div class="sidekick">
+              <span class="sk-head">SIDEKICK</span>
+              <b class="sk-name">{sk.name}</b>
+              <div class="sk-stats">
+                <span>💬 {sk.msgs}</span><span>🎙 {count} MIN</span>
+              </div>
+              {#if rankShown}<p class="sk-line">{sk.line}</p>{/if}
+            </div>
+          {/if}
+        {/if}
+
+        {#if card.unlocks}
+          <ol class="unlocks">
+            {#each card.unlocks as [name, slot], i}
+              <li class:on={row === i} class:got={row >= i}>
+                <span class="uslot">{slot}</span><b>{name}</b><span class="ucheck">{row >= i ? "UNLOCKED" : "???"}</span>
+              </li>
+            {/each}
+          </ol>
+          {#if row >= 0}
+            {#key row}<p class="ufor">FOR: {card.unlocks[row][2]}</p>{/key}
+          {/if}
+          {#if stamped}<div class="earned">{card.earned}</div>{/if}
         {/if}
 
         {#if card.scene === "loading"}
@@ -1512,6 +1625,406 @@
     grid-column: 1 / -1;
     font: 700 3cqw/1.25 var(--font-mono, monospace);
     opacity: 0.75;
+  }
+
+  /* ── Chapter 5: the Discord year ───────────────────────────────────── */
+  .bg-teal .chapter h1 {
+    color: #3ee6f0;
+  }
+  .vcount {
+    position: absolute;
+    top: 21cqh;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8cqh;
+    color: #3ee6f0;
+  }
+  .vcount b {
+    font: 900 19cqw/1 var(--font-mono, monospace);
+    text-shadow: 0 0 3cqw rgb(62 230 240 / 0.6), 0.6cqw 0.6cqw 0 #02090c;
+  }
+  .vlabel {
+    color: #fff;
+    font: 900 4.2cqw var(--font-display, sans-serif);
+    letter-spacing: 0.14em;
+  }
+  .mic {
+    padding: 0.4cqh 2.6cqw;
+    border: 0.5cqw solid currentColor;
+    border-radius: 99px;
+    color: #4fffd2;
+    font: 900 3cqw var(--font-display, sans-serif);
+    letter-spacing: 0.1em;
+  }
+  .mic.off {
+    color: #ff3355;
+    background: rgb(255 51 85 / 0.15);
+  }
+  .vlong,
+  .ghost {
+    padding: 0.6cqh 3cqw;
+    background: #3ee6f0;
+    color: #02090c;
+    font: 900 3.6cqw var(--font-display, sans-serif);
+    rotate: -2deg;
+    animation: slam 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .ghost {
+    background: #ff3355;
+    color: #fff;
+  }
+  .moves {
+    position: absolute;
+    top: 42cqh;
+    left: 8cqw;
+    right: 8cqw;
+    padding: 1.4cqh 4cqw;
+    background: rgb(2 9 12 / 0.85);
+    border: 0.6cqw solid #3ee6f0;
+    border-radius: 2cqw;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6cqh;
+    animation: flip 420ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  }
+  .moves-head {
+    color: #3ee6f0;
+    font: 900 3.2cqw var(--font-display, sans-serif);
+    letter-spacing: 0.08em;
+    text-align: center;
+  }
+  .move {
+    display: grid;
+    grid-template-columns: 5cqw 14cqw 1fr;
+    align-items: center;
+    gap: 2cqw;
+    color: rgb(255 255 255 / 0.45);
+    font: 800 3.8cqw var(--font-display, sans-serif);
+    animation: rise 300ms var(--d) both;
+  }
+  .move.on,
+  .move.done {
+    color: #fff;
+  }
+  .move.on {
+    color: #ffe14d;
+  }
+  .mn {
+    font-family: var(--font-mono, monospace);
+  }
+  .glyph {
+    font-size: 5.4cqw;
+    line-height: 1;
+  }
+  .glyph.word {
+    font: 900 2.8cqw var(--font-display, sans-serif);
+    padding: 0.4cqh 1cqw;
+    border: 0.4cqw solid currentColor;
+    border-radius: 1cqw;
+    text-align: center;
+  }
+  .stages {
+    position: absolute;
+    top: 20cqh;
+    left: 6cqw;
+    right: 6cqw;
+    display: flex;
+    flex-direction: column;
+    gap: 1.6cqh;
+  }
+  .stagecard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4cqh;
+    padding: 1.2cqh 4cqw 1.2cqh 14cqw;
+    background: rgb(2 9 12 / 0.8);
+    border: 0.6cqw solid rgb(62 230 240 / 0.45);
+    border-radius: 1.6cqw;
+    color: #fff;
+    animation: rise 380ms var(--d) both;
+    transition: transform 140ms, border-color 140ms, box-shadow 140ms;
+  }
+  .stagecard.on {
+    border-color: var(--tone);
+    box-shadow: 0 0 3cqw color-mix(in srgb, var(--tone) 60%, transparent);
+    transform: translateX(2cqw);
+  }
+  .stagecard.locked {
+    background: var(--tone);
+    color: #111;
+  }
+  .snum {
+    position: absolute;
+    left: 3cqw;
+    top: 50%;
+    translate: 0 -50%;
+    color: var(--tone);
+    font: 900 6cqw var(--font-display, "Arial Black", sans-serif);
+  }
+  .stagecard.locked .snum {
+    color: #111;
+  }
+  .sname {
+    font: 900 3.8cqw/1.15 var(--font-display, sans-serif);
+  }
+  .snote {
+    font: 700 2.9cqw var(--font-mono, monospace);
+    opacity: 0.8;
+  }
+  .cursor {
+    position: absolute;
+    right: 2cqw;
+    top: -1.6cqh;
+    padding: 0.2cqh 1.6cqw;
+    background: #ff3355;
+    border: 0.4cqw solid #111;
+    color: #fff;
+    font: 900 2.8cqw var(--font-display, sans-serif);
+    animation: pop-in 220ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .days {
+    position: absolute;
+    top: 50cqh;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4cqh;
+    color: #fff;
+    font: 900 3.6cqw var(--font-display, sans-serif);
+    animation: rise 300ms both;
+  }
+  .days b {
+    color: #ffc83d;
+    font: 900 12cqw/1 var(--font-mono, monospace);
+    text-shadow: 0.5cqw 0.5cqw 0 #02090c;
+  }
+  .days em {
+    font-style: normal;
+    padding: 0.4cqh 2.4cqw;
+    background: #3ee6f0;
+    color: #02090c;
+    rotate: -2deg;
+    animation: slam 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .board {
+    position: absolute;
+    top: 21cqh;
+    left: 6cqw;
+    right: 6cqw;
+    padding: 1.2cqh 4cqw;
+    background: #02040c;
+    border: 0.6cqw solid #7c8cff;
+    border-radius: 1.6cqw;
+    display: flex;
+    flex-direction: column;
+    gap: 1cqh;
+    animation: rise 400ms 200ms both;
+  }
+  .brow {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2cqh;
+    opacity: 0.15;
+    transition: opacity 200ms;
+  }
+  .brow + .brow {
+    padding-top: 1cqh;
+    border-top: 0.3cqw dashed rgb(124 140 255 / 0.5);
+  }
+  .brow.on {
+    opacity: 1;
+  }
+  .brow span {
+    color: #7c8cff;
+    font: 800 2.9cqw var(--font-mono, monospace);
+    letter-spacing: 0.08em;
+  }
+  .brow b {
+    color: #fff;
+    font: 900 4.4cqw/1.1 var(--font-display, sans-serif);
+  }
+  .brow.on b {
+    animation: rise 260ms both;
+  }
+  .verdict {
+    position: absolute;
+    top: 62cqh;
+    left: 6cqw;
+    right: 6cqw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8cqh;
+    text-align: center;
+    animation: rise 300ms both;
+  }
+  .verdict span {
+    color: rgb(255 255 255 / 0.75);
+    font: 700 3cqw var(--font-mono, monospace);
+  }
+  .verdict b {
+    padding: 0.6cqh 3cqw;
+    background: #ffe14d;
+    color: #111;
+    font: 900 4.2cqw var(--font-display, sans-serif);
+    rotate: -3deg;
+    animation: slam 420ms 300ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .squad {
+    position: absolute;
+    top: 20cqh;
+    left: 8cqw;
+    right: 8cqw;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2cqh;
+  }
+  .mate {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 3cqw;
+    padding: 0.8cqh 3cqw;
+    background: #fff;
+    border: 0.6cqw solid #111;
+    border-radius: 99px;
+    color: #111;
+    opacity: 0;
+    transform: translateX(-6cqw);
+    transition: opacity 200ms, transform 260ms cubic-bezier(0.2, 1.5, 0.4, 1);
+  }
+  .mate.on {
+    opacity: 1;
+    transform: none;
+  }
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 7cqw;
+    height: 7cqw;
+    border-radius: 50%;
+    background: var(--tone);
+    border: 0.5cqw solid #111;
+    font: 900 4cqw var(--font-display, sans-serif);
+  }
+  .mname2 {
+    font: 900 3.8cqw var(--font-display, sans-serif);
+  }
+  .pn {
+    color: #8f6bff;
+    font: 900 3.2cqw var(--font-mono, monospace);
+  }
+  .sidekick {
+    position: absolute;
+    top: 45cqh;
+    left: 8cqw;
+    right: 8cqw;
+    padding: 1.2cqh 4cqw 1.4cqh;
+    background: #1a1033;
+    border: 0.7cqw solid #ff7a2f;
+    border-radius: 2cqw;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6cqh;
+    animation: flip 420ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  }
+  .sk-head {
+    color: #ff7a2f;
+    font: 900 6cqw/1 var(--font-display, "Arial Black", sans-serif);
+    letter-spacing: 0.04em;
+  }
+  .sk-name {
+    font: 900 4cqw var(--font-display, sans-serif);
+  }
+  .sk-stats {
+    display: flex;
+    gap: 6cqw;
+    font: 900 4.4cqw var(--font-mono, monospace);
+    color: #3ee6f0;
+  }
+  .sk-line {
+    margin: 0;
+    text-align: center;
+    color: #ffe14d;
+    font: 800 3.3cqw/1.3 var(--font-display, sans-serif);
+    animation: rise 300ms both;
+  }
+  .unlocks {
+    position: absolute;
+    top: 19cqh;
+    left: 8cqw;
+    right: 8cqw;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6cqh;
+  }
+  .unlocks li {
+    display: grid;
+    grid-template-columns: 14cqw 1fr auto;
+    align-items: center;
+    gap: 2cqw;
+    padding: 0.5cqh 2.6cqw;
+    border: 0.4cqw solid rgb(62 230 240 / 0.3);
+    border-radius: 1.2cqw;
+    background: rgb(2 9 12 / 0.7);
+    color: rgb(255 255 255 / 0.35);
+    transition: color 200ms, border-color 200ms, background 200ms;
+  }
+  .unlocks li.got {
+    color: #fff;
+    border-color: #3ee6f0;
+  }
+  .unlocks li.on {
+    background: #3ee6f0;
+    color: #02090c;
+  }
+  .unlocks li.on .ucheck {
+    color: #6e34aa;
+  }
+  .uslot {
+    font: 700 2.6cqw var(--font-mono, monospace);
+    opacity: 0.8;
+  }
+  .unlocks b {
+    font: 900 3.6cqw var(--font-display, sans-serif);
+  }
+  .ucheck {
+    color: #4fffd2;
+    font: 900 2.6cqw var(--font-display, sans-serif);
+  }
+  .ufor {
+    position: absolute;
+    top: 84cqh;
+    left: 6cqw;
+    right: 6cqw;
+    margin: 0;
+    text-align: center;
+    color: #fff;
+    font: 800 3.4cqw var(--font-display, sans-serif);
+    animation: rise 260ms both;
+  }
+  .earned {
+    position: absolute;
+    top: 89cqh;
+    left: 50%;
+    translate: -50% 0;
+    padding: 0.5cqh 3cqw;
+    background: #6e34aa;
+    color: #fff;
+    white-space: nowrap;
+    font: 900 3.4cqw var(--font-display, sans-serif);
+    animation: slam 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
   }
 
   @keyframes grow {
