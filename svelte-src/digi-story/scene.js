@@ -273,6 +273,34 @@ export function startStory(parent, { onReady, onEvent, onError }) {
     },
   };
 
+  // One small arcade cabinet for the Steam ladder. `color` is its marquee;
+  // light() wakes the screen up in that color and leaves it on.
+  function steamCabinet(x, floor, color) {
+    const tone = parseInt(color.slice(1), 16);
+    const cab = this.add.container(x, floor);
+    const c = this.add.graphics();
+    c.fillStyle(0x1d1d2b).fillRect(-11, -60, 22, 60);
+    c.fillStyle(0x2c2c40).fillRect(-11, -60, 2, 60);
+    c.fillStyle(0x0a0a12).fillRect(-8, -48, 16, 14);
+    c.fillStyle(0x3a3a55).fillRect(-12, -30, 24, 5);
+    c.fillStyle(0xff3355).fillRect(-8, -29, 2, 2);
+    c.fillStyle(0x4fffd2).fillRect(1, -29, 2, 2).fillRect(5, -29, 2, 2);
+    c.fillStyle(0xffe14d).fillRect(-3, -14, 6, 3);
+    cab.add(c);
+    const marquee = this.add.rectangle(0, -56, 22, 8, tone).setAlpha(0.35);
+    const screen = this.add.rectangle(0, -41, 14, 12, 0x161626);
+    cab.add([marquee, screen]);
+    this.layer.add(cab);
+    return {
+      cab,
+      light: () => {
+        marquee.setAlpha(1);
+        screen.setFillStyle(tone);
+        this.tweens.add({ targets: screen, alpha: 0.45, duration: 110, yoyo: true, repeat: 3 });
+      },
+    };
+  }
+
   // ── the cards ─────────────────────────────────────────────────────────
   const ROUTINES = {
     async intro(card, gen) {
@@ -579,6 +607,218 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       this.layer.add(confetti);
       confetti.explode(40);
       this.pop("TOP 0.1%", W / 2, floor - 84, "#ffc83d");
+    },
+
+    // ── Chapter 4: the Steam year ───────────────────────────────────────
+    // Six cabinets, one per month Steam listed. He walks the row, wakes each
+    // one up, and the panel above (HTML) shows that month's top three.
+    async steamLadder(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, floor);
+      const xs = card.ladder.map((_, i) => 22 + i * 27);
+      const cabs = card.ladder.map(([, color], i) => steamCabinet.call(this, xs[i], floor, color));
+      const dan = this.fighter(-24, floor, 2);
+      await this.wait(500);
+      for (let i = 0; i < cabs.length; i++) {
+        if (!this.alive(gen)) return;
+        dan.play(A("walk"));
+        await this.tweenTo(dan, { x: xs[i] - 10, duration: i ? 360 : 800 });
+        if (!this.alive(gen)) return;
+        dan.play(A(i % 3 === 2 ? "uppercut" : i % 2 ? "kick" : "punch"));
+        await this.wait(100);
+        if (!this.alive(gen)) return;
+        sfx.hit();
+        this.shake(cabs[i].cab, 2);
+        cabs[i].light();
+        onEvent?.({ type: "row", row: i });
+        await new Promise((r) => dan.once("animationcomplete", r));
+        dan.play(A("idle"));
+        await this.wait(1250);
+      }
+      if (!this.alive(gen)) return;
+      dan.play(A("win"));
+      sfx.win();
+      this.pop("6 CABINETS CLEARED", W / 2, floor - 92, "#ffe14d");
+    },
+
+    // Top four as a character select: the cursor (HTML) lands on each game
+    // and Digi Daniel shows a move for it, then locks in number one.
+    async steamSelect(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, 0);
+      const g = this.add.graphics();
+      g.fillStyle(0x000000, 0.22).fillEllipse(W / 2, floor, 64, 9);
+      this.layer.add(g);
+      const dan = this.fighter(W / 2, floor, 3);
+      await this.wait(700);
+      const moves = ["uppercut", "punch", "kick", "block"];
+      for (let i = 0; i < card.roster.length; i++) {
+        if (!this.alive(gen)) return;
+        onEvent?.({ type: "row", row: i });
+        sfx.tick();
+        await this.wait(260);
+        if (!this.alive(gen)) return;
+        if (moves[i] === "block") {
+          sfx.block();
+          dan.play(A("block"));
+          await this.wait(600);
+          dan.play(A("idle"));
+        } else {
+          sfx.whiff();
+          await this.act(dan, moves[i]);
+        }
+        await this.wait(950);
+      }
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "row", row: 0 });
+      sfx.tick();
+      await this.wait(350);
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "stamp" });
+      sfx.win();
+      dan.play(A("win"));
+      this.pop("P1 READY", W / 2 + 46, floor - 50, "#ffe14d");
+    },
+
+    // The longest streak as a combo on a training dummy, one hit per day.
+    async steamCombo(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, 0);
+      const g = this.add.graphics();
+      g.fillStyle(0x000000, 0.18).fillRect(0, floor, W, H - floor);
+      g.fillStyle(0x111111, 0.5).fillRect(0, floor, W, 1);
+      this.layer.add(g);
+      const dummy = this.add.container(138, floor).setScale(1.5);
+      const d = this.add.graphics();
+      d.fillStyle(0x6b4a2b).fillRect(-2, -10, 4, 10);
+      d.fillStyle(0xc89a5c).fillRect(-7, -46, 14, 36);
+      d.fillStyle(0xc89a5c).fillCircle(0, -52, 6);
+      d.fillStyle(0xff3355).fillRect(-7, -34, 14, 3);
+      dummy.add(d);
+      this.layer.add(dummy);
+      const sparks = this.add.particles(0, 0, "px", {
+        speed: { min: 40, max: 110 },
+        lifespan: 320,
+        scale: { start: 1.4, end: 0 },
+        tint: [0xffe14d, 0xffffff, 0xff3355],
+        emitting: false,
+      });
+      this.layer.add(sparks);
+      const dan = this.fighter(-24, floor, 3);
+      dan.play(A("walk"));
+      await this.tweenTo(dan, { x: 92, duration: 900 });
+      if (!this.alive(gen)) return;
+      dan.play(A("idle"));
+      await this.wait(300);
+      const moves = ["punch", "punch", "kick", "punch", "kick", "punch", "kick", "uppercut"];
+      for (let i = 0; i < card.combo.hits; i++) {
+        if (!this.alive(gen)) return;
+        const move = moves[i % moves.length];
+        dan.play(A(move));
+        await this.wait(80);
+        if (!this.alive(gen)) return;
+        sfx.hit();
+        this.shake(dummy, 2);
+        sparks.explode(8, 124, floor - (move === "kick" ? 34 : move === "uppercut" ? 78 : 62));
+        onEvent?.({ type: "count", value: i + 1 });
+        await new Promise((r) => dan.once("animationcomplete", r));
+      }
+      if (!this.alive(gen)) return;
+      dan.play(A("idle"));
+      sfx.ko();
+      await this.tweenTo(dummy, { x: W + 40, y: floor - 60, angle: 200, duration: 520, ease: "Quad.easeOut" });
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "stamp" });
+      dan.play(A("win"));
+      sfx.win();
+    },
+
+    // Tale of the tape: Digi Daniel against a dimmed mirror of himself, the
+    // average Steam player. One hit per stat he wins, then the K.O.
+    async steamVersus(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, floor);
+      const dan = this.fighter(52, floor, 3);
+      // Tint shows on WebGL; the dimming alone carries it on Canvas.
+      const rival = this.fighter(128, floor, 3).setFlipX(true).setTint(0x55557a).setAlpha(0.7);
+      const home = { dan: dan.x, rival: rival.x };
+      await this.wait(1000);
+      let hp = 100;
+      const moves = ["punch", "kick"];
+      for (let i = 0; i < card.versus.tape.length; i++) {
+        if (!this.alive(gen)) return;
+        onEvent?.({ type: "row", row: i });
+        await this.wait(700);
+        if (!this.alive(gen)) return;
+        dan.play(A("walk"));
+        await this.tweenTo(dan, { x: 94, duration: 260 });
+        if (!this.alive(gen)) return;
+        dan.play(A(moves[i % 2]));
+        await this.wait(90);
+        if (!this.alive(gen)) return;
+        sfx.hit();
+        hp -= 35;
+        onEvent?.({ type: "hp", value: hp });
+        this.act(rival, "hurt");
+        this.pop(card.versus.tape[i][1], 128, floor - 104, "#ffe14d");
+        await new Promise((r) => dan.once("animationcomplete", r));
+        dan.play(A("walk"));
+        await this.tweenTo(dan, { x: home.dan, duration: 300 });
+        if (!this.alive(gen)) return;
+        dan.play(A("idle"));
+        await this.wait(600);
+      }
+      if (!this.alive(gen)) return;
+      dan.play(A("walk"));
+      await this.tweenTo(dan, { x: 98, duration: 260 });
+      if (!this.alive(gen)) return;
+      dan.play(A("uppercut"));
+      await this.wait(100);
+      if (!this.alive(gen)) return;
+      sfx.ko();
+      this.cameras.main.shake(220, 0.02);
+      onEvent?.({ type: "hp", value: 0 });
+      rival.play(A("ko"));
+      this.tweens.add({ targets: rival, x: home.rival + 14, duration: 400 });
+      await new Promise((r) => dan.once("animationcomplete", r));
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "stamp" });
+      dan.play(A("win"));
+      sfx.win();
+    },
+
+    // End-of-stage bonus count: each line ticks in with a hit, then confetti.
+    async steamBonus(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, 0);
+      const g = this.add.graphics();
+      g.fillStyle(0x000000, 0.14).fillEllipse(W / 2, floor, 48, 7);
+      this.layer.add(g);
+      const dan = this.fighter(W / 2, floor, 2);
+      await this.wait(700);
+      for (let i = 0; i < card.tally.length; i++) {
+        if (!this.alive(gen)) return;
+        onEvent?.({ type: "row", row: i });
+        sfx.tick();
+        sfx.whiff();
+        await this.act(dan, i % 2 ? "kick" : "punch");
+        await this.wait(380);
+      }
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "stamp" });
+      sfx.win();
+      dan.play(A("win"));
+      const confetti = this.add.particles(W / 2, floor - 40, "px", {
+        speed: { min: 50, max: 120 },
+        angle: { min: 200, max: 340 },
+        gravityY: 160,
+        lifespan: 1400,
+        scale: { min: 1, max: 2 },
+        tint: [0xffc83d, 0xff3355, 0x4fffd2, 0xffffff],
+        emitting: false,
+      });
+      this.layer.add(confetti);
+      confetti.explode(36);
     },
 
     async loading(card, gen) {
