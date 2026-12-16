@@ -56,9 +56,21 @@ notification._
 
 - **RC0, January 7, 2027:** the maker (the level editor at
   [codemonkey.games](https://codemonkey.games)) and one demo game, **2028**,
-  loaded in **slot 1**.
+  loaded in **slot 1**. When the game maker releases on the 7th, **foo**
+  ([foo.codemonkey.games?turbo=1&bfg=1](https://foo.codemonkey.games?turbo=1&bfg=1))
+  will be the one available demo game.
 - **Beta, January 23, 2027:** all three demo games: **2028**, **rando** and
-  **UNKNOWN**.
+  **UNKNOWN**. The other two won't drop until this full beta release on the
+  23rd.
+
+**iPhone users:** play at
+[foo.codemonkey.games?turbo=1&bfg=1](https://foo.codemonkey.games?turbo=1&bfg=1)
+(until Sh'M↑ Maker beta hits App Store 01.23.27).
+
+**High scores:** if u get the daily or global high score, make sure to say yes
+to score notifications.
+
+**$100 $cash** to whoever's top of the leaderboard at end-of-year.
 
 ## Design doc
 
