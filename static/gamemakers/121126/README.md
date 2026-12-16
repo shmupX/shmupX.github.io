@@ -32,29 +32,6 @@
 - 🎮 First boot of the PS2 skin in PCSX2, then on the console
 
 ### 📝 SPRINT 3 NOTES
-Handwritten "GIST_ME" page, copied as written. [?] marks words I couldn't read.
-
-- 🏁 **SPRINT 3** · 12.11.26 · UNLISTED · LIVE
-- 🧮 **PMI** · fix sigma sh*t
-- ⏰ sched shouldn't EVER be expected of a software developer · we can't get ourselves anywhere on time
-- 🎶 **MUSIC_PROJ** · COLLAB · 121126 until 012327
-- 🏆 **DEF_OF_SUCCESS** · 1+ WISHLIST
-- 🔔 **TRIGG_OF_SUCC** · `WISHLIST += 1`
-- ⭐ **MY_COMMITMENTS** · 1_HOUR_DAILY · 1_24-HR_WK-DA[?] PER_W[?]
-- 🎤 **FI** / SOLO_RANT
-
-### 🔀 PIVOT IDEAS
-- 📖 **STORY VISUALIZER**
-- 🎓 **8-Bit Philosophy Teacher** · scriptable · video-out · YOUTUBE_UL
-
-### 🔢 MATH BOX COVENANT
-A silly riff on the recent math news about zero.
-
-- 📦 #'s are powerful?
-- 🕳️ zerøes Arent Real
-- 🎭 All Proofs ØCasts · every proof is cast from nothing
-- 🦎 the Golden Ivory Lizard guards the box
-- 🧱 the Math Masons swore never to divide by it
-- 🧙 the Ministry of Number Wizardry hid their dark knowledge inside the Ø
+- 🗒️ This week's handwritten Sprint 3 notes now live with every other sprint on [the sprint notes page](https://gamemakers.codemonkey.games/sprints#sprint-3)
 
 <!-- weekly template: keep header + 4 sections; notebook/pictograph panel slots in below -->
