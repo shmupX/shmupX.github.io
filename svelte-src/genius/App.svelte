@@ -54,7 +54,16 @@
   const first = Object.hasOwn(VIEWS, asked) ? asked : "street";
 
   let view = $state(first);
-  let cam = $state({ ...VIEWS[first].cam });
+  // On a tall, narrow screen the whole scene shrinks to fit the width, so
+  // the close-up views move the camera nearer to keep the cabinets and the
+  // highlight tokens big enough to tap.
+  function viewCam(name) {
+    const c = { ...VIEWS[name].cam };
+    if (name !== "street" && innerHeight > innerWidth * 1.2) c.z += 280;
+    return c;
+  }
+
+  let cam = $state(viewCam(first));
   let dragging = $state(false);
   let fit = $state(1);
   let touched = $state(false);
@@ -66,7 +75,7 @@
   function go(name) {
     if (!Object.hasOwn(VIEWS, name)) return;
     view = name;
-    cam = { ...VIEWS[name].cam };
+    cam = viewCam(name);
     const url = new URL(location.href);
     if (name === "street") url.searchParams.delete("view");
     else url.searchParams.set("view", name);
@@ -110,7 +119,7 @@
   }
 
   function zoom(by) {
-    cam.z = clamp(cam.z + by, -700, 520);
+    cam.z = clamp(cam.z + by, -700, 800);
     touched = true;
   }
 
