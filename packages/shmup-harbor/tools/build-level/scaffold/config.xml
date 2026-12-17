@@ -50,6 +50,11 @@
         <preference name="FullScreen" value="true" />
         <preference name="Orientation" value="portrait" />
         <preference name="AndroidLaunchMode" value="singleTask" />
+        <!-- The launch screen (the icon) goes as soon as the page has
+             loaded, and the page paints its own first screen at once
+             (phaser-game.html #boot-splash): a short fade, not the 500 ms
+             default, so the game's name shows without a pause. -->
+        <preference name="FadeSplashScreenDuration" value="150" />
         <!-- The android plugins (second-screen, sprite-share) are Kotlin.
              cordova-android leaves the Kotlin Gradle plugin off unless this
              says otherwise, and then copies their .kt files into the project

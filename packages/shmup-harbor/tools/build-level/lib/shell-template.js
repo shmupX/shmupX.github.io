@@ -150,6 +150,21 @@ const FIT_PORTRAIT = `
     patchCanvasInputForRotation(canvas);
     fixPhaserTransform();
     fitCanvas();
+    hideSplash();
+  }
+
+  // The page's own first screen (#boot-splash) stays up until the game's
+  // canvas exists and has had two frames to draw into.
+  function hideSplash() {
+    var el = document.getElementById("boot-splash");
+    if (!el) return;
+    var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+    raf(function () {
+      raf(function () {
+        el.classList.add("gone");
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 200);
+      });
+    });
   }
 
   function arm() {
@@ -188,6 +203,11 @@ const STYLE = `
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh; background: #000; overflow: hidden; overscroll-behavior: none; touch-action: none; }
 #phaser-canvas { width: 100%; height: 100%; height: 100dvh; display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 #phaser-canvas canvas { image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
+#boot-splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #000; color: #fff; font-family: 'athenaFont', monospace; text-align: center; pointer-events: none; z-index: 1; transition: opacity 150ms linear; }
+#boot-splash .t { font-size: 22px; letter-spacing: 2px; padding: 0 16px; }
+#boot-splash .l { font-size: 11px; color: #f8c838; animation: boot-blink 1s steps(2, start) infinite; }
+#boot-splash.gone { opacity: 0; }
+@keyframes boot-blink { to { visibility: hidden; } }
 @media screen and (orientation: landscape) {
   html:not(.field-saturn) { transform: rotate(-90deg); transform-origin: left top; width: 100vh; height: 100vw; overflow: hidden; position: absolute; top: 100%; left: 0; }
   html:not(.field-saturn) body { height: 100%; }
@@ -239,7 +259,13 @@ function htmlEscape(s) {
 // firebase-config.js, game.bundle.js and extract-mode.js all load, so every
 // one of them sees the same root. Absent options mean this tool's own
 // constants, which is every build.
-const FIREBASE_SDK_BASE = "https://www.gstatic.com/firebasejs/10.12.5/";
+const FIREBASE_SDK_VERSION = "10.12.5";
+const FIREBASE_SDK_BASE = "https://www.gstatic.com/firebasejs/" + FIREBASE_SDK_VERSION + "/";
+const FIREBASE_SDK_FILES = ["firebase-app-compat.js", "firebase-database-compat.js"];
+// Where stage.js puts a copy of the SDK when the build could download one
+// (opts.firebaseSdkLocal): then a launch fetches nothing from gstatic, and the
+// network is touched only when the scores themselves are read or sent.
+const FIREBASE_SDK_LOCAL = "lib/firebase/";
 
 // Safe to inline in a <script>: the only sequence that could close the element
 // early is "</", and JSON has no other markup-significant output.
@@ -249,14 +275,6 @@ function jsonLiteral(value) {
 
 function renderShell(opts) {
   const levelName = htmlEscape(opts.levelName || "2028.Ai");
-  const gamepadTag = opts.hasGamepad
-    ? '\n    <script src="gamepad-compatibility-plugin.js"></script>'
-    : "";
-  // Rides the standalone PAUSE panel this shell already gets, so an exported
-  // app can save its own characters to the shared library.
-  const extractTag = opts.hasExtract
-    ? '\n    <script src="extract-mode.js"></script>'
-    : "";
   const rtdbRoot = typeof opts.rtdbRoot === "string" ? opts.rtdbRoot : RTDB_ROOT;
   const databaseURL = String(opts.databaseURL || FIREBASE_DB_URL).replace(/\/+$/, "");
   const charactersDb = rtdbRoot ? databaseURL + "/" + rtdbRoot : databaseURL;
@@ -271,11 +289,28 @@ function renderShell(opts) {
       ? " window.__SHMUP_EDITOR_ORIGIN__ = " + jsonLiteral(String(opts.editorOrigin)) + ";"
       : "");
   // No gameId means no board to reach, so the SDK would only be dead weight.
+  const sdkBase = opts.firebaseSdkLocal ? FIREBASE_SDK_LOCAL : FIREBASE_SDK_BASE;
   const leaderboardTags = opts.gameId
     ? '\n    <script src="firebase-config.js"></script>' +
-      '\n    <script defer src="' + FIREBASE_SDK_BASE + 'firebase-app-compat.js"></script>' +
-      '\n    <script defer src="' + FIREBASE_SDK_BASE + 'firebase-database-compat.js"></script>'
+      FIREBASE_SDK_FILES.map((f) => '\n    <script defer src="' + sdkBase + f + '"></script>').join("")
     : "";
+  // The game's own scripts, in order. With an update channel they are loaded
+  // by app-updater.js (lib/app-updater-client.js), which can point each at a
+  // newer copy kept on the device; without one, as plain tags.
+  const gameScripts = (opts.hasGamepad ? ["gamepad-compatibility-plugin.js"] : [])
+    .concat(["lib/phaser.min.js", "game.bundle.js"])
+    .concat(opts.hasExtract ? ["extract-mode.js"] : []);
+  const update = opts.appUpdate && opts.appUpdate.channel ? opts.appUpdate : null;
+  const scriptTags = update
+    ? "\n    <script>window.__APP_UPDATE__ = " + jsonLiteral({
+      channel: String(update.channel),
+      bundledVersion: String(update.bundledVersion || ""),
+      bundledManifest: "app-update.json",
+      scripts: gameScripts,
+    }) + ";</script>" +
+      '\n    <script src="app-updater.js"></script>'
+    : gameScripts.map((src) => '\n    <script src="' + src + '"></script>').join("");
+  const splashTitle = htmlEscape(opts.splashTitle || opts.levelName || "2028.Ai");
   return `<!doctype html>
 <html>
 <head>
@@ -297,15 +332,22 @@ function renderShell(opts) {
          double the (now document-relative) asset prefix. -->
     <div id="baseUrl" hidden>./</div>
     <div id="phaser-canvas"></div>
+    <!-- Painted with the page, before any script: something on screen at
+         once while Phaser and the game are parsed. Removed when the game's
+         canvas has drawn (FIT_PORTRAIT hideSplash). -->
+    <div id="boot-splash"><div class="t">${splashTitle}</div><div class="l">LOADING</div></div>
 
     <script>${AUDIO_UNLOCK}</script>
     <script>${FONT_PRELOAD}</script>
-    <script>${FIT_PORTRAIT}</script>${gamepadTag}
-    <script src="lib/phaser.min.js"></script>
-    <script src="game.bundle.js"></script>${extractTag}
+    <script>${FIT_PORTRAIT}</script>${scriptTags}
 </body>
 </html>
 `;
 }
 
-module.exports = { renderShell };
+module.exports = {
+  renderShell,
+  FIREBASE_SDK_BASE,
+  FIREBASE_SDK_FILES,
+  FIREBASE_SDK_LOCAL,
+};

@@ -18,6 +18,9 @@ vendor/
 /media/
 build/
 static/games/2028-ai/assets/custom-bgm/
+# The installed apps' update channel: written by `deno task app-update:channel`
+# on every deploy (part of `deno task build`), from this checkout's game.
+static/app-updates/
 
 # The eShop install archive Super Mario SP had until it left the
 # catalogue. It is byte-for-byte derivable from static/games/super-mario-sp/

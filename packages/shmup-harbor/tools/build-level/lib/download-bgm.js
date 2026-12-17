@@ -79,4 +79,4 @@ async function downloadBgmForLevel(levelData, outDir, cacheDir) {
     return { manifest, downloaded };
 }
 
-module.exports = { downloadBgmForLevel };
+module.exports = { downloadBgmForLevel, downloadFile };

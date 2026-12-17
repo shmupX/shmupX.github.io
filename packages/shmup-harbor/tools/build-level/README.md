@@ -33,7 +33,42 @@ where the host arch says nothing about where the AppImage will run),
 `--mac-target <dmg|zip|dir>` (default
 `dmg`), `--mac-arch <x64|arm64|universal>` (default this host's, since a Mac
 build only happens on a Mac), `--level-file <path>` (read the level from a local
-JSON file instead of Firebase).
+JSON file instead of Firebase), `--no-god` / `--god` (bake god mode off / on
+whatever the record's `godMode` says; a build players get says `--no-god`,
+since a god run never reaches the leaderboard), `--update-channel <url>` (the
+self-update below).
+
+### The self-update (`--update-channel`)
+
+An app built with `--update-channel https://codemonkey.games/app-updates/2028-ai/manifest.json`
+stays an installed game: every launch plays the files on the device and needs
+no network. In the background, once the game has been up a while (at most every
+six hours, never offline or under data saving), `www/app-updater.js`
+(`lib/app-updater-client.js`) reads that one small manifest, compares each
+file's SHA-256 with what the app has (`www/app-update.json`, written at build
+time by `lib/app-update.js`), downloads only the files that differ (a download
+over 5 MB waits for a connection that is not cellular), checks each one, keeps
+them in IndexedDB, and plays them from the **next** launch. If that launch does
+not bring the game up (a script that fails to load, or no running scene within
+30 seconds, or two launches that never get there), the app goes back to the files
+it shipped with and never fetches that update again.
+
+What moves: `game.bundle.js`, `lib/phaser.min.js`, the shared plugins
+(`phaser-global.js`, `extract-mode.js`, `gamepad-compatibility-plugin.js`,
+`firebase-config.js`) and `assets/` — the base game a push to main changes. What
+does not: the level the app was built from (`foo.json`), its own music
+(`assets/custom-bgm/`), and everything native (the Cordova shell, plugins,
+`config.xml`, `phaser-game.html` itself), which still take a new APK.
+
+The manifest is written by `deno task app-update:channel`
+(`scripts/app-update/build-channel.ts`) on every deploy, as part of `deno task
+build`; main.ts serves it and the files it lists with CORS, since the app's page
+is `https://localhost`. `tests/app_update_channel_test.ts` pins a fresh build and
+the channel to the same bytes, so a newly installed app downloads nothing.
+
+Every export also bundles the leaderboard's Firebase SDK (`www/lib/firebase/`,
+downloaded at build time, gstatic as the fallback), and paints a first screen
+(`#boot-splash`, the game's name) with the page, before any script runs.
 
 Output goes to `build/<slug>/` (git-ignored): `www/` (staged app),
 `cordova/` or `electron/` (native project), and `dist/` (the artifact).
