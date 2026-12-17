@@ -206,10 +206,11 @@
       if (board.contest && Date.now() < board.contest.endAt) add("warn", `The contest is still on until ${fmtTime(board.contest.endAt, board.contest.timeZone)}: the world best can still change.`);
     }
     const nc = normCode(c);
+    const shown = nc.length > 4 ? nc.slice(0, 4) + "-" + nc.slice(4) : nc;
     const mine = loadCodes().find((x) => x.code === nc);
     if (!nc) add("warn", "The claim has no code from you, so it could be an old screenshot. Send a code and ask for a fresh one.");
-    else if (mine) add("ok", `The code ${c} is one this browser made, ${fmtTime(mine.at)}.`);
-    else add("warn", `The code ${c} wasn't made in this browser. Check it's the one you sent.`);
+    else if (mine) add("ok", `The code ${shown} is one this browser made, ${fmtTime(mine.at)}.`);
+    else add("warn", `The code ${shown} wasn't made in this browser. Check it's the one you sent.`);
     const ok = results.every((r) => r === "ok");
     $("verdict").textContent = ok ? "Verified" : "Not verified";
     $("verdict").className = "verdict " + (ok ? "ok" : "bad");
