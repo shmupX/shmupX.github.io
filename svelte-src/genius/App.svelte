@@ -25,15 +25,15 @@
   const VIEWS = {
     street: {
       label: "Genius Avenue",
-      cam: { fx: 480, fy: 330, rx: -20, ry: -16, z: -170, y: 110 },
+      cam: { fx: 480, fy: 330, rx: -20, ry: -16, z: -240, y: 150 },
     },
     dreamweaver: {
       label: "Dreamweaver Studio",
-      cam: { fx: 240, fy: 260, rx: -10, ry: -8, z: 40, y: 210 },
+      cam: { fx: 240, fy: 240, rx: -10, ry: -10, z: 230, y: 250 },
     },
     codemonkey: {
       label: "Codemonkey Games",
-      cam: { fx: 710, fy: 260, rx: -10, ry: 10, z: 60, y: 180 },
+      cam: { fx: 715, fy: 240, rx: -10, ry: 10, z: 260, y: 210 },
       href: "/",
       cta: "Enter codemonkey.games",
     },
@@ -125,7 +125,7 @@
 
   // The scene is built at desktop size and scaled to the window.
   function refit() {
-    fit = clamp(Math.min(innerWidth / 1100, innerHeight / 760), 0.34, 1.25);
+    fit = clamp(Math.min(innerWidth / 1200, innerHeight / 760), 0.3, 1.25);
   }
 
   let stageEl = $state(null);
