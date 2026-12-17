@@ -70,7 +70,9 @@ notification._
 **High scores:** if u get the daily or global high score, make sure to say yes
 to score notifications.
 
-**$100 $cash** to whoever's top of the leaderboard at end-of-year.
+**$100 $cash** to whoever's top of the leaderboard at end-of-year. The contest
+starts **Dec 17, 2026 at midnight** and ends **Dec 31, 2026 at midnight**
+(12:00 AM Jan 1, 2027), Arizona time. Only runs played in that window count.
 
 ## Design doc
 
