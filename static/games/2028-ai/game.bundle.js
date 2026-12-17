@@ -3667,8 +3667,8 @@
   // The cookie keeps the local best and nothing else: never the board's
   // WORLD BEST, nor whatever gameState.highScore shows (setHighScore says
   // why). A new best goes in through keepLocalBest.
-  function saveHighScore(cookieKey = highScoreCookieKey()) {
-    const localBest = normalizeScore(gameState.localHighScore);
+  function saveHighScore(cookieKey = highScoreCookieKey(), value = gameState.localHighScore) {
+    const localBest = normalizeScore(value);
     // A game with no id keeps its best for this page only.
     if (typeof document === "undefined" || !cookieKey) {
       return localBest;
@@ -3680,8 +3680,25 @@
   // A run played on this device, kept as its local best when it is one.
   // Never lowered: a run submitted for today's board can sit below this
   // game's all-time best.
+  //
+  // A new best is stamped with when it was played (saveLocalBestStamp), so a
+  // board's contest (readContest) can tell a best played inside its window
+  // from an older one. A best kept off WORLD BEST (localBestOffBoard: played
+  // before the contest opened, or after it closed) still counts here, so a
+  // smaller run never writes over it.
   function keepLocalBest(score) {
-    setHighScore(Math.max(normalizeScore(score), normalizeScore(gameState.localHighScore)), "local");
+    const candidate = normalizeScore(score);
+    const kept = Math.max(normalizeScore(gameState.localHighScore), normalizeScore(gameState.localBestOffBoard));
+    if (candidate <= kept) {
+      return normalizeScore(gameState.localHighScore);
+    }
+    saveLocalBestStamp(new Date().getTime());
+    if (gameState.contest && !contestOpen(gameState.contest)) {
+      gameState.localBestOffBoard = candidate;
+      return saveHighScore(highScoreCookieKey(), candidate);
+    }
+    gameState.localBestOffBoard = 0;
+    setHighScore(candidate, "local");
     return saveHighScore();
   }
 
@@ -3838,6 +3855,65 @@
       return normalizeScore(value.value);
     }
     return normalizeScore(value);
+  }
+  // A prize contest on a game's all-time board: meta.contest, { startAt,
+  // endAt } in epoch ms (end exclusive), with the timeZone its dates are
+  // shown in and the prize the title names. Only runs played inside the
+  // window count: before it opens and after it closes no run raises the
+  // board, and a board last written before it opened reads as 0, so a run
+  // inside the window replaces it. A device's own best goes up (the boot's
+  // push-up) only when a run inside the window set it; an older best stays
+  // on the device, off WORLD BEST (gameState.localBestOffBoard). It sits in
+  // meta because a raise replaces the all-time record whole, and every
+  // bundle stamps meta with update(), which keeps it.
+  function readContest(meta) {
+    const c = meta && typeof meta === "object" ? meta.contest : null;
+    if (!c || typeof c !== "object") {
+      return null;
+    }
+    const startAt = Number(c.startAt);
+    const endAt = Number(c.endAt);
+    if (!Number.isFinite(startAt) || !Number.isFinite(endAt) || endAt <= startAt) {
+      return null;
+    }
+    return {
+      startAt,
+      endAt,
+      timeZone: typeof c.timeZone === "string" && c.timeZone ? c.timeZone : "UTC",
+      prize: typeof c.prize === "string" ? c.prize.slice(0, 12) : ""
+    };
+  }
+  function contestOpen(contest = gameState.contest, at = new Date().getTime()) {
+    return !contest || at >= contest.startAt && at < contest.endAt;
+  }
+  // The all-time record's score as the contest counts it.
+  function boardScoreInContest(record, contest) {
+    if (contest && record && typeof record === "object") {
+      const at = Number(record.updatedAt);
+      if (Number.isFinite(at) && at < contest.startAt) {
+        return 0;
+      }
+    }
+    return extractScore(record);
+  }
+  // When this device's local best was played: its own cookie beside the
+  // best's, afc2019_highScoreAt_<gameId> (epoch ms). A best kept before
+  // there was a stamp has none, and reads as 0: played before any contest.
+  function highScoreStampKey(gameId = resolveGameId()) {
+    return gameId ? HIGH_SCORE_COOKIE + "At_" + gameId : null;
+  }
+  function readLocalBestStamp() {
+    const key = highScoreStampKey();
+    const value = key ? Number(readCookie(key)) : NaN;
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+  function saveLocalBestStamp(at) {
+    const key = highScoreStampKey();
+    if (typeof document === "undefined" || !key) {
+      return;
+    }
+    const oneYearSeconds = 60 * 60 * 24 * 365;
+    document.cookie = encodeURIComponent(key) + "=" + encodeURIComponent(String(Math.floor(at))) + ";path=/;max-age=" + String(oneYearSeconds);
   }
   // `holder`, on today's board only, names the browser that raised it, for
   // the daily world champion (championHolder).
@@ -4046,11 +4122,25 @@
       return Promise.resolve(syncFallbackState("disabled", "Firebase config missing."));
     }
     setScoreSyncStatus("loading");
-    return ref.once("value").then((snapshot) => {
+    const boardRead = ref.once("value");
+    const metaRef = refFor(paths.meta);
+    const metaRead = metaRef ? metaRef.once("value").then((snapshot) => snapshot && typeof snapshot.val === "function" ? snapshot.val() : null).catch(() => null) : Promise.resolve(null);
+    return Promise.all([boardRead, metaRead]).then(([snapshot, meta]) => {
       if (epoch !== scoreEpoch) {
         return normalizeScore(gameState.highScore);
       }
-      const remoteScore = extractScore(snapshot && typeof snapshot.val === "function" ? snapshot.val() : 0);
+      const contest = readContest(meta);
+      gameState.contest = contest;
+      const remoteScore = boardScoreInContest(snapshot && typeof snapshot.val === "function" ? snapshot.val() : 0, contest);
+      if (contest) {
+        // A local best not played inside the window stays on the device.
+        const kept = normalizeScore(gameState.localHighScore);
+        const stamp = readLocalBestStamp();
+        if (kept > 0 && !(stamp >= contest.startAt && stamp < contest.endAt)) {
+          gameState.localBestOffBoard = kept;
+          setHighScore(0, "local");
+        }
+      }
       syncRemoteScoreToState(remoteScore);
       return readDailyHighScore(paths.daily, epoch).then(() => {
         if (epoch !== scoreEpoch) {
@@ -4063,7 +4153,7 @@
         // to the all-time board alone: the cookie keeps no date, and today's
         // board is for runs played today.
         const localBest = normalizeScore(gameState.localHighScore);
-        if (localBest > remoteScore) {
+        if (localBest > remoteScore && contestOpen(contest)) {
           return submitHighScore(localBest, { daily: false }).then(() => normalizeScore(gameState.highScore));
         }
         return normalizeScore(gameState.highScore);
@@ -4115,6 +4205,8 @@
     dailyScoreDay = null;
     gameState.godHighScore = 0;
     godScoreDay = null;
+    gameState.contest = null;
+    gameState.localBestOffBoard = 0;
     setScoreSyncStatus("idle");
   }
   // The boot names the game once its level resolves (PluginBootScene, with
@@ -4159,13 +4251,13 @@
   }
   // `onHeld` runs when the board the transaction committed is this run's
   // and names `holder`: an equal score already there keeps its own.
-  function raiseBoard(path, candidate, firebaseNamespace, holder, onHeld) {
+  function raiseBoard(path, candidate, firebaseNamespace, holder, onHeld, contest) {
     const ref = refFor(path);
     if (!ref) {
       return Promise.resolve(candidate);
     }
     return ref.transaction((currentValue) => {
-      const currentScore = extractScore(currentValue);
+      const currentScore = boardScoreInContest(currentValue, contest);
       if (candidate <= currentScore) {
         return currentValue;
       }
@@ -4244,8 +4336,10 @@
         }
         return normalizeScore(gameState.highScore);
       }
+      const contest = gameState.contest || null;
+      const countsForAllTime = contestOpen(contest);
       return Promise.allSettled([
-        raiseBoard(paths.allTime, candidate, firebaseNamespace),
+        countsForAllTime ? raiseBoard(paths.allTime, candidate, firebaseNamespace, null, null, contest) : Promise.resolve(normalizeScore(gameState.remoteHighScore)),
         raiseDaily ? raiseBoard(paths.daily, candidate, firebaseNamespace, holder, () => {
           if (epoch === scoreEpoch) {
             announceDailyBest(gameId, paths.daily, candidate, holder);
@@ -4268,7 +4362,7 @@
           setScoreSyncStatus("error", error && error.message ? error.message : "Firebase write failed.");
           return normalizeScore(gameState.highScore);
         }
-        return syncRemoteScoreToState(Math.max(candidate, normalizeScore(allTime.value)));
+        return syncRemoteScoreToState(countsForAllTime ? Math.max(candidate, normalizeScore(allTime.value)) : normalizeScore(allTime.value));
       });
     });
   }
@@ -5730,6 +5824,32 @@
   function getHighScoreSyncText() {
     const status = typeof gameState.scoreSyncStatus === "string" ? gameState.scoreSyncStatus : "idle";
     return SYNC_COPY[status] || SYNC_COPY.idle;
+  }
+  // The title's contest line, off the board's meta.contest (readContest):
+  // its prize and both dates, in the contest's own time zone, and where it
+  // stands. Empty when the board runs no contest.
+  function formatContestDay(at, timeZone) {
+    try {
+      return new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone }).toUpperCase();
+    } catch (_e) {
+      return new Date(at).toISOString().slice(5, 10);
+    }
+  }
+  function getContestText(at = new Date().getTime()) {
+    const c = gameState.contest;
+    if (!c) {
+      return "";
+    }
+    const lead = (c.prize ? c.prize + " " : "") + "CONTEST";
+    const start = formatContestDay(c.startAt, c.timeZone);
+    const end = formatContestDay(c.endAt - 1, c.timeZone);
+    if (at < c.startAt) {
+      return lead + " OPENS " + start + ", ENDS " + end;
+    }
+    if (at < c.endAt) {
+      return lead + " " + start + " - " + end + " \u00b7 ON NOW";
+    }
+    return lead + " " + start + " - " + end + " \u00b7 OVER";
   }
   function getHighScoreSyncTint() {
     const status = typeof gameState.scoreSyncStatus === "string" ? gameState.scoreSyncStatus : "idle";
@@ -11383,11 +11503,26 @@
           }
         )
         : null;
+      // The board's prize contest (getContestText), under WORLD BEST's lines;
+      // empty while TODAY'S BEST is on show or the board runs none.
+      this.contestText = this.add.text(
+        32,
+        this.scoreTitleImg.y + 22 + 11 + (this.godBestText ? 11 : 0),
+        getContestText(),
+        {
+          fontFamily: "Arial",
+          fontSize: "8px",
+          fontStyle: "bold",
+          color: "#ffd24a",
+          stroke: "#000000",
+          strokeThickness: 2
+        }
+      );
       // The score block is this runtime's own, set under a 480-line title.
       // The Saturn's title (?field=saturn) fills its 224 lines with the two
       // logos, the prompt and the credit, and has no such lines.
       if (DEZA_FIELD) {
-        [this.scoreTitleImg, this.worldBestLabel, this.highScoreText, this.scoreSyncLabel, this.godBestText].forEach(function(o) {
+        [this.scoreTitleImg, this.worldBestLabel, this.highScoreText, this.scoreSyncLabel, this.godBestText, this.contestText].forEach(function(o) {
           if (o) o.setVisible(false);
         });
       }
@@ -11931,6 +12066,9 @@
       }
       if (this.godBestText) {
         this.godBestText.setText(getGodBestText());
+      }
+      if (this.contestText) {
+        this.contestText.setText(daily ? "" : getContestText());
       }
       var gp = pollGamepads();
       if (this.staffRollPanel && this.staffRollPanel.active && this.staffRollPanel.padInput) this.staffRollPanel.padInput(gp);
