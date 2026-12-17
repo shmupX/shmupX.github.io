@@ -4,8 +4,9 @@
   // frame of easierbycode.com/resume; tapping the computer flies up to it and
   // opens the page full screen (App.svelte's desktop view).
   //
-  // The window is a flat panel stood up just in front of the store's front
-  // wall (x 570..860, wall at y 250), above the arcade sign.
+  // The window is a flat panel stood up in front of the store's front wall
+  // (x 570..860, wall at y 250), above the arcade sign. It stands a few px
+  // proud of the wall: flush with it, taps fell through to the building.
   import { onMount } from "svelte";
 
   let { guard = () => true, onopen = () => {}, onhover = () => {} } = $props();
@@ -15,6 +16,7 @@
   const W = 172;
   const H = 104;
   const LIFT = 122; // window sill height above the pavement
+  const Y = 256; // where it stands; the wall is at 250
 
   const RESUME = {
     id: "resume",
@@ -53,23 +55,21 @@
 
 <div
   class="studio"
+  role="button"
+  tabindex="0"
+  aria-label="Computer: open easierbycode.com/resume full screen"
+  onclick={open}
+  onkeydown={onkey}
+  onpointerenter={() => onhover(RESUME)}
+  onpointerleave={() => onhover(null)}
   style:width="{W}px"
   style:height="{H}px"
-  style:transform="translate3d({X - W / 2}px, {251 - H}px, {LIFT}px) rotateX(-90deg)"
+  style:transform="translate3d({X - W / 2}px, {Y - H}px, {LIFT}px) rotateX(-90deg)"
 >
   <div class="room">
     <span class="lamp"></span>
     <span class="poster">CODE<br />MONKEY</span>
-    <div
-      class="computer"
-      role="button"
-      tabindex="0"
-      aria-label="Computer: open easierbycode.com/resume full screen"
-      onclick={open}
-      onkeydown={onkey}
-      onpointerenter={() => onhover(RESUME)}
-      onpointerleave={() => onhover(null)}
-    >
+    <div class="computer">
       <span class="monitor">
         <span class="screen">
           {#if src}
@@ -97,6 +97,8 @@
     top: 0;
     transform-origin: 50% 100%;
     transform-style: preserve-3d;
+    cursor: pointer;
+    outline: none;
   }
 
   .room {
@@ -143,12 +145,10 @@
     width: 104px;
     height: 76px;
     margin-left: -52px;
-    cursor: pointer;
-    outline: none;
   }
 
-  .computer:focus-visible .monitor,
-  .computer:hover .monitor {
+  .studio:focus-visible .monitor,
+  .studio:hover .monitor {
     box-shadow: 0 0 0 1px oklch(0.86 0.22 130), 0 0 16px oklch(0.86 0.22 130);
   }
 

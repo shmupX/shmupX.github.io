@@ -8,7 +8,7 @@ const COPIES = [
   "https://easierbycode.com/genius/version.json",
 ];
 
-type V = { version?: string; shmupxCommit?: string };
+type V = { version?: string };
 const local: V = JSON.parse(
   await Deno.readTextFile(new URL("../static/genius/version.json", import.meta.url)),
 );
@@ -21,7 +21,7 @@ for (const url of COPIES) {
     const v: V = r.ok ? await r.json() : {};
     const got = v.version ?? `HTTP ${r.status}`;
     seen.push(got);
-    console.log(`${url.padEnd(48)} ${got}${v.shmupxCommit ? `  (built on ${v.shmupxCommit})` : ""}`);
+    console.log(`${url.padEnd(48)} ${got}`);
   } catch (e) {
     seen.push("unreachable");
     console.log(`${url.padEnd(48)} unreachable: ${(e as Error).message}`);
