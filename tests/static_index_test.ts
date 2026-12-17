@@ -94,3 +94,21 @@ Deno.test("/mv is MV Creator's directory index", () => {
   assertEquals(dirIndexRedirect("/mv/"), null);
   assertEquals(dirIndexRedirect("/mv/app.js"), null);
 });
+
+Deno.test("/genius is Genius Avenue; /ga and /genius-avenue are the same page", () => {
+  assertEquals(dirIndexRedirect("/genius"), "/genius/");
+  assertEquals(
+    dirIndexRedirect("/genius?view=codemonkey"),
+    "/genius/?view=codemonkey",
+  );
+  assertEquals(dirIndexRedirect("/genius/"), null);
+  for (const name of ["ga", "genius-avenue"]) {
+    assertEquals(dirIndexRedirect(`/${name}`), "/genius/");
+    assertEquals(dirIndexRedirect(`/${name}/`), "/genius/");
+  }
+  assertEquals(
+    dirIndexRedirect("/ga?view=dreamweaver"),
+    "/genius/?view=dreamweaver",
+  );
+  assertEquals(dirIndexRedirect("/ga/app.js"), null);
+});

@@ -37,6 +37,9 @@ export const STATIC_INDEXES = [
   // Its art, productions and timeline.js are relative URLs.
   "/every-maker",
   "/extension",
+  // Genius Avenue: the CSS-3D street (Dreamweaver Studio, Codemonkey Games).
+  // /ga and /genius-avenue are the same page (PATH_ALIASES).
+  "/genius",
   // gs's PS2 page under its first name: a redirect to /games/squad/ now.
   "/games/gs-ps2",
   "/games/squad",
@@ -59,8 +62,8 @@ export const STATIC_INDEXES = [
 /**
  * Other paths that are one of those pages under another name: path -> the
  * page's canonical URL. /digi-daniel, /digi-dan, /dan-digi, /dj-digi and
- * /digi-dj are the Digi Story, the way their subdomains are
- * (lib/level-subdomain.ts PAGE_SUBDOMAINS).
+ * /digi-dj are the Digi Story, and /ga and /genius-avenue are Genius Avenue,
+ * the way their subdomains are (lib/level-subdomain.ts PAGE_SUBDOMAINS).
  * Bare and trailing-slash forms both, and the query rides along.
  */
 export const PATH_ALIASES: Readonly<Record<string, string>> = {
@@ -74,6 +77,10 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/dj-digi/": "/digi-story/",
   "/digi-dj": "/digi-story/",
   "/digi-dj/": "/digi-story/",
+  "/ga": "/genius/",
+  "/ga/": "/genius/",
+  "/genius-avenue": "/genius/",
+  "/genius-avenue/": "/genius/",
 };
 
 /**

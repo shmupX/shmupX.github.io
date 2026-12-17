@@ -24,7 +24,8 @@
 //                                   painter is another; digi-daniel,
 //                                   digi-dan, dan-digi, dj-digi and
 //                                   digi-dj open the Digi Story; mv opens
-//                                   MV Creator)
+//                                   MV Creator; ga and genius-avenue open
+//                                   Genius Avenue)
 //
 // Only the root is redirected. Every other path on a subdomain serves as the
 // apex does, which is what lets the redirect be relative: the game page and
@@ -166,6 +167,11 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   // maker's timeline with an editor on it. codemonkey.games/mv is the same
   // page by path (lib/static-indexes.ts STATIC_INDEXES).
   mv: "/mv/",
+  // Genius Avenue (static/genius/): the CSS-3D street with Dreamweaver Studio
+  // and Codemonkey Games on it. codemonkey.games/genius is the page;
+  // /ga and /genius-avenue are the same page by path (lib/static-indexes.ts).
+  ga: "/genius/",
+  "genius-avenue": "/genius/",
 };
 
 /**
