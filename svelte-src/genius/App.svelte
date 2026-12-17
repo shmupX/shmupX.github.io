@@ -39,7 +39,7 @@
     },
     codemonkey: {
       label: "Codemonkey Games",
-      cam: { fx: 715, fy: 252, rx: -22, ry: 8, z: 420, y: 60 },
+      cam: { fx: 715, fy: 252, rx: -22, ry: 10, z: 470, y: 50 },
       href: "/",
       cta: "Enter codemonkey.games",
     },
@@ -336,7 +336,7 @@
       </button>
 
       <!-- The street sign on the corner -->
-      <div class="sign" style:transform="translate3d({536 - 3}px, {462 - 150}px, 0)
+      <div class="sign" style:transform="translate3d({420 - 3}px, {462 - 150}px, 0)
         rotateX(-90deg)">
         <span class="pole"></span>
         <span class="pole turned"></span>
