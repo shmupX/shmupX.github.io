@@ -6,6 +6,7 @@
   import { STORY } from "./story.js";
   import { startStory } from "./scene.js";
   import { sfx, setMuted, unlock } from "./sfx.js";
+  import { atlasFrame, goldFrame } from "./lettering.js";
 
   const start = Math.min(
     STORY.length - 1,
@@ -29,6 +30,8 @@
   let toast = $state("");
   let hp = $state(100);
   let micOff = $state(false);
+  // Frames from 2028's UI atlas, read when the story loads (lettering.js).
+  let art = $state({});
 
   const card = $derived(STORY[index]);
   const progress = $derived(card.ms ? Math.min(1, elapsed / card.ms) : 1);
@@ -162,6 +165,8 @@
   }
 
   onMount(() => {
+    atlasFrame(STORY[0].startFrame).then((url) => url && (art = { ...art, [STORY[0].startFrame]: url }));
+    goldFrame("stageNum2.gif").then((url) => url && (art = { ...art, round2: url }));
     story = startStory(host, {
       onReady: (v) => {
         version = v;
@@ -226,7 +231,9 @@
         {/if}
         {#if card.tag}<span class="tag">{card.tag}</span>{/if}
         {#if card.sub}<p class="sub">{card.sub}</p>{/if}
-        {#if card.burst}<div class="burst"><span>{card.burst}</span></div>{/if}
+        {#if card.startFrame && art[card.startFrame]}
+          <img class="start" src={art[card.startFrame]} alt="Tap or click start" />
+        {/if}
 
         {#if card.title}
           <div class="chapter">
@@ -518,7 +525,11 @@
     {/key}
 
     {#each pops as p (p.id)}
-      <span class="pop" style="left: {p.x * 100}%; top: {p.y * 100}%; color: {p.color}">{p.text}</span>
+      {#if p.art}
+        {#if art[p.art]}<img class="pop art" src={art[p.art]} alt="" style="left: {p.x * 100}%; top: {p.y * 100}%" />{/if}
+      {:else}
+        <span class="pop" style="left: {p.x * 100}%; top: {p.y * 100}%; color: {p.color}">{p.text}</span>
+      {/if}
     {/each}
 
     {#if paused}<div class="paused">PAUSED</div>{/if}
@@ -634,25 +645,16 @@
     font-weight: 700;
     animation: rise 600ms 250ms both;
   }
-  .burst {
+  /* 2028's TAP OR CLICK START line, blinking the way the title screen's does. */
+  .start {
     position: absolute;
-    top: 29cqh;
-    right: 3cqw;
-    width: 40cqw;
-    aspect-ratio: 1.6;
-    display: grid;
-    place-items: center;
-    background: #fff;
-    clip-path: polygon(50% 0, 60% 22%, 84% 6%, 76% 32%, 100% 38%, 78% 54%, 96% 78%, 68% 70%, 60% 100%, 48% 76%, 30% 96%, 30% 70%, 2% 76%, 20% 52%, 0 30%, 26% 30%, 18% 4%, 40% 22%);
-    filter: drop-shadow(0 0 0 #111);
-    rotate: 12deg;
-    animation: pop-in 500ms 600ms both, wobble 1.2s ease-in-out infinite alternate;
-  }
-  .burst span {
-    font: 900 3.2cqw/1.05 var(--font-display, sans-serif);
-    color: #111;
-    text-align: center;
-    width: 64%;
+    top: 31cqh;
+    left: 50%;
+    width: 84cqw;
+    translate: -50% 0;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 0.6cqw 0 #111);
+    animation: rise 400ms 600ms both, blink 1s 1s steps(1) infinite;
   }
 
   /* Chapter cards */
@@ -1696,7 +1698,9 @@
     letter-spacing: 0.08em;
     text-align: center;
   }
-  .move {
+  /* Scoped to the move list: a bare .move also caught Chapter 1's Top Moves
+     names (.list .move) and washed them out to 45% white on mint. */
+  .moves .move {
     display: grid;
     grid-template-columns: 5cqw 14cqw 1fr;
     align-items: center;
@@ -1705,11 +1709,11 @@
     font: 800 3.8cqw var(--font-display, sans-serif);
     animation: rise 300ms var(--d) both;
   }
-  .move.on,
-  .move.done {
+  .moves .move.on,
+  .moves .move.done {
     color: #fff;
   }
-  .move.on {
+  .moves .move.on {
     color: #ffe14d;
   }
   .mn {
@@ -2062,10 +2066,9 @@
       opacity: 0;
     }
   }
-  @keyframes wobble {
-    to {
-      rotate: 4deg;
-    }
+  .pop.art {
+    width: 44cqw;
+    image-rendering: pixelated;
   }
   @keyframes popfly {
     0% {
