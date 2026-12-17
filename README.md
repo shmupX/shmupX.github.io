@@ -2,6 +2,9 @@
 [foo.codemonkey.games](https://foo.codemonkey.games) or the Android app. See
 the [contest details](#100-contest).
 
+**BPM events:** how a page reacts to a song's tempo (`BPM12`, `BPM14`, …) is in
+[BPM events](#bpm-events).
+
 example level
 https://foo.codemonkey.games
 
@@ -287,7 +290,8 @@ document.addEventListener("em:beat", (e) => …); // same events, on the page
 
 The events are `step`, `beat`, `bar`, `subtitle`, `play`, `pause`, `seek`,
 `end`, plus `event` and each event under its own name (a placed clip or a
-trigger). `mv.production` is the project as a production that
+trigger). The timeline's tempo events, `tempo` and `BPM<n>`, are explained in
+[BPM events](#bpm-events). `mv.production` is the project as a production that
 `new Timeline(json)` plays anywhere, and `mv.project` is a snapshot of the
 project.
 
@@ -301,3 +305,76 @@ address each time and never stored.
 
 The source is Svelte 5 in `svelte-src/mv/`. `deno task mv:build` writes
 `static/mv/app.js` (the site's `deno task build` runs it too).
+
+## BPM events
+
+Any page that plays a song on every maker's `Timeline`
+(`static/every-maker/timeline.js`) can react to its tempo. Each time the BPM
+moves into a different **10-BPM band**, the timeline fires a `BPM<n>` event.
+`n` is the **band number**, the BPM divided by 10 and rounded down, so 124 BPM
+fires `BPM12`.
+
+| BPM range    | Event   |
+| ------------ | ------- |
+| 0–9.99       | `BPM0`  |
+| 10–19.99     | `BPM1`  |
+| 20–29.99     | `BPM2`  |
+| …            | …       |
+| 90–99.99     | `BPM9`  |
+| 100–109.99   | `BPM10` |
+| 120–129.99   | `BPM12` |
+| 140–149.99   | `BPM14` |
+| 200–209.99   | `BPM20` |
+
+The number is the band, not the BPM: `BPM10` means 100–109.99 BPM, not 10–19.
+
+### When they fire
+
+- **While playing**, when the tempo map changes to a BPM in another band, going
+  up or down. In [S0](https://codemonkey.games/every-maker/) the tempo goes
+  from 120 to 140 at 0:24, so `BPM14` fires at 0:24.
+- **After a seek** that lands in a different band from the one before.
+- **Not for the starting band.** Loading a production or rewinding to 0 fires
+  nothing, so read `tl.bpmAt(tl.time)` when you press play if the opening tempo
+  matters.
+- **Not inside a band.** 95 to 99 BPM is band 9 both times, so nothing fires.
+
+Each `BPM<n>` comes right after a `tempo` event with the same detail, so listen
+to `tempo` to hear every band change, or to one `BPM<n>` for just that band.
+
+| Detail         | What it is                                              |
+| -------------- | ------------------------------------------------------- |
+| `bpm`          | the BPM now                                             |
+| `band`         | the band it moved into (`14` for 140–149.99)            |
+| `previousBand` | the band it left (`12` when it came from 120–129.99)    |
+| `time`         | the song time in seconds when it fired                  |
+
+### Listening
+
+```js
+import { Timeline } from "/every-maker/timeline.js";
+
+const tl = new Timeline({
+  tempo: [{ at: 0, bpm: 124 }, { at: 24, bpm: 140 }], // seconds, BPM
+});
+
+tl.on("BPM14", ({ bpm, previousBand }) => goTurbo()); // 140–149.99 BPM
+tl.on(14, ({ bpm }) => goTurbo());                    // the same, by number
+tl.on("tempo", ({ bpm, band, previousBand }) => …);   // every band change
+
+// No import needed: the same events land on the page with an "em:" prefix.
+document.addEventListener("em:BPM14", (e) => goTurbo(e.detail));
+```
+
+`tl.on(…)` returns a function that stops listening. The tempo comes from the
+production's `tempo`: one number for a steady BPM, or a list of `{ at, bpm }`
+points, each holding until the next. CSS can follow the tempo too: the page
+root gets `--em-bpm` every frame.
+
+### In the MV Creator
+
+An MV project has one BPM (the measured one, or what you set with **TAP**), so
+`BPM<n>` events don't fire there. To react to a track's tempo along the song,
+use a **BPM OVER** trigger ([Reacts to keywords and BPM](#reacts-to-keywords-and-bpm)):
+it fires its own event, `fast` unless you rename it, when the measured tempo
+goes over your number.
