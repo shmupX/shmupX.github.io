@@ -6236,6 +6236,8 @@
   // `type` a motion and `who` the person it moves, `tag` the line that rides
   // over them (their role when left out). The same shape the story timeline
   // plays, so a credit can become a scene and a scene can carry credits.
+  // Everyone walks left to right, timed so no two walkers or role tags meet
+  // (tests/staff_roll_cast_test.ts plays the floor through to check).
   var SHMUPX_STAFF = {
     roles: [
       { id: "art", en: "ART", ja: "アート" },
@@ -6263,22 +6265,22 @@
       { id: "alber", name: "AGENT ALBER", roles: ["specialThanks"], made: [], cameo: "tora", face: "shadowDash" }
     ],
     roll: {
-      duration: 30.8,
+      duration: 45.6,
       loop: true,
       events: [
         { at: 0, type: "walk", who: "dompom" },
-        { at: 2.2, type: "hop", who: "preslar" },
-        { at: 4.4, type: "walk", who: "mcnamara", from: "right" },
-        { at: 6.6, type: "pace", who: "bass" },
-        { at: 8.8, type: "hop", who: "smith", from: "right" },
-        { at: 11, type: "float", who: "bustillos" },
-        { at: 13.2, type: "zip", who: "codemonkey" },
-        { at: 15.4, type: "float", who: "2d", from: "right" },
-        { at: 17.6, type: "hop", who: "mydifferentbeats" },
-        { at: 19.8, type: "walk", who: "brandon", from: "right" },
-        { at: 22, type: "pace", who: "benaquista" },
-        { at: 24.2, type: "hop", who: "jerren", from: "right" },
-        { at: 26.4, type: "zip", who: "alber" }
+        { at: 2.3, type: "hop", who: "preslar" },
+        { at: 5.4, type: "walk", who: "mcnamara" },
+        { at: 11.4, type: "pace", who: "bass" },
+        { at: 18.4, type: "hop", who: "smith" },
+        { at: 22.1, type: "float", who: "bustillos" },
+        { at: 26.5, type: "zip", who: "codemonkey" },
+        { at: 28, type: "float", who: "2d" },
+        { at: 30.6, type: "hop", who: "mydifferentbeats" },
+        { at: 32.5, type: "walk", who: "brandon" },
+        { at: 35, type: "pace", who: "benaquista" },
+        { at: 38.9, type: "hop", who: "jerren" },
+        { at: 42.6, type: "zip", who: "alber" }
       ]
     }
   };
@@ -6316,6 +6318,10 @@
   }
   // How long each motion takes to cross the floor, in seconds.
   var STAFF_MOTION_SECONDS = { walk: 6, hop: 5, pace: 7, float: 6, zip: 2.4 };
+  // How far above the floor the parade reaches: a face up to 24 high, lifted
+  // up to 14 by a hop or a float, then its role tag (up to 12) over it. The
+  // list above stops short of it, so a walker never draws over a name.
+  var STAFF_PARADE_HEADROOM = 24 + 14 + 2 + 12 + 2;
   function staffRole(id) {
     for (var i = 0; i < SHMUPX_STAFF.roles.length; i++) {
       if (SHMUPX_STAFF.roles[i].id === id) return SHMUPX_STAFF.roles[i];
@@ -6805,7 +6811,7 @@
           personCount += n;
         }
       });
-      var room = this.rollFloorY - 40 - y;
+      var room = this.rollFloorY - STAFF_PARADE_HEADROOM - y;
       var squeeze = Math.min(1, room / (roleCount * 13 + personCount * 14));
       var roleStep = Math.floor(13 * squeeze), personStep = Math.floor(14 * squeeze);
       var maxW = this.GW - 36;

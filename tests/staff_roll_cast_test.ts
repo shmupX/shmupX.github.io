@@ -190,3 +190,53 @@ Deno.test("Agent Alber is under SPECIAL THANKS, his face read from spriteX's sha
   assert(bundle.includes('rtdb: "atlases/shadow", cuts: { shadowDash: { of: "atlas_s7", x: 31 } }'));
   assert(bundle.includes("staffLoadRtdbSheet(self, sheet, settle)"));
 });
+
+// The parade as _drawRollStage places it: a walker's x, and the half width
+// of the wider of it and its role tag (8 px a letter in EN, 10 in JA).
+Deno.test("the parade's walkers and role tags never meet, at either card width", () => {
+  const { staff } = load();
+  const p0 = bundle.indexOf("  function staffMotionPose");
+  const p1 = bundle.indexOf("  var STAFF_LANGS", p0);
+  const m0 = bundle.indexOf("  var STAFF_MOTION_SECONDS");
+  const m1 = bundle.indexOf("\n", m0);
+  const { pose, sec } = new Function(
+    bundle.slice(m0, m1) + "\n" + bundle.slice(p0, p1) +
+      "\nreturn { pose: staffMotionPose, sec: STAFF_MOTION_SECONDS };",
+  )();
+  type Ev = { at: number; type: string; who: string; from?: string };
+  const half = (who: string) => {
+    const person = staff.people.find((p) => p.id === who)!;
+    const role = staff.roles.find((r) => r.id === person.roles[0])!;
+    return Math.max(16, Math.max(role.en.length * 8, (role.ja || "").length * 10) / 2);
+  };
+  const d = staff.roll.duration;
+  const xAt = (e: Ev, t: number, gw: number) => {
+    const local = ((t - e.at) % d + d) % d;
+    const k = local / (sec[e.type] || 6);
+    if (k >= 1) return null;
+    const p = pose(e.type, k);
+    const x = e.from === "right" ? gw - 26 - p.x * (gw - 52) : 26 + p.x * (gw - 52);
+    const h = half(e.who);
+    return Math.min(Math.max(x, 16 + h), gw - 16 - h);
+  };
+  const events = staff.roll.events as Ev[];
+  for (const gw of [224, 320]) {
+    for (let t = 0; t < d; t += 0.02) {
+      for (let i = 0; i < events.length; i++) {
+        for (let j = i + 1; j < events.length; j++) {
+          const a = xAt(events[i], t, gw), b = xAt(events[j], t, gw);
+          if (a === null || b === null) continue;
+          assert(
+            Math.abs(a - b) >= half(events[i].who) + half(events[j].who) + 4,
+            `${events[i].who} meets ${events[j].who} at ${t.toFixed(2)}s on a ${gw} card`,
+          );
+        }
+      }
+    }
+  }
+});
+
+Deno.test("the list stops short of the parade's tallest walker", () => {
+  assert(bundle.includes("var STAFF_PARADE_HEADROOM = 24 + 14 + 2 + 12 + 2;"));
+  assert(bundle.includes("var room = this.rollFloorY - STAFF_PARADE_HEADROOM - y;"));
+});
