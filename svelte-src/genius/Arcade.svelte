@@ -18,6 +18,11 @@
   // full size in front of it.
   import { onMount } from "svelte";
   import Box from "./Box.svelte";
+  import { SITE, site } from "./site.js";
+  // Off codemonkey.games, read the games list from the repo instead: GitHub's
+  // raw host allows cross-origin reads and codemonkey.games does not.
+  const MANIFEST_URL =
+    "https://raw.githubusercontent.com/shmupX/shmupX.github.io/main/static/games.manifest.json";
 
   let { guard = () => true, onplay = () => {}, onhover = () => {} } = $props();
 
@@ -39,10 +44,10 @@
     id: "launcher",
     title: "CODEMONKEY.GAMES",
     sub: "THE LAUNCHER",
-    url: "/",
+    url: site("/"),
     tone: "oklch(0.86 0.22 130)",
     wide: true,
-    icon: "/icons/logo-dark.png",
+    icon: site("/icons/logo-dark.png"),
   };
 
   let games = $state([]);
@@ -66,12 +71,12 @@
     const [keys, aliases, manifest] = await Promise.all([
       getJson(`${DB}/levels.json?shallow=true`),
       getJson(`${DB}/levelAliases.json`).catch(() => ({})),
-      getJson("/games.manifest.json").catch(() => ({})),
+      getJson(SITE ? MANIFEST_URL : "/games.manifest.json").catch(() => ({})),
     ]);
     const names = { ...BUILTIN_ALIASES, ...(aliases ?? {}) };
     const icons = {};
     for (const g of [...(manifest.games ?? []), ...(manifest.eshop ?? [])]) {
-      if (g?.id && g.icon) icons[g.id] = g.icon;
+      if (g?.id && g.icon) icons[g.id] = g.icon.startsWith("/") ? site(g.icon) : g.icon;
     }
     const list = await Promise.all(
       Object.keys(keys ?? {}).map(async (key) => {
@@ -85,7 +90,7 @@
           id: key,
           title: String(title || short || key).toUpperCase(),
           sub: `${short && short.length < slug.length ? short : slug}.codemonkey.games`,
-          url: `/games/2028-ai?level=${encodeURIComponent(key)}`,
+          url: site(`/games/2028-ai?level=${encodeURIComponent(key)}`),
           tone: toneOf(key),
           icon,
         };
