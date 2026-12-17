@@ -194,6 +194,12 @@ export const SECTIONS: LicenseSection[] = [
         source: "https://github.com/preactjs/preact-render-to-string",
       },
       {
+        name: "QR Code generator library",
+        copyright: "Copyright (c) Project Nayuki. (MIT License)",
+        use: "the prize-claim QR code in the game",
+        source: "https://github.com/nayuki/QR-Code-generator",
+      },
+      {
         name: "QuickJS",
         copyright:
           "Copyright (c) 2017-2021 Fabrice Bellard, Copyright (c) 2017-2021 Charlie Gordon",

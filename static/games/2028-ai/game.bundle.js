@@ -3916,14 +3916,18 @@
     document.cookie = encodeURIComponent(key) + "=" + encodeURIComponent(String(Math.floor(at))) + ";path=/;max-age=" + String(oneYearSeconds);
   }
   // `holder`, on today's board only, names the browser that raised it, for
-  // the daily world champion (championHolder).
-  function createScorePayload(firebaseNamespace, score, holder) {
+  // the daily world champion (championHolder). `claim`, on the all-time
+  // board only, is the id of the device that played it (PRIZE CLAIM).
+  function createScorePayload(firebaseNamespace, score, holder, claim) {
     const payload = {
       value: normalizeScore(score),
       updatedAt: firebaseNamespace.database.ServerValue.TIMESTAMP
     };
     if (holder) {
       payload.holder = holder;
+    }
+    if (claim) {
+      payload.claim = claim;
     }
     return payload;
   }
@@ -3955,6 +3959,193 @@
       }));
     } catch (_e) {
     }
+  }
+  // PRIZE CLAIM: who set the board's score. A prize contest (readContest)
+  // pays whoever set its all-time best, and the board held only the number:
+  // nothing said which phone or browser played it. So every device keeps a
+  // key of its own, an ECDSA P-256 pair made with the browser's Web Crypto
+  // the first time it raises a board, kept in localStorage
+  // (shmupx_claim_key_v1, one for the whole origin, every game). Its id is
+  // the SHA-256 of the public key, base64url (43 chars), and a raise of the
+  // all-time board writes that id beside the score as `claim`. The key
+  // itself never leaves the device; the id alone proves nothing, so it can
+  // sit on the public board.
+  //
+  // To claim, the device signs a message (claimMessage: the game, a code the
+  // host sent, the score, where to pay) and shows it as a QR and a link to
+  // codemonkey.games/claim/ (static/claim/index.html), which checks the
+  // signature against the public key, the key's id against the board's
+  // `claim`, and the score against the board's. Both sides then show the
+  // same read-back code (a hash of the signature), so the player knows the
+  // host has checked their claim and the host knows the player made it.
+  // The short form of an id (claimCode, XXXX-XXXX) is for reading aloud;
+  // the checks compare the whole id.
+  var CLAIM_STORE = "shmupx_claim_key_v1";
+  var CLAIM_PAGE = "https://codemonkey.games/claim/";
+  var CLAIM_ID = /^[A-Za-z0-9_-]{43}$/;
+  var CLAIM_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  var claimKeyPromise = null;
+  // This device's id once its key has loaded (deviceClaim), for the title's
+  // per-frame check (isClaimHolder).
+  var deviceClaimId = null;
+  function claimSubtle() {
+    const c = globalThis.crypto;
+    return c && c.subtle && typeof c.subtle.sign === "function" ? c.subtle : null;
+  }
+  function claimB64(bytes) {
+    const b = new Uint8Array(bytes);
+    let s = "";
+    for (let i = 0; i < b.length; i += 1) s += String.fromCharCode(b[i]);
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function claimBytes(text) {
+    const t = String(text);
+    const s = atob(t.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((t.length + 3) % 4));
+    const out = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i += 1) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  // The first 40 bits of a hash as 8 Crockford base32 characters, XXXX-XXXX.
+  function claimCode(bytes) {
+    const b = new Uint8Array(bytes);
+    let acc = 0;
+    let bits = 0;
+    let out = "";
+    for (let i = 0; i < 5; i += 1) {
+      acc = (acc << 8 | b[i]) & 4095;
+      bits += 8;
+      while (bits >= 5) {
+        bits -= 5;
+        out += CLAIM_ALPHABET[acc >> bits & 31];
+      }
+    }
+    return out.slice(0, 4) + "-" + out.slice(4);
+  }
+  function claimIdCode(id) {
+    return typeof id === "string" && CLAIM_ID.test(id) ? claimCode(claimBytes(id)) : "";
+  }
+  // A host's code as typed: Crockford's reading (O is 0, I and L are 1),
+  // letters and digits only.
+  function normalizeClaimChallenge(text) {
+    return String(text == null ? "" : text).toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1").replace(/[^0-9A-Z]/g, "").slice(0, 12);
+  }
+  function normalizeClaimPayTo(text) {
+    return String(text == null ? "" : text).replace(/\s+/g, " ").trim().slice(0, 40);
+  }
+  function claimMessage(gameId, challenge, value, payTo) {
+    return ["shmupx-claim-v1", gameId, challenge, String(value), payTo].join("\n");
+  }
+  // This device's key: { key, raw, id, code, kept }, or null where Web Crypto
+  // is missing. `kept` is false when localStorage would not hold it (private
+  // browsing): such a key dies with the page, so nothing is written with it.
+  function deviceClaim() {
+    if (!claimKeyPromise) {
+      claimKeyPromise = loadDeviceClaim().then((claim) => {
+        deviceClaimId = claim ? claim.id : null;
+        return claim;
+      }).catch(() => null);
+    }
+    return claimKeyPromise;
+  }
+  async function loadDeviceClaim() {
+    const subtle = claimSubtle();
+    if (!subtle) return null;
+    const alg = { name: "ECDSA", namedCurve: "P-256" };
+    let jwk = null;
+    try {
+      jwk = JSON.parse(localStorage.getItem(CLAIM_STORE) || "null");
+    } catch (_e) {
+      jwk = null;
+    }
+    let kept = !!(jwk && jwk.d && jwk.x && jwk.y);
+    if (!kept) {
+      const pair = await subtle.generateKey(alg, true, ["sign", "verify"]);
+      const made = await subtle.exportKey("jwk", pair.privateKey);
+      jwk = { kty: "EC", crv: "P-256", d: made.d, x: made.x, y: made.y };
+      try {
+        localStorage.setItem(CLAIM_STORE, JSON.stringify(jwk));
+        kept = localStorage.getItem(CLAIM_STORE) === JSON.stringify(jwk);
+      } catch (_e) {
+        kept = false;
+      }
+    }
+    const key = await subtle.importKey("jwk", { kty: "EC", crv: "P-256", d: jwk.d, x: jwk.x, y: jwk.y, ext: false }, alg, false, ["sign"]);
+    const raw = new Uint8Array(65);
+    raw[0] = 4;
+    raw.set(claimBytes(jwk.x), 1);
+    raw.set(claimBytes(jwk.y), 33);
+    const hash = await subtle.digest("SHA-256", raw);
+    return { key, raw, id: claimB64(hash), code: claimCode(hash), kept };
+  }
+  function hasStoredClaimKey() {
+    try {
+      return localStorage.getItem(CLAIM_STORE) !== null;
+    } catch (_e) {
+      return false;
+    }
+  }
+  // The id a raise writes: this device's, when its key is kept, else none.
+  function claimForRaise() {
+    return deviceClaim().then((claim) => claim && claim.kept ? claim.id : null);
+  }
+  // The all-time record's `claim`, as last read or raised.
+  function noteBoardClaim(record) {
+    gameState.boardClaim = record && typeof record === "object" && typeof record.claim === "string" && CLAIM_ID.test(record.claim) ? record.claim : null;
+    return gameState.boardClaim;
+  }
+  function isClaimHolder() {
+    return !!deviceClaimId && gameState.boardClaim === deviceClaimId;
+  }
+  // Whether this device played the board's best: its id is on it, or the
+  // board names no device and this device's best, played inside the window,
+  // is the board's number (a best set by a bundle from before claims).
+  function playedBoardBest() {
+    if (isClaimHolder()) return true;
+    const c = gameState.contest;
+    const board = normalizeScore(gameState.remoteHighScore);
+    const stamp = readLocalBestStamp();
+    return !gameState.boardClaim && board > 0 && normalizeScore(gameState.localHighScore) === board && !!c && stamp >= c.startAt && stamp < c.endAt;
+  }
+  // A board best set before claims existed takes this device's id once,
+  // when this device played it (playedBoardBest) and the number is still
+  // the same. The transaction leaves the record alone otherwise.
+  function attachClaimToBoard(path, value, epoch) {
+    return deviceClaim().then((claim) => {
+      const ref = claim && claim.kept ? refFor(path) : null;
+      if (!ref) return null;
+      return ref.transaction((current) => {
+        if (current === null) return null;
+        if (!current || typeof current !== "object" || current.claim || extractScore(current) !== value) return;
+        return Object.assign({}, current, { claim: claim.id });
+      }).then((result) => {
+        if (epoch === scoreEpoch && result && result.snapshot) noteBoardClaim(result.snapshot.val());
+        return gameState.boardClaim;
+      });
+    }).catch(() => null);
+  }
+  // The score a claim names: the board's when this device holds it, else
+  // this device's own best.
+  function claimValue() {
+    return isClaimHolder() ? normalizeScore(gameState.remoteHighScore) : normalizeScore(gameState.localHighScore);
+  }
+  // Sign a claim: { url, ack, value, code, gameId } for the claim panel.
+  function makeClaim(challenge, payTo) {
+    const c = normalizeClaimChallenge(challenge);
+    const pay = normalizeClaimPayTo(payTo);
+    return deviceClaim().then((claim) => {
+      if (!claim) throw new Error("This browser can't make a claim (no Web Crypto).");
+      const subtle = claimSubtle();
+      const enc = new TextEncoder();
+      const gameId = resolveGameId() || "";
+      const value = claimValue();
+      return subtle.sign({ name: "ECDSA", hash: "SHA-256" }, claim.key, enc.encode(claimMessage(gameId, c, value, pay))).then((sig) => {
+        const s = claimB64(sig);
+        return subtle.digest("SHA-256", enc.encode("shmupx-ack-v1\n" + s)).then((ack) => {
+          const q = new URLSearchParams({ g: gameId, v: String(value), c, p: pay, k: claimB64(claim.raw), s });
+          return { url: CLAIM_PAGE + "?" + q.toString(), ack: claimCode(ack), value, code: claim.code, gameId, kept: claim.kept };
+        });
+      });
+    });
   }
   function ensureDatabase() {
     const firebaseNamespace = getFirebaseNamespace();
@@ -4131,7 +4322,9 @@
       }
       const contest = readContest(meta);
       gameState.contest = contest;
-      const remoteScore = boardScoreInContest(snapshot && typeof snapshot.val === "function" ? snapshot.val() : 0, contest);
+      const record = snapshot && typeof snapshot.val === "function" ? snapshot.val() : 0;
+      const remoteScore = boardScoreInContest(record, contest);
+      noteBoardClaim(remoteScore > 0 ? record : null);
       if (contest) {
         // A local best not played inside the window stays on the device.
         const kept = normalizeScore(gameState.localHighScore);
@@ -4155,6 +4348,11 @@
         const localBest = normalizeScore(gameState.localHighScore);
         if (localBest > remoteScore && contestOpen(contest)) {
           return submitHighScore(localBest, { daily: false }).then(() => normalizeScore(gameState.highScore));
+        }
+        // A contest best this device played before claims existed takes
+        // its id now (attachClaimToBoard), in the background.
+        if (contest && playedBoardBest() && !isClaimHolder()) {
+          attachClaimToBoard(paths.allTime, remoteScore, epoch);
         }
         return normalizeScore(gameState.highScore);
       });
@@ -4206,6 +4404,7 @@
     gameState.godHighScore = 0;
     godScoreDay = null;
     gameState.contest = null;
+    gameState.boardClaim = null;
     gameState.localBestOffBoard = 0;
     setScoreSyncStatus("idle");
   }
@@ -4251,7 +4450,7 @@
   }
   // `onHeld` runs when the board the transaction committed is this run's
   // and names `holder`: an equal score already there keeps its own.
-  function raiseBoard(path, candidate, firebaseNamespace, holder, onHeld, contest) {
+  function raiseBoard(path, candidate, firebaseNamespace, holder, onHeld, contest, claim) {
     const ref = refFor(path);
     if (!ref) {
       return Promise.resolve(candidate);
@@ -4261,9 +4460,13 @@
       if (candidate <= currentScore) {
         return currentValue;
       }
-      return createScorePayload(firebaseNamespace, candidate, holder);
+      return createScorePayload(firebaseNamespace, candidate, holder, claim);
     }).then((result) => {
       const board = result && result.snapshot ? result.snapshot.val() : null;
+      // The all-time board (the one raised with a claim) says who holds it.
+      if (claim !== void 0 && board) {
+        noteBoardClaim(board);
+      }
       if (holder && onHeld && board && board.holder === holder && extractScore(board) === candidate) {
         onHeld();
       }
@@ -4323,7 +4526,7 @@
     if (getFirebaseConfig()) {
       setScoreSyncStatus("saving");
     }
-    return whenFirebaseNamespace().then((firebaseNamespace) => {
+    return Promise.all([whenFirebaseNamespace(), claimForRaise()]).then(([firebaseNamespace, claim]) => {
       if (epoch !== scoreEpoch) {
         return normalizeScore(gameState.highScore);
       }
@@ -4339,7 +4542,7 @@
       const contest = gameState.contest || null;
       const countsForAllTime = contestOpen(contest);
       return Promise.allSettled([
-        countsForAllTime ? raiseBoard(paths.allTime, candidate, firebaseNamespace, null, null, contest) : Promise.resolve(normalizeScore(gameState.remoteHighScore)),
+        countsForAllTime ? raiseBoard(paths.allTime, candidate, firebaseNamespace, null, null, contest, claim) : Promise.resolve(normalizeScore(gameState.remoteHighScore)),
         raiseDaily ? raiseBoard(paths.daily, candidate, firebaseNamespace, holder, () => {
           if (epoch === scoreEpoch) {
             announceDailyBest(gameId, paths.daily, candidate, holder);
@@ -5854,6 +6057,189 @@
   function getHighScoreSyncTint() {
     const status = typeof gameState.scoreSyncStatus === "string" ? gameState.scoreSyncStatus : "idle";
     return SYNC_TINT[status] || SYNC_TINT.idle;
+  }
+
+  // PRIZE CLAIM panel (makeClaim): opened from the title's CLAIM PRIZE
+  // button, shown to the device that played the board's best during or
+  // after a contest (playedBoardBest), or by ?claim=1 on any device. Plain
+  // DOM over the canvas, built on first open and removed with the title.
+  // The QR encoder is Project Nayuki's QR Code generator (MIT), minified
+  // here so the installed apps get it with the bundle; it runs only when a
+  // claim is made.
+  var claimPanel = null;
+  var claimAskedDone = false;
+  var CLAIM_GOLD = "#ffd24a";
+  function claimQr() {
+    if (!claimQr.lib) {
+      claimQr.lib = (function() {
+        /*! QR Code generator library (TypeScript), Copyright (c) Project Nayuki. MIT License. https://www.nayuki.io/page/qr-code-generator-library */
+        "use strict";var __qr=(()=>{var M=Object.defineProperty;var P=Object.getOwnPropertyDescriptor;var I=Object.getOwnPropertyNames;var S=Object.prototype.hasOwnProperty;var B=(p,s,d)=>s in p?M(p,s,{enumerable:!0,configurable:!0,writable:!0,value:d}):p[s]=d;var O=(p,s)=>{for(var d in s)M(p,d,{get:s[d],enumerable:!0})},z=(p,s,d,A)=>{if(s&&typeof s=="object"||typeof s=="function")for(let c of I(s))!S.call(p,c)&&c!==d&&M(p,c,{get:()=>s[c],enumerable:!(A=P(s,c))||A.enumerable});return p};var F=p=>z(M({},"__esModule",{value:!0}),p);var y=(p,s,d)=>B(p,typeof s!="symbol"?s+"":s,d);var L={};O(L,{qrcodegen:()=>E});var E;(N=>{const o=class o{constructor(t,e,i,r){this.version=t;this.errorCorrectionLevel=e;y(this,"size");y(this,"mask");y(this,"modules",[]);y(this,"isFunction",[]);if(t<o.MIN_VERSION||t>o.MAX_VERSION)throw new RangeError("Version value out of range");if(r<-1||r>7)throw new RangeError("Mask value out of range");this.size=t*4+17;let n=[];for(let a=0;a<this.size;a++)n.push(!1);for(let a=0;a<this.size;a++)this.modules.push(n.slice()),this.isFunction.push(n.slice());this.drawFunctionPatterns();const l=this.addEccAndInterleave(i);if(this.drawCodewords(l),r==-1){let a=1e9;for(let f=0;f<8;f++){this.applyMask(f),this.drawFormatBits(f);const u=this.getPenaltyScore();u<a&&(r=f,a=u),this.applyMask(f)}}A(0<=r&&r<=7),this.mask=r,this.applyMask(r),this.drawFormatBits(r),this.isFunction=[]}static encodeText(t,e){const i=N.QrSegment.makeSegments(t);return o.encodeSegments(i,e)}static encodeBinary(t,e){const i=N.QrSegment.makeBytes(t);return o.encodeSegments([i],e)}static encodeSegments(t,e,i=1,r=40,n=-1,l=!0){if(!(o.MIN_VERSION<=i&&i<=r&&r<=o.MAX_VERSION)||n<-1||n>7)throw new RangeError("Invalid value");let a,f;for(a=i;;a++){const b=o.getNumDataCodewords(a,e)*8,m=c.getTotalBits(t,a);if(m<=b){f=m;break}if(a>=r)throw new RangeError("Data too long")}for(const b of[o.Ecc.MEDIUM,o.Ecc.QUARTILE,o.Ecc.HIGH])l&&f<=o.getNumDataCodewords(a,b)*8&&(e=b);let u=[];for(const b of t){s(b.mode.modeBits,4,u),s(b.numChars,b.mode.numCharCountBits(a),u);for(const m of b.getData())u.push(m)}A(u.length==f);const R=o.getNumDataCodewords(a,e)*8;A(u.length<=R),s(0,Math.min(4,R-u.length),u),s(0,(8-u.length%8)%8,u),A(u.length%8==0);for(let b=236;u.length<R;b^=253)s(b,8,u);let g=[];for(;g.length*8<u.length;)g.push(0);return u.forEach((b,m)=>g[m>>>3]|=b<<7-(m&7)),new o(a,e,g,n)}getModule(t,e){return 0<=t&&t<this.size&&0<=e&&e<this.size&&this.modules[e][t]}drawFunctionPatterns(){for(let e=0;e<this.size;e++)this.setFunctionModule(6,e,e%2==0),this.setFunctionModule(e,6,e%2==0);this.drawFinderPattern(3,3),this.drawFinderPattern(this.size-4,3),this.drawFinderPattern(3,this.size-4);const t=this.getAlignmentPatternPositions();t.forEach((e,i)=>{t.forEach((r,n)=>{i==0&&n==0||i==0&&n==t.length-1||i==t.length-1&&n==0||this.drawAlignmentPattern(e,r)})}),this.drawFormatBits(0),this.drawVersion()}drawFormatBits(t){const e=this.errorCorrectionLevel.formatBits<<3|t;let i=e;for(let n=0;n<10;n++)i=i<<1^(i>>>9)*1335;const r=(e<<10|i)^21522;A(r>>>15==0);for(let n=0;n<=5;n++)this.setFunctionModule(8,n,d(r,n));this.setFunctionModule(8,7,d(r,6)),this.setFunctionModule(8,8,d(r,7)),this.setFunctionModule(7,8,d(r,8));for(let n=9;n<15;n++)this.setFunctionModule(14-n,8,d(r,n));for(let n=0;n<8;n++)this.setFunctionModule(this.size-1-n,8,d(r,n));for(let n=8;n<15;n++)this.setFunctionModule(8,this.size-15+n,d(r,n));this.setFunctionModule(8,this.size-8,!0)}drawVersion(){if(this.version<7)return;let t=this.version;for(let i=0;i<12;i++)t=t<<1^(t>>>11)*7973;const e=this.version<<12|t;A(e>>>18==0);for(let i=0;i<18;i++){const r=d(e,i),n=this.size-11+i%3,l=Math.floor(i/3);this.setFunctionModule(n,l,r),this.setFunctionModule(l,n,r)}}drawFinderPattern(t,e){for(let i=-4;i<=4;i++)for(let r=-4;r<=4;r++){const n=Math.max(Math.abs(r),Math.abs(i)),l=t+r,a=e+i;0<=l&&l<this.size&&0<=a&&a<this.size&&this.setFunctionModule(l,a,n!=2&&n!=4)}}drawAlignmentPattern(t,e){for(let i=-2;i<=2;i++)for(let r=-2;r<=2;r++)this.setFunctionModule(t+r,e+i,Math.max(Math.abs(r),Math.abs(i))!=1)}setFunctionModule(t,e,i){this.modules[e][t]=i,this.isFunction[e][t]=!0}addEccAndInterleave(t){const e=this.version,i=this.errorCorrectionLevel;if(t.length!=o.getNumDataCodewords(e,i))throw new RangeError("Invalid argument");const r=o.NUM_ERROR_CORRECTION_BLOCKS[i.ordinal][e],n=o.ECC_CODEWORDS_PER_BLOCK[i.ordinal][e],l=Math.floor(o.getNumRawDataModules(e)/8),a=r-l%r,f=Math.floor(l/r);let u=[];const R=o.reedSolomonComputeDivisor(n);for(let b=0,m=0;b<r;b++){let C=t.slice(m,m+f-n+(b<a?0:1));m+=C.length;const v=o.reedSolomonComputeRemainder(C,R);b<a&&C.push(0),u.push(C.concat(v))}let g=[];for(let b=0;b<u[0].length;b++)u.forEach((m,C)=>{(b!=f-n||C>=a)&&g.push(m[b])});return A(g.length==l),g}drawCodewords(t){if(t.length!=Math.floor(o.getNumRawDataModules(this.version)/8))throw new RangeError("Invalid argument");let e=0;for(let i=this.size-1;i>=1;i-=2){i==6&&(i=5);for(let r=0;r<this.size;r++)for(let n=0;n<2;n++){const l=i-n,f=(i+1&2)==0?this.size-1-r:r;!this.isFunction[f][l]&&e<t.length*8&&(this.modules[f][l]=d(t[e>>>3],7-(e&7)),e++)}}A(e==t.length*8)}applyMask(t){if(t<0||t>7)throw new RangeError("Mask value out of range");for(let e=0;e<this.size;e++)for(let i=0;i<this.size;i++){let r;switch(t){case 0:r=(i+e)%2==0;break;case 1:r=e%2==0;break;case 2:r=i%3==0;break;case 3:r=(i+e)%3==0;break;case 4:r=(Math.floor(i/3)+Math.floor(e/2))%2==0;break;case 5:r=i*e%2+i*e%3==0;break;case 6:r=(i*e%2+i*e%3)%2==0;break;case 7:r=((i+e)%2+i*e%3)%2==0;break;default:throw new Error("Unreachable")}!this.isFunction[e][i]&&r&&(this.modules[e][i]=!this.modules[e][i])}}getPenaltyScore(){let t=0;for(let n=0;n<this.size;n++){let l=!1,a=0,f=[0,0,0,0,0,0,0];for(let u=0;u<this.size;u++)this.modules[n][u]==l?(a++,a==5?t+=o.PENALTY_N1:a>5&&t++):(this.finderPenaltyAddHistory(a,f),l||(t+=this.finderPenaltyCountPatterns(f)*o.PENALTY_N3),l=this.modules[n][u],a=1);t+=this.finderPenaltyTerminateAndCount(l,a,f)*o.PENALTY_N3}for(let n=0;n<this.size;n++){let l=!1,a=0,f=[0,0,0,0,0,0,0];for(let u=0;u<this.size;u++)this.modules[u][n]==l?(a++,a==5?t+=o.PENALTY_N1:a>5&&t++):(this.finderPenaltyAddHistory(a,f),l||(t+=this.finderPenaltyCountPatterns(f)*o.PENALTY_N3),l=this.modules[u][n],a=1);t+=this.finderPenaltyTerminateAndCount(l,a,f)*o.PENALTY_N3}for(let n=0;n<this.size-1;n++)for(let l=0;l<this.size-1;l++){const a=this.modules[n][l];a==this.modules[n][l+1]&&a==this.modules[n+1][l]&&a==this.modules[n+1][l+1]&&(t+=o.PENALTY_N2)}let e=0;for(const n of this.modules)e=n.reduce((l,a)=>l+(a?1:0),e);const i=this.size*this.size,r=Math.ceil(Math.abs(e*20-i*10)/i)-1;return A(0<=r&&r<=9),t+=r*o.PENALTY_N4,A(0<=t&&t<=2568888),t}getAlignmentPatternPositions(){if(this.version==1)return[];{const t=Math.floor(this.version/7)+2,e=Math.floor((this.version*8+t*3+5)/(t*4-4))*2;let i=[6];for(let r=this.size-7;i.length<t;r-=e)i.splice(1,0,r);return i}}static getNumRawDataModules(t){if(t<o.MIN_VERSION||t>o.MAX_VERSION)throw new RangeError("Version number out of range");let e=(16*t+128)*t+64;if(t>=2){const i=Math.floor(t/7)+2;e-=(25*i-10)*i-55,t>=7&&(e-=36)}return A(208<=e&&e<=29648),e}static getNumDataCodewords(t,e){return Math.floor(o.getNumRawDataModules(t)/8)-o.ECC_CODEWORDS_PER_BLOCK[e.ordinal][t]*o.NUM_ERROR_CORRECTION_BLOCKS[e.ordinal][t]}static reedSolomonComputeDivisor(t){if(t<1||t>255)throw new RangeError("Degree out of range");let e=[];for(let r=0;r<t-1;r++)e.push(0);e.push(1);let i=1;for(let r=0;r<t;r++){for(let n=0;n<e.length;n++)e[n]=o.reedSolomonMultiply(e[n],i),n+1<e.length&&(e[n]^=e[n+1]);i=o.reedSolomonMultiply(i,2)}return e}static reedSolomonComputeRemainder(t,e){let i=e.map(r=>0);for(const r of t){const n=r^i.shift();i.push(0),e.forEach((l,a)=>i[a]^=o.reedSolomonMultiply(l,n))}return i}static reedSolomonMultiply(t,e){if(t>>>8||e>>>8)throw new RangeError("Byte out of range");let i=0;for(let r=7;r>=0;r--)i=i<<1^(i>>>7)*285,i^=(e>>>r&1)*t;return A(i>>>8==0),i}finderPenaltyCountPatterns(t){const e=t[1];A(e<=this.size*3);const i=e>0&&t[2]==e&&t[3]==e*3&&t[4]==e&&t[5]==e;return(i&&t[0]>=e*4&&t[6]>=e?1:0)+(i&&t[6]>=e*4&&t[0]>=e?1:0)}finderPenaltyTerminateAndCount(t,e,i){return t&&(this.finderPenaltyAddHistory(e,i),e=0),e+=this.size,this.finderPenaltyAddHistory(e,i),this.finderPenaltyCountPatterns(i)}finderPenaltyAddHistory(t,e){e[0]==0&&(t+=this.size),e.pop(),e.unshift(t)}};y(o,"MIN_VERSION",1),y(o,"MAX_VERSION",40),y(o,"PENALTY_N1",3),y(o,"PENALTY_N2",3),y(o,"PENALTY_N3",40),y(o,"PENALTY_N4",10),y(o,"ECC_CODEWORDS_PER_BLOCK",[[-1,7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,28,28,28,28,30,30,26,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[-1,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,26,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28],[-1,13,22,18,26,18,24,18,22,20,24,28,26,24,20,30,24,28,28,26,30,28,30,30,30,30,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[-1,17,28,22,16,22,28,26,26,24,28,24,28,22,24,24,30,28,28,26,28,30,24,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30]]),y(o,"NUM_ERROR_CORRECTION_BLOCKS",[[-1,1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6,6,6,7,8,8,9,9,10,12,12,12,13,14,15,16,17,18,19,19,20,21,22,24,25],[-1,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,17,17,18,20,21,23,25,26,28,29,31,33,35,37,38,40,43,45,47,49],[-1,1,1,2,2,4,4,6,6,8,8,8,10,12,16,12,17,16,18,21,20,23,23,25,27,29,34,34,35,38,40,43,45,48,51,53,56,59,62,65,68],[-1,1,1,2,4,4,4,5,6,8,8,11,11,16,16,18,16,19,21,25,25,25,34,30,32,35,37,40,42,45,48,51,54,57,60,63,66,70,74,77,81]]);let p=o;N.QrCode=o;function s(w,t,e){if(t<0||t>31||w>>>t)throw new RangeError("Value out of range");for(let i=t-1;i>=0;i--)e.push(w>>>i&1)}function d(w,t){return(w>>>t&1)!=0}function A(w){if(!w)throw new Error("Assertion error")}const h=class h{constructor(t,e,i){this.mode=t;this.numChars=e;this.bitData=i;if(e<0)throw new RangeError("Invalid argument");this.bitData=i.slice()}static makeBytes(t){let e=[];for(const i of t)s(i,8,e);return new h(h.Mode.BYTE,t.length,e)}static makeNumeric(t){if(!h.isNumeric(t))throw new RangeError("String contains non-numeric characters");let e=[];for(let i=0;i<t.length;){const r=Math.min(t.length-i,3);s(parseInt(t.substring(i,i+r),10),r*3+1,e),i+=r}return new h(h.Mode.NUMERIC,t.length,e)}static makeAlphanumeric(t){if(!h.isAlphanumeric(t))throw new RangeError("String contains unencodable characters in alphanumeric mode");let e=[],i;for(i=0;i+2<=t.length;i+=2){let r=h.ALPHANUMERIC_CHARSET.indexOf(t.charAt(i))*45;r+=h.ALPHANUMERIC_CHARSET.indexOf(t.charAt(i+1)),s(r,11,e)}return i<t.length&&s(h.ALPHANUMERIC_CHARSET.indexOf(t.charAt(i)),6,e),new h(h.Mode.ALPHANUMERIC,t.length,e)}static makeSegments(t){return t==""?[]:h.isNumeric(t)?[h.makeNumeric(t)]:h.isAlphanumeric(t)?[h.makeAlphanumeric(t)]:[h.makeBytes(h.toUtf8ByteArray(t))]}static makeEci(t){let e=[];if(t<0)throw new RangeError("ECI assignment value out of range");if(t<128)s(t,8,e);else if(t<16384)s(2,2,e),s(t,14,e);else if(t<1e6)s(6,3,e),s(t,21,e);else throw new RangeError("ECI assignment value out of range");return new h(h.Mode.ECI,0,e)}static isNumeric(t){return h.NUMERIC_REGEX.test(t)}static isAlphanumeric(t){return h.ALPHANUMERIC_REGEX.test(t)}getData(){return this.bitData.slice()}static getTotalBits(t,e){let i=0;for(const r of t){const n=r.mode.numCharCountBits(e);if(r.numChars>=1<<n)return 1/0;i+=4+n+r.bitData.length}return i}static toUtf8ByteArray(t){t=encodeURI(t);let e=[];for(let i=0;i<t.length;i++)t.charAt(i)!="%"?e.push(t.charCodeAt(i)):(e.push(parseInt(t.substring(i+1,i+3),16)),i+=2);return e}};y(h,"NUMERIC_REGEX",/^[0-9]*$/),y(h,"ALPHANUMERIC_REGEX",/^[A-Z0-9 $%*+.\/:-]*$/),y(h,"ALPHANUMERIC_CHARSET","0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:");let c=h;N.QrSegment=h})(E||(E={}));(s=>{let p;(A=>{const c=class c{constructor(o,h){this.ordinal=o;this.formatBits=h}};y(c,"LOW",new c(0,1)),y(c,"MEDIUM",new c(1,0)),y(c,"QUARTILE",new c(2,3)),y(c,"HIGH",new c(3,2));let d=c;A.Ecc=c})(p=s.QrCode||(s.QrCode={}))})(E||(E={}));(s=>{let p;(A=>{const c=class c{constructor(o,h){this.modeBits=o;this.numBitsCharCount=h}numCharCountBits(o){return this.numBitsCharCount[Math.floor((o+7)/17)]}};y(c,"NUMERIC",new c(1,[10,12,14])),y(c,"ALPHANUMERIC",new c(2,[9,11,13])),y(c,"BYTE",new c(4,[8,16,16])),y(c,"KANJI",new c(8,[8,10,12])),y(c,"ECI",new c(7,[0,0,0]));let d=c;A.Mode=c})(p=s.QrSegment||(s.QrSegment={}))})(E||(E={}));return F(L);})();
+        return __qr.qrcodegen;
+      })();
+    }
+    return claimQr.lib;
+  }
+  function drawClaimQr(canvas, text) {
+    const qrcodegen = claimQr();
+    const qr = qrcodegen.QrCode.encodeText(text, qrcodegen.QrCode.Ecc.LOW);
+    const border = 4;
+    const cells = qr.size + border * 2;
+    const scale = Math.max(2, Math.floor(260 / cells));
+    canvas.width = canvas.height = cells * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#000000";
+    for (let y = 0; y < qr.size; y += 1) {
+      for (let x = 0; x < qr.size; x += 1) {
+        if (qr.getModule(x, y)) ctx.fillRect((x + border) * scale, (y + border) * scale, scale, scale);
+      }
+    }
+  }
+  function claimEl(tag, css, text) {
+    const el = document.createElement(tag);
+    if (css) el.style.cssText = css;
+    if (text != null) el.textContent = text;
+    return el;
+  }
+  function claimButtonEl(label, primary) {
+    return claimEl("button", "font:bold 14px Arial,sans-serif;letter-spacing:.06em;padding:10px 14px;border:2px solid " + CLAIM_GOLD + ";background:" + (primary ? CLAIM_GOLD : "#000") + ";color:" + (primary ? "#000" : CLAIM_GOLD) + ";cursor:pointer;", label);
+  }
+  function claimStatusText() {
+    const board = normalizeScore(gameState.remoteHighScore);
+    if (!gameState.contest) return "This game runs no contest right now.";
+    if (isClaimHolder()) return "This device holds the WORLD BEST: " + board.toLocaleString("en-US") + ".";
+    if (playedBoardBest()) return "This device played the WORLD BEST (" + board.toLocaleString("en-US") + "). Its ID goes on the board the next time the game loads online.";
+    if (gameState.boardClaim) return "The WORLD BEST (" + board.toLocaleString("en-US") + ") was set on another device, ID " + claimIdCode(gameState.boardClaim) + ".";
+    return board > 0 ? "The WORLD BEST (" + board.toLocaleString("en-US") + ") names no device yet." : "No WORLD BEST yet.";
+  }
+  function closeClaimPanel() {
+    if (claimPanel) {
+      claimPanel.remove();
+      claimPanel = null;
+    }
+  }
+  function openClaimPanel() {
+    if (typeof document === "undefined" || claimPanel) return;
+    const wrap = claimEl("div", "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.92);color:#fff;overflow:auto;-webkit-overflow-scrolling:touch;font:14px/1.45 Arial,sans-serif;");
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-label", "Prize claim");
+    // The game listens for keys on the window (ENTER starts it, and its keys
+    // swallow SPACE): typing here stays here.
+    ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach((type) => wrap.addEventListener(type, (e) => e.stopPropagation()));
+    const box = claimEl("div", "max-width:420px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));display:grid;gap:12px;");
+    wrap.appendChild(box);
+    const head = claimEl("div", "display:flex;justify-content:space-between;align-items:center;gap:8px;");
+    head.appendChild(claimEl("div", "font:900 20px Arial,sans-serif;letter-spacing:.14em;color:" + CLAIM_GOLD + ";", "PRIZE CLAIM"));
+    const close = claimButtonEl("CLOSE", false);
+    close.addEventListener("click", closeClaimPanel);
+    head.appendChild(close);
+    box.appendChild(head);
+    const idLine = claimEl("div", "font:bold 13px monospace;letter-spacing:.08em;color:#ccc;", "THIS DEVICE  …");
+    box.appendChild(idLine);
+    const status = claimEl("div", "color:#fff;", claimStatusText());
+    box.appendChild(status);
+    const field = (label, placeholder, max) => {
+      const l = claimEl("label", "display:grid;gap:4px;font-size:12px;letter-spacing:.08em;color:#ccc;", label);
+      const input = claimEl("input", "font:16px Arial,sans-serif;padding:10px;border:1px solid #666;background:#111;color:#fff;");
+      input.placeholder = placeholder;
+      input.maxLength = max;
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      l.appendChild(input);
+      box.appendChild(l);
+      return input;
+    };
+    const code = field("CODE FROM CODEMONKEY.GAMES", "e.g. 4KQ7-M2P9", 16);
+    code.autocapitalize = "characters";
+    const pay = field("PAY ME AT (CASH APP $TAG OR DISCORD NAME)", "$yourtag or yourname", 40);
+    const make = claimButtonEl("MAKE MY CLAIM", true);
+    box.appendChild(make);
+    const out = claimEl("div", "display:none;gap:10px;justify-items:center;text-align:center;");
+    box.appendChild(out);
+    deviceClaim().then((claim) => {
+      idLine.textContent = claim ? "THIS DEVICE  " + claim.code : "THIS DEVICE  (can't make an ID here)";
+      status.textContent = claimStatusText();
+      if (claim && !claim.kept) status.textContent += " This browser won't keep the device's key (private browsing?), so it can't claim later.";
+    });
+    make.addEventListener("click", () => {
+      make.disabled = true;
+      out.style.display = "grid";
+      out.textContent = "Signing…";
+      makeClaim(code.value, pay.value).then((claim) => {
+        out.textContent = "";
+        const canvas = claimEl("canvas", "width:260px;max-width:80vw;height:auto;image-rendering:pixelated;background:#fff;");
+        try {
+          drawClaimQr(canvas, claim.url);
+          out.appendChild(canvas);
+        } catch (_e) {
+          out.appendChild(claimEl("div", "color:#f88;", "The QR didn't fit; send the link instead."));
+        }
+        out.appendChild(claimEl("div", "", "Claim for " + claim.value.toLocaleString("en-US") + " from device " + claim.code + (normalizeClaimChallenge(code.value) ? "" : " (no code: ask for one and make it again)") + "."));
+        out.appendChild(claimEl("div", "color:#ccc;", "Send a screenshot of this QR, or the link, to codemonkey.games on Discord or Cash App."));
+        const copy = claimButtonEl("COPY LINK", false);
+        copy.addEventListener("click", () => {
+          const done = () => {
+            copy.textContent = "COPIED";
+          };
+          try {
+            navigator.clipboard.writeText(claim.url).then(done, () => window.prompt("Copy this link", claim.url));
+          } catch (_e) {
+            window.prompt("Copy this link", claim.url);
+          }
+        });
+        out.appendChild(copy);
+        out.appendChild(claimEl("div", "margin-top:6px;", "Once your claim is checked, you'll get this code back. If it matches, the person paying you checked your claim:"));
+        out.appendChild(claimEl("div", "font:900 26px monospace;letter-spacing:.12em;color:" + CLAIM_GOLD + ";", claim.ack));
+        out.appendChild(claimEl("div", "color:#999;font-size:12px;", "Keep this game installed and its data until you're paid: the device's ID lives in this browser."));
+        make.disabled = false;
+        make.textContent = "MAKE IT AGAIN";
+      }).catch((error) => {
+        out.textContent = error && error.message ? error.message : "Couldn't make the claim.";
+        make.disabled = false;
+      });
+    });
+    document.body.appendChild(wrap);
+    claimPanel = wrap;
+  }
+  function claimAsked() {
+    if (claimAskedDone || typeof location === "undefined") return false;
+    claimAskedDone = true;
+    try {
+      return new URLSearchParams(location.search).get("claim") === "1";
+    } catch (_e) {
+      return false;
+    }
+  }
+  // The title's CLAIM PRIZE button, kept in step with the board each frame
+  // (sync), gone with the title.
+  function claimTitleHook(scene) {
+    if (typeof document === "undefined" || DEZA_FIELD) return null;
+    let button = null;
+    let shown = false;
+    const sync = () => {
+      // Load this device's key (never make one) once the board names a
+      // device, to see whether it is this one.
+      if (!claimKeyPromise && gameState.boardClaim && hasStoredClaimKey()) deviceClaim();
+      const want = !!gameState.contest && playedBoardBest() && !claimPanel;
+      if (want === shown) return;
+      shown = want;
+      if (want && !button) {
+        button = claimButtonEl("\u{1F3C6} CLAIM PRIZE", true);
+        button.style.cssText += "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:99999;box-shadow:0 0 14px rgba(255,210,74,.6);";
+        ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach((type) => button.addEventListener(type, (e) => e.stopPropagation()));
+        button.addEventListener("click", openClaimPanel);
+        document.body.appendChild(button);
+      }
+      if (button) button.style.display = want ? "" : "none";
+    };
+    scene.events.once("shutdown", () => {
+      if (button) button.remove();
+      button = null;
+      closeClaimPanel();
+    });
+    if (claimAsked()) openClaimPanel();
+    return { sync };
   }
 
   // ../2019-es7/src/phaser/StaffRollPanel.js
@@ -11624,6 +12010,9 @@
         if (!startDezaemonBgm(this, "title")) playTitleBgm(this);
       }
       this.events.once("shutdown", () => stopTitleBgm(this));
+      // PRIZE CLAIM: the CLAIM PRIZE button for the device that played the
+      // contest's best (claimTitleHook).
+      this.claimUi = claimTitleHook(this);
       this.enterKey = null;
       this.spaceKey = null;
       try {
@@ -12076,6 +12465,7 @@
       if (this.contestText) {
         this.contestText.setText(daily ? "" : getContestText());
       }
+      if (this.claimUi) this.claimUi.sync();
       var gp = pollGamepads();
       if (this.staffRollPanel && this.staffRollPanel.active && this.staffRollPanel.padInput) this.staffRollPanel.padInput(gp);
       if (!this.transitioning) {

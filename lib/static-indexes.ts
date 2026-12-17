@@ -26,6 +26,9 @@
 export const STATIC_INDEXES = [
   // The alien story: Digi Daniel's tap-through story of 256x480 pixel frames.
   "/alien-story",
+  // Prize Claim Check: the host's half of a contest claim (the game's half is
+  // PRIZE CLAIM in static/games/2028-ai/game.bundle.js).
+  "/claim",
   // Daltonius's Computer Precinct: an attract-mode battle, and his death
   // scene. Its art and modules are relative, so the bare URL would 404 them.
   "/daltonius",
