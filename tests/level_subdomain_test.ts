@@ -669,6 +669,26 @@ Deno.test("mv.codemonkey.games opens MV Creator", () => {
   );
 });
 
+Deno.test("ga.codemonkey.games and genius-avenue.codemonkey.games open Genius Avenue", () => {
+  for (const label of ["ga", "genius-avenue"]) {
+    assertEquals(subdomainTarget(label, KEYS), "/genius/");
+    assertEquals(subdomainTarget(label, null), "/genius/");
+    assertEquals(
+      subdomainTarget(label, KEYS, {}, "?view=codemonkey"),
+      "/genius/?view=codemonkey",
+    );
+    assertEquals(
+      subdomainRedirect(
+        new Request("http://x/", {
+          headers: { host: `${label}.codemonkey.games` },
+        }),
+        KEYS,
+      )!.headers.get("location"),
+      "/genius/",
+    );
+  }
+});
+
 Deno.test("psiop and 2028 are built-in aliases of foo, the 2028.Ai game; the cloud index wins a name", () => {
   // KEYS has a level called 2028 of its own; the live site has none.
   const keys = [...KEYS.filter((k) => k !== "2028"), "foo"];
