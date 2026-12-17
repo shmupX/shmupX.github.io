@@ -163,6 +163,7 @@ const API = [
   "keepGodBest",
   "getGodHighScore",
   "getGodBestText",
+  "getContestText",
 ] as const;
 
 type Api = Record<typeof API[number], (...args: unknown[]) => unknown>;
@@ -481,7 +482,7 @@ Deno.test("a cloud game reads its own boards, never the legacy shared one", asyn
   const w = world({ firebase: fb });
   await w.api.startGameScores({ gameId: "gs-710c41d3", name: "gs" });
   await settle();
-  assertEquals(fb.reads, [gs.allTime, gs.daily]);
+  assertEquals(fb.reads, [gs.allTime, gs.meta, gs.daily]);
   assertEquals(fb.writes, []);
   assertEquals(w.api.getDisplayedHighScore(), 1200);
   assertEquals(w.api.getDailyHighScore(), 300);
@@ -642,7 +643,7 @@ Deno.test("an exported app's baked id outranks the level's, and warms up once", 
   w.api.startGameScores({ gameId: "something-else", name: "rando" });
   await early;
   await settle();
-  assertEquals(fb.reads, [rando.allTime, rando.daily], "one load, not two");
+  assertEquals(fb.reads, [rando.allTime, rando.meta, rando.daily], "one load, not two");
   assertEquals(w.api.getDisplayedHighScore(), 7);
   assertEquals(w.state.gameId, "rando-b90175cc");
 });
@@ -719,7 +720,7 @@ Deno.test("past UTC midnight TODAY'S BEST is the new day's board, never yesterda
   );
   assertEquals(w.api.getDailyHighScore(), 0);
   // The new day's board is read once, however often the title asks.
-  assertEquals(fb.reads, [before.allTime, before.daily, after.daily]);
+  assertEquals(fb.reads, [before.allTime, before.meta, before.daily, after.daily]);
   // The day's best run so far is submitted, though yesterday's was higher.
   assertEquals(w.api.runWantsSubmit(3000), true);
   await w.api.submitHighScore(3000);
@@ -1102,4 +1103,115 @@ Deno.test("an exported app's god run keeps the god best beside the local best it
   assertEquals(fb.writes, []);
   assertEquals(w.api.getDisplayedHighScore(), 500);
   assertEquals(w.api.getGodHighScore(), 500);
+});
+
+// ---- a prize contest on the all-time board ----------------------------------------
+//
+// meta.contest { startAt, endAt } (epoch ms, end exclusive) is a prize window
+// on a game's all-time board. Only runs played inside it count, and a device's
+// own best goes up at boot only when a run inside the window set it.
+
+const START = Date.UTC(2026, 11, 17, 7); // Dec 17, 2026, 00:00 in Phoenix
+const END = Date.UTC(2027, 0, 1, 7); // Jan 1, 2027, 00:00 in Phoenix
+const contestMeta = {
+  name: "foo",
+  contest: { startAt: START, endAt: END, timeZone: "America/Phoenix", prize: "$100" },
+};
+
+Deno.test("an old best kept on a device stays there once a contest starts", async () => {
+  const foo = board("foo-a9f37ed7");
+  const data: Record<string, unknown> = {
+    [foo.allTime]: { value: 0, updatedAt: START - 3600_000 },
+    [foo.meta]: contestMeta,
+  };
+  const clock = { at: START + 60_000 };
+  const fb = fakeFirebase(data);
+  const w = world({ firebase: fb, clock });
+  // A best from before there were stamps: no afc2019_highScoreAt_ cookie.
+  w.jar.jar.set("afc2019_highScore_foo-a9f37ed7", "68102600");
+  await w.api.startGameScores({ gameId: "foo-a9f37ed7", name: "foo" });
+  await settle();
+  assertEquals(fb.writes, []);
+  assertEquals(valueAt(data, foo.allTime), 0);
+  assertEquals(w.api.getDisplayedHighScore(), 0);
+  // The cookie keeps it, and a smaller run does not write over it.
+  await w.api.submitHighScore(500);
+  await settle();
+  assertEquals(w.jar.jar.get("afc2019_highScore_foo-a9f37ed7"), "68102600");
+  assertEquals(valueAt(data, foo.allTime), 500);
+  assertEquals(w.api.getDisplayedHighScore(), 500);
+});
+
+Deno.test("a best played inside the window goes up on the next visit", async () => {
+  const foo = board("foo-a9f37ed7");
+  const data: Record<string, unknown> = {
+    [foo.allTime]: { value: 0, updatedAt: START - 3600_000 },
+    [foo.meta]: contestMeta,
+  };
+  const clock = { at: START + 60_000 };
+  const first = world({ firebase: fakeFirebase(data), clock });
+  await first.api.startGameScores({ gameId: "foo-a9f37ed7", name: "foo" });
+  await first.api.submitHighScore(1200);
+  await settle();
+  assertEquals(first.jar.jar.get("afc2019_highScoreAt_foo-a9f37ed7"), String(START + 60_000));
+  // The board is cleaned again by hand; the device's 1200 was played inside.
+  data[foo.allTime] = { value: 300, updatedAt: START + 120_000 };
+  const back = fakeFirebase(data);
+  const again = world({ firebase: back, jar: first.jar, clock });
+  await again.api.startGameScores({ gameId: "foo-a9f37ed7", name: "foo" });
+  await settle();
+  assertEquals(valueAt(data, foo.allTime), 1200);
+});
+
+Deno.test("before the window opens no run raises the board, and an earlier board reads 0 once it does", async () => {
+  const foo = board("foo-a9f37ed7");
+  const data: Record<string, unknown> = {
+    [foo.allTime]: { value: 0, updatedAt: START - 7200_000 },
+    [foo.meta]: contestMeta,
+  };
+  const clock = { at: START - 3600_000 };
+  const w = world({ firebase: fakeFirebase(data), clock });
+  await w.api.startGameScores({ gameId: "foo-a9f37ed7", name: "foo" });
+  assert(String(w.api.getContestText()).startsWith("$100 CONTEST OPENS DEC 17, ENDS DEC 31"));
+  await w.api.submitHighScore(9000);
+  await settle();
+  assertEquals(valueAt(data, foo.allTime), 0);
+  // The run is still this device's best, kept off WORLD BEST.
+  assertEquals(w.jar.jar.get("afc2019_highScore_foo-a9f37ed7"), "9000");
+  assertEquals(w.api.getDisplayedHighScore(), 0);
+  // An old bundle raised the board before the start: inside the window it reads 0.
+  data[foo.allTime] = { value: 9000, updatedAt: START - 60_000 };
+  clock.at = START + 60_000;
+  const later = world({ firebase: fakeFirebase(data), jar: w.jar, clock });
+  await later.api.startGameScores({ gameId: "foo-a9f37ed7", name: "foo" });
+  await settle();
+  assertEquals(later.api.getDisplayedHighScore(), 0, "the 9000 was played before the start");
+  assertEquals(String(later.api.getContestText()), "$100 CONTEST DEC 17 - DEC 31 \u00b7 ON NOW");
+  await later.api.submitHighScore(400);
+  await settle();
+  assertEquals(valueAt(data, foo.allTime), 400);
+});
+
+Deno.test("after the window closes the board keeps its winner", async () => {
+  const foo = board("foo-a9f37ed7");
+  const data: Record<string, unknown> = {
+    [foo.allTime]: { value: 5000, updatedAt: START + 86_400_000 },
+    [foo.meta]: contestMeta,
+  };
+  const clock = { at: END + 60_000 };
+  const w = world({ firebase: fakeFirebase(data), clock });
+  await w.api.startGameScores({ gameId: "foo-a9f37ed7", name: "foo" });
+  assertEquals(String(w.api.getContestText()), "$100 CONTEST DEC 17 - DEC 31 \u00b7 OVER");
+  await w.api.submitHighScore(99999);
+  await settle();
+  assertEquals(valueAt(data, foo.allTime), 5000);
+  assertEquals(w.api.getDisplayedHighScore(), 5000);
+  // Today's board still takes the run.
+  assertEquals(valueAt(data, board("foo-a9f37ed7", new Date(END + 60_000).toISOString().slice(0, 10)).daily), 99999);
+});
+
+Deno.test("a board with no contest shows no contest line", async () => {
+  const w = world({ firebase: fakeFirebase({}) });
+  await w.api.startGameScores({ gameId: "gs-710c41d3", name: "gs" });
+  assertEquals(w.api.getContestText(), "");
 });

@@ -195,6 +195,10 @@ they are written out in full.
     roads in (`mergeAtlas` and `mergeEditorAtlas`), since a `?level=` visit goes
     straight into the stage. `tests/stage_backgrounds_test.ts` checks the two
     copies carry it.
+  - **Prize contests** on the all-time board (`readContest`, `contestOpen`,
+    `boardScoreInContest`, the `afc2019_highScoreAt_<gameId>` stamp in
+    `keepLocalBest`, and the title's `contestText` line): see **A prize
+    contest on the all-time board** below. Not in `2019-es7` yet.
   - **Boss entrance shimmer.** While a boss rides in, its shadow is swapped
     for a rippling reflection: the boss's own frame, mirrored like the shadow,
     tinted water-blue and moved by a 64x64 `noisecell4d` normal map through a
@@ -3423,7 +3427,7 @@ store, not part of the catalog that moved under `shmupX/`):
 | ---------------------------------------- | ------------------------------------------------------------------------------- |
 | `leaderboards/<gameId>/allTime`          | WORLD BEST: `{value, updatedAt}`, raised by a transaction that keeps the higher |
 | `leaderboards/<gameId>/daily/<UTC date>` | TODAY'S BEST, the same, one board per UTC day (`2026-10-18`)                    |
-| `leaderboards/<gameId>/meta`             | `{name, updatedAt}`: what the game is called                                    |
+| `leaderboards/<gameId>/meta`             | `{name, updatedAt}`: what the game is called, and `contest` when it runs one    |
 
 **Which game a page is.** The id is `gameIdForLevel`: the record's `gameId` (the
 editor mints one on a game's first save and keeps it through every re-save),
@@ -3475,6 +3479,27 @@ seen it. A run goes into the cookie through `keepLocalBest`, which never lowers
 it. The one push-up left is at boot, for a local best above the board's (a run
 played offline, or while the board was out of reach), and it raises `allTime`
 and `meta` only, never today's board — the cookie keeps no date.
+
+**A prize contest on the all-time board.** `meta.contest` is
+`{startAt, endAt, timeZone, prize}`: `startAt` and `endAt` in epoch ms, the end
+excluded, the time zone the title shows its dates in and the prize it names.
+It sits in `meta` because a raise replaces the `allTime` record whole, while
+every bundle stamps `meta` with `update()`, which keeps it. While a board runs
+one, only runs played inside the window count: before it opens and after it
+closes no run raises `allTime` (today's board still takes them), and an
+`allTime` record last written before it opened reads as 0, so the first run
+inside the window replaces it. Each new local best also writes
+`afc2019_highScoreAt_<gameId>`, when it was played; the boot's push-up sends a
+local best only if that stamp falls inside the window, so a best from before it
+(or from before there were stamps) stays on the device and off WORLD BEST
+(`gameState.localBestOffBoard`), and a smaller run never writes over it. The
+title shows the contest on a line under the sync line while WORLD BEST is on
+show (`getContestText`): `$100 CONTEST OPENS DEC 17, ENDS DEC 31` before it,
+`... DEC 17 - DEC 31 · ON NOW` during it, `· OVER` after. foo's first one, the
+end-of-year prize, runs 2026-12-17 07:00 UTC to 2027-01-01 07:00 UTC (midnight
+to midnight, America/Phoenix); its board was zeroed on 2026-12-17, with the
+old boards backed up at `static/backups/firebase-leaderboards-2026-12-17.json`.
+An exported app built before this keeps the old push-up.
 
 **TODAY'S BEST is the UTC day's.** The board is `daily/<toISOString date>`, read
 once per game. A page left open past UTC midnight — the title, the desktop app,
