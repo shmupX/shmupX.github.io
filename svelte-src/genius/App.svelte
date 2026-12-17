@@ -18,10 +18,15 @@
   // Arcade.svelte stands the arcade cabinets in front of both stores (tap one
   // to play it, full size, in front of the cabinet); DigiWalk.svelte puts
   // Digi Daniel and his 2026 highlights on the near sidewalk.
+  // Studio.svelte lights a window on the Codemonkey Games building with a
+  // computer whose monitor shows easierbycode.com/resume; tap it to open the
+  // page full screen.
   import { onMount } from "svelte";
   import Box from "./Box.svelte";
   import Arcade from "./Arcade.svelte";
   import DigiWalk from "./DigiWalk.svelte";
+  import Studio from "./Studio.svelte";
+  import { site } from "./site.js";
 
   const GROUND_W = 960;
   const GROUND_H = 600;
@@ -40,7 +45,7 @@
     codemonkey: {
       label: "Codemonkey Games",
       cam: { fx: 715, fy: 252, rx: -22, ry: 10, z: 470, y: 50 },
-      href: "/",
+      href: site("/"),
       cta: "Enter codemonkey.games",
     },
     digi: {
@@ -89,7 +94,7 @@
 
   function onDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
-    if (e.target.closest?.(".hud, .cabinet-play")) return;
+    if (e.target.closest?.(".hud, .cabinet-play, .desk-play")) return;
     start = { x: e.clientX, y: e.clientY, rx: cam.rx, ry: cam.ry };
     moved = false;
   }
@@ -157,11 +162,21 @@
 
   const isWide = (c) => c?.wide;
 
+  // The studio computer opens its page over the whole window; where the
+  // browser allows it, one more tap makes that real full screen.
+  let deskEl = $state(null);
+  const canFullscreen = typeof document !== "undefined" && !!document.fullscreenEnabled;
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    else deskEl?.requestFullscreen?.().catch(() => {});
+  }
+
   function playCabinet(c, f) {
     clearTimeout(playTimer);
     touched = true;
     view = c.id === "dreamweaver" ? "dreamweaver" : "codemonkey";
-    cam = { fx: f.fx, fy: f.fy, rx: -6, ry: 0, z: 700, y: -20 };
+    cam = f.cam ?? { fx: f.fx, fy: f.fy, rx: -6, ry: 0, z: 700, y: -20 };
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     playTimer = setTimeout(() => (playing = c), reduced ? 0 : 950);
   }
@@ -169,6 +184,7 @@
   function leaveCabinet() {
     clearTimeout(playTimer);
     const back = playing?.id === "dreamweaver" ? "dreamweaver" : "codemonkey";
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     playing = null;
     go(back);
   }
@@ -379,6 +395,9 @@
       <!-- Arcade cabinets in front of both stores -->
       <Arcade guard={() => !moved} onplay={playCabinet} onhover={(c) => (hovered = c)} />
 
+      <!-- The studio window over the arcade: a computer showing the resume -->
+      <Studio guard={() => !moved} onopen={playCabinet} onhover={(c) => (hovered = c)} />
+
       <!-- Digi Daniel and his 2026 highlights on the near sidewalk -->
       <DigiWalk
         guard={() => !moved}
@@ -427,7 +446,7 @@
   <div class="hud caption" aria-live="polite">
     {#if hovered}
       <span class="caption-name">{hovered.title}</span>
-      <span class="caption-sub">{hovered.sub} · tap to play</span>
+      <span class="caption-sub">{hovered.sub} · {hovered.verb ?? "tap to play"}</span>
     {:else}
       <span class="caption-name">{current.label}</span>
       {#if view === "digi"}
@@ -439,7 +458,26 @@
     {/if}
   </div>
 
-  {#if playing}
+  {#if playing?.full}
+    <!-- The studio computer's page, full screen in a frame -->
+    <div class="desk-play" bind:this={deskEl} style:--tone={playing.tone} role="dialog"
+      aria-label={playing.title}>
+      <div class="desk-bar">
+        <span class="desk-title">{playing.sub}</span>
+        {#if canFullscreen}
+          <button class="quiet" onclick={toggleFullscreen}>Full screen ⛶</button>
+        {/if}
+        <a href={playing.url} target="_blank" rel="noopener">Open full page ↗</a>
+        <button onclick={leaveCabinet}>Back to the street · Esc</button>
+      </div>
+      <iframe
+        bind:this={frameEl}
+        src={playing.url}
+        title={playing.title}
+        allow="fullscreen"
+      ></iframe>
+    </div>
+  {:else if playing}
     <div class="cabinet-play" style:--tone={playing.tone} role="dialog"
       aria-label="{playing.title} cabinet">
       <div class="bezel" class:wide={isWide(playing)}>
@@ -1229,6 +1267,67 @@
     color: #05060f;
   }
 
+  /* -------------------------------------------- the studio computer, open -- */
+
+  .desk-play {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    background: #05060f;
+    animation: dim-in 0.35s ease-out both;
+  }
+
+  .desk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 8px 10px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    border-bottom: 2px solid var(--tone);
+    background: linear-gradient(#1b1e2e, #0c0e18);
+    font-family: var(--font-mono);
+    font-size: var(--t-micro, 12px);
+  }
+
+  .desk-title {
+    flex: 1;
+    min-width: 0;
+    color: var(--tone);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .desk-bar a,
+  .desk-bar button {
+    all: unset;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--select, #f6ff4a);
+    color: var(--select, #f6ff4a);
+    font-family: var(--font-mono);
+    font-size: var(--t-micro, 12px);
+    white-space: nowrap;
+  }
+
+  .desk-bar button:not(.quiet) {
+    background: var(--select, #f6ff4a);
+    color: #05060f;
+  }
+
+  .desk-play iframe {
+    flex: 1;
+    width: 100%;
+    border: 0;
+    background: #fff;
+    animation: cab-open 0.45s cubic-bezier(0.2, 1.2, 0.35, 1) both;
+  }
+
   @keyframes cab-open {
     from {
       transform: scale(0.25) translateY(10%);
@@ -1254,7 +1353,9 @@
 
   @media (prefers-reduced-motion: reduce) {
     .bezel,
-    .cabinet-play {
+    .cabinet-play,
+    .desk-play,
+    .desk-play iframe {
       animation: none;
     }
 

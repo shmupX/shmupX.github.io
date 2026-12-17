@@ -15,10 +15,15 @@
   import { onMount } from "svelte";
   import { STORY } from "../digi-story/story.js";
   import { sfx, unlock } from "../digi-story/sfx.js";
+  // The story's own atlas and anim timings, bundled so the page also works
+  // off codemonkey.games (a cross-origin fetch of them would be refused).
+  import ATLAS from "../../static/digi-story/art/digidaniel.json";
+  import ANIMS from "../../static/digi-story/art/digidaniel_anims.json";
+  import { site } from "./site.js";
 
   let { guard = () => true, onfocus = () => {}, found = $bindable(0) } = $props();
 
-  const ART = "/digi-story/art/";
+  const ART = site("/digi-story/art/");
   const S = 1.5; // sprite scale: 16×32 frames drawn 24×48
   const WALK_Y = 468; // the line he walks, mid near-sidewalk
   const SPEED = 110; // ground px per second
@@ -114,10 +119,8 @@
   let styleEl = null;
 
   async function loadSprite() {
-    const [atlas, anims] = await Promise.all([
-      fetch(ART + "digidaniel.json").then((r) => r.json()),
-      fetch(ART + "digidaniel_anims.json").then((r) => r.json()),
-    ]);
+    const atlas = ATLAS;
+    const anims = ANIMS;
     const size = atlas.meta?.size ?? { w: 80, h: 160 };
     let css = `.dd-sprite{background-image:url(${ART}digidaniel.png);` +
       `background-size:${size.w * S}px ${size.h * S}px;}`;
@@ -273,7 +276,7 @@
           {#each opened.lines.filter(Boolean) as line, k}
             <span class="pop-line" style:--k={k}>{line}</span>
           {/each}
-          <a class="pop-link" href="/digi-story/?card={opened.card}">Open in the Digi Story ›</a>
+          <a class="pop-link" href={site(`/digi-story/?card=${opened.card}`)}>Open in the Digi Story ›</a>
         </div>
       </div>
     {/key}
