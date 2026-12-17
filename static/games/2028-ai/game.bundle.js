@@ -6115,13 +6115,14 @@
   }
   function closeClaimPanel() {
     if (claimPanel) {
+      clearInterval(claimPanel.claimTimer);
       claimPanel.remove();
       claimPanel = null;
     }
   }
   function openClaimPanel() {
     if (typeof document === "undefined" || claimPanel) return;
-    const wrap = claimEl("div", "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.92);color:#fff;overflow:auto;-webkit-overflow-scrolling:touch;font:14px/1.45 Arial,sans-serif;");
+    const wrap = claimEl("div", "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.97);color:#fff;overflow:auto;-webkit-overflow-scrolling:touch;font:14px/1.45 Arial,sans-serif;");
     wrap.setAttribute("role", "dialog");
     wrap.setAttribute("aria-label", "Prize claim");
     // The game listens for keys on the window (ENTER starts it, and its keys
@@ -6157,11 +6158,16 @@
     box.appendChild(make);
     const out = claimEl("div", "display:none;gap:10px;justify-items:center;text-align:center;");
     box.appendChild(out);
+    let unkept = "";
     deviceClaim().then((claim) => {
       idLine.textContent = claim ? "THIS DEVICE  " + claim.code : "THIS DEVICE  (can't make an ID here)";
-      status.textContent = claimStatusText();
-      if (claim && !claim.kept) status.textContent += " This browser won't keep the device's key (private browsing?), so it can't claim later.";
+      if (claim && !claim.kept) unkept = " This browser won't keep the device's key (private browsing?), so it can't claim later.";
+      status.textContent = claimStatusText() + unkept;
     });
+    // The board may still be loading when the panel opens (?claim=1).
+    wrap.claimTimer = setInterval(() => {
+      status.textContent = claimStatusText() + unkept;
+    }, 1e3);
     make.addEventListener("click", () => {
       make.disabled = true;
       out.style.display = "grid";
@@ -6177,6 +6183,12 @@
         }
         out.appendChild(claimEl("div", "", "Claim for " + claim.value.toLocaleString("en-US") + " from device " + claim.code + (normalizeClaimChallenge(code.value) ? "" : " (no code: ask for one and make it again)") + "."));
         out.appendChild(claimEl("div", "color:#ccc;", "Send a screenshot of this QR, or the link, to codemonkey.games on Discord or Cash App."));
+        const link = claimEl("input", "width:100%;font:11px monospace;padding:6px;border:1px solid #444;background:#111;color:#ccc;");
+        link.readOnly = true;
+        link.value = claim.url;
+        link.setAttribute("aria-label", "Claim link");
+        link.addEventListener("focus", () => link.select());
+        out.appendChild(link);
         const copy = claimButtonEl("COPY LINK", false);
         copy.addEventListener("click", () => {
           const done = () => {
