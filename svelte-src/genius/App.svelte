@@ -23,6 +23,8 @@
   // page full screen.
   import { onMount } from "svelte";
   import Box from "./Box.svelte";
+  import DemoBox from "./DemoBox.svelte";
+  import GameSelect from "./GameSelect.svelte";
   import Arcade from "./Arcade.svelte";
   import DigiWalk from "./DigiWalk.svelte";
   import Studio from "./Studio.svelte";
@@ -136,7 +138,9 @@
   function onKey(e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (playing) {
-      if (e.key === "Escape") leaveCabinet();
+      if (e.key !== "Escape") return;
+      if (playing.multi && multiGame) multiGame = null;
+      else leaveCabinet();
       return;
     }
     const n = Number(e.key);
@@ -155,6 +159,8 @@
   // Tapping a cabinet flies the camera up to its screen, then opens the game
   // itself, full size, in a bezel in front of it.
   let playing = $state(null);
+  // The Demo Box: the game picked from its game select, if one is running.
+  let multiGame = $state(null);
   let hovered = $state(null);
   let frameEl = $state(null);
   let found = $state(0);
@@ -174,6 +180,7 @@
 
   function playCabinet(c, f) {
     clearTimeout(playTimer);
+    multiGame = null;
     touched = true;
     view = c.id === "dreamweaver" ? "dreamweaver" : "codemonkey";
     cam = f.cam ?? { fx: f.fx, fy: f.fy, rx: -6, ry: 0, z: 700, y: -20 };
@@ -185,6 +192,7 @@
     clearTimeout(playTimer);
     const back = playing?.id === "dreamweaver" ? "dreamweaver" : "codemonkey";
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    multiGame = null;
     playing = null;
     go(back);
   }
@@ -396,6 +404,7 @@
       <Arcade guard={() => !moved} onplay={playCabinet} onhover={(c) => (hovered = c)} />
 
       <!-- The studio window over the arcade: a computer showing the resume -->
+      <DemoBox guard={() => !moved} onplay={playCabinet} onhover={(c) => (hovered = c)} />
       <Studio guard={() => !moved} onopen={playCabinet} onhover={(c) => (hovered = c)} />
 
       <!-- Digi Daniel and his 2026 highlights on the near sidewalk -->
@@ -481,19 +490,30 @@
     <div class="cabinet-play" style:--tone={playing.tone} role="dialog"
       aria-label="{playing.title} cabinet">
       <div class="bezel" class:wide={isWide(playing)}>
-        <div class="bezel-marquee">{playing.title}</div>
+        <div class="bezel-marquee" class:multi={playing.multi}>
+          {multiGame ? `${playing.title.split(" · ")[0]} · ${multiGame.title}` : playing.title}
+        </div>
         <div class="bezel-screen">
-          <iframe
-            bind:this={frameEl}
-            src={playing.url}
-            title={playing.title}
-            allow="autoplay; fullscreen; gamepad"
-          ></iframe>
+          {#if playing.multi && !multiGame}
+            <GameSelect games={playing.games} onstart={(g) => (multiGame = g)}
+              onback={leaveCabinet} />
+          {:else}
+            {@const now = multiGame ?? playing}
+            <iframe
+              bind:this={frameEl}
+              src={now.url}
+              title={now.title}
+              allow="autoplay; fullscreen; gamepad"
+            ></iframe>
+          {/if}
         </div>
         <div class="bezel-bar">
-          <span class="bezel-sub">{playing.sub}</span>
-          <a href={playing.url} target="_blank" rel="noopener">Open full page ↗</a>
-          <button onclick={leaveCabinet}>Leave cabinet · Esc</button>
+          <span class="bezel-sub">{(multiGame ?? playing).sub}</span>
+          {#if multiGame}
+            <button class="quiet" onclick={() => (multiGame = null)}>◀ Game select · Esc</button>
+          {/if}
+          <a href={(multiGame ?? playing).url} target="_blank" rel="noopener">Open full page ↗</a>
+          <button onclick={leaveCabinet}>Leave cabinet{multiGame ? "" : " · Esc"}</button>
         </div>
       </div>
     </div>
@@ -1265,6 +1285,17 @@
   .bezel-bar button {
     background: var(--select, #f6ff4a);
     color: #05060f;
+  }
+
+  .bezel-bar button.quiet {
+    background: none;
+    color: var(--select, #f6ff4a);
+  }
+
+  /* The Demo Box's marquee runs the rainbow. */
+  .bezel-marquee.multi {
+    background: linear-gradient(90deg, #ff5bd6, #ffe14d 30%, #5bff9b 55%, #39d7ff 80%, #8f7bff);
+    box-shadow: 0 0 18px #ff5bd6aa;
   }
 
   /* -------------------------------------------- the studio computer, open -- */
