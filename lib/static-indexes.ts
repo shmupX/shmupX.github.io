@@ -45,6 +45,10 @@ export const STATIC_INDEXES = [
   "/games/squad",
   "/games/squad/play",
   "/games/super-mario-sp",
+  // Third Party Notices: the licences of the software shmupX ships
+  // (scripts/build-license.ts). /third-party-licenses and /opensource are the
+  // same page (PATH_ALIASES).
+  "/license",
   // The music player (AZLegendGolden's deck, vendored): every URL in it is
   // relative too, so the launcher's sidebar and a game's hidden frame both
   // load the one copy.
@@ -62,7 +66,8 @@ export const STATIC_INDEXES = [
 /**
  * Other paths that are one of those pages under another name: path -> the
  * page's canonical URL. /digi-daniel, /digi-dan, /dan-digi, /dj-digi and
- * /digi-dj are the Digi Story, and /ga and /genius-avenue are Genius Avenue,
+ * /digi-dj are the Digi Story, /ga and /genius-avenue are Genius Avenue, and
+ * /third-party-licenses and /opensource are the Third Party Notices (/license),
  * the way their subdomains are (lib/level-subdomain.ts PAGE_SUBDOMAINS).
  * Bare and trailing-slash forms both, and the query rides along.
  */
@@ -81,6 +86,10 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/ga/": "/genius/",
   "/genius-avenue": "/genius/",
   "/genius-avenue/": "/genius/",
+  "/third-party-licenses": "/license/",
+  "/third-party-licenses/": "/license/",
+  "/opensource": "/license/",
+  "/opensource/": "/license/",
 };
 
 /**

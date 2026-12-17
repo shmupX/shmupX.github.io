@@ -112,3 +112,16 @@ Deno.test("/genius is Genius Avenue; /ga and /genius-avenue are the same page", 
   );
   assertEquals(dirIndexRedirect("/ga/app.js"), null);
 });
+
+Deno.test("/license is the Third Party Notices; /third-party-licenses and /opensource are the same page", () => {
+  assertEquals(dirIndexRedirect("/license"), "/license/");
+  assertEquals(dirIndexRedirect("/license/"), null);
+  for (const name of ["third-party-licenses", "opensource"]) {
+    assertEquals(dirIndexRedirect(`/${name}`), "/license/");
+    assertEquals(dirIndexRedirect(`/${name}/`), "/license/");
+  }
+  assertEquals(
+    dirIndexRedirect("/opensource?x=1"),
+    "/license/?x=1",
+  );
+});

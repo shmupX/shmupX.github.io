@@ -627,13 +627,15 @@ Deno.test("pixel and painter.codemonkey.games open the Pixel Editor, before any 
 });
 
 Deno.test("digi-daniel, digi-dan, dan-digi, dj-digi and digi-dj.codemonkey.games open the Digi Story", () => {
-  for (const label of [
-    "digi-daniel",
-    "digi-dan",
-    "dan-digi",
-    "dj-digi",
-    "digi-dj",
-  ]) {
+  for (
+    const label of [
+      "digi-daniel",
+      "digi-dan",
+      "dan-digi",
+      "dj-digi",
+      "digi-dj",
+    ]
+  ) {
     assertEquals(subdomainTarget(label, KEYS), "/digi-story/");
     assertEquals(subdomainTarget(label, null), "/digi-story/");
     assertEquals(
@@ -685,6 +687,22 @@ Deno.test("ga.codemonkey.games and genius-avenue.codemonkey.games open Genius Av
         KEYS,
       )!.headers.get("location"),
       "/genius/",
+    );
+  }
+});
+
+Deno.test("third-party-licenses.codemonkey.games and opensource.codemonkey.games open the Third Party Notices", () => {
+  for (const label of ["third-party-licenses", "opensource"]) {
+    assertEquals(subdomainTarget(label, KEYS), "/license/");
+    assertEquals(subdomainTarget(label, null), "/license/");
+    assertEquals(
+      subdomainRedirect(
+        new Request("http://x/", {
+          headers: { host: `${label}.codemonkey.games` },
+        }),
+        KEYS,
+      )!.headers.get("location"),
+      "/license/",
     );
   }
 });

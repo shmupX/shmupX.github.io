@@ -25,7 +25,8 @@
 //                                   digi-dan, dan-digi, dj-digi and
 //                                   digi-dj open the Digi Story; mv opens
 //                                   MV Creator; ga and genius-avenue open
-//                                   Genius Avenue)
+//                                   Genius Avenue; third-party-licenses and
+//                                   opensource open the Third Party Notices)
 //
 // Only the root is redirected. Every other path on a subdomain serves as the
 // apex does, which is what lets the redirect be relative: the game page and
@@ -172,6 +173,11 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   // /ga and /genius-avenue are the same page by path (lib/static-indexes.ts).
   ga: "/genius/",
   "genius-avenue": "/genius/",
+  // Third Party Notices (static/license/): the licences of the software shmupX
+  // ships. codemonkey.games/license is the page; /third-party-licenses and
+  // /opensource are the same page by path (lib/static-indexes.ts).
+  "third-party-licenses": "/license/",
+  opensource: "/license/",
 };
 
 /**
