@@ -707,6 +707,28 @@ Deno.test("third-party-licenses.codemonkey.games and opensource.codemonkey.games
   }
 });
 
+Deno.test("go.codemonkey.games opens Short links; other paths serve as the apex", () => {
+  assertEquals(subdomainTarget("go", KEYS), "/links/");
+  assertEquals(subdomainTarget("go", null), "/links/");
+  assertEquals(
+    subdomainRedirect(
+      new Request("http://x/", { headers: { host: "go.codemonkey.games" } }),
+      KEYS,
+    )!.headers.get("location"),
+    "/links/",
+  );
+  // go.codemonkey.games/peach is left to the short link (main.ts).
+  assertEquals(
+    subdomainRedirect(
+      new Request("http://x/peach", {
+        headers: { host: "go.codemonkey.games" },
+      }),
+      KEYS,
+    ),
+    null,
+  );
+});
+
 Deno.test("psiop and 2028 are built-in aliases of foo, the 2028.Ai game; the cloud index wins a name", () => {
   // KEYS has a level called 2028 of its own; the live site has none.
   const keys = [...KEYS.filter((k) => k !== "2028"), "foo"];
