@@ -12,10 +12,16 @@
   // CSS variables on .wrapper; moving it is one CSS transition. No canvas, no
   // WebGL: every wall, window and sign is a div.
   //
-  // Drag to look around, wheel (or the +/- keys) to zoom, 1/2/3 or the
-  // buttons for the three views. ?view=dreamweaver|codemonkey opens on one.
+  // Drag to look around, wheel (or the +/- keys) to zoom, 1-4 or the
+  // buttons for the views. ?view=dreamweaver|codemonkey|digi opens on one.
+  //
+  // Arcade.svelte stands the arcade cabinets in front of both stores (tap one
+  // to play it, full size, in front of the cabinet); DigiWalk.svelte puts
+  // Digi Daniel and his 2026 highlights on the near sidewalk.
   import { onMount } from "svelte";
   import Box from "./Box.svelte";
+  import Arcade from "./Arcade.svelte";
+  import DigiWalk from "./DigiWalk.svelte";
 
   const GROUND_W = 960;
   const GROUND_H = 600;
@@ -37,8 +43,12 @@
       href: "/",
       cta: "Enter codemonkey.games",
     },
+    digi: {
+      label: "Digi Daniel 2026",
+      cam: { fx: 440, fy: 468, rx: -16, ry: 0, z: 300, y: 110 },
+    },
   };
-  const ORDER = ["street", "dreamweaver", "codemonkey"];
+  const ORDER = ["street", "dreamweaver", "codemonkey", "digi"];
 
   const asked = new URLSearchParams(location.search).get("view") ?? "";
   const first = Object.hasOwn(VIEWS, asked) ? asked : "street";
@@ -70,7 +80,7 @@
 
   function onDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
-    if (e.target.closest?.(".hud")) return;
+    if (e.target.closest?.(".hud, .cabinet-play")) return;
     start = { x: e.clientX, y: e.clientY, rx: cam.rx, ry: cam.ry };
     moved = false;
   }
@@ -111,6 +121,10 @@
 
   function onKey(e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (playing) {
+      if (e.key === "Escape") leaveCabinet();
+      return;
+    }
     const n = Number(e.key);
     if (n >= 1 && n <= ORDER.length) go(ORDER[n - 1]);
     else if (e.key === "ArrowLeft") cam.ry = clamp(cam.ry + 6, -70, 70);
@@ -122,6 +136,38 @@
     else return;
     e.preventDefault();
   }
+
+  // ---- arcade cabinets ------------------------------------------------------
+  // Tapping a cabinet flies the camera up to its screen, then opens the game
+  // itself, full size, in a bezel in front of it.
+  let playing = $state(null);
+  let hovered = $state(null);
+  let frameEl = $state(null);
+  let found = $state(0);
+  let playTimer = 0;
+
+  const isWide = (c) => c?.wide;
+
+  function playCabinet(c, f) {
+    clearTimeout(playTimer);
+    touched = true;
+    view = c.id === "dreamweaver" ? "dreamweaver" : "codemonkey";
+    cam = { fx: f.fx, fy: f.fy, rx: -6, ry: 0, z: 700, y: -20 };
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    playTimer = setTimeout(() => (playing = c), reduced ? 0 : 950);
+  }
+
+  function leaveCabinet() {
+    clearTimeout(playTimer);
+    const back = playing?.id === "dreamweaver" ? "dreamweaver" : "codemonkey";
+    playing = null;
+    go(back);
+  }
+
+  $effect(() => {
+    // Keys go to the game once it has loaded.
+    frameEl?.addEventListener("load", () => frameEl?.focus(), { once: true });
+  });
 
   // The scene is built at desktop size and scaled to the window.
   function refit() {
@@ -321,6 +367,16 @@
         </div>
       {/each}
 
+      <!-- Arcade cabinets in front of both stores -->
+      <Arcade guard={() => !moved} onplay={playCabinet} onhover={(c) => (hovered = c)} />
+
+      <!-- Digi Daniel and his 2026 highlights on the near sidewalk -->
+      <DigiWalk
+        guard={() => !moved}
+        onfocus={() => view !== "digi" && go("digi")}
+        bind:found
+      />
+
       <!-- Traffic -->
       {#each CARS as c}
         <div
@@ -360,11 +416,41 @@
   </nav>
 
   <div class="hud caption" aria-live="polite">
-    <span class="caption-name">{current.label}</span>
-    {#if current.href}
-      <a class="caption-cta" href={current.href}>{current.cta} ›</a>
+    {#if hovered}
+      <span class="caption-name">{hovered.title}</span>
+      <span class="caption-sub">{hovered.sub} · tap to play</span>
+    {:else}
+      <span class="caption-name">{current.label}</span>
+      {#if view === "digi"}
+        <span class="caption-sub">{found}/6 highlights · tap a token</span>
+      {/if}
+      {#if current.href}
+        <a class="caption-cta" href={current.href}>{current.cta} ›</a>
+      {/if}
     {/if}
   </div>
+
+  {#if playing}
+    <div class="cabinet-play" style:--tone={playing.tone} role="dialog"
+      aria-label="{playing.title} cabinet">
+      <div class="bezel" class:wide={isWide(playing)}>
+        <div class="bezel-marquee">{playing.title}</div>
+        <div class="bezel-screen">
+          <iframe
+            bind:this={frameEl}
+            src={playing.url}
+            title={playing.title}
+            allow="autoplay; fullscreen; gamepad"
+          ></iframe>
+        </div>
+        <div class="bezel-bar">
+          <span class="bezel-sub">{playing.sub}</span>
+          <a href={playing.url} target="_blank" rel="noopener">Open full page ↗</a>
+          <button onclick={leaveCabinet}>Leave cabinet · Esc</button>
+        </div>
+      </div>
+    </div>
+  {/if}
 
   {#if !touched}
     <div class="hud hint">Drag to look around</div>
@@ -1025,6 +1111,132 @@
     pointer-events: none;
   }
 
+  .caption-sub {
+    font-family: var(--font-mono);
+    font-size: var(--t-micro, 11px);
+    letter-spacing: 0.08em;
+    color: #ffffffb0;
+  }
+
+  /* ------------------------------------------------- playing a cabinet -- */
+
+  .cabinet-play {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 50% 45%, #05060f66, #05060fd0);
+    cursor: auto;
+    animation: dim-in 0.35s ease-out both;
+  }
+
+  .bezel {
+    --h: min(78dvh, 760px);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 14px 14px 8px 8px;
+    border: 3px solid var(--tone);
+    background: linear-gradient(#1b1e2e, #0c0e18);
+    box-shadow: 0 0 40px color-mix(in oklab, var(--tone) 60%, transparent),
+      inset 0 0 24px #000;
+    transform-origin: 50% 60%;
+    animation: cab-open 0.5s cubic-bezier(0.2, 1.3, 0.35, 1) both;
+  }
+
+  .bezel-marquee {
+    text-align: center;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: linear-gradient(var(--tone), color-mix(in oklab, var(--tone) 60%, black));
+    color: #05060f;
+    font-size: clamp(14px, 2.4vw, 22px);
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    box-shadow: 0 0 18px var(--tone);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bezel-screen {
+    position: relative;
+    height: var(--h);
+    aspect-ratio: 9 / 16;
+    max-width: 92vw;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #000;
+    box-shadow: inset 0 0 0 2px #000, 0 0 0 2px #2a2e44;
+  }
+
+  .bezel.wide .bezel-screen {
+    height: auto;
+    width: min(92vw, 1180px, calc(var(--h) * 1.6));
+    aspect-ratio: 16 / 10;
+  }
+
+  .bezel-screen iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #000;
+  }
+
+  .bezel-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-family: var(--font-mono);
+    font-size: var(--t-micro, 12px);
+  }
+
+  .bezel-sub {
+    flex: 1;
+    color: #ffffffa0;
+    letter-spacing: 0.06em;
+  }
+
+  .bezel-bar a,
+  .bezel-bar button {
+    all: unset;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--select, #f6ff4a);
+    color: var(--select, #f6ff4a);
+    font-family: var(--font-mono);
+    font-size: var(--t-micro, 12px);
+  }
+
+  .bezel-bar button {
+    background: var(--select, #f6ff4a);
+    color: #05060f;
+  }
+
+  @keyframes cab-open {
+    from {
+      transform: scale(0.25) translateY(10%);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  @keyframes dim-in {
+    from {
+      opacity: 0;
+    }
+  }
+
   @media (max-width: 640px) {
     .hint {
       display: none;
@@ -1032,6 +1244,11 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .bezel,
+    .cabinet-play {
+      animation: none;
+    }
+
     .wrapper,
     .ground {
       transition: none;
