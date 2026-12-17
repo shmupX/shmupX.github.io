@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Prize Claim Check · codemonkey.games</title>
+  <meta name="robots" content="noindex">
+  <!-- The host's half of a prize claim (the game's half is PRIZE CLAIM in
+       static/games/2028-ai/game.bundle.js). It makes the code the host sends
+       the player, and checks the claim the player sends back: the signature
+       against the device's public key, that key's id against the `claim` on
+       the board, and the score against the board's. All in this page, with
+       the browser's Web Crypto and a public read of the board; nothing is
+       written anywhere but this browser's list of codes it made. -->
+  <link rel="stylesheet" href="/fonts/launcher.css">
+  <link rel="stylesheet" href="/house-style.css">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); }
+    body { color: var(--ink); font: 15px/1.55 var(--font-mono); }
+    .wrap { max-width: 640px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+    h1, h2 { font-family: var(--font-display); text-transform: uppercase; margin: 0; }
+    h1 { font-weight: 900; font-size: clamp(24px, 6vw, 38px); letter-spacing: .12em; color: var(--accent); }
+    h2 { font-weight: 800; font-size: 16px; letter-spacing: .16em; }
+    p { margin: 0; }
+    .eyebrow { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink-dim); }
+    .eyebrow a { color: inherit; }
+    .dim { color: var(--ink-dim); }
+    section { display: grid; gap: 12px; border: 1px solid var(--line); background: var(--surface); padding: 16px; }
+    .big { font: 900 clamp(26px, 8vw, 40px)/1.1 var(--font-mono); letter-spacing: .1em; color: var(--accent); overflow-wrap: anywhere; }
+    dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+    dt { color: var(--ink-dim); text-transform: uppercase; font-size: 12px; letter-spacing: .1em; padding-top: 2px; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    button { font: 700 13px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; padding: 9px 14px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+    button.primary { background: var(--select); color: var(--select-ink); border-color: var(--select); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select { font: 15px var(--font-mono); padding: 9px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); min-width: 0; }
+    input { flex: 1 1 220px; }
+    ul.checks { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    ul.checks li { padding-left: 28px; position: relative; }
+    ul.checks li::before { position: absolute; left: 0; font-weight: 900; }
+    li.ok::before { content: "✓"; color: var(--ok, #5fd38d); }
+    li.bad::before { content: "✗"; color: var(--danger, #ff6b6b); }
+    li.warn::before { content: "!"; color: var(--warn, #ffd24a); left: 6px; }
+    .verdict { font: 900 22px var(--font-display); letter-spacing: .14em; text-transform: uppercase; }
+    .verdict.ok { color: var(--ok, #5fd38d); }
+    .verdict.bad { color: var(--danger, #ff6b6b); }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header style="display:grid;gap:10px">
+    <div class="eyebrow"><a href="/">codemonkey.games</a> · contest</div>
+    <h1>Prize Claim Check</h1>
+    <p class="dim">The winner's game signs a claim with a key only their device holds. This page checks it against the board.</p>
+  </header>
+
+  <section id="claim" hidden aria-live="polite">
+    <h2>Claim</h2>
+    <div id="verdict" class="verdict"></div>
+    <ul class="checks" id="checks"></ul>
+    <dl id="claim-facts"></dl>
+    <div id="ack-box" hidden style="display:grid;gap:6px">
+      <p>Send the player this code back. Their game shows the same one, so they know you checked their claim:</p>
+      <div class="big" id="ack"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Board</h2>
+    <div class="row">
+      <label class="dim" for="game">Game</label>
+      <input id="game" value="foo-a9f37ed7" spellcheck="false" autocomplete="off" style="flex:0 1 240px">
+      <button id="reload">Read</button>
+    </div>
+    <dl id="board"><dt>World best</dt><dd>Reading…</dd></dl>
+  </section>
+
+  <section>
+    <h2>Code for the player</h2>
+    <p class="dim">Send the winner this code. They type it into CLAIM PRIZE on the game's title, then send you the QR or link it makes.</p>
+    <div class="big" id="challenge">…</div>
+    <div class="row">
+      <button id="copy-code">Copy</button>
+      <button id="new-code">New code</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Got a link as text?</h2>
+    <div class="row">
+      <input id="paste" placeholder="Paste the claim link" spellcheck="false" autocomplete="off">
+      <button id="open" class="primary">Check</button>
+    </div>
+  </section>
+</main>
+<script type="module">
+  const DB = "https://evil-invaders-default-rtdb.firebaseio.com";
+  const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  const ID = /^[A-Za-z0-9_-]{43}$/;
+  const CODES = "shmupx_claim_codes";
+  const enc = new TextEncoder();
+  const $ = (id) => document.getElementById(id);
+
+  // Kept in step with the game's PRIZE CLAIM (claimB64, claimCode,
+  // normalizeClaimChallenge, claimMessage) — the two must agree to the byte.
+  const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const unb64 = (t) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((t.length + 3) % 4)), (c) => c.charCodeAt(0));
+  function code(bytes) {
+    const b = new Uint8Array(bytes);
+    let acc = 0, bits = 0, out = "";
+    for (let i = 0; i < 5; i += 1) {
+      acc = (acc << 8 | b[i]) & 4095;
+      bits += 8;
+      while (bits >= 5) { bits -= 5; out += ALPHABET[acc >> bits & 31]; }
+    }
+    return out.slice(0, 4) + "-" + out.slice(4);
+  }
+  const idCode = (id) => ID.test(id || "") ? code(unb64(id)) : "";
+  const normCode = (t) => String(t || "").toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1").replace(/[^0-9A-Z]/g, "").slice(0, 12);
+  const message = (g, c, v, p) => ["shmupx-claim-v1", g, c, String(v), p].join("\n");
+  const sha = async (data) => new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+  const num = (n) => Number(n || 0).toLocaleString("en-US");
+
+  function fmtTime(ms, tz) {
+    try {
+      return new Date(ms).toLocaleString("en-US", { timeZone: tz || "America/Phoenix", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+    } catch { return new Date(ms).toISOString(); }
+  }
+  function facts(dl, rows) {
+    dl.textContent = "";
+    for (const [k, v] of rows) {
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      dl.append(dt, dd);
+    }
+  }
+  async function readBoard(g) {
+    const get = async (p) => {
+      const r = await fetch(`${DB}/leaderboards/${encodeURIComponent(g)}/${p}.json`, { cache: "no-store" });
+      if (!r.ok) throw new Error(`Board read failed (${r.status})`);
+      return r.json();
+    };
+    const [allTime, meta] = await Promise.all([get("allTime"), get("meta")]);
+    const contest = meta && meta.contest && Number(meta.contest.endAt) > Number(meta.contest.startAt) ? meta.contest : null;
+    let value = allTime && typeof allTime === "object" ? Number(allTime.value) || 0 : Number(allTime) || 0;
+    const at = allTime && Number(allTime.updatedAt);
+    // As the game counts it: a record from before the window is no score.
+    if (contest && at && at < contest.startAt) value = 0;
+    const claim = value > 0 && allTime && ID.test(allTime.claim || "") ? allTime.claim : null;
+    return { value, at, claim, contest, name: meta && meta.name };
+  }
+  function showBoard(b, g) {
+    const tz = b.contest && b.contest.timeZone;
+    const rows = [["Game", (b.name ? b.name + " · " : "") + g], ["World best", b.value ? num(b.value) : "none yet"]];
+    if (b.value && b.at) rows.push(["Set", fmtTime(b.at, tz)]);
+    if (b.value) rows.push(["Device", b.claim ? idCode(b.claim) : "none on the board (set before claims, or by an old copy of the game)"]);
+    if (b.contest) {
+      const now = Date.now();
+      const state = now < b.contest.startAt ? "not open yet" : now < b.contest.endAt ? "on now" : "over";
+      rows.push(["Contest", `${b.contest.prize || ""} ${fmtTime(b.contest.startAt, tz)} to ${fmtTime(b.contest.endAt, tz)}, ${state}`.trim()]);
+    }
+    facts($("board"), rows);
+  }
+
+  // Codes this browser made, newest first, so a claim can say whether its
+  // code is one of them.
+  const loadCodes = () => { try { return JSON.parse(localStorage.getItem(CODES) || "[]"); } catch { return []; } };
+  function newCode() {
+    const c = code(crypto.getRandomValues(new Uint8Array(5)));
+    const list = [{ code: normCode(c), at: Date.now() }, ...loadCodes()].slice(0, 30);
+    try { localStorage.setItem(CODES, JSON.stringify(list)); } catch {}
+    $("challenge").textContent = c;
+  }
+  const latest = loadCodes()[0];
+  if (latest && Date.now() - latest.at < 7 * 864e5) $("challenge").textContent = latest.code.slice(0, 4) + "-" + latest.code.slice(4);
+  else newCode();
+  $("new-code").onclick = newCode;
+  $("copy-code").onclick = () => navigator.clipboard.writeText($("challenge").textContent).then(() => { $("copy-code").textContent = "Copied"; });
+
+  async function checkClaim(q) {
+    const g = q.get("g") || "", c = q.get("c") || "", v = q.get("v") || "", p = q.get("p") || "", k = q.get("k") || "", s = q.get("s") || "";
+    $("claim").hidden = false;
+    const checks = $("checks");
+    checks.textContent = "";
+    const add = (cls, text) => { const li = document.createElement("li"); li.className = cls; li.textContent = text; checks.append(li); return cls; };
+    let raw, sig, sigOk = false;
+    try { raw = unb64(k); sig = unb64(s); } catch {}
+    const id = raw && raw.length === 65 ? b64(await sha(raw)) : null;
+    if (id && sig && sig.length === 64) {
+      try {
+        const key = await crypto.subtle.importKey("raw", raw, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+        sigOk = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, sig, enc.encode(message(g, c, v, p)));
+      } catch {}
+    }
+    const results = [];
+    results.push(add(sigOk ? "ok" : "bad", sigOk ? `Signed by device ${idCode(id)}, and nothing in the claim was changed.` : "The signature doesn't match: the link was changed or cut short."));
+    let board = null;
+    try { board = await readBoard(g); } catch (e) { results.push(add("bad", `Couldn't read the board for ${g}: ${e.message}`)); }
+    if (board) {
+      results.push(add(board.claim && board.claim === id ? "ok" : "bad", board.claim === id ? "That device is the one on the board for the world best." : board.claim ? `The board's world best was set on another device (${idCode(board.claim)}).` : "The board names no device for its world best, so it can't be matched."));
+      results.push(add(String(board.value) === v && board.value > 0 ? "ok" : "bad", String(board.value) === v ? `The claimed score, ${num(v)}, is the board's world best.` : `The claim is for ${num(v)}, but the board's world best is ${num(board.value)}.`));
+      if (board.contest && Date.now() < board.contest.endAt) add("warn", `The contest is still on until ${fmtTime(board.contest.endAt, board.contest.timeZone)}: the world best can still change.`);
+    }
+    const nc = normCode(c);
+    const mine = loadCodes().find((x) => x.code === nc);
+    if (!nc) add("warn", "The claim has no code from you, so it could be an old screenshot. Send a code and ask for a fresh one.");
+    else if (mine) add("ok", `The code ${c} is one this browser made, ${fmtTime(mine.at)}.`);
+    else add("warn", `The code ${c} wasn't made in this browser. Check it's the one you sent.`);
+    const ok = results.every((r) => r === "ok");
+    $("verdict").textContent = ok ? "Verified" : "Not verified";
+    $("verdict").className = "verdict " + (ok ? "ok" : "bad");
+    facts($("claim-facts"), [["Pay to", p || "(not given)"], ["Score", v ? num(v) : "?"], ["Device", id ? idCode(id) : "?"], ["Game", g]]);
+    $("ack-box").hidden = !ok;
+    if (ok) $("ack").textContent = code(await sha(enc.encode("shmupx-ack-v1\n" + s)));
+    if (g) $("game").value = g;
+  }
+
+  async function loadBoard() {
+    const g = $("game").value.trim();
+    try { showBoard(await readBoard(g), g); } catch (e) { facts($("board"), [["Board", e.message]]); }
+  }
+  $("reload").onclick = loadBoard;
+  $("open").onclick = () => {
+    try {
+      const u = new URL($("paste").value.trim());
+      history.replaceState(null, "", "?" + u.searchParams.toString());
+      checkClaim(u.searchParams);
+    } catch { $("paste").value = ""; $("paste").placeholder = "That isn't a link"; }
+  };
+  const q = new URLSearchParams(location.search);
+  if (q.get("g")) $("game").value = q.get("g");
+  loadBoard();
+  if (q.get("k") && q.get("s")) checkClaim(q);
+</script>
+</body>
+</html>

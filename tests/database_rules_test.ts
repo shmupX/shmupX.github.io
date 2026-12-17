@@ -60,6 +60,12 @@ Deno.test("rules: every export-queue node has a rule of its own", () => {
   }
 });
 
+Deno.test("rules: an all-time board keeps the device that set it until a higher score", () => {
+  const allTime = rules.leaderboards.$gameId.allTime;
+  assert(String(allTime[".validate"]).includes("data.child('claim')"));
+  assert(String(allTime.claim?.[".validate"]).includes("{43}"));
+});
+
 // ---------------------------------------------------------------- emulator
 
 const EMU = Deno.env.get("FIREBASE_DATABASE_EMULATOR_HOST");
@@ -261,6 +267,35 @@ Deno.test(
     assert(
       !ok(await req("PUT", allTime, { value: 5e9, updatedAt: TS })),
       "absurd",
+    );
+    // PRIZE CLAIM: the device on the board stays until a higher score.
+    const mine = "m".repeat(43);
+    const theirs = "t".repeat(43);
+    assert(
+      ok(await req("PUT", allTime, { value: 3000, updatedAt: TS, claim: mine })),
+      "raise with a claim",
+    );
+    assert(
+      !ok(
+        await req("PUT", allTime, { value: 3000, updatedAt: TS, claim: theirs }),
+      ),
+      "same score, another device",
+    );
+    assert(
+      !ok(await req("PUT", allTime, { value: 3000, updatedAt: TS })),
+      "same score, claim dropped",
+    );
+    assert(
+      !ok(await req("PUT", allTime, { value: 3001, updatedAt: TS, claim: "x" })),
+      "bad claim",
+    );
+    assert(
+      ok(await req("PUT", allTime, { value: 3001, updatedAt: TS })),
+      "an older bundle's higher score, no claim",
+    );
+    assert(
+      ok(await req("PUT", allTime, { value: 3001, updatedAt: TS, claim: theirs })),
+      "a claim on a best that named none",
     );
     const daily = "leaderboards/foo-a9f37ed7/daily";
     const holder = "a".repeat(43);

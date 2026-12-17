@@ -199,6 +199,9 @@ they are written out in full.
     `boardScoreInContest`, the `afc2019_highScoreAt_<gameId>` stamp in
     `keepLocalBest`, and the title's `contestText` line): see **A prize
     contest on the all-time board** below. Not in `2019-es7` yet.
+  - **Prize claim** (`deviceClaim`, `makeClaim`, `claimTitleHook`, the
+    board's `claim` and `static/claim/index.html`): see **Who set it: the
+    prize claim** below. Not in `2019-es7` yet.
   - **Boss entrance shimmer.** While a boss rides in, its shadow is swapped
     for a rippling reflection: the boss's own frame, mirrored like the shadow,
     tinted water-blue and moved by a 64x64 `noisecell4d` normal map through a
@@ -3500,6 +3503,44 @@ end-of-year prize, runs 2026-12-17 07:00 UTC to 2027-01-01 07:00 UTC (midnight
 to midnight, America/Phoenix); its board was zeroed on 2026-12-17, with the
 old boards backed up at `static/backups/firebase-leaderboards-2026-12-17.json`.
 An exported app built before this keeps the old push-up.
+
+**Who set it: the prize claim.** A contest pays whoever set the board's best,
+and the record held only the number. Now each device keeps an ECDSA P-256 key
+of its own, made with Web Crypto the first time it raises a board and kept in
+`localStorage` (`shmupx_claim_key_v1`, one per origin, shared by every game),
+and a raise of `allTime` writes the key's id beside the score as `claim`: the
+SHA-256 of the raw public key, base64url, 43 characters (`claimForRaise`,
+`createScorePayload`). The key never leaves the device; the id alone proves
+nothing, so it sits on the public board. Its short form, `XXXX-XXXX` (the first
+40 bits in Crockford base32, `claimCode`), is for reading aloud only. A best set
+before claims existed takes this device's id once, at the next online boot, when
+this device's local best (stamped inside the window) is still the board's number
+and the board names no device (`playedBoardBest`, `attachClaimToBoard`). A key
+`localStorage` won't keep (private browsing) is never written to a board.
+
+The title shows a **CLAIM PRIZE** button (DOM, over the canvas) to the device
+that played the contest's best, during the contest and after it
+(`claimTitleHook`); `?claim=1` opens the panel on any device. The winner types
+the code the host sent and where to be paid (Cash App `$tag` or Discord name),
+and the panel signs `shmupx-claim-v1 \n gameId \n code \n score \n payTo`
+(`makeClaim`) and shows it as a QR (Project Nayuki's QR Code generator, MIT,
+minified into the bundle so the apps get it with the channel) and a link to
+`codemonkey.games/claim/` with `g v c p k s` (game, score, code, pay-to, public
+key, signature). The host's page (`static/claim/index.html`, no framework)
+makes the codes (kept in that browser's `localStorage` to recognise them) and
+checks a claim: the signature against the key, the key's id against the board's
+`claim`, and the score against the board's, with a warning while the contest is
+still on and when the code isn't one it made. When all three hold it shows a
+read-back code, `claimCode(SHA-256("shmupx-ack-v1\n" + signature))`, which the
+player's panel showed too: the host sends it back, and the player knows their
+claim reached the person paying and was checked. The pay-to handle is inside
+the signature, so nobody who relays the link can change it.
+
+`database.rules.json` keeps the board's `claim` until a higher score replaces
+it (`allTime/.validate`): an equal score can't swap or drop it. That rule is in
+force only once the rules are published (`npx firebase-tools deploy --only
+database --project evil-invaders`); until then anyone can rewrite the record,
+as anyone could already write a score.
 
 **TODAY'S BEST is the UTC day's.** The board is `daily/<toISOString date>`, read
 once per game. A page left open past UTC midnight — the title, the desktop app,
