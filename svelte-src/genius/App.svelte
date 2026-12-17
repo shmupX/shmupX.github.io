@@ -345,7 +345,7 @@
       </button>
 
       <!-- The street sign on the corner -->
-      <div class="sign" style:transform="translate3d({420 - 3}px, {462 - 150}px, 0)
+      <div class="sign" style:transform="translate3d({350 - 3}px, {462 - 150}px, 0)
         rotateX(-90deg)">
         <span class="pole"></span>
         <span class="pole turned"></span>
