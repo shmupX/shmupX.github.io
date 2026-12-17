@@ -271,6 +271,72 @@ export const STORY = [
     ],
     earned: "EARNED 7/15 · 6/14",
   },
+  // Chapter 6: Daniel's Lime "Ride Replay 2026", told as a scooter run. His
+  // own numbers, from his Ride Replay screens. Lime's route maps stay off the
+  // card (they show where he rides): the area is the word PHOENIX and a
+  // desert skyline. The car-trips figure is Lime-wide, not his, and says so.
+  // No Lime logo, stamps or artwork: everything here is drawn fresh.
+  {
+    scene: "limePostcard",
+    ms: 9000,
+    bg: "lime",
+    kicker: "CHAPTER 6 · LIME",
+    title: "GREETINGS FROM THE BIKE LANE",
+    caption: "A commute became a sightseeing tour. A detour became a discovery. Traffic lost every round.",
+  },
+  {
+    scene: "limeFirst",
+    ms: 8500,
+    bg: "lime",
+    kicker: "FIRST RIDE OF 2026",
+    title: "ROUND 1",
+    first: { month: "JANUARY", day: 17, place: "PHOENIX" },
+  },
+  {
+    scene: "limeArea",
+    ms: 9500,
+    bg: "dusk",
+    kicker: "MOST TRAVELED AREA",
+    title: "HOME TURF",
+    area: "PHOENIX",
+    caption: "Lime drew the route. The historian left the map at home and kept the whole city.",
+  },
+  {
+    scene: "limeTrips",
+    ms: 9500,
+    bg: "lime",
+    kicker: "TOTAL TRIPS IN 2026",
+    title: "PASSPORT STAMPS",
+    trips: { total: 8, stamp: "BIKE LANE ARRIVALS", line: "RIDES IN 2026" },
+  },
+  {
+    scene: "limeLongest",
+    ms: 10000,
+    bg: "sky",
+    kicker: "LONGEST RIDE OF 2026",
+    title: "DISTANCE RUN",
+    longest: { miles: 5.3, line: "LONGEST RIDE OF 2026" },
+  },
+  {
+    scene: "limeBattery",
+    ms: 11500,
+    bg: "night",
+    kicker: "LIME-WIDE · NOT JUST HIS",
+    title: "FULL CHARGE",
+    battery: {
+      total: 83650087,
+      label: "CAR TRIPS LIME RIDERS REPLACED",
+      share: "HIS PART: 8 RIDES",
+    },
+    replay: {
+      head: "RIDE REPLAY 2026 · MY YEAR OF LIMING PLACES",
+      stats: [
+        ["RIDES", "8"],
+        ["FIRST", "JAN 17 · PHOENIX"],
+        ["LONGEST", "5.3 MILES"],
+      ],
+    },
+  },
   {
     scene: "loading",
     ms: 9000,

@@ -510,6 +510,63 @@
           {#if stamped}<div class="earned">{card.earned}</div>{/if}
         {/if}
 
+        <!-- Chapter 6: the Lime year -->
+        {#if card.first}
+          {@const f = card.first}
+          <div class="cal">
+            <span class="cal-rings" aria-hidden="true">{#each [0, 1, 2, 3, 4] as _}<i></i>{/each}</span>
+            <span class="cal-month">{f.month}</span>
+            <b class="cal-day">{count || 1}</b>
+            {#if stamped}
+              <svg class="cal-circle" viewBox="0 0 100 60" aria-hidden="true"><ellipse cx="50" cy="31" rx="45" ry="25" /></svg>
+              <span class="cal-place">{f.place}</span>
+            {/if}
+          </div>
+        {/if}
+
+        {#if card.area && stamped}
+          <div class="place-tag">{card.area}</div>
+        {/if}
+
+        {#if card.trips}
+          {@const t = card.trips}
+          <div class="lstamps">
+            {#each Array(t.total) as _, i}
+              <div class="lstamp" class:on={count > i} style="--r: {((i * 37) % 30) - 15}deg">
+                {#if count > i}
+                  <span class="ls-top">{t.stamp}</span><b>{i + 1}</b><span class="ls-year">2026</span>
+                {/if}
+              </div>
+            {/each}
+          </div>
+          <div class="tripcount" class:on={stamped}><b>{count}</b><span>{t.line}</span></div>
+        {/if}
+
+        {#if card.longest}
+          <div class="odo">
+            <b>{(count / 10).toFixed(1)}</b>
+            <span class="odo-unit">MILES</span>
+            {#if stamped}<span class="odo-stamp">{card.longest.line}</span>{/if}
+          </div>
+        {/if}
+
+        {#if card.battery}
+          {@const b = card.battery}
+          <div class="vcount limecount">
+            <b>{count.toLocaleString("en-US")}</b>
+            <span class="vlabel">{b.label}</span>
+            {#if stamped}<span class="vlong">{b.share}</span>{/if}
+          </div>
+          {#if rankShown}
+            <div class="replay">
+              <span class="rp-head">{card.replay.head}</span>
+              <div class="rp-stats">
+                {#each card.replay.stats as [k, v]}<span><em>{k}</em><b>{v}</b></span>{/each}
+              </div>
+            </div>
+          {/if}
+        {/if}
+
         {#if card.scene === "loading"}
           <div class="pct">{pct}%</div>
           {#if scoreShown}<div class="score">{card.score}</div>{/if}
@@ -2031,6 +2088,234 @@
     animation: slam 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
   }
 
+  /* ── Chapter 6: the Lime year ──────────────────────────────────────── */
+  .bg-lime .kicker {
+    background: #0e7a22;
+  }
+  .cal {
+    position: absolute;
+    top: 21cqh;
+    left: 50%;
+    width: 58cqw;
+    translate: -50% 0;
+    rotate: -3deg;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 2.4cqh;
+    background: #fffdf6;
+    border: 0.7cqw solid #0e7a22;
+    border-radius: 2.4cqw;
+    box-shadow: 0.8cqw 0.8cqw 0 rgb(14 122 34 / 0.5);
+    animation: flip 420ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  }
+  .cal-rings {
+    position: absolute;
+    top: -2.2cqh;
+    left: 8cqw;
+    right: 8cqw;
+    display: flex;
+    justify-content: space-between;
+  }
+  .cal-rings i {
+    width: 2.6cqw;
+    height: 4.2cqh;
+    border-radius: 99px;
+    background: #1fd13a;
+    border: 0.4cqw solid #0e7a22;
+  }
+  .cal-month {
+    align-self: stretch;
+    padding: 1.4cqh 0 1cqh;
+    background: #1fd13a;
+    border-radius: 1.6cqw 1.6cqw 0 0;
+    color: #fff;
+    text-align: center;
+    font: 900 6.4cqw var(--font-display, "Arial Black", sans-serif);
+    letter-spacing: 0.06em;
+  }
+  .cal-day {
+    position: relative;
+    margin-top: 1cqh;
+    color: #1fd13a;
+    font: 900 26cqw/1 var(--font-display, "Arial Black", sans-serif);
+  }
+  .cal-circle {
+    position: absolute;
+    top: 9.5cqh;
+    left: 6cqw;
+    width: 46cqw;
+    fill: none;
+    stroke: #111;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 230;
+    stroke-dashoffset: 230;
+    animation: draw 500ms ease-out forwards;
+  }
+  .cal-place,
+  .place-tag {
+    color: #111;
+    font: 900 6cqw "Permanent Marker", "Marker Felt", "Comic Sans MS", var(--font-display, sans-serif);
+    letter-spacing: 0.06em;
+    rotate: -4deg;
+    animation: slam 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .place-tag {
+    position: absolute;
+    top: 22cqh;
+    left: 50%;
+    translate: -50% 0;
+    padding: 1cqh 6cqw;
+    background: #fffdf6;
+    border: 0.7cqw solid #1fd13a;
+    box-shadow: 0.8cqw 0.8cqw 0 rgb(0 0 0 / 0.3);
+    font-size: 9cqw;
+  }
+  .lstamps {
+    position: absolute;
+    top: 23cqh;
+    left: 6cqw;
+    right: 6cqw;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2.4cqw;
+    justify-items: center;
+  }
+  .lstamp {
+    width: 19cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 0.5cqw dashed rgb(14 122 34 / 0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    rotate: var(--r);
+    color: #0e9a2a;
+  }
+  .lstamp.on {
+    border: 0.9cqw double #1fd13a;
+    background: rgb(255 253 246 / 0.85);
+    animation: slam 300ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .ls-top,
+  .ls-year {
+    font: 900 1.9cqw/1.1 var(--font-display, sans-serif);
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+  .lstamp b {
+    font: 900 7cqw/1 var(--font-display, "Arial Black", sans-serif);
+  }
+  .tripcount {
+    position: absolute;
+    top: 49cqh;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #0e7a22;
+    font: 900 4cqw var(--font-display, sans-serif);
+    letter-spacing: 0.12em;
+  }
+  .tripcount b {
+    color: #111;
+    font: 900 13cqw/1 var(--font-mono, monospace);
+  }
+  .tripcount.on b {
+    animation: slam 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .odo {
+    position: absolute;
+    top: 21cqh;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8cqh;
+  }
+  .odo b {
+    padding: 0.6cqh 4cqw;
+    background: #111;
+    border: 0.7cqw solid #1fd13a;
+    border-radius: 1.6cqw;
+    color: #4dff6a;
+    font: 900 15cqw/1 var(--font-mono, monospace);
+    text-shadow: 0 0 2.4cqw rgb(77 255 106 / 0.6);
+  }
+  .odo-unit {
+    color: #10213a;
+    font: 900 4.4cqw var(--font-display, sans-serif);
+    letter-spacing: 0.16em;
+  }
+  .odo-stamp {
+    padding: 0.6cqh 3cqw;
+    background: #1fd13a;
+    color: #111;
+    font: 900 3.6cqw var(--font-display, sans-serif);
+    rotate: -2deg;
+    animation: slam 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  .limecount {
+    color: #4dff6a;
+  }
+  .limecount b {
+    font-size: 10.5cqw;
+    text-shadow: 0 0 3cqw rgb(77 255 106 / 0.5), 0.6cqw 0.6cqw 0 #02040c;
+  }
+  .limecount .vlabel {
+    padding: 0 8cqw;
+    font-size: 3.4cqw;
+    text-align: center;
+  }
+  .limecount .vlong {
+    background: #1fd13a;
+  }
+  .replay {
+    position: absolute;
+    left: 5cqw;
+    right: 5cqw;
+    bottom: 6cqh;
+    padding: 1.4cqh 4cqw;
+    background: #fffdf6;
+    border: 0.8cqw solid #1fd13a;
+    border-radius: 1.6cqw;
+    color: #111;
+    display: flex;
+    flex-direction: column;
+    gap: 1cqh;
+    animation: rise 420ms both;
+  }
+  .rp-head {
+    color: #0e9a2a;
+    font: 900 3.2cqw/1.2 var(--font-display, sans-serif);
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+  .rp-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6cqh;
+  }
+  .rp-stats span {
+    display: flex;
+    justify-content: space-between;
+    gap: 2cqw;
+    font: 800 3.4cqw var(--font-display, sans-serif);
+  }
+  .rp-stats em {
+    font-style: normal;
+    opacity: 0.7;
+  }
+
+  @keyframes draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
   @keyframes grow {
     from {
       transform: scaleX(0);

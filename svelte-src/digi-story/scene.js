@@ -23,7 +23,12 @@ const BG = {
   lilac: [0xd8c4ff, 0xd8c4ff, 0xfbf8ff, 0xfbf8ff],
   blush: [0xff9ea6, 0xff9ea6, 0xfff1f2, 0xfff1f2],
   teal: [0x12606a, 0x12606a, 0x02090c, 0x02090c],
+  // Chapter 6 (Lime): bike-lane green fading into postcard paper.
+  lime: [0x1fd13a, 0x1fd13a, 0xf4f0e6, 0xf4f0e6],
 };
+
+const LIME = 0x1fd13a;
+const LIME_DARK = 0x0e7a22;
 
 // Where his head sits in each frame of the sprite: [x of the top outline's
 // first pixel, its row]. The Discord headband (Chapter 5) is drawn from this
@@ -177,6 +182,53 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         px(hx - 4, ht + 3, 1, 1, 0x6e34aa);
       });
       return g;
+    }
+
+    // A green kick scooter (Chapter 6) with Digi Daniel standing on its deck.
+    // Move `ride` to ride; play kick on `dan` to push off; spin(true) turns
+    // the wheels. Face left with ride.scaleX = -1.
+    scooter(x, floor) {
+      const ride = this.add.container(x, floor);
+      const g = this.add.graphics();
+      g.lineStyle(3, LIME, 1).lineBetween(17, -6, 13, -52);
+      g.fillStyle(0x111111).fillRect(6, -54, 13, 3);
+      g.fillStyle(LIME).fillRect(4, -54, 3, 3).fillRect(18, -54, 3, 3);
+      g.fillStyle(0xfff27a).fillRect(14, -38, 3, 3);
+      g.fillStyle(LIME_DARK).fillRect(-21, -12, 38, 4);
+      g.fillStyle(LIME).fillRect(-21, -12, 38, 1);
+      g.fillStyle(0x111111).fillRect(-23, -11, 3, 2);
+      ride.add(g);
+      const wheels = [-16, 17].map((wx) => {
+        const w = this.add.graphics({ x: wx, y: -5 });
+        w.fillStyle(0x111111).fillCircle(0, 0, 5);
+        w.fillStyle(0xd8d8d8).fillCircle(0, 0, 2);
+        w.fillStyle(0x555555).fillRect(-4, -0.5, 8, 1).fillRect(-0.5, -4, 1, 8);
+        ride.add(w);
+        return w;
+      });
+      const dan = this.add.sprite(-3, -12, "digidaniel").setOrigin(0.5, 1).setScale(2.5);
+      dan.play(A("idle"));
+      ride.add(dan);
+      this.layer.add(ride);
+      const spins = wheels.map((w) =>
+        this.tweens.add({ targets: w, angle: 360, duration: 420, repeat: -1, paused: true })
+      );
+      const spin = (on) => spins.forEach((t) => (on ? t.resume() : t.pause()));
+      return { ride, dan, spin };
+    }
+
+    // Push off once: a kick, then back to standing on the deck.
+    push(dan) {
+      dan.play(A("kick"));
+      dan.once("animationcomplete", () => dan.play(A("idle")));
+      sfx.whiff();
+    }
+
+    // A saguaro, drawn into graphics `g` standing on y = floor.
+    saguaro(g, x, floor, h, color = 0x1d4a2a) {
+      g.fillStyle(color).fillRect(x - 2, floor - h, 5, h);
+      g.fillRect(x - 8, floor - h * 0.62, 3, h * 0.3).fillRect(x - 8, floor - h * 0.36, 8, 3);
+      g.fillRect(x + 6, floor - h * 0.75, 3, h * 0.28).fillRect(x + 1, floor - h * 0.5, 8, 3);
     }
 
     // A ring that grows out of (x, y) and fades, like sound on a mic.
@@ -1181,6 +1233,298 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       });
       this.layer.add(confetti);
       confetti.explode(36);
+    },
+
+    // ── Chapter 6: the Lime year ────────────────────────────────────────
+    // Title card: a postcard sky (sun rays, drifting clouds, birds) and Digi
+    // Daniel cruising through on a green scooter, lap after lap.
+    async limePostcard(card, gen) {
+      const floor = 236;
+      this.background(card.bg, floor);
+      const rays = this.add.graphics({ x: W / 2, y: 150 });
+      rays.lineStyle(2, LIME_DARK, 0.22);
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2;
+        rays.lineBetween(Math.cos(a) * 26, Math.sin(a) * 26, Math.cos(a) * 280, Math.sin(a) * 280);
+      }
+      this.layer.add(rays);
+      this.tweens.add({ targets: rays, angle: 360, duration: 60000, repeat: -1 });
+      for (const [cx, cy, sc, dur] of [[30, 118, 1, 16000], [140, 176, 0.8, 21000], [95, 204, 1.2, 26000]]) {
+        const c = this.add.graphics({ x: cx, y: cy }).setScale(sc);
+        c.fillStyle(LIME, 0.95).fillRoundedRect(-13, -4, 26, 8, 4).fillCircle(-5, -5, 5).fillCircle(4, -7, 7);
+        this.layer.add(c);
+        this.tweens.add({ targets: c, x: cx + 60, duration: dur, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      }
+      for (const [bx, by] of [[40, 96], [128, 132], [150, 108]]) {
+        const b = this.add.graphics({ x: bx, y: by });
+        b.fillStyle(LIME_DARK).fillRect(-4, -1, 3, 1).fillRect(-1, 0, 2, 1).fillRect(1, -1, 3, 1);
+        this.layer.add(b);
+        this.tweens.add({ targets: b, scaleY: -1, duration: 260, yoyo: true, repeat: -1 });
+        this.tweens.add({ targets: b, x: bx - 30, y: by - 8, duration: 9000, yoyo: true, repeat: -1 });
+      }
+      const { ride, dan, spin } = this.scooter(-40, floor);
+      spin(true);
+      await this.tweenTo(ride, { x: 64, duration: 1300, ease: "Quad.easeOut" });
+      if (!this.alive(gen)) return;
+      spin(false);
+      dan.play(A("win"));
+      sfx.win();
+      this.pop("NO TRAFFIC!", 96, floor - 110, "#0e7a22");
+      await this.wait(1100);
+      while (this.alive(gen)) {
+        dan.play(A("idle"));
+        spin(true);
+        this.push(dan);
+        await this.tweenTo(ride, { x: W + 40, duration: 1700 });
+        if (!this.alive(gen)) return;
+        ride.x = -40;
+        this.push(dan);
+        await this.tweenTo(ride, { x: 64, duration: 1500, ease: "Quad.easeOut" });
+        if (!this.alive(gen)) return;
+        spin(false);
+        await this.wait(700);
+      }
+    },
+
+    // First ride: the calendar (HTML) flips day by day to the 17th, he
+    // uppercuts it so the date gets circled, then a scooter rolls in and he
+    // rides off on ride number one.
+    async limeFirst(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, floor);
+      const dan = this.fighter(-20, floor, 3);
+      dan.play(A("walk"));
+      await this.tweenTo(dan, { x: 62, duration: 900 });
+      if (!this.alive(gen)) return;
+      dan.play(A("idle"));
+      const day = card.first.day;
+      for (let d = 1; d <= day; d++) {
+        if (!this.alive(gen)) return;
+        onEvent?.({ type: "count", value: d });
+        sfx.tick();
+        await this.wait(d > day - 4 ? 260 : 90);
+      }
+      if (!this.alive(gen)) return;
+      dan.play(A("uppercut"));
+      await this.wait(100);
+      sfx.hit();
+      this.cameras.main.flash(120, 255, 255, 255);
+      onEvent?.({ type: "stamp" });
+      this.pop("CIRCLED!", 120, 170, "#111");
+      await new Promise((r) => dan.once("animationcomplete", r));
+      if (!this.alive(gen)) return;
+      dan.play(A("win"));
+      await this.wait(1200);
+      if (!this.alive(gen)) return;
+      const { ride, dan: rider, spin } = this.scooter(-40, floor);
+      rider.setVisible(false);
+      spin(true);
+      await this.tweenTo(ride, { x: dan.x - 2, duration: 700, ease: "Quad.easeOut" });
+      if (!this.alive(gen)) return;
+      spin(false);
+      dan.setVisible(false);
+      rider.setVisible(true);
+      sfx.block();
+      this.pop("RIDE 1 OF 8", W / 2, floor - 120, "#0e7a22");
+      await this.wait(700);
+      if (!this.alive(gen)) return;
+      spin(true);
+      this.push(rider);
+      await this.tweenTo(ride, { x: W + 40, duration: 1500, ease: "Quad.easeIn" });
+    },
+
+    // Most traveled area: a Phoenix sunset, mountains and saguaros. No map:
+    // he rides laps across the desert and the word PHOENIX slams in.
+    async limeArea(card, gen) {
+      const floor = 236;
+      this.background(card.bg, floor);
+      const sun = this.add.circle(W / 2, floor - 52, 34, 0xffc23d);
+      this.layer.add(sun);
+      for (let i = 0; i < 4; i++) {
+        this.layer.add(this.add.rectangle(W / 2, floor - 52 + 6 + i * 7, 70, 1 + i, 0xff8a5c));
+      }
+      const hills = this.add.graphics();
+      hills.fillStyle(0x6a2f6e).fillTriangle(-10, floor, 46, floor - 58, 110, floor);
+      hills.fillTriangle(70, floor, 140, floor - 44, 200, floor);
+      hills.fillStyle(0x3b1c5a).fillTriangle(-20, floor, 22, floor - 30, 70, floor);
+      hills.fillTriangle(110, floor, 166, floor - 36, 210, floor);
+      this.saguaro(hills, 26, floor, 34, 0x1d2a2a);
+      this.saguaro(hills, 150, floor, 42, 0x1d2a2a);
+      this.saguaro(hills, 104, floor, 22, 0x1d2a2a);
+      this.layer.add(hills);
+      const { ride, dan, spin } = this.scooter(-40, floor);
+      spin(true);
+      this.push(dan);
+      await this.tweenTo(ride, { x: W / 2, duration: 1600, ease: "Quad.easeOut" });
+      if (!this.alive(gen)) return;
+      spin(false);
+      onEvent?.({ type: "stamp" });
+      sfx.win();
+      dan.play(A("win"));
+      await this.wait(1400);
+      let dir = 1;
+      while (this.alive(gen)) {
+        dan.play(A("idle"));
+        spin(true);
+        this.push(dan);
+        await this.tweenTo(ride, { x: dir > 0 ? W + 40 : -40, duration: 1300 });
+        if (!this.alive(gen)) return;
+        dir = -dir;
+        ride.scaleX = dir;
+        this.push(dan);
+        await this.tweenTo(ride, { x: W / 2, duration: 1400, ease: "Quad.easeOut" });
+        if (!this.alive(gen)) return;
+        spin(false);
+        await this.wait(500);
+      }
+    },
+
+    // Total trips: one passport stamp (HTML) per ride. He hits the card
+    // eight times and each hit slams down a stamp.
+    async limeTrips(card, gen) {
+      const floor = ERA_FLOOR;
+      this.background(card.bg, floor);
+      const dan = this.fighter(W / 2, floor, 3);
+      await this.wait(700);
+      const moves = ["punch", "punch", "kick", "uppercut"];
+      for (let i = 1; i <= card.trips.total; i++) {
+        if (!this.alive(gen)) return;
+        dan.play(A(moves[(i - 1) % moves.length]));
+        await this.wait(90);
+        if (!this.alive(gen)) return;
+        sfx.hit();
+        this.cameras.main.shake(90, 0.006);
+        onEvent?.({ type: "count", value: i });
+        await new Promise((r) => dan.once("animationcomplete", r));
+        dan.play(A("idle"));
+        await this.wait(380);
+      }
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "stamp" });
+      dan.play(A("win"));
+      sfx.win();
+      const confetti = this.add.particles(W / 2, floor - 80, "px", {
+        speed: { min: 50, max: 120 },
+        angle: { min: 200, max: 340 },
+        gravityY: 160,
+        lifespan: 1400,
+        scale: { min: 1, max: 2 },
+        tint: [LIME, LIME_DARK, 0xffffff, 0xffe14d],
+        emitting: false,
+      });
+      this.layer.add(confetti);
+      confetti.explode(36);
+    },
+
+    // Longest ride: the desert road scrolls under him while the odometer
+    // (HTML) counts to 5.3. A finish flag slides in at the end.
+    async limeLongest(card, gen) {
+      const floor = 236;
+      this.background(card.bg, floor);
+      const far = this.add.graphics();
+      far.fillStyle(0xb98ac8).fillTriangle(-10, floor, 40, floor - 34, 96, floor);
+      far.fillTriangle(70, floor, 128, floor - 46, 196, floor);
+      this.layer.add(far);
+      const cacti = this.add.container(0, 0);
+      const cg = this.add.graphics();
+      for (let x = 10; x < W + 120; x += 60) this.saguaro(cg, x, floor, 26 + ((x * 7) % 14), 0x2d7a3a);
+      cacti.add(cg);
+      const road = this.add.graphics();
+      road.fillStyle(0x3a3a44).fillRect(0, floor + 8, W, 52);
+      road.fillStyle(0xf4f0e6).fillRect(0, floor + 8, W, 2).fillRect(0, floor + 58, W, 2);
+      road.fillStyle(LIME, 0.85).fillRect(0, floor + 46, W, 8);
+      const dashes = this.add.container(0, 0);
+      const dg = this.add.graphics();
+      dg.fillStyle(0xffe14d);
+      for (let x = 0; x < W + 48; x += 24) dg.fillRect(x, floor + 32, 12, 2);
+      dashes.add(dg);
+      this.layer.add([cacti, road, dashes]);
+      const { ride, dan, spin } = this.scooter(64, floor + 52);
+      const scroll = [
+        this.tweens.add({ targets: dashes, x: -24, duration: 180, repeat: -1 }),
+        this.tweens.add({ targets: cacti, x: -60, duration: 1400, repeat: -1 }),
+      ];
+      spin(true);
+      this.push(dan);
+      const tenths = Math.round(card.longest.miles * 10);
+      for (let i = 1; i <= tenths; i++) {
+        if (!this.alive(gen)) return;
+        onEvent?.({ type: "count", value: i });
+        if (i % 2 === 0) sfx.tick();
+        if (i % 12 === 0) this.push(dan);
+        if (i === tenths - 8) {
+          const flag = this.add.container(W + 20, floor + 8);
+          const fg = this.add.graphics();
+          fg.fillStyle(0x111111).fillRect(0, -44, 2, 44);
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 4; c++) fg.fillStyle((r + c) % 2 ? 0x111111 : 0xffffff).fillRect(2 + c * 4, -44 + r * 4, 4, 4);
+          }
+          flag.add(fg);
+          this.layer.add(flag);
+          this.tweens.add({ targets: flag, x: 122, duration: 8 * 95 });
+        }
+        await this.wait(95);
+      }
+      if (!this.alive(gen)) return;
+      scroll.forEach((t) => t.pause());
+      spin(false);
+      onEvent?.({ type: "stamp" });
+      sfx.win();
+      dan.play(A("win"));
+      this.pop("FINISH!", 128, floor - 70, "#111");
+      await this.tweenTo(ride, { x: 84, duration: 300, ease: "Quad.easeOut" });
+    },
+
+    // Lime-wide, not his: the car trips Lime riders replaced, counted up
+    // while he charges a giant battery a bar at a time. Then his own part,
+    // and the Ride Replay postcard (HTML) to close the chapter.
+    async limeBattery(card, gen) {
+      const floor = 220;
+      this.background(card.bg, floor);
+      const bat = this.add.container(126, floor - 52);
+      const bg = this.add.graphics();
+      bg.lineStyle(3, LIME, 1).strokeRoundedRect(-22, -44, 44, 88, 6);
+      bg.fillStyle(LIME).fillRect(-9, -51, 18, 6);
+      bat.add(bg);
+      const bars = [0, 1, 2, 3].map((i) => {
+        const b = this.add.rectangle(0, 32 - i * 20, 34, 16, LIME).setAlpha(0.15);
+        bat.add(b);
+        return b;
+      });
+      const bolt = this.add.graphics();
+      bolt.fillStyle(0xf4f0e6).fillTriangle(4, -30, -10, 4, 2, 4).fillTriangle(-2, 30, 12, -4, 0, -4);
+      bat.add(bolt);
+      this.layer.add(bat);
+      const dan = this.fighter(80, floor, 2);
+      await this.wait(700);
+      const total = card.battery.total;
+      const steps = 48;
+      for (let i = 1; i <= steps; i++) {
+        if (!this.alive(gen)) return;
+        const t = i / steps;
+        onEvent?.({ type: "count", value: Math.round(total * (1 - (1 - t) ** 3)) });
+        if (i % 2 === 0) sfx.tick();
+        if (i % 12 === 0) {
+          const b = bars[i / 12 - 1];
+          dan.play(A(i === steps ? "uppercut" : "punch"));
+          sfx.hit();
+          this.shake(bat, 2);
+          b.setAlpha(1);
+          this.tweens.add({ targets: b, scaleX: 1.15, duration: 90, yoyo: true });
+          dan.once("animationcomplete", () => dan.play(A("idle")));
+        }
+        await this.wait(80);
+      }
+      if (!this.alive(gen)) return;
+      this.cameras.main.flash(160, 31, 209, 58);
+      onEvent?.({ type: "stamp" });
+      sfx.win();
+      this.tweens.add({ targets: bolt, alpha: 0.3, duration: 160, yoyo: true, repeat: -1 });
+      await this.wait(1300);
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "rank" });
+      dan.play(A("win"));
+      sfx.win();
     },
 
     async loading(card, gen) {
