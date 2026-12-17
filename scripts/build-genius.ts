@@ -62,17 +62,6 @@ const lines = await Promise.all(files.map(async (f) => `${f} ${await sha(await D
 const sourceHash = await sha(new TextEncoder().encode(lines.join("\n")));
 const version = sourceHash.slice(0, 12);
 
-let shmupxCommit = "";
-try {
-  const out = await new Deno.Command("git", {
-    args: ["rev-parse", "--short", "HEAD"],
-    cwd: root(""),
-    stdout: "piped",
-    stderr: "null",
-  }).output();
-  shmupxCommit = new TextDecoder().decode(out.stdout).trim();
-} catch { /* not a git checkout */ }
-
 // ---- the bundle -------------------------------------------------------------
 const result = await esbuild.build({
   entryPoints: [root("svelte-src/genius/entry.js")],
@@ -91,9 +80,10 @@ const result = await esbuild.build({
 if (result.warnings.length) console.warn(`${result.warnings.length} warning(s) during build.`);
 await esbuild.stop();
 
-// version.json: the same "version" and "sourceHash" in both copies means the
-// same page. shmupxCommit only says which commit the build ran on (the commit
-// that carries a change is the next one), so it is not compared.
+// version.json: the same "version" (and "sourceHash") in both copies means the
+// same page. Deno Deploy runs this build again from source, so the
+// codemonkey.games copy always matches shmupX main; the easierbycode.com copy
+// matches once it is rebuilt and pushed.
 await Deno.writeTextFile(
   `${outdir}/version.json`,
   JSON.stringify(
@@ -101,7 +91,6 @@ await Deno.writeTextFile(
       name: "genius-avenue",
       version,
       sourceHash,
-      shmupxCommit,
       source: "https://github.com/shmupX/shmupX.github.io/tree/main/svelte-src/genius",
       copies: ["https://codemonkey.games/genius/", "https://easierbycode.com/genius/"],
     },

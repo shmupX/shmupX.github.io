@@ -194,7 +194,8 @@
   {/each}
 
   <!-- The booth's sign -->
-  <div class="booth-sign" style:transform="translate3d({DOOR_X - 60}px, {ROW_Y - 6}px, 84px)
+  <!-- Stood 3px proud of the store's wall (y 250): behind it, the wall hid it. -->
+  <div class="booth-sign" style:transform="translate3d({DOOR_X - 60}px, {ROW_Y + 1}px, 84px)
     translateY(-100%) rotateX(-90deg)">
     <span>ARCADE</span>
     <small>{offline ? "GAMES OFFLINE · LAUNCHER OPEN" : `${games.length} GAMES + THE LAUNCHER`}</small>
