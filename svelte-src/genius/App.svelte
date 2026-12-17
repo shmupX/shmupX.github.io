@@ -35,17 +35,17 @@
     },
     dreamweaver: {
       label: "Dreamweaver Studio",
-      cam: { fx: 240, fy: 240, rx: -10, ry: -10, z: 230, y: 250 },
+      cam: { fx: 200, fy: 252, rx: -22, ry: -8, z: 400, y: 70 },
     },
     codemonkey: {
       label: "Codemonkey Games",
-      cam: { fx: 715, fy: 240, rx: -10, ry: 10, z: 260, y: 210 },
+      cam: { fx: 715, fy: 252, rx: -22, ry: 8, z: 420, y: 60 },
       href: "/",
       cta: "Enter codemonkey.games",
     },
     digi: {
       label: "Digi Daniel 2026",
-      cam: { fx: 440, fy: 468, rx: -16, ry: 0, z: 300, y: 110 },
+      cam: { fx: 440, fy: 468, rx: -16, ry: 0, z: 420, y: 0 },
     },
   };
   const ORDER = ["street", "dreamweaver", "codemonkey", "digi"];
