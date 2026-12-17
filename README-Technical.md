@@ -7539,6 +7539,34 @@ sprint, write its README and
 run `deno task gamemakers:build`; `tests/gamemakers_test.ts` fails when the two
 disagree.
 
+## Short links
+
+`codemonkey.games/links/` makes short links: paste a URL, optionally pick the
+name, get `codemonkey.games/<name>`. They are for handing test links (cheats
+and all) to trusted testers, so each keeps only its name, where it goes and how
+many times it was opened. Plain JavaScript, no build step
+(`static/links/index.html`); the API is `routes/api/links.ts` and the store is
+`lib/short-links.ts`.
+
+- **Where they live.** `shmupX/links/<key>` in the shared database. The
+  database is world-readable, so the key is a hash of the name and the
+  destination is AES-GCM sealed with a key derived from the name: reading the
+  node tells nobody the names or where they go. The site keeps no list of
+  links; the page remembers the ones made on that device (localStorage) and
+  can track any other by name.
+- **They never shadow the site.** `main.ts` asks for a link only after the rest
+  of the app has answered 404, and the create endpoint refuses a name the site
+  already answers for, or one of its top-level folders (`RESERVED_NAMES`,
+  checked against `static/` and `routes/` by `tests/short_links_test.ts`).
+- **Names are for good.** A create is a conditional write (`if-match:
+  null_etag`), so a name can't be taken twice or overwritten. There is no edit
+  or delete in the page; delete a node by hand if one has to go.
+- **Views.** Each GET adds one (the database's own increment). HEADs and link
+  preview fetchers (Slack, iMessage-style unfurlers, Discord, WhatsApp…) don't.
+- **Not protected.** Anyone who finds `/links/` can make a link; the page is
+  `noindex` and linked from nowhere. The Fetch Metadata gate only stops another
+  site making links in a visitor's name.
+
 ## Deploy
 
 Deno Deploy git integration: the app is linked to this repo in the Deploy

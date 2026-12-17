@@ -49,6 +49,8 @@ export const STATIC_INDEXES = [
   // (scripts/build-license.ts). /third-party-licenses and /opensource are the
   // same page (PATH_ALIASES).
   "/license",
+  // Short links: paste a URL, get codemonkey.games/<name> (lib/short-links.ts).
+  "/links",
   // The music player (AZLegendGolden's deck, vendored): every URL in it is
   // relative too, so the launcher's sidebar and a game's hidden frame both
   // load the one copy.
