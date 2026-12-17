@@ -104,6 +104,11 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       return new Promise((res) => this.tweens.add({ targets: target, ...props, onComplete: res }));
     }
 
+    // A pop that is a picture from 2028's art (App.svelte's `art`), not a word.
+    popArt(art, x, y) {
+      onEvent?.({ type: "pop", art, x: x / W, y: y / H });
+    }
+
     pop(text, x, y, color = "#fff") {
       onEvent?.({ type: "pop", text, x: x / W, y: y / H, color });
     }
@@ -221,7 +226,8 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         return { cab, screen };
       },
       async beat(dan, { cab, screen }, row, gen) {
-        const words = row ? ["ROUND 2", "#ffe14d"] : ["COIN IN!", "#4fffd2"];
+        // Round 2 is 2028's gold ROUND 2 card (App.svelte reads it from the
+        // game's UI atlas); COIN IN! stays a word.
         dan.play(A(row ? "kick" : "punch"));
         await this.wait(100);
         if (!this.alive(gen)) return;
@@ -229,7 +235,8 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         this.shake(cab, 2);
         screen.setFillStyle(row ? 0xff7a4f : 0x4fffd2);
         this.tweens.add({ targets: screen, alpha: 0.4, duration: 120, yoyo: true, repeat: 3 });
-        this.pop(words[0], 140, ERA_FLOOR - 112, words[1]);
+        if (row) this.popArt("round2", 126, ERA_FLOOR - 112);
+        else this.pop("COIN IN!", 140, ERA_FLOOR - 112, "#4fffd2");
         await new Promise((r) => dan.once("animationcomplete", r));
         dan.play(A("idle"));
         await this.wait(1100);

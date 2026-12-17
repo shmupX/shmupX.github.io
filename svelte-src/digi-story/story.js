@@ -9,7 +9,8 @@ export const STORY = [
     bg: "sky",
     bubble: ["DIGI DANIEL'S", "32-BIT RECAP"],
     sub: "A gaming history lesson. With fists.",
-    burst: "TAP ANYWHERE",
+    // 2028's own TAP OR CLICK START line, read from its UI atlas (lettering.js).
+    startFrame: "titleStartText.gif",
   },
   {
     scene: "consoleWars",
