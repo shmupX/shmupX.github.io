@@ -26,7 +26,8 @@
 //                                   digi-dj open the Digi Story; mv opens
 //                                   MV Creator; ga and genius-avenue open
 //                                   Genius Avenue; third-party-licenses and
-//                                   opensource open the Third Party Notices)
+//                                   opensource open the Third Party Notices;
+//                                   go opens Short links)
 //
 // Only the root is redirected. Every other path on a subdomain serves as the
 // apex does, which is what lets the redirect be relative: the game page and
@@ -178,6 +179,11 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   // /opensource are the same page by path (lib/static-indexes.ts).
   "third-party-licenses": "/license/",
   opensource: "/license/",
+  // Short links (static/links/): go.codemonkey.games opens the page that makes
+  // them, and go.codemonkey.games/<name> opens a link the way
+  // codemonkey.games/<name> does (main.ts), since every other path on a
+  // subdomain serves as the apex does.
+  go: "/links/",
 };
 
 /**
