@@ -1132,6 +1132,27 @@ kbd {
 ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
 ::-webkit-scrollbar-track { background: transparent; }
 
+/* ---- pan mode (pan.js) ------------------------------------------------ */
+
+/* A browser zoomed in a long way: the page is a normal phone's desktop,
+   bigger than the screen, and scrolls. The taskbar and the desktop live in
+   the page instead of the screen, so they move with it; menus and toasts
+   stay on the screen. */
+html.pan {
+  height: auto;
+  overflow: auto;
+  overscroll-behavior: none;
+}
+html.pan body {
+  position: relative;
+  width: var(--world-w);
+  height: var(--world-h);
+  overflow: visible;
+  background-attachment: scroll;
+}
+html.pan #taskbar,
+html.pan #desktop { position: absolute; }
+
 /* ---- small screens ---------------------------------------------------- */
 
 /* Tablets and below: the wordmark pill and the ONLINE chip are decoration,

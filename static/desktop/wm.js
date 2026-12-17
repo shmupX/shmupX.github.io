@@ -497,6 +497,8 @@ export class WindowManager {
       let zone = null;
 
       const move = (ev) => {
+        // A two-finger pan of the page (pan.js) holds the window still.
+        if (document.documentElement.dataset.panning) return;
         const dRect = this.desktop.getBoundingClientRect();
         const px = ev.clientX - dRect.left;
         const py = ev.clientY - dRect.top;
@@ -586,6 +588,8 @@ export class WindowManager {
       const sx = down.clientX, sy = down.clientY;
 
       const move = (ev) => {
+        // A two-finger pan of the page (pan.js) holds the window still.
+        if (document.documentElement.dataset.panning) return;
         const dx = ev.clientX - sx;
         const dy = ev.clientY - sy;
         const r = { ...start };
