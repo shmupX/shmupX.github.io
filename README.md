@@ -1,3 +1,6 @@
+**$100 $cash high score contest, Dec 17 to Dec 31, 2026:** see the
+[contest details](#100-contest).
+
 example level
 https://foo.codemonkey.games
 
@@ -68,11 +71,19 @@ notification._
 (until Sh'M↑ Maker beta hits App Store 01.23.27).
 
 **High scores:** if u get the daily or global high score, make sure to say yes
-to score notifications.
+to score notifications. The top score wins the [$100 contest](#100-contest).
+
+## $100 contest
 
 **$100 $cash** to whoever's top of the leaderboard at end-of-year. The contest
 starts **Dec 17, 2026 at midnight** and ends **Dec 31, 2026 at midnight**
 (12:00 AM Jan 1, 2027), Arizona time. Only runs played in that window count.
+
+- **Where to play:** [foo.codemonkey.games](https://foo.codemonkey.games). The
+  title screen shows the contest dates under the WORLD BEST score.
+- **What counts:** foo's all-time board (WORLD BEST) when the contest ends.
+  It started at 0 for the contest. A best score saved on a device before the
+  contest started stays on that device and doesn't go on the board.
 
 ## Design doc
 
