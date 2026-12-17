@@ -88,6 +88,56 @@ app.use(async (ctx) => {
   return res;
 });
 
+// The installed apps' self-update (scripts/app-update/build-channel.ts): an
+// app's page is https://localhost (Cordova), so the manifest and every file it
+// lists must be readable cross-origin. All of it is the public game the site
+// already serves; GET and HEAD only, and no credentials.
+const APP_UPDATE_PATHS = [
+  "/app-updates/",
+  "/games/2028-ai/assets/",
+  "/games/2028-ai/lib/",
+  "/phaser-plugins/phaser-global.js",
+  "/phaser-plugins/extract-mode.js",
+  "/gamepad-compatibility-plugin.js",
+  "/firebase-config.js",
+];
+app.use(async (ctx) => {
+  const method = ctx.req.method;
+  const path = new URL(ctx.req.url).pathname;
+  if (
+    !APP_UPDATE_PATHS.some((p) =>
+      p.endsWith("/") ? path.startsWith(p) : path === p
+    )
+  ) {
+    return ctx.next();
+  }
+  if (method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "GET, HEAD",
+        "access-control-max-age": "86400",
+      },
+    });
+  }
+  const res = await ctx.next();
+  if (method !== "GET" && method !== "HEAD") return res;
+  try {
+    res.headers.set("access-control-allow-origin", "*");
+    return res;
+  } catch {
+    // A response with locked headers: copy it.
+    const headers = new Headers(res.headers);
+    headers.set("access-control-allow-origin", "*");
+    return new Response(res.body, {
+      status: res.status,
+      statusText: res.statusText,
+      headers,
+    });
+  }
+});
+
 // Send a static directory index to its trailing-slash form before staticFiles()
 // can answer the bare one itself — see lib/static-indexes.ts for what breaks
 // otherwise. GET and HEAD only, so a 301's method rewriting never applies to

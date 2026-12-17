@@ -11,6 +11,17 @@
 # files have plain download links (a run's own artifacts need a GitHub login
 # and expire). A pull request that edits this file builds foo.
 #
+# Both are built with god mode OFF unless the run says otherwise (god_mode):
+# a god run never reaches the leaderboard, and these builds are for players.
+#
+# The APK also carries the self-update (tools/build-level --update-channel,
+# lib/app-update.js): it plays from the phone, and in the background fetches
+# only the game files a push to main changed, from the channel every deploy
+# writes (https://codemonkey.games/app-updates/2028-ai/manifest.json), for its
+# next launch. The level it was built from and anything native (the Cordova
+# shell, plugins, config.xml) still need a new APK. The web zip has no
+# updater: itch.io serves whatever zip was uploaded last.
+#
 # The APK is a debug build (Cordova's debug key): it installs by sideloading,
 # not through Google Play, and a later debug build from another machine needs
 # the old one removed first. Its app id is com.easierbycode.<level>, so it
@@ -29,9 +40,16 @@ on:
         required: true
         default: foo
         type: string
+      god_mode:
+        description: Bake god mode on (a test build; its runs never reach the leaderboard).
+        required: false
+        default: false
+        type: boolean
 
 env:
   LEVEL: ${{ inputs.level || 'foo' }}
+  GOD_FLAG: ${{ inputs.god_mode && '--god' || '--no-god' }}
+  UPDATE_CHANNEL: https://codemonkey.games/app-updates/2028-ai/manifest.json
 
 jobs:
   web:
@@ -45,7 +63,7 @@ jobs:
       - name: Stage the offline web build
         run: |
           set -euo pipefail
-          node packages/shmup-harbor/tools/build-level "$LEVEL" linux --stage-only --out build/rel/web
+          node packages/shmup-harbor/tools/build-level "$LEVEL" linux --stage-only "$GOD_FLAG" --out build/rel/web
           www=build/rel/web/www
           [ -f "$www/index.html" ] || cp "$www/phaser-game.html" "$www/index.html"
           mkdir -p out
@@ -87,12 +105,24 @@ jobs:
         run: |
           set -euo pipefail
           export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          node packages/shmup-harbor/tools/build-level "$LEVEL" android --out build/rel/android
+          node packages/shmup-harbor/tools/build-level "$LEVEL" android "$GOD_FLAG" \
+            --update-channel "$UPDATE_CHANNEL" --out build/rel/android
           mkdir -p out
           apk=$(find build/rel/android/dist -name '*.apk' ! -name '._*' | head -1)
           [ -n "$apk" ] || { echo "::error title=APK::no APK came out of the build"; exit 1; }
           cp "$apk" "out/$LEVEL.apk"
           ls -lh out
+      - name: Is the update channel reachable from an app?
+        # Only a warning: the deploy of this commit may still be on its way,
+        # and the app simply keeps its own files until the channel answers.
+        run: |
+          set -uo pipefail
+          h=$(curl -sS -D - -o /tmp/channel.json -H "Origin: https://localhost" "$UPDATE_CHANNEL" || true)
+          if ! printf '%s' "$h" | grep -qi '^access-control-allow-origin: \*'; then
+            echo "::warning title=Update channel::$UPDATE_CHANNEL did not answer with CORS for the app (deploy pending?)"
+          else
+            echo "channel $(jq -r '.version + " (" + (.files|length|tostring) + " files)"' /tmp/channel.json)"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: android

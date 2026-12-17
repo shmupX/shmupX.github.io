@@ -45,6 +45,17 @@
 //                     android / ios only.
 //   --entry <path>    With --web-dir: the page the app opens, relative to
 //                     <dir> (default index.html).
+//   --no-god / --god  Bake god mode off / on whatever the level record says
+//                     (default: the record's godMode, the editor's toggle).
+//                     A build players get should say --no-god: a god run
+//                     never reaches the leaderboard.
+//   --update-channel <url>
+//                     Build in the self-update (lib/app-update.js): the app
+//                     keeps playing from the device and, in the background,
+//                     fetches only the changed game files from the manifest
+//                     at <url>, for its next launch. scripts/app-update/
+//                     build-channel.ts writes the manifest on every deploy:
+//                     https://codemonkey.games/app-updates/2028-ai/manifest.json
 //   --pad <layout>    The touch controller the phone shows when the game
 //                     goes to an external display: twin (two sticks) or
 //                     classic (stick + ABXY, the default). See
@@ -77,6 +88,8 @@ const {
 } = require("./lib/rebrand");
 const { buildCordova } = require("./lib/run-cordova");
 const { buildDenoDesktop } = require("./lib/run-deno-desktop");
+const { downloadFile } = require("./lib/download-bgm");
+const { FIREBASE_SDK_BASE, FIREBASE_SDK_FILES } = require("./lib/shell-template");
 
 // The checkout this tool builds out of. It used to be __dirname/../.. — true
 // while the tool sat at tools/build-level in the repo root, and wrong once the
@@ -149,6 +162,7 @@ function parseArgs(argv) {
     "web-dir",
     "entry",
     "pad",
+    "update-channel",
   ]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -342,7 +356,47 @@ async function main() {
   const gameId = gameIdForLevel(levelData);
   console.log("  leaderboard: " + (gameId ? gameId : "(none — level has no name)"));
 
+  // The leaderboard's Firebase SDK, kept in the app rather than fetched from
+  // gstatic at every launch. Best-effort: without it the shell loads the SDK
+  // from gstatic as before.
+  let firebaseSdkDir = null;
+  if (gameId) {
+    const dir = path.join(buildRoot, "firebase-sdk");
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      for (const f of FIREBASE_SDK_FILES) {
+        const dest = path.join(dir, f);
+        if (!fs.existsSync(dest) || fs.statSync(dest).size === 0) {
+          // Bounded: an export on a machine with no route out must not hang.
+          await Promise.race([
+            downloadFile(FIREBASE_SDK_BASE + f, dest),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error("timed out")), 20000).unref()
+            ),
+          ]).catch((err) => {
+            try { fs.rmSync(dest, { force: true }); } catch (_e) { /* best-effort */ }
+            throw err;
+          });
+        }
+      }
+      firebaseSdkDir = dir;
+      console.log("  firebase sdk: bundled in the app");
+    } catch (err) {
+      console.warn("  firebase sdk: " + err.message + "; the app loads it from gstatic.");
+    }
+  }
+
+  const godFlag = args.flags["no-god"] ? false : args.flags.god ? true : undefined;
+  if (godFlag !== undefined) console.log("  god mode: " + (godFlag ? "on" : "off") + " (from the command line)");
+  const updateChannel = typeof args.flags["update-channel"] === "string"
+    ? args.flags["update-channel"]
+    : null;
+
   stageWww({
+    godMode: godFlag,
+    firebaseSdkDir,
+    updateChannel,
+    splashTitle: appTitle,
     gameDir: GAME_DIR,
     gamepad: GAMEPAD_PLUGIN,
     phaserGlobalShim: PHASER_GLOBAL_SHIM,

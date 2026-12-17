@@ -9,7 +9,8 @@
 
 const fs = require("fs");
 const path = require("path");
-const { renderShell } = require("./shell-template");
+const { renderShell, FIREBASE_SDK_FILES, FIREBASE_SDK_LOCAL } = require("./shell-template");
+const { bundledManifest } = require("./app-update");
 
 function copyFile(src, dst) {
   fs.mkdirSync(path.dirname(dst), { recursive: true });
@@ -173,6 +174,14 @@ function trimStageBgm(wwwRoot, levelData) {
 //            which the runtime plugin composites over the base game_asset atlas)
 // gameId   = this level's leaderboard identity; omitted → no board, and the
 //            shell leaves the Firebase SDK out entirely
+// godMode  = true/false overrides the record's `godMode` (--god / --no-god);
+//            undefined keeps what the editor saved
+// firebaseSdkDir = a folder holding the Firebase compat SDK files
+//            (FIREBASE_SDK_FILES), copied in so a launch fetches nothing from
+//            gstatic; null or incomplete → the shell loads them from gstatic
+// updateChannel = the self-update manifest's URL (--update-channel); null →
+//            no updater, the app plays only what it was built with
+// splashTitle = the words on the first screen, before the game is up
 function stageWww(opts) {
   const {
     gameDir,
@@ -187,6 +196,9 @@ function stageWww(opts) {
     levelName,
     levelData,
     gameId,
+    firebaseSdkDir,
+    updateChannel,
+    splashTitle,
   } = opts;
 
   fs.rmSync(wwwRoot, { recursive: true, force: true });
@@ -250,6 +262,13 @@ function stageWww(opts) {
   if (hasFirebase) {
     copyFile(firebaseConfig, path.join(wwwRoot, "firebase-config.js"));
   }
+  const firebaseSdkLocal = !!(hasFirebase && firebaseSdkDir &&
+    FIREBASE_SDK_FILES.every((f) => fs.existsSync(path.join(firebaseSdkDir, f))));
+  if (firebaseSdkLocal) {
+    for (const f of FIREBASE_SDK_FILES) {
+      copyFile(path.join(firebaseSdkDir, f), path.join(wwwRoot, FIREBASE_SDK_LOCAL, f));
+    }
+  }
 
   // The level the patched bundle fetches as foo.json. Keep the full record
   // (including atlasImageDataURL) so the plugin can merge the custom atlas.
@@ -264,15 +283,38 @@ function stageWww(opts) {
     JSON.stringify(withImportedNoStory(levelData)),
   );
 
+  // The self-update (lib/app-update.js): the updater, and what this build
+  // ships, so the app can tell what a newer build changes. Written after every
+  // file the channel can replace is in place, before the shell that names the
+  // version.
+  let appUpdate = null;
+  if (updateChannel) {
+    copyFile(path.join(__dirname, "app-updater-client.js"), path.join(wwwRoot, "app-updater.js"));
+    const skip = unplayed.map((key) => "assets/sounds/" + key + ".mp3");
+    if (!playsToneBank) skip.push("assets/tone-bank/");
+    const manifest = bundledManifest({ wwwRoot, channel: updateChannel, skip, trimBgm: unplayed });
+    fs.writeFileSync(path.join(wwwRoot, "app-update.json"), JSON.stringify(manifest));
+    appUpdate = { channel: updateChannel, bundledVersion: manifest.version };
+    console.log("  update channel: " + updateChannel + " (this build " + manifest.version + ", " +
+      Object.keys(manifest.files).length + " files)");
+  }
+
   // Offline entry document. The editor's GOD MODE toggle rides the level
   // record (saved right before the export kicks off), so honoring it here is
-  // what makes "god mode on at export time" hold inside the app.
+  // what makes "god mode on at export time" hold inside the app — unless the
+  // build says otherwise (--no-god for a release players get).
+  const godMode = typeof opts.godMode === "boolean"
+    ? opts.godMode
+    : !!(levelData && levelData.godMode === true);
   fs.writeFileSync(
     path.join(wwwRoot, "phaser-game.html"),
     renderShell({
       levelName,
+      splashTitle,
+      firebaseSdkLocal,
+      appUpdate,
       hasGamepad,
-      godMode: !!(levelData && levelData.godMode === true),
+      godMode,
       gameId: hasFirebase ? gameId : null,
       hasExtract,
       editorOrigin: editorOrigin || null,
