@@ -1,0 +1,548 @@
+{
+  "_about": {
+    "exportedAt": "2026-12-17T02:50:00Z",
+    "holdersRemoved": 38,
+    "note": "Every game's all-time, daily and meta score boards as they stood before foo's all-time score was reset for the end-of-year prize. The daily boards' holder field (a per-browser id for the midnight champion notice) is left out.",
+    "source": "https://evil-invaders-default-rtdb.firebaseio.com/leaderboards"
+  },
+  "leaderboards": {
+    "2019-ps2-adb9fb3f": {
+      "allTime": {
+        "updatedAt": 1793236902020,
+        "value": 68102600
+      },
+      "daily": {
+        "2026-10-26": {
+          "updatedAt": 1793055112596,
+          "value": 1578806
+        },
+        "2026-10-29": {
+          "updatedAt": 1793236901916,
+          "value": 68102600
+        },
+        "2026-11-06": {
+          "updatedAt": 1793941725526,
+          "value": 779650
+        }
+      },
+      "meta": {
+        "name": "2019-PS2",
+        "updatedAt": 1793941725436
+      }
+    },
+    "95-demo-8d9cd1fd": {
+      "allTime": {
+        "updatedAt": 1794797514674,
+        "value": 257410
+      },
+      "daily": {
+        "2026-10-28": {
+          "updatedAt": 1793213278171,
+          "value": 11640
+        },
+        "2026-10-29": {
+          "updatedAt": 1793246943337,
+          "value": 126180
+        },
+        "2026-11-03": {
+          "updatedAt": 1793732547515,
+          "value": 73401
+        },
+        "2026-11-16": {
+          "updatedAt": 1794797514682,
+          "value": 257410
+        },
+        "2026-11-18": {
+          "updatedAt": 1794979459415,
+          "value": 2980
+        }
+      },
+      "meta": {
+        "name": "95-demo",
+        "updatedAt": 1794979459416
+      }
+    },
+    "dezafoo-0f304ee5": {
+      "allTime": {
+        "updatedAt": 1788822828853,
+        "value": 252200
+      },
+      "daily": {
+        "2026-09-07": {
+          "updatedAt": 1788822828854,
+          "value": 252200
+        },
+        "2026-11-09": {
+          "updatedAt": 1794246274169,
+          "value": 42000
+        }
+      },
+      "meta": {
+        "name": "dezaFoo",
+        "updatedAt": 1794246274170
+      }
+    },
+    "evil-invaders-57de0224": {
+      "allTime": {
+        "updatedAt": 1793841299628,
+        "value": 92120
+      },
+      "daily": {
+        "2026-10-31": {
+          "updatedAt": 1793450512417,
+          "value": 57390
+        },
+        "2026-11-02": {
+          "updatedAt": 1793651926674,
+          "value": 76120
+        },
+        "2026-11-05": {
+          "updatedAt": 1793841299537,
+          "value": 92120
+        },
+        "2026-11-07": {
+          "updatedAt": 1794012225636,
+          "value": 73720
+        },
+        "2026-11-15": {
+          "updatedAt": 1794782991375,
+          "value": 43620
+        },
+        "2026-11-18": {
+          "updatedAt": 1794979338835,
+          "value": 74510
+        },
+        "2026-12-11": {
+          "updatedAt": 1796964040624,
+          "value": 78360
+        }
+      },
+      "meta": {
+        "name": "evil-invaders",
+        "updatedAt": 1796964040625
+      }
+    },
+    "evil-invaders-phaser3-f821712d": {
+      "allTime": {
+        "updatedAt": 1794013155554,
+        "value": 106601
+      },
+      "daily": {
+        "2026-11-07": {
+          "updatedAt": 1794013155556,
+          "value": 106601
+        }
+      },
+      "meta": {
+        "name": "evil-invaders",
+        "updatedAt": 1794013155557
+      }
+    },
+    "fighter-79610f82": {
+      "allTime": {
+        "updatedAt": 1788596252314,
+        "value": 27900
+      },
+      "daily": {
+        "2026-09-05": {
+          "updatedAt": 1788596252315,
+          "value": 27900
+        }
+      },
+      "meta": {
+        "name": "fighter",
+        "updatedAt": 1788596252236
+      }
+    },
+    "foo-a9f37ed7": {
+      "allTime": {
+        "updatedAt": 1788125220611,
+        "value": 68102600
+      },
+      "daily": {
+        "2026-08-26": {
+          "updatedAt": 1787782428454,
+          "value": 45300
+        },
+        "2026-08-28": {
+          "updatedAt": 1787908421310,
+          "value": 1700451
+        },
+        "2026-08-29": {
+          "updatedAt": 1788042869350,
+          "value": 5823350
+        },
+        "2026-08-30": {
+          "updatedAt": 1788125220618,
+          "value": 68102600
+        },
+        "2026-10-19": {
+          "updatedAt": 1792451577484,
+          "value": 537200
+        },
+        "2026-10-29": {
+          "updatedAt": 1793286610793,
+          "value": 2242300
+        },
+        "2026-10-30": {
+          "updatedAt": 1793343302252,
+          "value": 70700
+        },
+        "2026-11-02": {
+          "updatedAt": 1793644249777,
+          "value": 40400
+        },
+        "2026-11-06": {
+          "updatedAt": 1793940799880,
+          "value": 34501
+        },
+        "2026-11-09": {
+          "updatedAt": 1794260871479,
+          "value": 1182800
+        },
+        "2026-11-12": {
+          "updatedAt": 1794488779564,
+          "value": 187508
+        },
+        "2026-11-14": {
+          "updatedAt": 1794652373750,
+          "value": 512660
+        },
+        "2026-11-15": {
+          "updatedAt": 1794765795156,
+          "value": 99101
+        },
+        "2026-11-17": {
+          "updatedAt": 1794955488336,
+          "value": 735
+        },
+        "2026-11-18": {
+          "updatedAt": 1794980579273,
+          "value": 943534
+        },
+        "2026-11-24": {
+          "updatedAt": 1795480172175,
+          "value": 1000
+        },
+        "2026-12-10": {
+          "updatedAt": 1796920087285,
+          "value": 900
+        },
+        "2026-12-15": {
+          "updatedAt": 1797329756143,
+          "value": 1745500
+        },
+        "2026-12-16": {
+          "updatedAt": 1797458356653,
+          "value": 133301
+        }
+      },
+      "meta": {
+        "name": "foo",
+        "updatedAt": 1797458356569
+      }
+    },
+    "g-fencer-755-293b04a7": {
+      "allTime": {
+        "updatedAt": 1794250939232,
+        "value": 182900
+      },
+      "daily": {
+        "2026-09-17": {
+          "updatedAt": 1789618560886,
+          "value": 70500
+        },
+        "2026-11-09": {
+          "updatedAt": 1794250939159,
+          "value": 182900
+        }
+      },
+      "meta": {
+        "name": "G-FENCER 755",
+        "updatedAt": 1794250939160
+      }
+    },
+    "globalHighScore": {
+      "updatedAt": 1793163797356,
+      "value": 3782300
+    },
+    "gs-710c41d3": {
+      "allTime": {
+        "updatedAt": 1792539986526,
+        "value": 354601
+      },
+      "daily": {
+        "2026-10-18": {
+          "updatedAt": 1792360140719,
+          "value": 97400
+        },
+        "2026-10-19": {
+          "updatedAt": 1792449237521,
+          "value": 172600
+        },
+        "2026-10-20": {
+          "updatedAt": 1792539986527,
+          "value": 354601
+        },
+        "2026-10-21": {
+          "updatedAt": 1792541344445,
+          "value": 98200
+        },
+        "2026-10-22": {
+          "updatedAt": 1792702014547,
+          "value": 122201
+        },
+        "2026-10-29": {
+          "updatedAt": 1793246665736,
+          "value": 141400
+        },
+        "2026-10-30": {
+          "updatedAt": 1793336856224,
+          "value": 114900
+        },
+        "2026-11-06": {
+          "updatedAt": 1794001518605,
+          "value": 10600
+        },
+        "2026-11-07": {
+          "updatedAt": 1794012875601,
+          "value": 65900
+        },
+        "2026-11-12": {
+          "updatedAt": 1794498446789,
+          "value": 132201
+        },
+        "2026-11-17": {
+          "updatedAt": 1794898649150,
+          "value": 104700
+        },
+        "2026-11-27": {
+          "updatedAt": 1795807656749,
+          "value": 24501
+        },
+        "2026-12-16": {
+          "updatedAt": 1797397110091,
+          "value": 38301
+        }
+      },
+      "meta": {
+        "name": "gs",
+        "updatedAt": 1797397110093
+      }
+    },
+    "hellophaser-2509ae8c": {
+      "allTime": {
+        "updatedAt": 1794484732638,
+        "value": 14580
+      },
+      "daily": {
+        "2026-11-07": {
+          "updatedAt": 1794012421765,
+          "value": 10935
+        },
+        "2026-11-09": {
+          "updatedAt": 1794243511184,
+          "value": 3690
+        },
+        "2026-11-12": {
+          "updatedAt": 1794484732643,
+          "value": 14580
+        },
+        "2026-11-13": {
+          "updatedAt": 1794591595562,
+          "value": 5730
+        },
+        "2026-11-14": {
+          "updatedAt": 1794693362636,
+          "value": 6555
+        },
+        "2026-11-15": {
+          "updatedAt": 1794771927678,
+          "value": 6240
+        },
+        "2026-11-20": {
+          "updatedAt": 1795211204816,
+          "value": 4845
+        },
+        "2026-11-24": {
+          "updatedAt": 1795480091201,
+          "value": 7020
+        }
+      },
+      "meta": {
+        "name": "hellophaser",
+        "updatedAt": 1795480091296
+      }
+    },
+    "master-arena-mod-fa6f4680": {
+      "allTime": {
+        "updatedAt": 1794018493863,
+        "value": 26200
+      },
+      "daily": {
+        "2026-11-07": {
+          "updatedAt": 1794018493864,
+          "value": 26200
+        },
+        "2026-11-12": {
+          "updatedAt": 1794465957088,
+          "value": 10800
+        },
+        "2026-11-28": {
+          "updatedAt": 1795888456895,
+          "value": 4600
+        },
+        "2026-12-15": {
+          "updatedAt": 1797348143727,
+          "value": 7000
+        }
+      },
+      "meta": {
+        "name": "Master Arena Mod",
+        "updatedAt": 1797348143728
+      }
+    },
+    "r-f70c4715": {
+      "allTime": {
+        "updatedAt": 1789264399448,
+        "value": 92300
+      },
+      "daily": {
+        "2026-09-13": {
+          "updatedAt": 1789264399450,
+          "value": 92300
+        }
+      },
+      "meta": {
+        "name": "r",
+        "updatedAt": 1789264399355
+      }
+    },
+    "ramsie-cae9647a": {
+      "allTime": {
+        "updatedAt": 1793117513545,
+        "value": 72350
+      },
+      "daily": {
+        "2026-10-27": {
+          "updatedAt": 1793117513551,
+          "value": 72350
+        },
+        "2026-10-28": {
+          "updatedAt": 1793148318452,
+          "value": 12400
+        },
+        "2026-10-29": {
+          "updatedAt": 1793291120941,
+          "value": 13950
+        },
+        "2026-11-04": {
+          "updatedAt": 1793806407502,
+          "value": 11950
+        },
+        "2026-11-06": {
+          "updatedAt": 1794001728633,
+          "value": 14550
+        },
+        "2026-11-07": {
+          "updatedAt": 1794040374458,
+          "value": 13950
+        },
+        "2026-11-09": {
+          "updatedAt": 1794236605267,
+          "value": 10300
+        },
+        "2026-11-11": {
+          "updatedAt": 1794437369324,
+          "value": 17950
+        },
+        "2026-11-12": {
+          "updatedAt": 1794478951263,
+          "value": 13600
+        },
+        "2026-11-15": {
+          "updatedAt": 1794758795113,
+          "value": 16200
+        },
+        "2026-11-16": {
+          "updatedAt": 1794860531143,
+          "value": 13200
+        },
+        "2026-12-10": {
+          "updatedAt": 1796892589064,
+          "value": 3900
+        }
+      },
+      "meta": {
+        "name": "Ramsie",
+        "updatedAt": 1796892589070
+      }
+    },
+    "rando-b90175cc": {
+      "allTime": {
+        "updatedAt": 1793245661347,
+        "value": 68102600
+      },
+      "daily": {
+        "2026-10-21": {
+          "updatedAt": 1792544223320,
+          "value": 364600
+        },
+        "2026-10-25": {
+          "updatedAt": 1792919898540,
+          "value": 378200
+        },
+        "2026-10-27": {
+          "updatedAt": 1793117308226,
+          "value": 378100
+        },
+        "2026-10-28": {
+          "updatedAt": 1793201171763,
+          "value": 156000
+        },
+        "2026-10-29": {
+          "updatedAt": 1793245661267,
+          "value": 68102600
+        },
+        "2026-11-12": {
+          "updatedAt": 1794484123933,
+          "value": 928800
+        },
+        "2026-12-15": {
+          "updatedAt": 1797320397901,
+          "value": 16800
+        }
+      },
+      "meta": {
+        "name": "rando",
+        "updatedAt": 1797320397892
+      }
+    },
+    "ultra-bird-ea3a65d4": {
+      "meta": {
+        "name": "Ultra Bird",
+        "updatedAt": 1789282303044
+      }
+    },
+    "valkyrie-3a1d5f32": {
+      "allTime": {
+        "updatedAt": 1788894334513,
+        "value": 4646100
+      },
+      "daily": {
+        "2026-09-08": {
+          "updatedAt": 1788894334528,
+          "value": 4646100
+        },
+        "2026-11-16": {
+          "updatedAt": 1794860803772,
+          "value": 988600
+        }
+      },
+      "meta": {
+        "name": "Valkyrie__",
+        "updatedAt": 1794860803773
+      }
+    }
+  }
+}
