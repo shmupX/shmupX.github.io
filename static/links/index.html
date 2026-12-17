@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Short links · codemonkey.games</title>
+  <!-- Short links: paste a URL, optionally name it, get codemonkey.games/<name>.
+       lib/short-links.ts keeps them; routes/api/links.ts is the API. Plain
+       JavaScript, no build step. The list below is this device's own
+       (localStorage): the site keeps no public list of links. -->
+  <link rel="stylesheet" href="/fonts/launcher.css">
+  <link rel="stylesheet" href="/house-style.css">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); }
+    body { color: var(--ink); font: 16px/1.5 var(--font-mono); -webkit-text-size-adjust: 100%; }
+    .wrap { max-width: 560px; margin: 0 auto; padding-block: max(20px, env(safe-area-inset-top, 0px)) 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+    h1, h2 { font-family: var(--font-display); text-transform: uppercase; margin: 0; }
+    h1 { font-weight: 900; font-size: clamp(22px, 7vw, 32px); letter-spacing: .12em; color: var(--accent); text-shadow: 0 0 18px color-mix(in srgb, var(--accent-glow) 45%, transparent); }
+    h2 { font-weight: 800; font-size: 14px; letter-spacing: .18em; color: var(--ink-dim); }
+    form { display: grid; gap: 12px; }
+    label { display: grid; gap: 6px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-dim); }
+    .row { display: flex; gap: 8px; align-items: stretch; }
+    .row > input { flex: 1; min-width: 0; }
+    .prefix { display: flex; align-items: center; border: 1px solid var(--line-hi); background: var(--surface); }
+    .prefix span { padding-left: 12px; color: var(--ink-dim); white-space: nowrap; font-size: 15px; }
+    .prefix input { border: 0; background: transparent; padding-left: 2px; }
+    input { font: inherit; font-size: 17px; color: var(--ink-hi); background: var(--surface); border: 1px solid var(--line-hi); border-radius: 0; padding: 13px 12px; width: 100%; outline: none; }
+    input:focus { border-color: var(--accent); }
+    .prefix:focus-within { border-color: var(--accent); }
+    button { font-family: var(--font-display); font-weight: 800; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); background: var(--surface-hi); border: 1px solid var(--line-hi); padding: 12px 14px; cursor: pointer; touch-action: manipulation; }
+    button:active { transform: translateY(1px); }
+    button.go { background: var(--accent); color: var(--select-ink); border-color: var(--accent); font-size: 15px; padding: 15px; }
+    button:disabled { opacity: .55; cursor: default; }
+    .msg { min-height: 1.5em; margin: 0; font-size: 14px; }
+    .msg.err { color: var(--error); }
+    .result { display: none; gap: 10px; border: 1px solid var(--accent); background: var(--surface); padding: 14px; }
+    .result.show { display: grid; }
+    .result a.short { font-size: 20px; color: var(--accent); word-break: break-all; text-decoration: none; }
+    .dest { font-size: 13px; color: var(--ink-dim); word-break: break-all; }
+    .result .row button { flex: 1; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    li { border: 1px solid var(--line); background: var(--surface); padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+    li .name { color: var(--ink-hi); text-decoration: none; word-break: break-all; }
+    li .views { font-family: var(--font-display); font-weight: 800; color: var(--accent); text-align: right; white-space: nowrap; }
+    li .views small { font-family: var(--font-mono); font-weight: 400; color: var(--ink-dim); }
+    li .dest { grid-column: 1 / -1; }
+    li .acts { grid-column: 1 / -1; display: flex; gap: 6px; }
+    li .acts button { font-size: 11px; padding: 7px 9px; }
+    .empty, .note { color: var(--ink-dim); font-size: 13px; margin: 0; }
+    .listhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .listhead button { font-size: 11px; padding: 7px 10px; }
+    details summary { cursor: pointer; color: var(--ink-dim); font-size: 13px; }
+    details form { margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Short links</h1>
+
+    <form id="make" autocomplete="off">
+      <label>Link
+        <div class="row">
+          <input id="url" type="url" inputmode="url" placeholder="Paste a link" required enterkeyhint="go">
+          <button type="button" id="paste">Paste</button>
+        </div>
+      </label>
+      <label>Name (optional)
+        <div class="prefix">
+          <span>codemonkey.games/</span>
+          <input id="name" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="random" pattern="[a-zA-Z0-9-]*">
+        </div>
+      </label>
+      <button class="go" id="go" type="submit">Shorten</button>
+      <p class="msg" id="msg" role="status"></p>
+    </form>
+
+    <section class="result" id="result" aria-live="polite">
+      <a class="short" id="short" href="#" target="_blank" rel="noopener noreferrer"></a>
+      <div class="dest" id="dest"></div>
+      <div class="row">
+        <button type="button" id="copy">Copy</button>
+        <button type="button" id="share">Share</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="listhead">
+        <h2>Links on this phone</h2>
+        <button type="button" id="refresh">Refresh views</button>
+      </div>
+      <ul id="list"></ul>
+      <p class="empty" id="empty">Links you make here show up in this list, with how many times each was opened.</p>
+      <details>
+        <summary>Track a link made somewhere else</summary>
+        <form id="track" autocomplete="off">
+          <div class="row prefix">
+            <span>codemonkey.games/</span>
+            <input id="trackName" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="name">
+            <button type="submit">Add</button>
+          </div>
+        </form>
+      </details>
+    </section>
+
+    <p class="note">Links can't be changed once made. The site keeps no public list of them; anyone who has a link can open it.</p>
+  </main>
+
+  <script>
+    const KEY = "cmg-short-links";
+    const $ = (id) => document.getElementById(id);
+    const NAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+
+    function saved() {
+      try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+    }
+    function save(list) { localStorage.setItem(KEY, JSON.stringify(list)); }
+    function remember(link) {
+      const list = saved().filter((l) => l.name !== link.name);
+      list.unshift({ name: link.name, url: link.url, views: link.views ?? 0 });
+      save(list);
+      render();
+    }
+
+    function say(text, err = false) {
+      const m = $("msg");
+      m.textContent = text;
+      m.classList.toggle("err", err);
+    }
+
+    function shortFor(name) { return `${location.origin}/${name}`; }
+
+    async function copy(text, btn) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const t = document.createElement("textarea");
+        t.value = text; document.body.append(t); t.select();
+        document.execCommand("copy"); t.remove();
+      }
+      if (btn) {
+        const was = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = was; }, 1400);
+      }
+    }
+
+    async function share(text, btn) {
+      if (navigator.share) {
+        try { await navigator.share({ url: text }); return; } catch (e) { if (e.name === "AbortError") return; }
+      }
+      copy(text, btn);
+    }
+
+    function render() {
+      const list = saved();
+      const ul = $("list");
+      ul.replaceChildren();
+      $("empty").hidden = list.length > 0;
+      for (const l of list) {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.className = "name"; a.href = shortFor(l.name); a.target = "_blank"; a.rel = "noopener noreferrer";
+        a.textContent = `/${l.name}`;
+        const v = document.createElement("div");
+        v.className = "views";
+        v.innerHTML = `${Number(l.views) || 0} <small>views</small>`;
+        const d = document.createElement("div");
+        d.className = "dest"; d.textContent = l.url || "";
+        const acts = document.createElement("div");
+        acts.className = "acts";
+        const c = document.createElement("button"); c.type = "button"; c.textContent = "Copy";
+        c.onclick = () => copy(shortFor(l.name), c);
+        const s = document.createElement("button"); s.type = "button"; s.textContent = "Share";
+        s.onclick = () => share(shortFor(l.name), s);
+        const r = document.createElement("button"); r.type = "button"; r.textContent = "Remove";
+        r.title = "Remove from this list (the link keeps working)";
+        r.onclick = () => { save(saved().filter((x) => x.name !== l.name)); render(); };
+        acts.append(c, s, r);
+        li.append(a, v, d, acts);
+        ul.append(li);
+      }
+    }
+
+    async function lookup(name) {
+      const res = await fetch(`/api/links?name=${encodeURIComponent(name)}`, { cache: "no-store" });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error("couldn't reach the server");
+      return res.json();
+    }
+
+    async function refresh() {
+      const btn = $("refresh");
+      btn.disabled = true;
+      const list = saved();
+      await Promise.all(list.map(async (l) => {
+        try {
+          const got = await lookup(l.name);
+          if (got) { l.views = got.views; l.url = got.url; }
+        } catch {}
+      }));
+      save(list);
+      render();
+      btn.disabled = false;
+    }
+
+    $("paste").onclick = async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) $("url").value = text.trim();
+        $("name").focus();
+      } catch {
+        $("url").focus();
+        say("Long-press the box and choose Paste.");
+      }
+    };
+
+    $("name").addEventListener("input", (e) => {
+      const v = e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+      if (v !== e.target.value) e.target.value = v;
+    });
+
+    $("make").onsubmit = async (e) => {
+      e.preventDefault();
+      const url = $("url").value.trim();
+      const name = $("name").value.trim().replace(/^-+|-+$/g, "");
+      if (!url) return say("Paste a link first.", true);
+      if (name && !NAME_RE.test(name)) return say("Names are letters, numbers and dashes.", true);
+      $("go").disabled = true;
+      say("Shortening…");
+      try {
+        const res = await fetch("/api/links", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ url, name }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok || !body.ok) throw new Error(body.error || "something went wrong");
+        say("");
+        $("short").textContent = body.short.replace(/^https?:\/\//, "");
+        $("short").href = body.short;
+        $("dest").textContent = body.url;
+        $("result").classList.add("show");
+        remember(body);
+        $("url").value = ""; $("name").value = "";
+        copy(body.short).catch(() => {});
+      } catch (err) {
+        say(err.message, true);
+      } finally {
+        $("go").disabled = false;
+      }
+    };
+
+    $("copy").onclick = () => copy($("short").href, $("copy"));
+    $("share").onclick = () => share($("short").href, $("share"));
+    $("refresh").onclick = refresh;
+
+    $("track").onsubmit = async (e) => {
+      e.preventDefault();
+      const name = $("trackName").value.trim().toLowerCase();
+      if (!NAME_RE.test(name)) return;
+      try {
+        const got = await lookup(name);
+        if (!got) { say(`There's no link called ${name}.`, true); return; }
+        remember(got);
+        $("trackName").value = "";
+        say(`Added /${name}.`);
+      } catch (err) { say(err.message, true); }
+    };
+
+    const shared = new URLSearchParams(location.search).get("url");
+    if (shared) $("url").value = shared;
+    render();
+    if (saved().length) refresh();
+  </script>
+</body>
+</html>

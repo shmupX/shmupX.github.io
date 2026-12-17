@@ -30,6 +30,7 @@ import {
 } from "./lib/steam-favorites.ts";
 import { isStored, serveStored, sweepPartials } from "./lib/offline-store.ts";
 import { serveSpriteX } from "./lib/spritex-proxy.ts";
+import { shortLinkResponse } from "./lib/short-links.ts";
 import {
   arcadeRecipePath,
   isKeptManifest,
@@ -43,6 +44,28 @@ import {
 } from "./lib/streamed-payloads.ts";
 
 export const app = new App<State>();
+
+// Short links (lib/short-links.ts): codemonkey.games/<name> opens wherever the
+// link made at /links/ points. Outermost on purpose and only on a 404, so
+// every page, route, alias and subdomain answers first and a link can never
+// shadow one. Fresh throws its 404 rather than returning it, so both are
+// caught; anything else passes through untouched. Not in a packaged app,
+// whose 404s stay local and instant.
+const LINKS_ON = (Deno.build as { standalone?: boolean }).standalone !== true;
+app.use(async (ctx) => {
+  if (!LINKS_ON) return ctx.next();
+  let res: Response;
+  try {
+    res = await ctx.next();
+  } catch (err) {
+    if ((err as { status?: number })?.status !== 404) throw err;
+    const link = await shortLinkResponse(ctx.req);
+    if (link) return link;
+    throw err;
+  }
+  if (res.status !== 404) return res;
+  return (await shortLinkResponse(ctx.req)) ?? res;
+});
 
 // Stamp the launcher-detection marker (lib/launcher-inject.ts) into every
 // game HTML response, wherever it comes from: staticFiles() built-ins or
