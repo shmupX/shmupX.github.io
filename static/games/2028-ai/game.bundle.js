@@ -6712,6 +6712,11 @@
     if (path.indexOf(own) === 0) return path.slice(own.length);
     return "https://codemonkey.games" + path;
   }
+  // Every AGENT on the roll carries the shield after their name.
+  var STAFF_AGENT_MARK = "\u{1F6E1}\uFE0F";
+  function staffIsAgent(person) {
+    return /^AGENT /.test(person.name);
+  }
   // The faces this game's atlas lacks, so the roll knows to load a sheet.
   function staffFacesMissing(textures) {
     var atlas = textures.get("game_asset");
@@ -7148,6 +7153,18 @@
       t.setOrigin(0.5, 0);
       return t;
     }
+    // The 🛡 an agent's name carries, right after it like a rank badge. The
+    // pixel fonts have no emoji, so it is the device's own emoji, sized to
+    // the line: no art of the roll's.
+    _rollShield(x, y, size) {
+      var t = this.scene.add.text(x, y, STAFF_AGENT_MARK, {
+        fontSize: size + "px",
+        fontFamily: '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif',
+        resolution: 2
+      });
+      t.setOrigin(0, 0.5);
+      return t;
+    }
     // A sprite of a character key, animated by the roll's own clock (so
     // PAUSE holds it) — or null when the loaded atlas has none of its art.
     // A person's icon: their `face` (from this game's atlas, else another
@@ -7278,6 +7295,18 @@
             });
           }
           var left = self.GCX - widthOf(texts) / 2, right = self.GCX + widthOf(texts) / 2;
+          var shield = null;
+          if (staffIsAgent(person)) {
+            shield = self._rollShield(right + 3, y + 7, 10);
+            texts.forEach(function(p) {
+              p.x -= (shield.width + 3) / 2;
+            });
+            left -= (shield.width + 3) / 2;
+            right -= (shield.width + 3) / 2;
+            shield.x = right + 3;
+            right += shield.width + 3;
+            texts.push(shield);
+          }
           texts.forEach(function(p) {
             p.setInteractive({ useHandCursor: true });
             p.on("pointerup", function() {
@@ -7301,7 +7330,7 @@
             linkBtn.setPosition(right + 4, y + 7);
             rows.add(linkBtn);
           }
-          self.rollPersonLines.push({ index: index, text: t, ja: texts[1] || null, face: face, link: linkBtn, roles: person.roles });
+          self.rollPersonLines.push({ index: index, text: t, ja: texts[1] && texts[1] !== shield ? texts[1] : null, shield: shield, face: face, link: linkBtn, roles: person.roles });
           y += personStep;
         });
       });
@@ -7321,6 +7350,7 @@
         if (line.face) line.face.setAlpha(on ? 1 : 0.35);
         if (line.link) line.link.setAlpha(on ? 1 : 0.35);
         line.text.setColor(line.index === selected ? "#7fd8ff" : "#ffffff");
+        if (line.shield) line.shield.setAlpha(on ? 1 : 0.35);
         if (line.ja) {
           line.ja.setAlpha(on ? 1 : 0.35);
           line.ja.setColor(line.index === selected ? "#7fd8ff" : "#ffd27f");
@@ -7400,9 +7430,18 @@
         var t = this._rollText(text, l, color, this.GCX, y);
         card.add(t);
         y += t.height + 3;
+        return t;
       };
-      if (lang !== "ja" || !person.nameJa) line(person.name, "en", "#ffff00");
-      if (lang !== "en" && person.nameJa) line(person.nameJa, "ja", "#ffff00");
+      var nameLine = null;
+      if (lang !== "ja" || !person.nameJa) nameLine = line(person.name, "en", "#ffff00");
+      var jaLine = lang !== "en" && person.nameJa ? line(person.nameJa, "ja", "#ffff00") : null;
+      var named = nameLine || jaLine;
+      if (named && staffIsAgent(person)) {
+        var shield = this._rollShield(0, named.y + named.height / 2, 12);
+        named.x -= (shield.width + 3) / 2;
+        shield.x = named.x + named.width / 2 + 3;
+        card.add(shield);
+      }
       var roles = person.roles.map(staffRole);
       if (lang !== "ja") line(roles.map(function(r) { return r.en; }).join(" / "), "en", "#ffffff");
       if (lang !== "en") line(roles.map(function(r) { return r.ja || r.en; }).join(" / "), "ja", "#ffd27f");
