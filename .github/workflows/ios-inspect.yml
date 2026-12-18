@@ -1,0 +1,240 @@
+# An .ipa you can inspect with Chrome DevTools, from one somebody else's CI
+# built: the iOS twin of chrome://inspect on a Cordova debug APK.
+#
+# The Cordova builds this repository makes for Android come out debuggable,
+# so a phone on USB shows up under chrome://inspect. An iOS web app has no
+# such door without a Mac and a cable (Safari's Web Inspector). This workflow
+# puts one in: it takes an unencrypted .ipa that a CI built (GitHub Actions,
+# Bitrise, or this repository's own ios-publish), adds a Chii listener to the
+# app's start page (scripts/ios-inspect/inject.ts), re-signs it with a
+# DEVELOPMENT certificate and profile (scripts/ios-inspect/inspectable-ipa.sh)
+# and attaches the result to the run. Install that on the iPhone, open the
+# Chii server's page in any desktop browser, and the game is there with the
+# full DevTools: console, elements, network, sources.
+#
+# NOT the TestFlight copy: Apple encrypts every App Store and TestFlight
+# binary (FairPlay), and an encrypted binary will not run once re-signed. The
+# script says so and stops if it is handed one.
+#
+# THE SECRETS are new names, kept apart from ios-publish's distribution ones,
+# because this signs with a development certificate:
+#   DEV_CERTIFICATE_BASE64     the Apple Development .p12, base64
+#   DEV_P12_PASSWORD           its password
+#   DEV_PROVISION_PROFILE_BASE64  an iOS App Development profile that lists
+#                              the iPhone, base64
+#   IPA_SOURCE_TOKEN           optional: a token that can read the other
+#                              repository's Actions artifacts
+# and the VARIABLES, which are not secret:
+#   CHII_URL                   the Chii server, e.g. https://chii.example.com
+#   IOS_DEVICE_UDID            optional: the iPhone, checked against the profile
+# scripts/ios-inspect/README.md has the steps for each.
+
+name: ios-inspect
+
+run-name: "iOS inspect · ${{ inputs.artifact_run || 'from a link' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      ipa_url:
+        description: >-
+          An https link to the .ipa (a Bitrise artifact's download link, a
+          release asset). Or leave blank and use artifact_run.
+        required: false
+        default: ""
+        type: string
+      artifact_run:
+        description: >-
+          A GitHub Actions run whose artifact holds the .ipa, as
+          owner/repo/run_id (or just run_id for this repository).
+        required: false
+        default: ""
+        type: string
+      artifact_name:
+        description: >-
+          The artifact's name in that run. Blank takes the run's first
+          artifact that holds an .ipa.
+        required: false
+        default: ""
+        type: string
+      chii_url:
+        description: Chii server for this build. Blank means the CHII_URL variable.
+        required: false
+        default: ""
+        type: string
+      bundle_id:
+        description: >-
+          Sign as this bundle id instead of the app's own (needed when the
+          development profile is for a different id). Blank keeps the app's.
+        required: false
+        default: ""
+        type: string
+      strip_extensions:
+        description: Drop app extensions (they each need their own profile).
+        required: false
+        default: false
+        type: boolean
+      embedded:
+        description: Also draw DevTools in an iframe on the phone itself.
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      WORK: ${{ github.workspace }}/build/ios-inspect
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
+
+      - name: What to sign with
+        id: cfg
+        env:
+          CERT: ${{ secrets.DEV_CERTIFICATE_BASE64 }}
+          PROFILE: ${{ secrets.DEV_PROVISION_PROFILE_BASE64 }}
+          INPUT_CHII: ${{ inputs.chii_url }}
+          VAR_CHII: ${{ vars.CHII_URL }}
+          IPA_URL: ${{ inputs.ipa_url }}
+          ARTIFACT_RUN: ${{ inputs.artifact_run }}
+        run: |
+          if [ -z "$CERT" ] || [ -z "$PROFILE" ]; then
+            echo "::error title=Secrets::DEV_CERTIFICATE_BASE64 and DEV_PROVISION_PROFILE_BASE64 are not both in this repository's secrets. scripts/ios-inspect/README.md says how to add them."
+            exit 1
+          fi
+          chii="$INPUT_CHII"; [ -n "$chii" ] || chii="$VAR_CHII"
+          if [ -z "$chii" ]; then
+            echo "::error title=Chii::No Chii server: set the CHII_URL repository variable, or give chii_url."
+            exit 1
+          fi
+          if [ -z "$IPA_URL" ] && [ -z "$ARTIFACT_RUN" ]; then
+            echo "::error title=Input::Give ipa_url or artifact_run."
+            exit 1
+          fi
+          echo "chii=$chii" >> "$GITHUB_OUTPUT"
+          mkdir -p "$WORK/in"
+
+      - name: Fetch the .ipa from a link
+        if: inputs.ipa_url != ''
+        env:
+          IPA_URL: ${{ inputs.ipa_url }}
+        run: |
+          case "$IPA_URL" in
+            https://*) ;;
+            *) echo "::error title=Input::ipa_url has to be an https link."; exit 1 ;;
+          esac
+          curl -fsSL --retry 3 -o "$WORK/in/download" "$IPA_URL"
+          # A link may hand back the .ipa itself or a zip with it inside.
+          if unzip -l "$WORK/in/download" | grep -q " Payload/"; then
+            mv "$WORK/in/download" "$WORK/in/app.ipa"
+          else
+            (cd "$WORK/in" && unzip -q download && rm download)
+          fi
+
+      - name: Fetch the .ipa from an Actions run
+        if: inputs.ipa_url == '' && inputs.artifact_run != ''
+        env:
+          GH_TOKEN: ${{ secrets.IPA_SOURCE_TOKEN || github.token }}
+          RUN: ${{ inputs.artifact_run }}
+          NAME: ${{ inputs.artifact_name }}
+        run: |
+          case "$RUN" in
+            */*/*) repo="${RUN%/*}"; id="${RUN##*/}" ;;
+            *) repo="${{ github.repository }}"; id="$RUN" ;;
+          esac
+          if [ -n "$NAME" ]; then
+            gh run download "$id" -R "$repo" -n "$NAME" -D "$WORK/in"
+          else
+            gh run download "$id" -R "$repo" -D "$WORK/in"
+          fi
+
+      - name: Which file
+        run: |
+          ipa=$(find "$WORK/in" -name "*.ipa" -print | head -1)
+          if [ -z "$ipa" ]; then
+            echo "::error title=Input::No .ipa in what was downloaded:"
+            find "$WORK/in" -maxdepth 3 | head -50
+            exit 1
+          fi
+          echo "IPA_IN=$ipa" >> "$GITHUB_ENV"
+          echo "In: $ipa"
+
+      - name: Install the development certificate and profile
+        env:
+          DEV_CERTIFICATE_BASE64: ${{ secrets.DEV_CERTIFICATE_BASE64 }}
+          DEV_P12_PASSWORD: ${{ secrets.DEV_P12_PASSWORD }}
+          DEV_PROVISION_PROFILE_BASE64: ${{ secrets.DEV_PROVISION_PROFILE_BASE64 }}
+        run: |
+          cert=$RUNNER_TEMP/dev.p12
+          echo -n "$DEV_CERTIFICATE_BASE64" | base64 --decode -o "$cert"
+          echo -n "$DEV_PROVISION_PROFILE_BASE64" | base64 --decode -o "$RUNNER_TEMP/dev.mobileprovision"
+          # A throwaway keychain with a throwaway password: nobody needs to know it.
+          kc=$RUNNER_TEMP/ios-inspect.keychain-db
+          kcpw=$(openssl rand -hex 24)
+          security create-keychain -p "$kcpw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kcpw" "$kc"
+          security import "$cert" -P "$DEV_P12_PASSWORD" -A -t cert -f pkcs12 -k "$kc"
+          security set-key-partition-list -S apple-tool:,apple: -k "$kcpw" "$kc" > /dev/null
+          security list-keychain -d user -s "$kc" $(security list-keychain -d user | tr -d '"')
+          rm -f "$cert"
+          id=$(security find-identity -v -p codesigning "$kc" | awk 'NR==1 && $2 ~ /^[0-9A-F]{40}$/ {print $2}')
+          if [ -z "$id" ]; then
+            echo "::error title=Certificate::The .p12 holds no usable signing identity. Export the Apple Development certificate WITH its private key."
+            exit 1
+          fi
+          security find-identity -v -p codesigning "$kc" | head -1
+          echo "KEYCHAIN=$kc" >> "$GITHUB_ENV"
+          echo "SIGN_IDENTITY=$id" >> "$GITHUB_ENV"
+
+      - name: Add the listener and re-sign
+        env:
+          CHII_URL: ${{ steps.cfg.outputs.chii }}
+          PROFILE: ${{ runner.temp }}/dev.mobileprovision
+          BUNDLE_ID: ${{ inputs.bundle_id }}
+          DEVICE_UDID: ${{ vars.IOS_DEVICE_UDID }}
+          STRIP_EXTENSIONS: ${{ inputs.strip_extensions }}
+          EMBEDDED: ${{ inputs.embedded }}
+        run: |
+          name=$(basename "$IPA_IN" .ipa)
+          out="$WORK/out/$name-inspect.ipa"
+          scripts/ios-inspect/inspectable-ipa.sh "$IPA_IN" "$out"
+          echo "IPA_OUT=$out" >> "$GITHUB_ENV"
+
+      - name: Attach the .ipa to the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-inspect-ipa
+          path: ${{ env.IPA_OUT }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Say what happened
+        if: always()
+        env:
+          CHII_URL: ${{ steps.cfg.outputs.chii }}
+        run: |
+          {
+            echo "## iOS inspect"
+            echo ""
+            if [ -n "${IPA_OUT:-}" ] && [ -f "$IPA_OUT" ]; then
+              echo "- **\`$(basename "$IPA_OUT")\`** is attached as \`ios-inspect-ipa\`"
+              echo "- install it on the iPhone (Apple Configurator, Xcode's Devices window, or any sideloader), open the app, then open **$CHII_URL** in a desktop browser and pick the page"
+            else
+              echo "- no .ipa came out; the failed step's error says why"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up the keychain and profile
+        if: always()
+        run: |
+          [ -n "${KEYCHAIN:-}" ] && security delete-keychain "$KEYCHAIN" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/dev.mobileprovision" "$RUNNER_TEMP/dev.p12"
