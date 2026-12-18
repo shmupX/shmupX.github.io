@@ -194,6 +194,17 @@ export function startStory(parent, { art = "", onReady, onEvent, onError }) {
       return d;
     }
 
+    // The locked fighter: a black cut-out of Digi Daniel's own frame. A fill
+    // tint under WebGL; the canvas renderer can't tint, so there the frame
+    // fades to a faint shape instead of showing him in full colour.
+    silhouette(sprite) {
+      sprite.anims.pause();
+      if (this.game.renderer.type === P.WEBGL && P.TintModes) {
+        return sprite.setTint(0x000000).setTintMode(P.TintModes.FILL);
+      }
+      return sprite.setAlpha(0.12);
+    }
+
     shadow(sprite, w = 30) {
       const sh = this.add.ellipse(sprite.x, FLOOR + 1, w, 5, 0x000000, 0.45);
       this.layer.addAt(sh, this.layer.list.indexOf(sprite));
@@ -305,9 +316,7 @@ export function startStory(parent, { art = "", onReady, onEvent, onError }) {
         if (t.id === "dan") this.dan(t.x, TY + TH / 2 - 2, 1.8);
         if (t.id === "hazey") this.hazey(t.x, TY + TH / 2 - 2, 1).stop?.();
         if (t.id === "locked") {
-          const q = this.dan(t.x, TY + TH / 2 - 2, 1.8).setTint(0x000000).setAlpha(0.85);
-          q.anims.pause();
-          t.sprite = q;
+          t.sprite = this.silhouette(this.dan(t.x, TY + TH / 2 - 2, 1.8));
         }
       }
       const cursor = this.add.rectangle(tiles[0].x, TY, TW + 4, TH + 4).setStrokeStyle(3, 0xffe14d);
@@ -319,8 +328,7 @@ export function startStory(parent, { art = "", onReady, onEvent, onError }) {
         if (id === "hazey") preview = this.hazey(W / 2, 128, 1.5);
         else if (id === "dan") preview = this.dan(W / 2, 128, 3).setFlipX(false);
         else {
-          preview = this.dan(W / 2, 128, 3).setTint(0x000000);
-          preview.anims.pause();
+          preview = this.silhouette(this.dan(W / 2, 128, 3));
         }
         onEvent?.({ type: "fighter", id });
       };
