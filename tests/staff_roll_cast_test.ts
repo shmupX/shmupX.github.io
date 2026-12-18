@@ -282,3 +282,32 @@ Deno.test("Agent Dom Pom's face is Daltonius, the character he made, from gs's s
   );
   assert(sheet.frames.Daltonius_idle0 && sheet.frames.Daltonius_idle1, "gs's sheet lost Daltonius");
 });
+
+Deno.test("Daltonius's walk takes turns: the laptop throw, a boss's death, then the dragon", async () => {
+  const { staff } = load();
+  const walk = staff.roll.events.find((e: { who: string }) => e.who === "dompom") as unknown as {
+    turns: { attack?: { with: string; at: number[] }; dies?: number; becomes?: string; morph?: number[] }[];
+  };
+  assertEquals(walk.turns.length, 3);
+  assertEquals(walk.turns[0].attack!.with, "laptop");
+  assertEquals(walk.turns[1].dies, 0.78);
+  assertEquals(walk.turns[2].becomes, "liuKangDragon");
+  const sheet = JSON.parse(
+    await Deno.readTextFile(new URL("../static/games/squad/play/assets/level_atlas.json", import.meta.url)),
+  );
+  for (let i = 0; i < 10; i++) assert(sheet.frames["liuKangDragon" + i], `gs's sheet lost liuKangDragon${i}`);
+  assert(sheet.frames.laptop0 && sheet.frames.laptop1, "gs's sheet lost the laptop");
+  const own = JSON.parse(
+    await Deno.readTextFile(new URL("../static/games/2028-ai/assets/game_asset.json", import.meta.url)),
+  );
+  const ownFrames = Array.isArray(own.frames) ? Object.fromEntries(own.frames.map((f: { filename: string }) => [f.filename, f])) : own.frames;
+  for (let i = 0; i < 7; i++) assert(ownFrames["explosion0" + i + ".gif"], "the game lost its explosion");
+  // He dies far enough ahead that Preslar, hopping up behind, is still clear
+  // of him while he can be seen (gone by 0.93 of his walk).
+  const W = 320 - 52, x = (f: number) => 26 + f * W;
+  for (let t = 0; t <= 0.93 * 6; t += 0.02) {
+    const dal = x(Math.min(t / 6, 0.78));
+    const pre = t >= 2.3 ? x((t - 2.3) / 5) : -999;
+    assert(dal - pre >= 24 + 4, `Preslar meets the dying Daltonius at ${t.toFixed(2)} s`);
+  }
+});
