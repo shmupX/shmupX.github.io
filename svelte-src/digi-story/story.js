@@ -345,12 +345,28 @@ export const STORY = [
     title: "NOW LOADING",
     score: "LOAD TIMES 1 · HISTORIAN 0",
   },
+  // Chapter 7: the shmupX trailer kit's output, teed up as the next thing
+  // he'll remember seeing: the C2 Short on a movie theater screen. The same
+  // kit's games and music videos turn up all over the earlier cards too (a
+  // bus with the launch date, arcade cabinets, two-frame flashes; scene.js).
+  {
+    scene: "nowShowing",
+    ms: 16000,
+    bg: "night",
+    kicker: "CHAPTER 7 · SHMUPX TRAILER KIT",
+    title: "NOW SHOWING",
+    theater: {
+      genres: "GAME DEMO · TRAILER · MUSIC VIDEO",
+      quote: "I'll always remember exactly where I was when I first saw this.",
+      credit: "C2 · TEAM SLEEP · CUT IN MV CREATOR",
+    },
+  },
   {
     scene: "outro",
     ms: 0,
     bg: "sky",
     bubble: ["YOU SURVIVED", "32 BITS"],
-    sub: "Same time next era.",
+    sub: "Same time next era. Remember where you were.",
     end: true,
   },
 ];

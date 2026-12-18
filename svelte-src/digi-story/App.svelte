@@ -4,7 +4,8 @@
   // Phaser canvas underneath it, starring the Digi Daniel fighter.
   import { onDestroy, onMount } from "svelte";
   import { STORY } from "./story.js";
-  import { startStory } from "./scene.js";
+  import { startStory, wakeVideos } from "./scene.js";
+  import { adById, adHref, FEATURE } from "./ads.js";
   import { sfx, setMuted, unlock } from "./sfx.js";
   import { atlasFrame, goldFrame } from "./lettering.js";
 
@@ -30,6 +31,9 @@
   let toast = $state("");
   let hp = $state(100);
   let micOff = $state(false);
+  // The house ad the city is showing on this card (scene.js), for the chip.
+  let ad = $state(null);
+  let featureVideo = $state(null);
   // Frames from 2028's UI atlas, read when the story loads (lettering.js).
   let art = $state({});
 
@@ -57,6 +61,7 @@
     else if (e.type === "stamp") stamped = true;
     else if (e.type === "hp") hp = Math.max(0, e.value);
     else if (e.type === "mute") micOff = e.value;
+    else if (e.type === "ad") ad = { ...adById(e.id), where: e.where };
   }
 
   function go(i) {
@@ -72,6 +77,7 @@
     stamped = false;
     hp = 100;
     micOff = false;
+    ad = null;
     story?.show(i);
     const url = new URL(location.href);
     if (i) url.searchParams.set("card", String(i));
@@ -101,6 +107,7 @@
   function down(e) {
     if (e.target.closest("button")) return;
     unlock();
+    wakeVideos();
     downAt = performance.now();
     held = false;
     clearTimeout(holdTimer);
@@ -155,6 +162,33 @@
       /* the share sheet was closed */
     }
   }
+
+  // The ad chip: PLAY or WATCH opens it on codemonkey.games, SHARE hands its
+  // link to the share sheet, 2P opens a game with online two-player on.
+  function openAd(path) {
+    location.href = adHref(ad, path);
+  }
+
+  async function shareAd() {
+    const data = { title: ad.name, text: `${ad.name}, on shmupX`, url: adHref(ad) };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else {
+        await navigator.clipboard.writeText(data.url);
+        flash("Link copied");
+      }
+    } catch {
+      /* the share sheet was closed */
+    }
+  }
+
+  // The feature on the theater screen holds still while the story is held.
+  $effect(() => {
+    if (!featureVideo) return;
+    featureVideo.muted = true;
+    if (paused) featureVideo.pause();
+    else featureVideo.play().catch(() => {});
+  });
 
   // "93%" -> 93, "<1%" -> 1: how wide a share bar on the Steam ladder is.
   const barWidth = (share) => Math.max(1, parseFloat(share.replace(/[^0-9.]/g, "")) || 0);
@@ -567,6 +601,30 @@
           {/if}
         {/if}
 
+        {#if card.theater}
+          <div class="screen-frame">
+            <video
+              class="screen"
+              bind:this={featureVideo}
+              src={FEATURE.video}
+              poster={FEATURE.poster}
+              muted
+              autoplay
+              loop
+              playsinline
+              preload="auto"
+              aria-label="The C2 Short by Team Sleep, made with the shmupX trailer kit"
+            ></video>
+          </div>
+          <p class="genres">{card.theater.genres}</p>
+          {#if stamped}
+            <blockquote class="quote">
+              <p>“{card.theater.quote}”</p>
+              <cite>{card.theater.credit}</cite>
+            </blockquote>
+          {/if}
+        {/if}
+
         {#if card.scene === "loading"}
           <div class="pct">{pct}%</div>
           {#if scoreShown}<div class="score">{card.score}</div>{/if}
@@ -593,7 +651,17 @@
     {#if toast}<div class="toast">{toast}</div>{/if}
 
     <div class="foot">
-      <span class="ver">{version ? `PHASER ${version}` : ""}</span>
+      {#if ad}
+        <div class="adchip" class:mv={ad.kind === "mv"}>
+          <span class="where">{ad.where}</span>
+          <b class="adname">{ad.name}</b>
+          <button class="adbtn" onclick={() => openAd(ad.url)}>{ad.kind === "game" ? "PLAY" : "WATCH"}</button>
+          <button class="adbtn" onclick={shareAd}>SHARE</button>
+          {#if ad.online}<button class="adbtn" onclick={() => openAd(ad.online)}>2P</button>{/if}
+        </div>
+      {:else}
+        <span class="ver">{version ? `PHASER ${version}` : ""}</span>
+      {/if}
       <button class="mute" onclick={toggleMute} aria-label={muted ? "Sound on" : "Sound off"}>{muted ? "🔇" : "🔊"}</button>
     </div>
   </div>
@@ -1256,6 +1324,115 @@
     letter-spacing: 0.1em;
     text-shadow: 0 0 2px #000;
   }
+  /* The house ad on this card: where it is, what it is, and its links. */
+  .adchip {
+    flex: 1;
+    min-width: 0;
+    margin-right: 2cqw;
+    display: flex;
+    align-items: center;
+    gap: 1.2cqw;
+    padding: 0.7cqw 1cqw 0.7cqw 2cqw;
+    border: 0.5cqw solid #4fffd2;
+    border-radius: 99px;
+    background: rgb(10 10 18 / 0.85);
+    color: #fff;
+    font: 700 2.5cqw var(--font-display, sans-serif);
+    letter-spacing: 0.06em;
+    pointer-events: auto;
+    animation: rise 400ms both;
+  }
+  .adchip.mv {
+    border-color: #ff4fd8;
+  }
+  .where {
+    color: #4fffd2;
+    white-space: nowrap;
+  }
+  .adchip.mv .where {
+    color: #ff4fd8;
+  }
+  .adname {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .adbtn {
+    flex: none;
+    padding: 1cqw 2cqw;
+    border: 0;
+    border-radius: 99px;
+    background: #fff;
+    color: #111;
+    font: 800 2.6cqw var(--font-display, sans-serif);
+    letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+
+  /* ── Chapter 7: the movie theater ──────────────────────────────────── */
+  .screen-frame {
+    position: absolute;
+    top: 20cqh;
+    left: 50%;
+    width: 40cqw;
+    aspect-ratio: 9 / 16;
+    translate: -50% 0;
+    padding: 1cqw;
+    background: #000;
+    border-radius: 1cqw;
+    outline: 1.1cqw dotted #ffe14d;
+    outline-offset: 1cqw;
+    box-shadow: 0 0 6cqw rgb(255 243 192 / 0.35);
+    animation: rise 500ms 300ms both, bulbs 0.8s steps(1) infinite;
+  }
+  .screen {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0.6cqw;
+  }
+  .genres {
+    position: absolute;
+    top: 63.5cqh;
+    left: 0;
+    right: 0;
+    margin: 0;
+    text-align: center;
+    color: #ffe14d;
+    font: 800 3cqw var(--font-display, sans-serif);
+    letter-spacing: 0.14em;
+    animation: rise 400ms 700ms both;
+  }
+  .quote {
+    position: absolute;
+    top: 67.5cqh;
+    left: 6cqw;
+    right: 6cqw;
+    margin: 0;
+    padding: 1.6cqh 4cqw;
+    background: #fff;
+    border: 0.7cqw solid #111;
+    border-radius: 3cqw;
+    color: #111;
+    animation: rise 500ms both;
+  }
+  .quote p {
+    margin: 0;
+    font-size: 4cqw;
+    line-height: 1.3;
+  }
+  .quote cite {
+    display: block;
+    margin-top: 0.8cqh;
+    font: 800 2.6cqw var(--font-display, sans-serif);
+    font-style: normal;
+    letter-spacing: 0.12em;
+    color: #6a2f6e;
+  }
+
   .mute {
     border: 0;
     background: none;
@@ -2319,6 +2496,11 @@
   @keyframes grow {
     from {
       transform: scaleX(0);
+    }
+  }
+  @keyframes bulbs {
+    50% {
+      outline-color: #ff8a5c;
     }
   }
   @keyframes blink {
