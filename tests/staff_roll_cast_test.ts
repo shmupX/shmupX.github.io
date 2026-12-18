@@ -28,6 +28,7 @@ type Staff = {
     made: string[];
     cameo?: string;
     face?: string;
+    poke?: string;
     link?: string;
   }[];
   roll: {
@@ -352,4 +353,12 @@ Deno.test("Agent Hazey is under SPECIAL THANKS after Alber, flapping as she does
   assert(bundle.includes("}, fps: { hazey: 5 } }"));
   assert(bundle.includes("s.rollFps = staffFaceFps(key);"));
   assert(bundle.includes("Math.floor(this.rollAnimClock * (s.rollFps || 8))"));
+});
+
+Deno.test("Hazey's card hides an Easter egg: tap her face and she floats up and back", () => {
+  const { staff } = load();
+  assertEquals(staff.people.find((p) => p.id === "hazey")!.poke, "float");
+  const pokes = staff.people.filter((p) => p.poke).map((p) => p.id);
+  assertEquals(pokes, ["hazey"]);
+  assert(bundle.includes('if (person.poke === "float") this._rollPokeFloat(face);'));
 });
