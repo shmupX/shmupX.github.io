@@ -6714,10 +6714,11 @@
       { id: "jerren", name: "JERREN", roles: ["sound"], made: [], cameo: "barlog", face: "shades", link: "https://linktr.ee/kerndeuce" },
       { id: "brandon", name: "BRANDON", roles: ["story"], made: [], cameo: "sagat" },
       { id: "benaquista", name: "AGENT BENAQUISTA", roles: ["story"], made: [], cameo: "goki", face: "crewmateRed" },
-      { id: "alber", name: "AGENT ALBER", nameJa: "エージェント・アルバー", roles: ["specialThanks"], made: [], cameo: "tora", face: "shadowDash" }
+      { id: "alber", name: "AGENT ALBER", nameJa: "エージェント・アルバー", roles: ["specialThanks"], made: [], cameo: "tora", face: "shadowDash" },
+      { id: "hazey", name: "AGENT HAZEY", nameJa: "エージェント・ヘイジー", roles: ["specialThanks"], made: [], cameo: "baraA", face: "hazey" }
     ],
     roll: {
-      duration: 45.6,
+      duration: 48,
       loop: true,
       events: [
         // Daltonius, gs's boss: throws his laptop (bulletDataB), dies as a
@@ -6738,7 +6739,8 @@
         { at: 32.5, type: "walk", who: "brandon" },
         { at: 35, type: "pace", who: "benaquista" },
         { at: 38.9, type: "hop", who: "jerren" },
-        { at: 42.6, type: "zip", who: "alber" }
+        { at: 42.6, type: "zip", who: "alber" },
+        { at: 45.2, type: "zip", who: "hazey" }
       ]
     }
   };
@@ -6747,7 +6749,7 @@
   // once, when the STAFF ROLL opens.
   var STAFF_FACE_SHEETS = [
     { texture: "staffSheet_gs", path: "/games/squad/play/assets/level_atlas" },
-    // The roll's own sheet, for faces no game has (crewmateRed, shades, strawHat).
+    // The roll's own sheet, for faces no game has (crewmateRed, shades, strawHat, hazey).
     { texture: "staffSheet_faces", path: "/games/2028-ai/assets/staff/faces" },
     // An atlas in spriteX's library (Firebase atlases/<name>, the json and
     // png spriteX shows), read in place the same way. A `cuts` entry names
