@@ -7649,6 +7649,40 @@ on page 3.
 - **Build.** Svelte 5 in `svelte-src/start`, built by `deno task start:build`
   into `static/start/app.js` (committed).
 
+## MP4 to GIF
+
+`codemonkey.games/gif` turns a phone video into a looping GIF in the browser,
+nothing uploaded: pick a video and the GIF is made at once, then SAVE GIF or
+SHARE. It is the browser version of the Termux script `mp4togif.sh` (ffmpeg's
+`fps=12,scale=640:-1`, `palettegen=stats_mode=diff`,
+`paletteuse=dither=bayer:bayer_scale=5`, `-loop 0`), with the same defaults. A
+video longer than a minute uses its first minute; Settings change the width,
+fps, start and end.
+
+The converter is a plain module any page can import:
+
+```js
+import { gifName, mp4ToGif } from "https://codemonkey.games/plugins/mp4togif.js";
+const gif = await mp4ToGif(file, { width: 640, fps: 12, onProgress });
+// gif is a Blob (image/gif); gifName(file) is "gameplay.gif" for gameplay.mp4
+```
+
+- **How.** It seeks a `<video>` frame by frame (so it needs a page, not a
+  Worker) and reads every frame twice: once to count the colors that change
+  (palettegen's stats_mode=diff, median cut to 255 colors), once to dither (the
+  same 8x8 Bayer matrix and bayer_scale) and write. Each frame after the first
+  stores only the rectangle that changed, with unchanged pixels transparent, as
+  ffmpeg's GIF muxer does; a frame that changes nothing makes the one before it
+  show longer. No dependencies: its LZW and GIF writer are its own.
+- **framesToGif()** is the encoder alone, for frames a page draws itself
+  (`{ width, height, fps, count, getFrame(i) }`, RGBA per frame).
+- **The picker.** A page can't look through the phone's files, so it can't pick
+  "the newest video" itself; Android's picker lists the newest first.
+- **Build.** Svelte 5 in `svelte-src/gif`, built by `deno task gif:build` into
+  `static/gif/app.js` (committed). The page imports `/plugins/mp4togif.js` at
+  run time (external in the build), so it runs the same file everyone else
+  imports. Tests: `tests/mp4togif_test.ts`.
+
 ## Deploy
 
 Deno Deploy git integration: the app is linked to this repo in the Deploy

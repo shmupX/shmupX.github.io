@@ -50,6 +50,9 @@ export const STATIC_INDEXES = [
   // Genius Avenue: the CSS-3D street (Dreamweaver Studio, Codemonkey Games).
   // /ga and /genius-avenue are the same page (PATH_ALIASES).
   "/genius",
+  // MP4 to GIF (svelte-src/gif): one button over /plugins/mp4togif.js, the
+  // browser version of the mp4togif.sh Termux script.
+  "/gif",
   // gs's PS2 page under its first name: a redirect to /games/squad/ now.
   "/games/gs-ps2",
   "/games/squad",

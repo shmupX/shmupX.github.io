@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>MP4 to GIF · codemonkey.games</title>
+    <meta name="description" content="Turn a phone video into a looping GIF in the browser: 640 px, 12 fps, one tap, nothing uploaded. Also a JavaScript module: codemonkey.games/plugins/mp4togif.js.">
+    <meta property="og:title" content="MP4 to GIF · codemonkey.games">
+    <meta property="og:description" content="Pick a video, get a looping GIF. Made on your phone, nothing uploaded.">
+    <meta property="og:image" content="https://codemonkey.games/app-icons/icon-512.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/icon-32.png">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+    <link rel="modulepreload" href="/plugins/mp4togif.js">
+  </head>
+  <body>
+    <!-- Svelte 5 UI: svelte-src/gif, built by `deno task gif:build`.
+         One button over /plugins/mp4togif.js, the browser version of the
+         Termux script mp4togif.sh (ffmpeg fps=12, scale=640:-1, palettegen
+         stats_mode=diff, paletteuse bayer scale 5, loop 0). The module is
+         loaded at run time from its own URL, the same one other pages import. -->
+    <div id="app"></div>
+    <script type="module" src="/gif/app.js"></script>
+  </body>
+</html>
