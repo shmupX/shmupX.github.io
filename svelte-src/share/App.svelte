@@ -304,7 +304,7 @@ termux-wake-lock
 
   {#if !standalone && !items.length}
     <section class="card">
-      <p class="lead">Install it once and <b>To shmupX</b> shows in your share sheet for pictures and links.</p>
+      <p class="lead">Install it (again, if you added it before today) and <b>To shmupX</b> shows in your share sheet for pictures, notes, PDFs and links.</p>
       {#if installEvent}
         <button class="go" onclick={install}>INSTALL</button>
       {:else}
