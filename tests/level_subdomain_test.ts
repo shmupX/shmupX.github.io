@@ -634,6 +634,7 @@ Deno.test("digi-daniel, digi-dan, dan-digi, dj-digi and digi-dj.codemonkey.games
       "dan-digi",
       "dj-digi",
       "digi-dj",
+      "daniel-digi",
     ]
   ) {
     assertEquals(subdomainTarget(label, KEYS), "/digi-story/");

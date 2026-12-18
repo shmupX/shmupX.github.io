@@ -38,6 +38,7 @@ import {
 import { isStored, serveStored, sweepPartials } from "./lib/offline-store.ts";
 import { serveSpriteX } from "./lib/spritex-proxy.ts";
 import { shortLinkResponse } from "./lib/short-links.ts";
+import { projectLinkResponse, siteListResponse } from "./lib/project-links.ts";
 import {
   arcadeRecipePath,
   isKeptManifest,
@@ -52,8 +53,9 @@ import {
 
 export const app = new App<State>();
 
-// Short links (lib/short-links.ts): codemonkey.games/<name> opens wherever the
-// link made at /links/ points. Outermost on purpose and only on a 404, so
+// Short links: codemonkey.games/<name> (and link.codemonkey.games/<name>) opens
+// a project link fixed in code (lib/project-links.ts) or, failing that,
+// wherever the link made at /links/ points (lib/short-links.ts). Outermost on purpose and only on a 404, so
 // every page, route, alias and subdomain answers first and a link can never
 // shadow one. Fresh throws its 404 rather than returning it, so both are
 // caught; anything else passes through untouched. Not in a packaged app,
@@ -66,13 +68,20 @@ app.use(async (ctx) => {
     res = await ctx.next();
   } catch (err) {
     if ((err as { status?: number })?.status !== 404) throw err;
-    const link = await shortLinkResponse(ctx.req);
+    const link = projectLinkResponse(ctx.req) ??
+      await shortLinkResponse(ctx.req);
     if (link) return link;
     throw err;
   }
   if (res.status !== 404) return res;
-  return (await shortLinkResponse(ctx.req)) ?? res;
+  return projectLinkResponse(ctx.req) ?? (await shortLinkResponse(ctx.req)) ??
+    res;
 });
+
+// /directory.txt, /sitemap.xml and /robots.txt (lib/project-links.ts): every
+// friendly name on the site and the pages they open, built from the same
+// tables that route them, so the lists can't drift from the site.
+app.use((ctx) => siteListResponse(ctx.req) ?? ctx.next());
 
 // Stamp the launcher-detection marker (lib/launcher-inject.ts) into every
 // game HTML response, wherever it comes from: staticFiles() built-ins or

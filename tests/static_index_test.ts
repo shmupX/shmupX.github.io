@@ -79,6 +79,7 @@ Deno.test("/digi-daniel, /digi-dan, /dan-digi, /dj-digi and /digi-dj are the Dig
       "dan-digi",
       "dj-digi",
       "digi-dj",
+      "daniel-digi",
     ]
   ) {
     assertEquals(dirIndexRedirect(`/${name}`), "/digi-story/");
