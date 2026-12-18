@@ -260,7 +260,7 @@
     </p>
   {/if}
 
-  <p class="credit">{title} · {artist}{#if subtitle} · <em>{subtitle}</em>{/if}</p>
+  <p class="credit">{title} · {artist}{#if subtitle}{" · "}<em>{subtitle}</em>{/if}</p>
   <a class="made" href="https://mv.codemonkey.games/">MADE IN MV CREATOR · CODEMONKEY.GAMES</a>
 </main>
 
