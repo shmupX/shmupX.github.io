@@ -246,8 +246,13 @@ its `mv.on(…)` box counts each callback as it happens.
 ### Using it
 
 - **Demos.** [?demo=midas](https://mv.codemonkey.games/?demo=midas) plays Midas
-  (Track 12) with the subtitles Whisper heard and a live `mv.on(…)` box that
-  counts each callback as it fires. It also lives under **OPEN → DEMO: MIDAS ·
+  (Track 12) on a phone-shaped stage with **SPRITEX WORDS** on: all 500 words
+  the subtitles hold pop up one at a time, each with its own sprite out of
+  spriteX's 522 (475 sheets plus the shared library, read in place). A word
+  takes a sprite named after it when there is one; the gaps march the sprites
+  no word took, and the outro fills a wall with every one of them. It runs gold
+  past the BPM OVER line, and a live `mv.on(…)` strip counts each callback as
+  it fires. Filmed as [codemonkey.games/midas.mp4](https://codemonkey.games/midas.mp4). It also lives under **OPEN → DEMO: MIDAS ·
   TRACK 12**. Where the browser won't play sound on its own, tap **▶ PLAY
   MIDAS**. Its subtitles are `static/mv/demos/track-12.vtt`, word for word as
   Whisper heard them (explicit lyrics included). `?demo=1` opens a demo built

@@ -13,6 +13,7 @@
   // scrubbing is exact; the timeline's one-shot events add the flashes.
   import { onDestroy, onMount, untrack } from "svelte";
   import Party from "./Party.svelte";
+  import Kinetic from "./Kinetic.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { listAssets, spriteURL } from "../every-maker/library.js";
   import {
@@ -56,6 +57,21 @@
   // heard, the two trigger rules, and a live count of every callback.
   const TRACK12 = "https://easierbycode.com/audio-party-vue/track-12.mp3";
   const DEMO_ID = "demo-midas";
+  // ?render=1: a recorder steps the time itself and films the stage (how midas.mp4 was made).
+  const rendering = new URLSearchParams(location.search).has("render");
+  // While rendering nothing plays, so the party's 16 bars come from the
+  // track's loudness curve at the stage's time instead of a live analyser.
+  const renderAnalyser = {
+    frequencyBinCount: 16,
+    getByteFrequencyData(d) {
+      const lv = analysis?.level;
+      const i = Math.floor(t * (analysis?.rate || 100));
+      for (let b = 0; b < d.length; b++) {
+        const v = lv ? lv[Math.max(0, Math.min(lv.length - 1, i - b))] || 0 : 0;
+        d[b] = Math.round(255 * Math.min(1, v * (1.15 - b / 28)));
+      }
+    },
+  };
   const CALL_TYPES = ["beat", "bar", "subtitle", "word", "fast", "party"];
   let demo = $state(false);
   let demoGate = $state(false); // the browser wants a tap before it plays sound
@@ -402,11 +418,16 @@
       fast.over = 125;
       fast.picture = "party";
       p.triggers = [word, fast];
+      // Every word with a spriteX sprite, on a phone-shaped stage.
+      p.kinetic = true;
+      p.aspect = "9:16";
       p.audio = { name: "track-12.mp3", duration: 0, url: TRACK12 };
       resetAudio();
       menu = matchMedia("(min-width: 900px)").matches ? "listen" : "";
       await setProject(p, { fresh: true });
       if (!audio?.src || audioState) throw new Error("Track 12 didn't load. Check the connection and reload.");
+      // ?render=1: a recorder drives the time itself (scripts/render-mv.mjs), so don't start playing.
+      if (rendering) return;
       await demoAutoplay();
     } catch (err) {
       say(String(err?.message ?? err));
@@ -1227,6 +1248,16 @@ tl.play();
         <button class:on={!project.party} onclick={() => setParty(false)}>ON TRIGGERS</button>
         <button class:on={project.party} onclick={() => setParty(true)}>ALWAYS</button>
       </div>
+
+      <div class="panel-head">SPRITEX WORDS</div>
+      <p class="dim">
+        Every subtitle word, one at a time, each with its own sprite from spriteX (a word picks a sprite named after it when there is one).
+        The gaps march the sprites no word took, and the end fills a wall with every sprite.
+      </p>
+      <div class="row wrap">
+        <button class:on={!project.kinetic} onclick={() => { project.kinetic = false; commit(); }}>OFF</button>
+        <button class:on={project.kinetic} onclick={() => { project.kinetic = true; commit(); }}>ON</button>
+      </div>
     </section>
   {/if}
 
@@ -1240,7 +1271,8 @@ tl.play();
         style:--pulse={playing ? 1 - beatPhase : 0}
         data-flash={flash % 2}
       >
-        <Party {analyser} active={partyOn} hot={tempoHot} bpm={analysis && partyOn ? bpmNow : 0} {playing} />
+        {#if project.kinetic}<Kinetic {t} {project} {analysis} {duration} hot={tempoHot} />{/if}
+        <Party analyser={rendering ? renderAnalyser : analyser} clock={rendering ? t : null} backdrop={!project.kinetic} active={partyOn} hot={tempoHot} bpm={analysis && partyOn ? bpmNow : 0} {playing} />
         {#each onStage as c (c.id)}
           {@const url = resolveSrc(c.src)}
           {#if url && c.crop}
@@ -1281,12 +1313,12 @@ tl.play();
         <div class="toasts">
           {#each toasts as toast (toast.id)}<span class="toast">{toast.type}</span>{/each}
         </div>
-        <div class="hud">
+        <div class="hud" class:gone={rendering}>
           <span class="beat-dot" class:down={Math.floor(beatNow) % (project.beatsPerBar || 4) === 0}></span>
           {beatNow >= 0 ? barBeat(project, t) : "-"}
         </div>
-        {#if demoOn}
-          <div class="calls" aria-hidden="true">
+        {#if demoOn && !rendering}
+          <div class="calls" class:strip={project.kinetic} aria-hidden="true">
             <div class="calls-head">mv.on(…)</div>
             {#each CALL_TYPES as ty (ty)}
               {#key calls[ty]}
@@ -1302,7 +1334,7 @@ tl.play();
             <span>Your browser wants one tap before it plays sound.</span>
           </button>
         {/if}
-        {#if subtitle}
+        {#if subtitle && !project.kinetic}
           <div class="sub">
             {#if subtitle.who}<b>{subtitle.who}</b>{/if}
             <span>{subtitle.text}</span>
@@ -1665,6 +1697,7 @@ tl.play();
   .toasts { position: absolute; top: 6px; left: 6px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
   .toast { font-family: var(--font-display); font-size: max(8px, 3.4cqh); letter-spacing: .14em; text-transform: uppercase; color: var(--select-ink); background: var(--select); padding: 2px 6px; animation: pop .9s ease-out forwards; }
   @keyframes pop { 0% { transform: scale(1.3); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+  .hud.gone { display: none; }
   .hud { position: absolute; top: 6px; right: 8px; font-family: var(--font-display); font-size: max(8px, 3.6cqh); letter-spacing: .12em; color: var(--ink); display: flex; gap: 5px; align-items: center; text-shadow: 0 0 4px #000; }
   .beat-dot { width: .7em; height: .7em; border-radius: 50%; background: var(--accent); opacity: calc(.25 + var(--pulse, 0) * .75); }
   .beat-dot.down { background: var(--select); }
@@ -1672,6 +1705,9 @@ tl.play();
   .sub b { font-family: var(--font-display); font-size: .6em; letter-spacing: .18em; color: var(--accent); }
   .sub span { background: rgba(0, 0, 0, .55); padding: 2px 8px; color: #fff; }
   .calls { position: absolute; top: 14%; right: 8px; display: flex; flex-direction: column; gap: 2px; align-items: stretch; font-family: var(--font-display); font-size: max(7px, 2.8cqh); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); text-shadow: 0 0 3px #000; pointer-events: none; z-index: 2; min-width: 9em; max-width: 42%; }
+  /* Under SPRITEX WORDS the counters sit in a strip under the top line, clear of the big sprite. */
+  .calls.strip { top: 11%; left: 3%; right: 3%; max-width: none; min-width: 0; flex-direction: row; flex-wrap: wrap; gap: 2px 8px; font-size: max(6px, 2cqh); opacity: .85; }
+  .calls.strip .calls-head, .calls.strip .call-last { display: none; }
   .calls-head { color: var(--accent); text-transform: none; letter-spacing: .04em; }
   .call { display: flex; justify-content: space-between; gap: 8px; background: rgba(0, 0, 0, .5); padding: 1px 5px; opacity: .55; }
   .call.fired { opacity: 1; animation: call-hit .45s ease-out; }

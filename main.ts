@@ -463,18 +463,19 @@ app.use(async (ctx) => {
 // every page gets; ahead of staticFiles(), which has nothing there.
 app.use(async (ctx) => (await serveSpriteX(ctx.req)) ?? ctx.next());
 
-// codemonkey.games/commercial's video, served with byte ranges: iOS Safari
+// codemonkey.games/commercial's video and codemonkey.games/midas.mp4 (MV
+// Creator's Midas demo, filmed), served with byte ranges: iOS Safari
 // plays a video only from a server that answers Range with 206, and
 // staticFiles() answers every request whole (as the deploy does, see
 // lib/offline-store.ts). serveFile() does ranges, HEAD and ETags. The file
 // is looked for up from this module and from the working directory, since
 // the deploy runs the bundled _fresh/server.js, not this file, with static/
 // copied to _fresh/client/; if none has it, staticFiles() answers as before.
-const COMMERCIAL_VIDEO_PATH = "/commercial/commercial.mp4";
-let commercialVideo: Promise<string | null> | undefined;
-function findCommercialVideo(): Promise<string | null> {
-  return findStaticFile("commercial", "commercial.mp4");
-}
+const RANGED_VIDEOS: Record<string, string[]> = {
+  "/commercial/commercial.mp4": ["commercial", "commercial.mp4"],
+  "/midas.mp4": ["midas.mp4"],
+};
+const rangedVideos = new Map<string, Promise<string | null>>();
 /** A file under static/ (or the build's client/ copy of it), or null. */
 async function findStaticFile(...parts: string[]): Promise<string | null> {
   const starts: string[] = [];
@@ -503,10 +504,11 @@ async function findStaticFile(...parts: string[]): Promise<string | null> {
 app.use(async (ctx) => {
   const { method } = ctx.req;
   if (method !== "GET" && method !== "HEAD") return ctx.next();
-  if (new URL(ctx.req.url).pathname !== COMMERCIAL_VIDEO_PATH) {
-    return ctx.next();
-  }
-  const file = await (commercialVideo ??= findCommercialVideo());
+  const path = new URL(ctx.req.url).pathname;
+  const parts = RANGED_VIDEOS[path];
+  if (!parts) return ctx.next();
+  if (!rangedVideos.has(path)) rangedVideos.set(path, findStaticFile(...parts));
+  const file = await rangedVideos.get(path)!;
   if (!file) return ctx.next();
   const res = await serveFile(ctx.req, file);
   return res.status === 404 ? ctx.next() : res;

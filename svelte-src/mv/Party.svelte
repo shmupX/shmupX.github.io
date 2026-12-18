@@ -11,7 +11,11 @@
   // threshold the bars run hot (gold) and the BPM shows in the corner.
   import { onDestroy } from "svelte";
 
-  let { analyser = null, active = false, hot = false, bpm = 0, playing = false } = $props();
+  // backdrop: false leaves out the background frames, lights and lips and keeps
+  // the bars low, for when another layer (SPRITEX WORDS) is the picture and
+  // the party plays over it.
+  // clock: when set (a recorder stepping the time), draw once per step instead of every animation frame.
+  let { analyser = null, active = false, hot = false, bpm = 0, playing = false, backdrop = true, clock = null } = $props();
 
   const BASE = "https://easierbycode.com/audio-party-vue/img/";
   const FILES = {
@@ -53,8 +57,16 @@
     if (!active) return;
     for (const list of Object.values(FILES)) list.forEach(load);
     last = performance.now();
+    if (clock !== null) return;
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
+  });
+
+  $effect(() => {
+    if (clock === null || !active) return;
+    void clock;
+    void hot;
+    paint(performance.now());
   });
 
   onDestroy(() => cancelAnimationFrame(raf));
@@ -63,6 +75,10 @@
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
+    paint(now);
+  }
+
+  function paint(now) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (!canvas) return;
@@ -113,9 +129,13 @@
     const p10 = pct(9);
     // Background frames across the top, chosen by bar 10.
     const bg = img[FILES.bg[Math.min(4, Math.round(p10 * 4))]];
-    if (ok(bg)) ctx.drawImage(bg, 0, 0, W, (W / bg.naturalWidth) * bg.naturalHeight);
+    if (backdrop && ok(bg)) ctx.drawImage(bg, 0, 0, W, (W / bg.naturalWidth) * bg.naturalHeight);
 
     ctx.globalCompositeOperation = "lighter";
+    if (!backdrop) {
+      ctx.globalCompositeOperation = "source-over";
+      return bars(ctx, W, H, dpr, 0.06);
+    }
     // Stage lights, top centre, 55% wide.
     const lt = img[FILES.lights[lightFrames[Math.min(lightFrames.length - 1, Math.round(p10 * (lightFrames.length - 1)))]]];
     if (ok(lt)) {
@@ -141,13 +161,16 @@
       ctx.drawImage(lp, f * fw, 0, fw, lp.naturalHeight, lips.x * W, lips.y * H, w, h);
     }
     ctx.globalCompositeOperation = "source-over";
+    bars(ctx, W, H, dpr, 0.36);
+  }
 
-    // The 16 bars along the bottom.
+  // The 16 bars along the bottom, up to `max` of the height.
+  function bars(ctx, W, H, dpr, max) {
     const n = data.length || 16;
     const bw = W / n;
     for (let i = 0; i < n; i++) {
       const v = data[i] ?? 0;
-      const bh = (v / 255) * H * 0.36;
+      const bh = (v / 255) * H * max;
       ctx.fillStyle = hot ? `rgb(255, ${Math.round(140 + v / 3)}, 40)` : `rgb(${v}, 50, 50)`;
       ctx.fillRect(i * bw, H - bh, Math.ceil(bw), bh);
     }
@@ -155,7 +178,7 @@
     if (bpm) {
       ctx.font = `${Math.round(11 * dpr)}px monospace`;
       ctx.fillStyle = hot ? "#ffd23c" : "rgba(255,255,255,.7)";
-      ctx.fillText(`${Math.round(bpm)} BPM${hot ? " ▲" : ""}`, 8 * dpr, H - 8 * dpr - H * 0.36);
+      ctx.fillText(`${Math.round(bpm)} BPM${hot ? " ▲" : ""}`, 8 * dpr, H - 8 * dpr - H * max);
     }
   }
 </script>
