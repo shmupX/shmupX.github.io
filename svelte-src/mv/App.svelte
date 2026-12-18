@@ -1032,6 +1032,7 @@
   async function useItems(items) {
     const texts = [];
     const pics = [];
+    const notes = [];
     let title = "";
     for (const item of items) {
       const kind = kindOf({ name: item.name, type: item.type || item.blob?.type });
@@ -1056,7 +1057,7 @@
         }
       } catch (err) {
         if (kind === "image") pics.push(item);
-        else say(`Couldn't read ${item.name}: ${err?.message ?? err}`);
+        notes.push(`Couldn't read ${item.name}: ${err?.message ?? err}`);
       }
     }
     ocrDone();
@@ -1074,18 +1075,19 @@
     }
     const added = pics.length ? await addPictures(pics) : 0;
     const lines = made?.lanes.find((l) => l.kind === "subtitle")?.clips.length ?? 0;
+    const why = notes.length ? " " + notes.join(". ") + "." : "";
     if (made) {
       say(
         `Made "${made.title}" from your words: ${lines} line${lines === 1 ? "" : "s"}` +
           (added ? `, and ${added} picture${added === 1 ? "" : "s"} on IMAGES` : "") +
-          ". Tap ▶ to play, or ♪ LOAD TRACK to put music under it.",
+          ". Tap ▶ to play, or ♪ LOAD TRACK to put music under it." + why,
       );
     } else if (added) {
-      say(added === 1 ? "Added the shared picture to IMAGES." : `Added ${added} shared pictures to IMAGES.`);
+      say((added === 1 ? "Added the picture to IMAGES." : `Added ${added} pictures to IMAGES.`) + why);
     } else if (texts.length) {
-      say("There were no words in it to make a video from.");
+      say("There were no words in it to make a video from." + why);
     } else {
-      say("Nothing in it that MV Creator can use.");
+      say("Nothing in it that MV Creator can use." + why);
     }
   }
 
@@ -1895,6 +1897,7 @@ tl.play();
   .inspector p { margin: 0; font-size: var(--t-small-fixed); line-height: 1.5; }
   .thumb { height: 30px; image-rendering: pixelated; border: 1px solid var(--line); }
   textarea { resize: vertical; font-family: var(--font-mono); }
+  textarea.words { width: 100%; min-height: 6.5em; box-sizing: border-box; }
 
   /* ---- transport */
   .transport { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); align-items: center; }

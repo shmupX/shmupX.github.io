@@ -31,7 +31,8 @@ export function isScreenshot(name = "") {
 
 /** The text of a PDF, page by page, at most `maxPages`. */
 export async function pdfText(blob, { maxPages = 30 } = {}) {
-  const pdfjs = await import(/* @vite-ignore */ PDFJS);
+  const lib = await import(/* @vite-ignore */ PDFJS);
+  const pdfjs = lib.getDocument ? lib : lib.default;
   pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
   const pages = [];
@@ -57,7 +58,10 @@ let ocrWorker = null;
  */
 export async function ocr(blob, progress = () => {}) {
   if (!ocrWorker) {
-    const { createWorker } = await import(/* @vite-ignore */ TESSERACT);
+    // The ESM build exports the whole library as its default.
+    const lib = await import(/* @vite-ignore */ TESSERACT);
+    const createWorker = lib.createWorker ?? lib.default?.createWorker;
+    if (typeof createWorker !== "function") throw new Error("the text reader didn't load");
     ocrWorker = await createWorker("eng", 1, {
       logger: (m) => {
         if (typeof m?.progress === "number") progress(m.progress, m.status || "");
