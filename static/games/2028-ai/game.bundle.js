@@ -7252,20 +7252,41 @@
         self.rollRoleTexts.push({ role: role.id, parts: parts });
         y += roleStep;
         people.forEach(function(person) {
-          var label = person.name;
-          if (lang === "ja" && person.nameJa) label = person.nameJa;
-          if (lang === "both" && person.nameJa && person.nameJa !== person.name) label = person.name + " " + person.nameJa;
+          var label = lang === "ja" && person.nameJa ? person.nameJa : person.name;
           var hasJa = /[　-鿿＀-￯]/.test(label);
           var t = self._rollText(label, hasJa ? "ja" : "en", "#ffffff", self.GCX, y + (hasJa ? 1 : 3));
-          t.setInteractive({ useHandCursor: true });
           var index = SHMUPX_STAFF.people.indexOf(person);
-          t.on("pointerup", function() {
-            if (!self.rollClosing) self._openRollCard(index);
+          var texts = [t];
+          // EN+JA: the Japanese name sits beside the English one in the
+          // Japanese font, gold like the role headings, shrunk together if
+          // the pair would crowd the face and LINK off the card.
+          if (lang === "both" && person.nameJa && person.nameJa !== person.name) {
+            texts.push(self._rollText(person.nameJa, "ja", "#ffd27f", 0, y + 1));
+            var room = maxW - 40;
+            if (widthOf(texts) > room) {
+              var fit = room / widthOf(texts);
+              texts.forEach(function(p) {
+                p.setScale(fit);
+              });
+            }
+            var tx = self.GCX - widthOf(texts) / 2;
+            texts.forEach(function(p) {
+              p.setOrigin(0, 0);
+              p.x = tx;
+              tx += p.width * p.scaleX + 8;
+            });
+          }
+          var left = self.GCX - widthOf(texts) / 2, right = self.GCX + widthOf(texts) / 2;
+          texts.forEach(function(p) {
+            p.setInteractive({ useHandCursor: true });
+            p.on("pointerup", function() {
+              if (!self.rollClosing) self._openRollCard(index);
+            });
+            rows.add(p);
           });
-          rows.add(t);
           var face = self._rollFace(person, 13, 18);
           if (face) {
-            face.setPosition(self.GCX - t.width / 2 - 12, y + 7);
+            face.setPosition(left - 12, y + 7);
             face.setInteractive({ useHandCursor: true });
             face.on("pointerup", function() {
               if (!self.rollClosing) self._openRollCard(index);
@@ -7276,10 +7297,10 @@
           var url = staffLinkOf(person);
           if (url) {
             linkBtn = self._rollLinkButton(url, 0.6);
-            linkBtn.setPosition(self.GCX + t.width / 2 + 4, y + 7);
+            linkBtn.setPosition(right + 4, y + 7);
             rows.add(linkBtn);
           }
-          self.rollPersonLines.push({ index: index, text: t, face: face, link: linkBtn, roles: person.roles });
+          self.rollPersonLines.push({ index: index, text: t, ja: texts[1] || null, face: face, link: linkBtn, roles: person.roles });
           y += personStep;
         });
       });
@@ -7299,6 +7320,10 @@
         if (line.face) line.face.setAlpha(on ? 1 : 0.35);
         if (line.link) line.link.setAlpha(on ? 1 : 0.35);
         line.text.setColor(line.index === selected ? "#7fd8ff" : "#ffffff");
+        if (line.ja) {
+          line.ja.setAlpha(on ? 1 : 0.35);
+          line.ja.setColor(line.index === selected ? "#7fd8ff" : "#ffd27f");
+        }
       });
     }
     _refreshRollChips() {
