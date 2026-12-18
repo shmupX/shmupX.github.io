@@ -30,6 +30,13 @@
   let selected = $state(-1);
   let card = $state(null);
   let clock = $state(0);
+  // The card's Easter egg (a person's `poke: "float"`): a tap floats the face.
+  let floating = $state(false);
+  function poke() {
+    if (floating) return;
+    floating = true;
+    setTimeout(() => (floating = false), 1400);
+  }
   let canvas = $state();
   let parade = null;
 
@@ -202,7 +209,14 @@
     {@const link = roll.linkOf(card)}
     <div class="scrim" onclick={close} role="presentation"></div>
     <div class="card" role="dialog" aria-modal="true" aria-label={card.name}>
-      <div class="big"><Face sprite={faces.get(card.id)} {clock} maxH={32} maxW={40} zoom={3} label={card.name} /></div>
+      {#if card.poke === "float"}
+        <!-- The card's Easter egg, as in the game: a tap floats the face up and back. -->
+        <button class="big poke" class:floating onclick={poke} aria-label="Poke {card.name}">
+          <Face sprite={faces.get(card.id)} {clock} maxH={32} maxW={40} zoom={3} label={card.name} />
+        </button>
+      {:else}
+        <div class="big"><Face sprite={faces.get(card.id)} {clock} maxH={32} maxW={40} zoom={3} label={card.name} /></div>
+      {/if}
       <p class="title">
         {#if lang !== "ja" || !card.nameJa}<span>{card.name}</span>{/if}
         {#if lang !== "en" && card.nameJa}<span class="jp">{card.nameJa}</span>{/if}
@@ -290,6 +304,13 @@
   }
   .card p { margin: 0; }
   .big { min-height: 96px; display: flex; align-items: flex-end; }
+  .poke { background: none; border: 0; padding: 0; cursor: pointer; }
+  .poke.floating :global(canvas) { animation: float 1.4s ease-out; }
+  @keyframes float {
+    0% { transform: translateY(0) rotate(-8deg); }
+    50% { transform: translateY(-72px) rotate(8deg); animation-timing-function: ease-in; }
+    100% { transform: translateY(0) rotate(0); }
+  }
   .title { color: #ffff00; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
   .roles { color: #fff; }
   .tagline { color: #7fd8ff; }

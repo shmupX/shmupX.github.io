@@ -6671,6 +6671,10 @@
   // sheet the site already serves (STAFF_FACE_SHEETS), in place: Clevin
   // flies in gs, so foo's roll shows him from gs's own sheet, not a copy.
   //
+  // `poke` (optional) is an Easter egg on the person's card: "float" sends
+  // their face up when it is tapped and lets it drift back down, as Hazey
+  // floats on her easierbycode.com/hbh page.
+  //
   // `link` (optional, https only) brings back what the 2019 roll had: a name
   // with a link button beside it (staffrollLinkBtn.gif, the stock button)
   // that opens the person's page, on the row and on their card.
@@ -6715,7 +6719,7 @@
       { id: "brandon", name: "BRANDON", roles: ["story"], made: [], cameo: "sagat" },
       { id: "benaquista", name: "AGENT BENAQUISTA", roles: ["story"], made: [], cameo: "goki", face: "crewmateRed" },
       { id: "alber", name: "AGENT ALBER", nameJa: "エージェント・アルバー", roles: ["specialThanks"], made: [], cameo: "tora", face: "shadowDash" },
-      { id: "hazey", name: "AGENT HAZEY", nameJa: "エージェント・ヘイジー", roles: ["specialThanks"], made: [], cameo: "baraA", face: "hazey" }
+      { id: "hazey", name: "AGENT HAZEY", nameJa: "エージェント・ヘイジー", roles: ["specialThanks"], made: [], cameo: "baraA", face: "hazey", poke: "float" }
     ],
     roll: {
       duration: 48,
@@ -7500,6 +7504,7 @@
       if (face) {
         face.setPosition(this.GCX, top + 32);
         card.add(face);
+        if (person.poke === "float") this._rollPokeFloat(face);
       }
       var lang = this.rollLang;
       var y = top + 62;
@@ -7550,6 +7555,30 @@
       this.bringToTop(this.closeBtn);
       this.rollCard = { index: index, container: card };
       if (!quiet) this._spotlight(person);
+    }
+    // The card's Easter egg: a tap on the face floats it up, tipping side to
+    // side, and lets it drift back (a tap while it floats does nothing).
+    _rollPokeFloat(face) {
+      var scene = this.scene;
+      var y0 = face.y;
+      face.setInteractive({ useHandCursor: true });
+      face.on("pointerup", function(pointer, x, y, ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        if (face.rollFloat) return;
+        face.rollFloat = scene.tweens.add({
+          targets: face,
+          y: y0 - 36,
+          angle: { from: -8, to: 8 },
+          duration: 700,
+          ease: "Sine.easeOut",
+          yoyo: true,
+          onComplete: function() {
+            face.y = y0;
+            face.angle = 0;
+            face.rollFloat = null;
+          }
+        });
+      });
     }
     _closeRollCard() {
       if (!this.rollCard) return;
