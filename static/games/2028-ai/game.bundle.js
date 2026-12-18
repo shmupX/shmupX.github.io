@@ -5549,6 +5549,9 @@
         ea.game_ui ? "assets/img/_game_ui.png" : "assets/img/game_ui.png",
         ea.game_ui ? "assets/_game_ui.json" : "assets/game_ui.json"
       );
+      // The title's CONTEST button (openContestAd): inline, so no build
+      // or export has a file to forget.
+      this.load.spritesheet(CONTEST_BTN_KEY, CONTEST_BTN_PNG, { frameWidth: 47, frameHeight: 17 });
       this.load.atlas(
         "game_asset",
         ea.game_asset ? "assets/img/_game_asset.png" : "assets/img/game_asset.png",
@@ -6330,6 +6333,169 @@
     });
     if (claimAsked()) openClaimPanel();
     return { sync };
+  }
+
+  // The title's CONTEST button (top left, where HOW TO PLAY sat) and the
+  // tournament ad it opens: a '90s game-magazine spread, built here in DOM
+  // over the canvas so the installed apps carry it with the bundle. Shown
+  // while the board runs a prize contest (gameState.contest); the facts on
+  // it are the contest's own (dates, prize, the board's WORLD BEST) and the
+  // prize redemption steps, with a link to the full page
+  // (static/redeem/index.html). The button's three frames (normal, hover,
+  // down) are drawn in the HOW TO PLAY button's pixel style, 47x17 each.
+  var CONTEST_BTN_KEY = "contestBtn";
+  var CONTEST_BTN_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC8AAAAzCAYAAAAHM1FMAAACmklEQVR42u1ZO27jMBAd0TqAEKtXCreqjPQCXAVQAHfuAiSA4cpVyhSGbhDAleBigT3BAlvsAVKm8wlygeQGkrfwjkRTHP6sfIjVAIHAx5nnxyEzJMEgSZIDeGohAEBRFAAAUFUVjEajphPbVVV1AhGXffl4Kk6Gm8Sh32azOYrHhi+GyQ75kb6+jDuOl1dvSvzy6q3BsO3CY4Oj3lCcJl6MGMSLFAXLfFV9Kn4dD+plYsB8PpeSUziVISrOll/Vz85df0iq+3G0p8dneH0ZN386XFttzrVj9p+NfXWYTjxWHNZXBaDWsu3y0Fkcx434UDatT4/jjigRdzUZv+kyAQDIsux02eBIbCpBi/8i/XT9prMm8nTEx3Hs5/EAAGC9XjsdD1TbvMij2/4pfwoPfD6YMfDYBvFf9g+bpqm/4gEAVqsVAADUdQ2MtZOB7bquu1P2D5d9+XgqToabxKFfWZZtqSzL0puMY7JDfqS/f150HG9u35X4ze17g2HbhccGR72dywgvRgziRYqCZb6qPhW/joe8jPAHHxOcyhAVZ8uv6j/7PH8k3TdfnT3c7+Hh/qKTXQr/8MvIMft7Y18dpprJD7mMmGTKZHnoLIqiplyGrtPqajJ+XaZ5m06n7akyz/PDcrmE3W7nRY2fzWYwmUzaTYoxBlEU+XsZWSwWTscD1TYv8ui2f8qfwoM8z4fLyCD+fxIfDC8jw8uIuWGyGTXS72zSl5E/P7rL//ouUOLXd0GDYduFxwY/ES92ykwUKQqW+ar6TH5XxdNLqaQy9Klnm88ycaB8dk1miK9MvYi3yb5qeVAD5I1/Gelth1Vlqk8jX0ZsprXPZePKHSRJciiKArbbrRc1PssySNP0dIcdXkaGI/Eg/vvbXxdS9MtJ8eTYAAAAAElFTkSuQmCC";
+  var contestAd = null;
+  function contestAdFacts() {
+    const c = gameState.contest;
+    const tz = c && c.timeZone || "America/Phoenix";
+    const day = (at) => {
+      try {
+        return new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: tz }).toUpperCase();
+      } catch (_e) {
+        return new Date(at).toISOString().slice(0, 10);
+      }
+    };
+    const now = Date.now();
+    return {
+      prize: c && c.prize || "$100",
+      start: c ? day(c.startAt) : "DEC 17, 2026",
+      end: c ? day(c.endAt - 1) : "DEC 31, 2026",
+      state: !c ? "" : now < c.startAt ? "OPENS SOON" : now < c.endAt ? "ON NOW" : "OVER",
+      best: normalizeScore(gameState.highScore)
+    };
+  }
+  function closeContestAd() {
+    if (contestAd) {
+      contestAd.remove();
+      contestAd = null;
+    }
+  }
+  function openContestAd(scene) {
+    if (typeof document === "undefined" || contestAd) return;
+    const f = contestAdFacts();
+    const el = (tag, css, text) => claimEl(tag, css, text);
+    const wrap = el("div", "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);overflow:auto;-webkit-overflow-scrolling:touch;");
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-label", "Contest");
+    ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "pointermove", "touchstart", "touchend", "touchmove", "mousedown", "mouseup", "mousemove", "click"].forEach((type) => wrap.addEventListener(type, (e) => e.stopPropagation()));
+    wrap.addEventListener("click", (e) => {
+      if (e.target === wrap) closeContestAd();
+    });
+    const shout = "font-family:Impact,'Arial Black','Arial Narrow',sans-serif;font-weight:900;";
+    // The page: one magazine page, as wide as the screen allows.
+    const page = el("div", "position:relative;max-width:560px;margin:max(14px,env(safe-area-inset-top)) auto max(20px,env(safe-area-inset-bottom));width:calc(100% - 20px);" +
+      "background:radial-gradient(circle at 78% 10%,#ff3df2 0,rgba(255,61,242,0) 34%),radial-gradient(circle at 10% 92%,#00e5ff 0,rgba(0,229,255,0) 38%),linear-gradient(160deg,#1a0057 0%,#3b0b8f 45%,#ff2d55 100%);" +
+      "color:#fff;font:14px/1.35 Arial,Helvetica,sans-serif;border:4px solid #000;box-shadow:0 0 0 3px #ffe600,0 0 40px rgba(255,45,85,.6);overflow:hidden;");
+    wrap.appendChild(page);
+    // Halftone dots over the whole page, the printed look.
+    page.appendChild(el("div", "position:absolute;inset:0;pointer-events:none;opacity:.18;background-image:radial-gradient(#000 1.2px,transparent 1.4px);background-size:6px 6px;"));
+    const close = el("button", "position:absolute;top:8px;right:8px;z-index:3;width:34px;height:34px;padding:0;border:3px solid #000;background:#ffe600;color:#000;font:900 22px/26px Arial,sans-serif;cursor:pointer;box-shadow:3px 3px 0 #000;", "\u00d7");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close");
+    close.addEventListener("click", closeContestAd);
+    page.appendChild(close);
+    const body = el("div", "position:relative;z-index:1;padding:18px 16px 14px;display:grid;gap:12px;");
+    page.appendChild(body);
+    // Kicker and the headline.
+    body.appendChild(el("div", shout + "font-size:13px;letter-spacing:.32em;color:#00e5ff;text-shadow:2px 2px 0 #000;", "2028 \u00b7 THE TOURNAMENT"));
+    const head = el("div", shout + "font-style:italic;font-size:clamp(34px,10.5vw,58px);line-height:.92;letter-spacing:-.01em;text-transform:uppercase;transform:skewX(-6deg);" +
+      "color:#ffe600;-webkit-text-stroke:2px #000;text-shadow:4px 4px 0 #000,7px 7px 0 #ff2d55;", "");
+    head.appendChild(el("div", "", "THE WORLD BEST"));
+    head.appendChild(el("div", "color:#fff;", "SCORE HAS A"));
+    head.appendChild(el("div", "", "PRICE ON ITS HEAD."));
+    body.appendChild(head);
+    // The starburst with the prize, over the screenshot.
+    const shot = el("div", "position:relative;margin-top:6px;");
+    const frame = el("div", "position:relative;margin:0 auto;width:min(62%,250px);aspect-ratio:256/480;background:#000;border:4px solid #fff;outline:3px solid #000;box-shadow:8px 8px 0 #000;transform:rotate(-3deg);overflow:hidden;");
+    const img = el("img", "display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;");
+    img.alt = "2028 title screen";
+    frame.appendChild(img);
+    shot.appendChild(frame);
+    try {
+      if (scene && scene.game && scene.game.renderer && typeof scene.game.renderer.snapshot === "function") {
+        scene.game.renderer.snapshot((snap) => {
+          if (snap && snap.src) img.src = snap.src;
+        });
+      }
+    } catch (_e) {
+    }
+    shot.appendChild(el("div", shout + "position:absolute;left:4%;bottom:6%;transform:rotate(-4deg);background:#000;color:#00e5ff;font-size:11px;letter-spacing:.16em;padding:3px 7px;", "ACTUAL GAME SCREEN"));
+    const burst = el("div", "position:absolute;right:0;top:-6px;width:min(40%,170px);aspect-ratio:1;display:grid;place-items:center;text-align:center;transform:rotate(12deg);" +
+      "background:#ffe600;clip-path:polygon(50% 0,61% 18%,80% 8%,79% 29%,100% 30%,86% 47%,100% 64%,79% 68%,82% 90%,62% 81%,50% 100%,38% 81%,18% 90%,21% 68%,0 64%,14% 47%,0 30%,21% 29%,20% 8%,39% 18%);" +
+      "filter:drop-shadow(4px 4px 0 #000);");
+    const burstText = el("div", shout + "color:#ff2d55;line-height:.9;font-size:clamp(14px,4.4vw,22px);");
+    burstText.appendChild(el("div", "font-size:1.9em;color:#000;", f.prize));
+    burstText.appendChild(el("div", "", "DISCORD"));
+    burstText.appendChild(el("div", "", "GIFT CARD!"));
+    burst.appendChild(burstText);
+    shot.appendChild(burst);
+    body.appendChild(shot);
+    // The pitch.
+    body.appendChild(el("div", "font-size:15px;font-weight:700;text-shadow:1px 1px 0 #000;margin-top:4px;",
+      "One board. One winner. Whoever sits on top of 2028's WORLD BEST board when the clock strikes midnight on New Year's Eve, Arizona time, takes home a " + f.prize + " Discord gift card."));
+    const dates = el("div", shout + "display:flex;flex-wrap:wrap;gap:8px;align-items:center;");
+    dates.appendChild(el("div", "background:#000;color:#ffe600;padding:6px 10px;font-size:clamp(15px,4.6vw,20px);letter-spacing:.04em;transform:skewX(-8deg);", f.start + " \u2013 " + f.end));
+    if (f.state) dates.appendChild(el("div", "background:#ff2d55;color:#fff;border:2px solid #000;padding:4px 8px;font-size:14px;letter-spacing:.12em;", f.state));
+    body.appendChild(dates);
+    if (f.best > 0) {
+      const best = el("div", "display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:rgba(0,0,0,.72);border:2px solid #00e5ff;padding:8px 12px;");
+      best.appendChild(el("div", shout + "color:#00e5ff;font-size:13px;letter-spacing:.2em;", "SCORE TO BEAT"));
+      best.appendChild(el("div", shout + "color:#fff;font-size:clamp(22px,7vw,30px);letter-spacing:.06em;", f.best.toLocaleString("en-US")));
+      body.appendChild(best);
+    }
+    // The rules, short.
+    const rules = el("div", "background:#fff;color:#000;border:3px solid #000;box-shadow:5px 5px 0 #000;padding:10px 12px;display:grid;gap:4px;font-size:13px;");
+    rules.appendChild(el("div", shout + "font-size:16px;letter-spacing:.06em;color:#3b0b8f;", "THE RULES OF ENGAGEMENT"));
+    [
+      "Play at foo.codemonkey.games or in the Android app. Those two post to the WORLD BEST board.",
+      "Only runs played between those dates count.",
+      "God Mode and BFG runs never make the board."
+    ].forEach((t) => rules.appendChild(el("div", "", "\u25b8 " + t)));
+    body.appendChild(rules);
+    // How the winner gets paid: the redemption steps, and the full page.
+    const redeem = el("div", "background:#000;border:3px solid #ffe600;padding:10px 12px;display:grid;gap:6px;");
+    redeem.appendChild(el("div", shout + "font-size:18px;letter-spacing:.04em;color:#ffe600;font-style:italic;", "WON IT? HERE'S HOW YOU CASH IN."));
+    [
+      ["1", "Tap \u{1F3C6} CLAIM PRIZE on the title, on the device that set the WORLD BEST. Type the claim code codemonkey.games sends you and your Discord name, then send the QR or link back on Discord."],
+      ["2", "Once your claim checks out, you get your " + f.prize + " Discord gift card code."],
+      ["3", "Redeem it at discord.com/redeem, signed in to your Discord account, with your Country/Region set to the United States."]
+    ].forEach(([n, t]) => {
+      const row = el("div", "display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;font-size:13px;");
+      row.appendChild(el("div", shout + "display:grid;place-items:center;width:26px;height:26px;background:#ff2d55;border:2px solid #fff;font-size:15px;", n));
+      row.appendChild(el("div", "", t));
+      redeem.appendChild(row);
+    });
+    const more = el("a", shout + "display:block;text-align:center;margin-top:4px;padding:10px;background:#ffe600;color:#000;text-decoration:none;font-size:15px;letter-spacing:.08em;border:3px solid #fff;", "FULL REDEMPTION INSTRUCTIONS \u25b8");
+    more.href = CLAIM_GUIDE_URL;
+    more.target = "_blank";
+    more.rel = "noopener";
+    more.addEventListener("click", (e) => {
+      e.preventDefault();
+      openExternalUrl(CLAIM_GUIDE_URL);
+    });
+    redeem.appendChild(more);
+    body.appendChild(redeem);
+    // The sign-off and the small print.
+    const foot = el("div", "display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:2px;");
+    foot.appendChild(el("div", shout + "font-size:clamp(18px,5.6vw,26px);line-height:.95;color:#fff;text-shadow:3px 3px 0 #000;", "CODEMONKEY\n.GAMES"));
+    foot.lastChild.style.whiteSpace = "pre";
+    foot.appendChild(el("div", shout + "text-align:right;font-size:13px;letter-spacing:.1em;color:#ffe600;text-shadow:2px 2px 0 #000;", "NO VOTES.\nNO MERCY."));
+    foot.lastChild.style.whiteSpace = "pre";
+    body.appendChild(foot);
+    body.appendChild(el("div", "font-size:10px;line-height:1.3;color:rgba(255,255,255,.75);",
+      "Contest runs " + f.start + " 12:00 AM to midnight " + f.end + ", Arizona time. Prize: one " + f.prize + " Discord gift card, US region. Discord is a trademark of Discord Inc., which does not run or sponsor this contest."));
+    const onKey = (e) => {
+      if (e.key === "Escape") closeContestAd();
+    };
+    window.addEventListener("keydown", onKey);
+    const remove = wrap.remove.bind(wrap);
+    wrap.remove = () => {
+      window.removeEventListener("keydown", onKey);
+      remove();
+    };
+    document.body.appendChild(wrap);
+    contestAd = wrap;
   }
 
   // ../2019-es7/src/phaser/StaffRollPanel.js
@@ -12338,6 +12504,31 @@
         } catch (e) {
         }
       });
+      // CONTEST, where HOW TO PLAY sits, while the board runs a prize
+      // contest: it opens the tournament ad (openContestAd). It takes the
+      // corner from HOW TO PLAY while it shows (update).
+      this.contestBtn = null;
+      if (!this.dezaTitle && this.textures.exists(CONTEST_BTN_KEY)) {
+        var contestBtn = this.add.sprite(15, 10, CONTEST_BTN_KEY, 0);
+        contestBtn.setOrigin(0, 0);
+        contestBtn.setScale(1, 0);
+        contestBtn.setVisible(false);
+        contestBtn.on("pointerover", function() {
+          contestBtn.setFrame(1);
+        });
+        contestBtn.on("pointerout", function() {
+          contestBtn.setFrame(0);
+        });
+        contestBtn.on("pointerdown", function() {
+          contestBtn.setFrame(2);
+        });
+        contestBtn.on("pointerup", function() {
+          contestBtn.setFrame(1);
+          if (!self.transitioning) openContestAd(self);
+        });
+        this.contestBtn = contestBtn;
+        this.events.once("shutdown", closeContestAd);
+      }
       this.staffrollBtn = this.createFrameButton(
         GAME_DIMENSIONS.WIDTH - 15,
         10,
@@ -12480,7 +12671,7 @@
         });
       }
       this.tweens.add({
-        targets: this.howtoBtn,
+        targets: this.contestBtn ? [this.howtoBtn, this.contestBtn] : this.howtoBtn,
         scaleY: 1,
         duration: 300,
         delay: 2600,
@@ -12752,6 +12943,7 @@
       this.startText.disableInteractive();
       this.twitterBtn.disableInteractive();
       this.howtoBtn.disableInteractive();
+      if (this.contestBtn) this.contestBtn.disableInteractive();
       this.staffrollBtn.disableInteractive();
       this.tapZone.disableInteractive();
       var self = this;
@@ -12854,9 +13046,21 @@
         this.contestText.setText(daily ? "" : getContestText());
       }
       if (this.claimUi) this.claimUi.sync();
+      if (this.contestBtn) {
+        var contestOn = !!gameState.contest && !this.transitioning;
+        if (contestOn !== this.contestBtn.visible) {
+          this.contestBtn.setVisible(contestOn);
+          if (contestOn) this.contestBtn.setInteractive({ useHandCursor: true });
+          else this.contestBtn.disableInteractive();
+          if (contestOn) {
+            this.howtoBtn.setVisible(false);
+            this.howtoBtn.disableInteractive();
+          }
+        }
+      }
       var gp = pollGamepads();
       if (this.staffRollPanel && this.staffRollPanel.active && this.staffRollPanel.padInput) this.staffRollPanel.padInput(gp);
-      if (!this.transitioning) {
+      if (!this.transitioning && !contestAd) {
         if (gp.editor) {
           this.launchLevelEditor();
         } else if (this.enterKey && Phaser.Input.Keyboard.JustDown(this.enterKey) || this.spaceKey && Phaser.Input.Keyboard.JustDown(this.spaceKey) || gp.sp || gp.enter) {

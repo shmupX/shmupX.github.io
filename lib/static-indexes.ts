@@ -32,6 +32,10 @@ export const STATIC_INDEXES = [
   // 2028's commercial (svelte-src/commercial): the 27 s vertical spot, a
   // tap for sound, and the print ad under it.
   "/commercial",
+  // The 2026 contest page, Daniel's own index.html (from his gist). Its
+  // other names are PATH_ALIASES: /tournament, /2026-contest,
+  // /2026-tournament, /$100, /100, /buck, /$ and /challenge.
+  "/contest",
   // Daltonius's Computer Precinct: an attract-mode battle, and his death
   // scene. Its art and modules are relative, so the bare URL would 404 them.
   "/daltonius",
@@ -95,7 +99,9 @@ export const STATIC_INDEXES = [
  * /third-party-licenses and /opensource are the Third Party Notices (/license),
  * /staff-roll and /credits are 2028's STAFF ROLL (/staffroll), and /welcome
  * and /guide are the new-player flipbook (/start), /ad is Evil Invaders'
- * magazine ad (/magazine), the way their subdomains
+ * magazine ad (/magazine), /tournament, /2026-contest, /2026-tournament,
+ * /$100, /100, /buck, /$ and /challenge are the 2026 contest (/contest), the
+ * way their subdomains
  * are (lib/level-subdomain.ts PAGE_SUBDOMAINS).
  * Bare and trailing-slash forms both, and the query rides along.
  */
@@ -128,6 +134,28 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/guide/": "/start/",
   "/ad": "/magazine/",
   "/ad/": "/magazine/",
+  // The 2026 contest (/contest) under its other names. A client that
+  // percent-encodes the dollar sign sends /%24 and /%24100.
+  "/tournament": "/contest/",
+  "/tournament/": "/contest/",
+  "/2026-contest": "/contest/",
+  "/2026-contest/": "/contest/",
+  "/2026-tournament": "/contest/",
+  "/2026-tournament/": "/contest/",
+  "/$100": "/contest/",
+  "/$100/": "/contest/",
+  "/100": "/contest/",
+  "/100/": "/contest/",
+  "/buck": "/contest/",
+  "/buck/": "/contest/",
+  "/$": "/contest/",
+  "/$/": "/contest/",
+  "/challenge": "/contest/",
+  "/challenge/": "/contest/",
+  "/%24100": "/contest/",
+  "/%24100/": "/contest/",
+  "/%24": "/contest/",
+  "/%24/": "/contest/",
 };
 
 /**

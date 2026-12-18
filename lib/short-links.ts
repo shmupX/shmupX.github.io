@@ -44,6 +44,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "champion",
   "claim",
   "commercial",
+  "contest",
   "daltonius",
   "desktop",
   "deza-load",
@@ -78,6 +79,12 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "ui",
   "virtual-pad",
   // a page under another name (lib/static-indexes.ts PATH_ALIASES)
+  "100",
+  "2026-contest",
+  "2026-tournament",
+  "buck",
+  "challenge",
+  "tournament",
   "ad",
   // served from elsewhere or by the build
   "spritex",
