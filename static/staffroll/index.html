@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>2028 STAFF ROLL</title>
+    <meta name="description" content="The people who made 2028, and the characters they made, walking across the floor.">
+    <meta property="og:title" content="2028 Staff Roll">
+    <meta property="og:description" content="The people who made 2028, and the characters they made.">
+    <style>
+      /* The game's own pixel font, read in place. */
+      @font-face {
+        font-family: athenaFont;
+        src: url("/games/2028-ai/assets/fonts/athenaFont.ttf") format("truetype");
+        font-display: block;
+      }
+      html, body { margin: 0; background: #000; }
+    </style>
+  </head>
+  <body>
+    <!-- Svelte 5 UI: svelte-src/staffroll, built by `deno task staffroll:build`.
+         The roll itself is not in this page: it reads SHMUPX_STAFF out of
+         /games/2028-ai/game.bundle.js when it opens, so the game and this
+         page always show the same roll. -->
+    <div id="app"></div>
+    <script type="module" src="/staffroll/app.js"></script>
+  </body>
+</html>

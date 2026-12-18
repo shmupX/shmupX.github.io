@@ -797,3 +797,19 @@ Deno.test("live.codemonkey.games opens 2028.Ai with online play on", () => {
     [`"live" opens a tool page (PAGE_SUBDOMAINS)`],
   );
 });
+
+Deno.test("staffroll, staff-roll and credits.codemonkey.games open 2028's STAFF ROLL", () => {
+  for (const label of ["staffroll", "staff-roll", "credits"]) {
+    assertEquals(subdomainTarget(label, KEYS), "/staffroll/");
+    assertEquals(subdomainTarget(label, null), "/staffroll/");
+    assertEquals(
+      subdomainRedirect(
+        new Request("http://x/", {
+          headers: { host: `${label}.codemonkey.games` },
+        }),
+        KEYS,
+      )!.headers.get("location"),
+      "/staffroll/",
+    );
+  }
+});

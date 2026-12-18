@@ -28,7 +28,9 @@
 //                                   Genius Avenue; third-party-licenses and
 //                                   opensource open the Third Party Notices;
 //                                   link and go open Short links; live
-//                                   opens 2028.Ai with online play on)
+//                                   opens 2028.Ai with online play on;
+//                                   staffroll, staff-roll and credits open
+//                                   2028's STAFF ROLL page)
 //
 // Only the root is redirected. Every other path on a subdomain serves as the
 // apex does, which is what lets the redirect be relative: the game page and
@@ -195,6 +197,12 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   // "Online"). The path's own query is a default: a visitor's ?level= opens
   // another game online, and ?online=0 turns it off (pageTarget).
   live: "/games/2028-ai?level=foo&online=1",
+  // 2028's STAFF ROLL on a page of its own (static/staffroll/), read from the
+  // game's bundle. /staff-roll and /credits are the same page by path
+  // (lib/static-indexes.ts).
+  staffroll: "/staffroll/",
+  "staff-roll": "/staffroll/",
+  credits: "/staffroll/",
 };
 
 /**

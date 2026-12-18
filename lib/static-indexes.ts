@@ -54,6 +54,10 @@ export const STATIC_INDEXES = [
   "/license",
   // Short links: paste a URL, get codemonkey.games/<name> (lib/short-links.ts).
   "/links",
+  // 2028's STAFF ROLL on a page of its own (svelte-src/staffroll): it reads
+  // the roll out of the game's bundle, so the two never differ. /staff-roll
+  // and /credits are the same page (PATH_ALIASES).
+  "/staffroll",
   // The music player (AZLegendGolden's deck, vendored): every URL in it is
   // relative too, so the launcher's sidebar and a game's hidden frame both
   // load the one copy.
@@ -73,7 +77,7 @@ export const STATIC_INDEXES = [
  * page's canonical URL. /digi-daniel, /digi-dan, /dan-digi, /dj-digi and
  * /digi-dj are the Digi Story, /ga and /genius-avenue are Genius Avenue, and
  * /third-party-licenses and /opensource are the Third Party Notices (/license),
- * the way their subdomains are (lib/level-subdomain.ts PAGE_SUBDOMAINS).
+ * and /staff-roll and /credits are 2028's STAFF ROLL (/staffroll), the way their subdomains are (lib/level-subdomain.ts PAGE_SUBDOMAINS).
  * Bare and trailing-slash forms both, and the query rides along.
  */
 export const PATH_ALIASES: Readonly<Record<string, string>> = {
@@ -95,6 +99,10 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/third-party-licenses/": "/license/",
   "/opensource": "/license/",
   "/opensource/": "/license/",
+  "/staff-roll": "/staffroll/",
+  "/staff-roll/": "/staffroll/",
+  "/credits": "/staffroll/",
+  "/credits/": "/staffroll/",
 };
 
 /**

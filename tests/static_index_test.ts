@@ -125,3 +125,34 @@ Deno.test("/license is the Third Party Notices; /third-party-licenses and /opens
     "/license/?x=1",
   );
 });
+
+Deno.test("/staffroll is 2028's STAFF ROLL; /staff-roll and /credits are the same page", () => {
+  assertEquals(dirIndexRedirect("/staffroll"), "/staffroll/");
+  assertEquals(dirIndexRedirect("/staffroll/"), null);
+  for (const name of ["staff-roll", "credits"]) {
+    assertEquals(dirIndexRedirect(`/${name}`), "/staffroll/");
+    assertEquals(dirIndexRedirect(`/${name}/`), "/staffroll/");
+  }
+  assertEquals(dirIndexRedirect("/credits?x=1"), "/staffroll/?x=1");
+  assertEquals(dirIndexRedirect("/staffroll/app.js"), null);
+});
+
+// The page reads the roll straight out of the game's bundle by these markers
+// (svelte-src/staffroll/roll.js), so a rename there must show up here.
+Deno.test("the staff roll page's cut markers are in 2028's bundle", async () => {
+  const src = await Deno.readTextFile("static/games/2028-ai/game.bundle.js");
+  for (
+    const mark of [
+      "  var SHMUPX_STAFF = {",
+      "  var STAFF_LANGS",
+      "  function decodeFirebaseKey(",
+      'var FIREBASE_DB_URL = "',
+    ]
+  ) {
+    assertEquals(src.includes(mark), true, mark);
+  }
+  assertEquals(
+    src.indexOf("  var SHMUPX_STAFF = {") < src.indexOf("  var STAFF_LANGS"),
+    true,
+  );
+});

@@ -111,6 +111,7 @@
     "genius:build": "deno run -A scripts/build-genius.ts",
     "genius:easierbycode": "deno run -A scripts/build-genius.ts --easierbycode",
     "genius:check": "deno run -A scripts/check-genius-sync.ts",
+    "staffroll:build": "deno run -A scripts/build-staffroll.ts",
     "alien-story:build": "deno run -A scripts/build-digi-story.ts alien-story",
     "gamemakers:build": "deno run -A scripts/build-gamemakers.ts",
     "engine:bundle": "deno run -A scripts/build-engine.ts",
