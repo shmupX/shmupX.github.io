@@ -111,6 +111,15 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("mv.codemonkey.games"));
   assert(txt.includes("codemonkey.games/ga "));
   assert(txt.includes("https://codemonkey.games/sitemap.xml"));
+  assert(txt.includes("link.codemonkey.games/pr.zip "));
+  assert(txt.includes("link.codemonkey.games/shmupx-guide.mp4 "));
+});
+
+Deno.test("the guide page, its video and the press kit are in the sitemap", () => {
+  const urls = sitemapUrls();
+  assert(urls.includes("https://codemonkey.games/guide/"));
+  assert(urls.includes("https://codemonkey.games/shmupx-guide.mp4"));
+  assert(urls.includes("https://codemonkey.games/pr.zip"));
 });
 
 Deno.test("sitemap.xml lists each page once, on the canonical site", () => {

@@ -56,6 +56,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "fonts",
   "gamemakers",
   "genius",
+  "guide",
   "gif",
   "icons",
   "license",

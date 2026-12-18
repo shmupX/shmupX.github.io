@@ -473,7 +473,8 @@ app.use(async (ctx) => {
 app.use(async (ctx) => (await serveSpriteX(ctx.req)) ?? ctx.next());
 
 // codemonkey.games/commercial's video, codemonkey.games/midas.mp4 (MV
-// Creator's Midas demo, filmed) and /nora's two Squirrel Nuts ads, served with byte ranges: iOS Safari
+// Creator's Midas demo, filmed), /nora's two Squirrel Nuts ads, the shmupX
+// guide video and the press kit, served with byte ranges: iOS Safari
 // plays a video only from a server that answers Range with 206, and
 // staticFiles() answers every request whole (as the deploy does, see
 // lib/offline-store.ts). serveFile() does ranges, HEAD and ETags. The file
@@ -485,6 +486,12 @@ const RANGED_VIDEOS: Record<string, string[]> = {
   "/midas.mp4": ["midas.mp4"],
   "/nora/squirrel-nuts-ad.mp4": ["nora", "squirrel-nuts-ad.mp4"],
   "/nora/squirrel-nuts-short.mp4": ["nora", "squirrel-nuts-short.mp4"],
+  // The shmupX guide: the /start flipbook's eight pages as a 28 s vertical
+  // video with 2028's adventure BGM, played on /guide (static/guide).
+  "/shmupx-guide.mp4": ["shmupx-guide.mp4"],
+  // The press kit (link.codemonkey.games/pr.zip): not a video, but served
+  // the same way so a large download can resume.
+  "/pr.zip": ["pr.zip"],
 };
 const rangedVideos = new Map<string, Promise<string | null>>();
 /** A file under static/ (or the build's client/ copy of it), or null. */

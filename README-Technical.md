@@ -7659,9 +7659,15 @@ pages, one idea each, pictures first and a few words, flipped by swipe, ◀ ▶,
 the arrow keys or a pad's d-pad and bumpers. The pages are the launcher, play,
 make (the wave grid), draw and music, share (a game is an address, WORLD BEST,
 online two-player), export targets, and the extras with PLAY and MAKE buttons.
-`/welcome` and `/guide` are the same page (PATH_ALIASES), and `start.`,
-`welcome.` and `guide.codemonkey.games` open it (PAGE_SUBDOMAINS). `#3` opens
-on page 3.
+`/welcome` is the same page (PATH_ALIASES), and `start.` and
+`welcome.codemonkey.games` open it (PAGE_SUBDOMAINS). `#3` opens on page 3.
+
+`codemonkey.games/guide` (also `guide.codemonkey.games` and
+`link.codemonkey.games/guide`) is the same eight pages as a 28 s vertical
+video, `/shmupx-guide.mp4`, cut from screenshots of the live flipbook with
+2028's adventure BGM (static/guide, plain HTML). Under it are the flipbook,
+PLAY, MAKE and the press kit, `/pr.zip`. Both files are served with byte
+ranges (main.ts RANGED_VIDEOS).
 
 - **Languages.** EN, JA, ES, PT, FR, DE, KO and ZH, from `?lang=`, then the
   last pick (localStorage), then the browser. The launcher's and editor's own

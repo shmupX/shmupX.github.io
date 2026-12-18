@@ -213,6 +213,23 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
   },
 ];
 
+/**
+ * Files meant to be shared as they are, served from static/ at the site's
+ * root (so link.codemonkey.games/<file> is the same file, as every path on a
+ * subdomain serves as the apex does). Listed in /directory.txt and
+ * /sitemap.xml. main.ts serves both with byte ranges (RANGED_VIDEOS).
+ */
+export const DOWNLOADS: readonly { path: string; title: string }[] = [
+  {
+    path: "/shmupx-guide.mp4",
+    title: "The shmupX guide, 28 s vertical video (its page is /guide/)",
+  },
+  {
+    path: "/pr.zip",
+    title: "Press kit: the guide video, the 2028 commercial, stills, ads, a README",
+  },
+];
+
 const BY_NAME: ReadonlyMap<string, ProjectLink> = new Map(
   PROJECT_LINKS.map((l) => [l.name, l]),
 );
@@ -314,6 +331,7 @@ export function sitemapUrls(): string[] {
   for (const link of PROJECT_LINKS) {
     if (!/^https?:\/\//.test(link.to)) add(link.to);
   }
+  for (const file of DOWNLOADS) add(file.path);
   return out;
 }
 
@@ -390,6 +408,13 @@ export function directoryTxt(): string {
         `    ${" ".repeat(44)}-> ${absoluteTarget(link)}`,
       );
     }
+  }
+  lines.push("", `DOWNLOADS  (${LINK_HOST}/<file>)`, "");
+  for (const file of DOWNLOADS) {
+    lines.push(
+      `    ${pad(`${LINK_HOST}${file.path}`, 44)}${file.title}`,
+      `    ${" ".repeat(44)}-> ${SITE}${file.path}`,
+    );
   }
   lines.push("", "SUBDOMAINS  (<name>.codemonkey.games)", "");
   for (const [label, to] of friendlySubdomains()) {
