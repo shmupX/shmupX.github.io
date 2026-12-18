@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Squirrel Nuts · shmupX demo cartridge 2 · codemonkey.games</title>
+  <meta name="description" content="Squirrel Nuts, shmupX demo cartridge 2, created by Nora.Ai courtesy of Nuance Labs. Watch the '90s TV spot and the Short.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="video.other">
+  <meta property="og:title" content="Squirrel Nuts · shmupX demo cartridge 2">
+  <meta property="og:description" content="Created by Nora.Ai courtesy of Nuance Labs. A furious space squirrel, one scruffy dog, a sky full of acorns.">
+  <meta property="og:url" content="https://codemonkey.games/nora/">
+  <meta property="og:image" content="https://codemonkey.games/nora/poster.jpg">
+  <meta property="og:image:width" content="1920">
+  <meta property="og:image:height" content="1080">
+  <meta property="og:video" content="https://codemonkey.games/nora/squirrel-nuts-ad.mp4">
+  <meta property="og:video:type" content="video/mp4">
+  <meta property="og:video:width" content="1920">
+  <meta property="og:video:height" content="1080">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- shmupX demo cartridge 2, Squirrel Nuts: the cartridge's public page.
+       The game was designed by Nora.Ai, courtesy of Nuance Labs (the voice
+       chat is /nora.txt, the design doc is linked below). The two videos are
+       the '90s TV spot cut for a YouTube upload (16:9) and for a Short
+       (9:16); main.ts serves both with byte ranges (RANGED_VIDEOS) so iOS
+       Safari plays them. codemonkey.games/?demo=2 lands here
+       (lib/apex-root.ts), and so do /squirrel-nuts and /demo-2
+       (lib/project-links.ts). No framework, like /redeem/ and /claim/. -->
+  <link rel="stylesheet" href="/fonts/launcher.css">
+  <link rel="stylesheet" href="/house-style.css">
+  <style>
+    :root { color-scheme: dark; --nut: #ff8a1f; --nut-dim: #ff8a1f88; --sun: #ffd24a; --eye: #ff3b30; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); }
+    body { color: var(--ink); font: 15px/1.6 var(--font-mono); }
+    .wrap { max-width: 960px; margin: 0 auto; padding-block: max(28px, env(safe-area-inset-top)) max(64px, env(safe-area-inset-bottom)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+    h1, h2, p { margin: 0; }
+    a { color: var(--sun); }
+    .eyebrow { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink-dim); }
+    .eyebrow a { color: inherit; }
+    .cart { display: inline-block; font: 800 13px var(--font-display); letter-spacing: .2em; text-transform: uppercase; color: #0e0e02; background: var(--sun); padding: 4px 10px; box-shadow: 3px 3px 0 var(--eye); }
+    .mark { font: 900 italic clamp(40px, 12vw, 92px)/.95 var(--font-display); letter-spacing: .02em; color: var(--sun); text-shadow: 4px 4px 0 #6b1d00, 0 0 22px rgba(255, 138, 31, .45); overflow-wrap: anywhere; }
+    .mark span { color: var(--nut); display: block; }
+    .credit { font: 400 clamp(15px, 4.2vw, 21px)/1.4 var(--font-mono); color: var(--ink-hi); }
+    .credit b { color: #fff; }
+    h2 { font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: .16em; text-transform: uppercase; color: var(--nut); }
+    section { display: grid; gap: 14px; border: 1px solid var(--nut-dim); background: linear-gradient(180deg, rgba(255, 138, 31, .07), transparent 60%), #07070a; padding: 18px 16px; }
+    video { display: block; width: 100%; height: auto; background: #000; border: 2px solid #000; box-shadow: 0 0 0 1px var(--nut-dim), 0 10px 40px rgba(0, 0, 0, .6); }
+    .short { max-width: 360px; justify-self: center; width: 100%; }
+    .dim { color: var(--ink-dim); }
+    .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
+    .facts dt { color: var(--ink-dim); text-transform: uppercase; font-size: 12px; letter-spacing: .1em; padding-top: 3px; }
+    .facts dd { margin: 0; }
+    ul { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+    li::marker { color: var(--nut); }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn { display: inline-block; text-align: center; font: 800 13px var(--font-display); letter-spacing: .14em; text-transform: uppercase; text-decoration: none; color: #0e0e02; background: var(--nut); padding: 12px 14px; }
+    .btn.ghost { background: transparent; color: var(--sun); border: 1px solid var(--sun); }
+    footer { font-size: 12px; color: var(--ink-dim); display: grid; gap: 6px; text-align: center; }
+    :focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header style="display:grid;gap:14px;justify-items:start">
+    <div class="eyebrow"><a href="/launcher">codemonkey.games</a> · shmupX</div>
+    <div class="cart">shmupX demo cartridge 2</div>
+    <h1 class="mark">Squirrel <span>Nuts</span></h1>
+    <p class="credit">Created by <b>Nora.Ai</b> courtesy of <b>Nuance Labs</b></p>
+  </header>
+
+  <section aria-labelledby="spot-h">
+    <h2 id="spot-h">The TV spot</h2>
+    <video controls playsinline preload="metadata" poster="/nora/poster.jpg" width="1920" height="1080">
+      <source src="/nora/squirrel-nuts-ad.mp4" type="video/mp4">
+      Your browser can't play this video. <a href="/nora/squirrel-nuts-ad.mp4">Download the MP4</a>.
+    </video>
+    <p class="dim">72 seconds, 16:9. Sound on: original chiptune and an announcer. Every line is captioned, so it works muted too.</p>
+  </section>
+
+  <section aria-labelledby="short-h">
+    <h2 id="short-h">The Short</h2>
+    <video class="short" controls playsinline preload="metadata" poster="/nora/poster-short.jpg" width="1080" height="1920">
+      <source src="/nora/squirrel-nuts-short.mp4" type="video/mp4">
+      Your browser can't play this video. <a href="/nora/squirrel-nuts-short.mp4">Download the MP4</a>.
+    </video>
+    <p class="dim" style="text-align:center">50 seconds, 9:16, cut for phones.</p>
+  </section>
+
+  <section aria-labelledby="game-h">
+    <h2 id="game-h">The cartridge</h2>
+    <dl class="facts">
+      <dt>Hero</dt><dd>Sniff, a scruffy earth dog who throws pine cones.</dd>
+      <dt>Boss</dt><dd>SQUIRREL_NUTS, a furious space squirrel that rode in on an asteroid. Red eyes, little teeth bared, tail puffed up to twice its size.</dd>
+      <dt>Bullets</dt><dd>Acorns. Rings of them, spirals of them, a sky full of them.</dd>
+      <dt>Design</dt><dd>Nora.Ai, courtesy of Nuance Labs</dd>
+    </dl>
+    <ul>
+      <li><a href="https://easierbycode.com/squirrel_nuts_game_design_doc.txt">The game design doc</a></li>
+      <li><a href="/nora/squirrel-nuts-launch-script.txt">The ad's launch script</a></li>
+      <li><a href="/nora.txt">The Nora voice chat it came from</a></li>
+    </ul>
+  </section>
+
+  <div class="row">
+    <a class="btn" href="/nora/squirrel-nuts-ad.mp4" download>Download the spot</a>
+    <a class="btn ghost" href="/nora/squirrel-nuts-short.mp4" download>Download the Short</a>
+  </div>
+
+  <footer>
+    <p>codemonkey.games/nora · codemonkey.games/?demo=2 · link.codemonkey.games/squirrel-nuts</p>
+    <p><a href="/launcher">shmupX launcher</a> · <a href="/directory.txt">every link on the site</a></p>
+  </footer>
+</main>
+</body>
+</html>

@@ -22,6 +22,27 @@ Deno.test("a root URL with a query is the launcher's, so it goes to /launcher", 
   });
 });
 
+Deno.test("?demo=2 on the root is demo cartridge 2, Squirrel Nuts, at /nora/", () => {
+  for (const host of ["codemonkey.games", "www.codemonkey.games"]) {
+    assertEquals(apexRoot(get("https://x/?demo=2", host)), {
+      kind: "redirect",
+      location: "/nora/",
+    });
+  }
+  assertEquals(apexRoot(get("https://codemonkey.games/?demo=2&debug=1")), {
+    kind: "redirect",
+    location: "/nora/",
+  });
+  // A cartridge without a page of its own, and the inherited names on a
+  // plain object, still go on to the launcher.
+  for (const q of ["?demo=9", "?demo=toString", "?demo=", "?demo=__proto__"]) {
+    assertEquals(apexRoot(get(`https://codemonkey.games/${q}`)), {
+      kind: "redirect",
+      location: LAUNCHER_PATH + q,
+    });
+  }
+});
+
 Deno.test("every other root keeps the launcher", () => {
   // Packaged apps and dev, a LAN address, subdomains (answered first anyway).
   for (const host of ["localhost:8000", "127.0.0.1:8000", "192.168.1.5:8000", "foo.codemonkey.games", "gamemakers.codemonkey.games", "staffroll.codemonkey.games"]) {

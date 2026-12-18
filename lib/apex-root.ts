@@ -8,7 +8,9 @@
 //   Android host) and `deno task dev` still open on the launcher;
 // - every subdomain root, which lib/level-subdomain.ts answers first;
 // - a root URL with a query (/?debug=1, /?builder=CODE, /?turbo=1): those are
-//   the launcher's own flags, so they are sent on to /launcher with the query.
+//   the launcher's own flags, so they are sent on to /launcher with the query,
+//   except ?demo=<n> for a demo cartridge with a page of its own
+//   (DEMO_CARTRIDGES), which goes to that page.
 //
 // The page is static/staffroll/index.html itself, read where the deploy keeps
 // it, so the root and /staffroll are one page and never differ.
@@ -21,6 +23,15 @@ export const APEX_ROOT_HOSTS: readonly string[] = [
 
 /** Where the launcher lives now. */
 export const LAUNCHER_PATH = "/launcher";
+
+/**
+ * The shmupX demo cartridges a root URL names by number: codemonkey.games/?demo=2
+ * is demo cartridge 2, Squirrel Nuts (Nora.Ai, courtesy of Nuance Labs), on
+ * Daniel's word (Dec 18, 2026). Any other ?demo= keeps going to the launcher.
+ */
+export const DEMO_CARTRIDGES: Readonly<Record<string, string>> = {
+  "2": "/nora/",
+};
 
 export type ApexRoot =
   | { kind: "staffroll" }
@@ -43,6 +54,10 @@ export function apexRoot(
   const host = raw.toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
   if (!hosts.includes(host)) return null;
   if (url.search !== "" && url.search !== "?") {
+    const demo = url.searchParams.get("demo")?.trim() ?? "";
+    if (Object.hasOwn(DEMO_CARTRIDGES, demo)) {
+      return { kind: "redirect", location: DEMO_CARTRIDGES[demo] };
+    }
     return { kind: "redirect", location: LAUNCHER_PATH + url.search };
   }
   return { kind: "staffroll" };

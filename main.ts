@@ -472,8 +472,8 @@ app.use(async (ctx) => {
 // every page gets; ahead of staticFiles(), which has nothing there.
 app.use(async (ctx) => (await serveSpriteX(ctx.req)) ?? ctx.next());
 
-// codemonkey.games/commercial's video and codemonkey.games/midas.mp4 (MV
-// Creator's Midas demo, filmed), served with byte ranges: iOS Safari
+// codemonkey.games/commercial's video, codemonkey.games/midas.mp4 (MV
+// Creator's Midas demo, filmed) and /nora's two Squirrel Nuts ads, served with byte ranges: iOS Safari
 // plays a video only from a server that answers Range with 206, and
 // staticFiles() answers every request whole (as the deploy does, see
 // lib/offline-store.ts). serveFile() does ranges, HEAD and ETags. The file
@@ -483,6 +483,8 @@ app.use(async (ctx) => (await serveSpriteX(ctx.req)) ?? ctx.next());
 const RANGED_VIDEOS: Record<string, string[]> = {
   "/commercial/commercial.mp4": ["commercial", "commercial.mp4"],
   "/midas.mp4": ["midas.mp4"],
+  "/nora/squirrel-nuts-ad.mp4": ["nora", "squirrel-nuts-ad.mp4"],
+  "/nora/squirrel-nuts-short.mp4": ["nora", "squirrel-nuts-short.mp4"],
 };
 const rangedVideos = new Map<string, Promise<string | null>>();
 /** A file under static/ (or the build's client/ copy of it), or null. */
