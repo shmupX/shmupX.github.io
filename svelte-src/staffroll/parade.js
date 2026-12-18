@@ -93,7 +93,7 @@ export class Parade {
   }
 
   frameAt(s, clock) {
-    return s.frames[Math.floor(clock * 8) % s.frames.length];
+    return s.frames[Math.floor(clock * (s.fps || 8)) % s.frames.length];
   }
 
   draw(ctx, lang) {

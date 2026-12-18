@@ -46,6 +46,7 @@ export async function loadStaff() {
       linkOf: staffLinkOf,
       pose: staffMotionPose,
       frames: staffCharacterFrames,
+      faceFps: staffFaceFps,
       faceKey: staffFaceKey,
       madeHere: staffMadeHere,
       decodeKey: decodeFirebaseKey,
@@ -161,7 +162,7 @@ export function spriteOf(roll, sheets, key, onlyGame) {
   for (const sheet of order) {
     if (!sheet) continue;
     const names = roll.frames(sheet, key);
-    if (names.length) return { sheet, frames: names.map((n) => sheet.get(n)) };
+    if (names.length) return { sheet, frames: names.map((n) => sheet.get(n)), fps: roll.faceFps(key) };
   }
   return null;
 }
