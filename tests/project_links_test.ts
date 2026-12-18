@@ -1,0 +1,149 @@
+import { assert, assertEquals } from "@std/assert";
+import {
+  directoryTxt,
+  PROJECT_LINKS,
+  projectLinkResponse,
+  siteListResponse,
+  sitemapUrls,
+  sitemapXml,
+} from "../lib/project-links.ts";
+import { NAME_RE, RESERVED_NAMES } from "../lib/short-links.ts";
+import { PATH_ALIASES, STATIC_INDEXES } from "../lib/static-indexes.ts";
+
+const get = (url: string, host?: string, method = "GET") =>
+  new Request(url, { method, headers: host ? { host } : {} });
+
+Deno.test("project link names are short-link names, each once", () => {
+  const seen = new Set<string>();
+  for (const link of PROJECT_LINKS) {
+    assert(NAME_RE.test(link.name), `${link.name} is not a link name`);
+    assert(!seen.has(link.name), `${link.name} is listed twice`);
+    seen.add(link.name);
+  }
+});
+
+Deno.test("no project link takes a folder, a page or a page's other name", () => {
+  const taken = new Set<string>([
+    ...RESERVED_NAMES,
+    ...STATIC_INDEXES.map((p) => p.slice(1).split("/")[0]),
+    ...Object.keys(PATH_ALIASES).map((p) => p.slice(1).replace(/\/$/, "")),
+    "launcher",
+    "directory.txt",
+    "sitemap.xml",
+    "robots.txt",
+  ]);
+  for (const dir of ["static", "routes"]) {
+    const root = new URL(`../${dir}/`, import.meta.url);
+    for (const e of Deno.readDirSync(root)) taken.add(e.name.toLowerCase());
+  }
+  for (const link of PROJECT_LINKS) {
+    assert(!taken.has(link.name), `${link.name} shadows the site`);
+  }
+});
+
+Deno.test("project links point at the site or an https page", () => {
+  for (const link of PROJECT_LINKS) {
+    assert(
+      link.to.startsWith("/") || link.to.startsWith("https://"),
+      `${link.name} -> ${link.to}`,
+    );
+    assert(link.title.length > 0);
+  }
+});
+
+Deno.test("on the apex a link stays on the host; on link. it goes to the site", () => {
+  const apex = projectLinkResponse(
+    get("https://codemonkey.games/psyops", "codemonkey.games"),
+  );
+  assertEquals(apex?.status, 302);
+  assertEquals(apex?.headers.get("location"), "/games/2028-ai?level=foo");
+
+  const sub = projectLinkResponse(
+    get("https://link.codemonkey.games/psyops/", "link.codemonkey.games"),
+  );
+  assertEquals(
+    sub?.headers.get("location"),
+    "https://codemonkey.games/games/2028-ai?level=foo",
+  );
+
+  const local = projectLinkResponse(get("http://localhost:8000/mv-ad"));
+  assertEquals(local?.headers.get("location"), "/mv/magazine/");
+});
+
+Deno.test("the visitor's query rides along and wins", () => {
+  const res = projectLinkResponse(
+    get("https://codemonkey.games/psyops?god=1&level=bar", "codemonkey.games"),
+  );
+  assertEquals(
+    res?.headers.get("location"),
+    "/games/2028-ai?level=bar&god=1",
+  );
+});
+
+Deno.test("an outside link goes there whatever the host", () => {
+  const res = projectLinkResponse(
+    get("https://codemonkey.games/squirrel-nuts", "codemonkey.games"),
+  );
+  assertEquals(
+    res?.headers.get("location"),
+    "https://easierbycode.com/squirrel_nuts_game_design_doc.txt",
+  );
+});
+
+Deno.test("names are case-blind; anything else is not a project link", () => {
+  assert(projectLinkResponse(get("https://codemonkey.games/PsyOps")));
+  assertEquals(projectLinkResponse(get("https://codemonkey.games/nope")), null);
+  assertEquals(
+    projectLinkResponse(get("https://codemonkey.games/psyops/x")),
+    null,
+  );
+  assertEquals(
+    projectLinkResponse(get("https://codemonkey.games/psyops", "", "POST")),
+    null,
+  );
+});
+
+Deno.test("directory.txt lists every link and where it goes", () => {
+  const txt = directoryTxt();
+  for (const link of PROJECT_LINKS) {
+    assert(txt.includes(`link.codemonkey.games/${link.name} `), link.name);
+  }
+  assert(txt.includes("mv.codemonkey.games"));
+  assert(txt.includes("codemonkey.games/ga "));
+  assert(txt.includes("https://codemonkey.games/sitemap.xml"));
+});
+
+Deno.test("sitemap.xml lists each page once, on the canonical site", () => {
+  const urls = sitemapUrls();
+  assertEquals(new Set(urls).size, urls.length);
+  for (const u of urls) assert(u.startsWith("https://codemonkey.games/"), u);
+  assert(urls.includes("https://codemonkey.games/mv/"));
+  assert(!urls.includes("https://codemonkey.games/games/gs-ps2/"));
+  assert(!urls.includes("https://codemonkey.games/links/"));
+  assert(!urls.includes("https://codemonkey.games/claim/"));
+  assert(!directoryTxt().includes("/links/"));
+  const xml = sitemapXml();
+  assert(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+  assert(xml.includes("level=foo&amp;online=1"));
+  assert(!xml.includes("level=foo&online=1"));
+});
+
+Deno.test("the three lists answer GET and HEAD with the right types", async () => {
+  const d = siteListResponse(get("https://codemonkey.games/directory.txt"));
+  assertEquals(d?.headers.get("content-type"), "text/plain; charset=utf-8");
+  assert((await d!.text()).startsWith("codemonkey.games directory"));
+  const s = siteListResponse(get("https://codemonkey.games/sitemap.xml"));
+  assertEquals(
+    s?.headers.get("content-type"),
+    "application/xml; charset=utf-8",
+  );
+  const r = siteListResponse(get("https://codemonkey.games/robots.txt"));
+  assert(
+    (await r!.text()).includes("Sitemap: https://codemonkey.games/sitemap.xml"),
+  );
+  const h = siteListResponse(
+    get("https://codemonkey.games/sitemap.xml", undefined, "HEAD"),
+  );
+  assertEquals(h?.body, null);
+  assertEquals(siteListResponse(get("https://codemonkey.games/x.txt")), null);
+});

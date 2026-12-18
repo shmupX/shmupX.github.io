@@ -1,0 +1,415 @@
+// Project links: friendly, public names for the projects whose real
+// addresses are long or hard to say, and the two lists that publish them.
+//
+//   link.codemonkey.games/psyops  -> https://codemonkey.games/games/2028-ai?level=foo
+//   codemonkey.games/psyops       -> the same (every path on a subdomain
+//                                    serves as the apex does)
+//
+// These are the opposite of the short links made at /links/
+// (lib/short-links.ts): those are tester links, sealed in the database and
+// never listed anywhere; these are fixed here in code, meant to be shared,
+// and listed in full at /directory.txt and (their pages) at /sitemap.xml.
+// main.ts asks for a project link only once the rest of the app has answered
+// 404, ahead of the database's links, so a project link never shadows a page,
+// a route or an alias, and the /links/ page's "does the site answer this?"
+// check refuses its name to a tester link. tests/project_links_test.ts fails
+// when a name here collides with a folder, a page alias or another link.
+
+import {
+  BUILTIN_ALIASES,
+  EDITOR_SUBDOMAINS,
+  PAGE_SUBDOMAINS,
+  subdomainOf,
+} from "./level-subdomain.ts";
+import { PATH_ALIASES, STATIC_INDEXES } from "./static-indexes.ts";
+
+/** The canonical site. */
+export const SITE = "https://codemonkey.games";
+/** The host the project links are shared on. */
+export const LINK_HOST = "link.codemonkey.games";
+
+export interface ProjectLink {
+  /** The path: lowercase letters, digits and inner hyphens. */
+  name: string;
+  /** Where it goes: a path on the site, or an absolute https URL. */
+  to: string;
+  /** What it is, for /directory.txt. */
+  title: string;
+  /** The heading it is listed under in /directory.txt. */
+  group: "Games" | "Tools" | "Stories & video" | "Contest" | "Elsewhere";
+}
+
+/** Every project link, in the order /directory.txt lists them. */
+export const PROJECT_LINKS: readonly ProjectLink[] = [
+  // Games: the cloud games all run on /games/2028-ai with ?level=.
+  {
+    name: "psyops",
+    to: "/games/2028-ai?level=foo",
+    title: "PsyOps.ai (2028.ai), the game",
+    group: "Games",
+  },
+  {
+    name: "2028",
+    to: "/games/2028-ai?level=foo",
+    title: "2028.ai, the game (same as psyops)",
+    group: "Games",
+  },
+  {
+    name: "online",
+    to: "/games/2028-ai?level=foo&online=1",
+    title: "2028.ai with online two-player on",
+    group: "Games",
+  },
+  {
+    name: "evil-invaders-95",
+    to: "/games/2028-ai?level=95-demo",
+    title: "EVIL INVADERS '95",
+    group: "Games",
+  },
+  {
+    name: "95",
+    to: "/games/2028-ai?level=95-demo",
+    title: "EVIL INVADERS '95 (same as evil-invaders-95)",
+    group: "Games",
+  },
+  {
+    name: "2019",
+    to: "/games/2028-ai?level=2019-PS2",
+    title: "2019, the base game",
+    group: "Games",
+  },
+  {
+    name: "squad",
+    to: "/games/squad/",
+    title: "SQUAD, PlayStation 2",
+    group: "Games",
+  },
+  // Tools.
+  {
+    name: "maker",
+    to: "/editor/?game=2028-ai",
+    title: "Sh'M↑ Maker, the level editor",
+    group: "Tools",
+  },
+  {
+    name: "music-maker",
+    to: "/editor/?music=1",
+    title: "MUSIC, the editor's music maker",
+    group: "Tools",
+  },
+  {
+    name: "pixel",
+    to: "/pixel-editor/",
+    title: "Pixel Editor, CG cells with live rooms",
+    group: "Tools",
+  },
+  {
+    name: "voxel",
+    to: "/pixel-composer/",
+    title: "Pixel Composer, the voxelizer",
+    group: "Tools",
+  },
+  {
+    name: "tilemap",
+    to: "/tilemap-editor/",
+    title: "SpriteX Tilemap Editor",
+    group: "Tools",
+  },
+  {
+    name: "controller",
+    to: "/virtual-pad/",
+    title: "shmupX Controller, the phone gamepad",
+    group: "Tools",
+  },
+  {
+    name: "sprite-picker",
+    to: "/extension/",
+    title: "shmupX Sprite Picker, the browser extension",
+    group: "Tools",
+  },
+  {
+    name: "mp4-to-gif",
+    to: "/gif/",
+    title: "MP4 to GIF",
+    group: "Tools",
+  },
+  {
+    name: "jukebox",
+    to: "/music-player/",
+    title: "Music Player",
+    group: "Tools",
+  },
+  {
+    name: "download",
+    to: "/desktop/",
+    title: "CMG Desktop, the desktop app",
+    group: "Tools",
+  },
+  // Stories & video.
+  {
+    name: "midas",
+    to: "/mv/?demo=midas",
+    title: "MV Creator with the Midas music video loaded",
+    group: "Stories & video",
+  },
+  {
+    name: "mv-ad",
+    to: "/mv/magazine/",
+    title: "MV Creator's '90s magazine ad",
+    group: "Stories & video",
+  },
+  {
+    name: "evil-invaders-ad",
+    to: "/magazine/",
+    title: "Evil Invaders' '90s magazine ad",
+    group: "Stories & video",
+  },
+  {
+    name: "alien",
+    to: "/alien-story/",
+    title: "Digi Daniel, Alien Story",
+    group: "Stories & video",
+  },
+  // Contest.
+  {
+    name: "prize",
+    to: "/redeem/",
+    title: "2028 contest: how the $100 prize is redeemed",
+    group: "Contest",
+  },
+  // Elsewhere.
+  {
+    name: "sprints",
+    to: "https://gamemakers.codemonkey.games/sprints",
+    title: "Game makers: the sprints",
+    group: "Elsewhere",
+  },
+  {
+    name: "squirrel-nuts",
+    to: "https://easierbycode.com/squirrel_nuts_game_design_doc.txt",
+    title: "SquirrelNuts, the shmupX cartridge's design doc (Nora.Ai)",
+    group: "Elsewhere",
+  },
+  {
+    name: "easierbycode",
+    to: "https://easierbycode.com/",
+    title: "easierbycode.com",
+    group: "Elsewhere",
+  },
+];
+
+const BY_NAME: ReadonlyMap<string, ProjectLink> = new Map(
+  PROJECT_LINKS.map((l) => [l.name, l]),
+);
+
+/** The project link called `name`, or null. */
+export function projectLink(name: string): ProjectLink | null {
+  return BY_NAME.get(name) ?? null;
+}
+
+/** The absolute URL a link goes to, on the canonical site. */
+export function absoluteTarget(link: ProjectLink): string {
+  return new URL(link.to, SITE).href;
+}
+
+/**
+ * Where a link sends this request: a path on the site stays on the host the
+ * visitor typed when that is not one of codemonkey.games' subdomains (the
+ * apex, localhost, a preview), and goes to the canonical site from a
+ * subdomain, so link.codemonkey.games/mv-ad lands on codemonkey.games, whose
+ * origin keeps the page's saved state. The visitor's own query rides along
+ * and wins a parameter the link also sets.
+ */
+export function linkLocation(link: ProjectLink, req: Request): string {
+  const url = new URL(req.url);
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ??
+    url.host;
+  const external = /^https?:\/\//.test(link.to);
+  const base = external || subdomainOf(host) !== null ? SITE : url.origin;
+  const target = new URL(link.to, base);
+  for (const [k, v] of url.searchParams) target.searchParams.set(k, v);
+  if (!external && base === url.origin) {
+    return target.pathname + target.search;
+  }
+  return target.href;
+}
+
+/**
+ * The redirect for a GET or HEAD of /<name> that names a project link, or
+ * null (the caller goes on to the database's links, then the 404).
+ */
+export function projectLinkResponse(req: Request): Response | null {
+  if (req.method !== "GET" && req.method !== "HEAD") return null;
+  const m = /^\/([^/]+)\/?$/.exec(new URL(req.url).pathname);
+  if (!m) return null;
+  let name: string;
+  try {
+    name = decodeURIComponent(m[1]).toLowerCase();
+  } catch {
+    return null;
+  }
+  const link = projectLink(name);
+  if (!link) return null;
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location: linkLocation(link, req),
+      "cache-control": "public, max-age=300",
+    },
+  });
+}
+
+/**
+ * Paths in STATIC_INDEXES never in the sitemap: one only redirects elsewhere,
+ * Super Mario SP's page is build output git doesn't carry (.gitignore), and
+ * two are tools for the host, linked from nowhere on purpose: the tester link
+ * maker (/links/, noindex) and the contest's Prize Claim Check (/claim/).
+ */
+const REDIRECT_ONLY = new Set([
+  "/games/gs-ps2",
+  "/games/super-mario-sp",
+  "/links",
+  "/claim",
+]);
+
+/** Page subdomains left out of /directory.txt: they open those host tools. */
+const UNLISTED_SUBDOMAINS = new Set(["link", "go"]);
+
+/**
+ * Every page of the site worth listing, as absolute URLs on the canonical
+ * site, in a stable order: the root, the launcher and the game, every
+ * directory page (lib/static-indexes.ts), then the pages the project links
+ * open with their query. Each once.
+ */
+export function sitemapUrls(): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (path: string) => {
+    const href = new URL(path, SITE).href;
+    if (seen.has(href)) return;
+    seen.add(href);
+    out.push(href);
+  };
+  add("/");
+  add("/launcher");
+  add("/games/2028-ai");
+  for (const p of STATIC_INDEXES) {
+    if (!REDIRECT_ONLY.has(p)) add(`${p}/`);
+  }
+  for (const link of PROJECT_LINKS) {
+    if (!/^https?:\/\//.test(link.to)) add(link.to);
+  }
+  return out;
+}
+
+function xmlEscape(text: string): string {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;").replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
+}
+
+/** /sitemap.xml: the sitemaps.org format, one <url> per page. */
+export function sitemapXml(): string {
+  const urls = sitemapUrls().map((u) =>
+    `  <url><loc>${xmlEscape(u)}</loc></url>`
+  ).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    `${urls}\n</urlset>\n`;
+}
+
+/** /robots.txt: everything open, and where the sitemap is. */
+export function robotsTxt(): string {
+  return `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`;
+}
+
+function pad(text: string, width: number): string {
+  return text.length >= width ? `${text}  ` : text.padEnd(width);
+}
+
+/** The subdomains that open a page or tool, label -> where they go. */
+export function friendlySubdomains(): [string, string][] {
+  const out: [string, string][] = [];
+  for (const [label, path] of Object.entries(PAGE_SUBDOMAINS)) {
+    if (UNLISTED_SUBDOMAINS.has(label)) continue;
+    out.push([label, new URL(path, SITE).href]);
+  }
+  for (const [label, query] of Object.entries(EDITOR_SUBDOMAINS)) {
+    out.push([
+      label,
+      `${SITE}/editor/?${new URLSearchParams(query.map(([k, v]) => [k, v]))}`,
+    ]);
+  }
+  for (const [label, level] of Object.entries(BUILTIN_ALIASES)) {
+    out.push([label, `${SITE}/games/2028-ai?level=${level}`]);
+  }
+  out.push(["95", `${SITE}/games/2028-ai?level=95-demo`]);
+  out.push(["gamemakers", "https://gamemakers.codemonkey.games/"]);
+  return out;
+}
+
+/** The other names a page answers to by path, bare form only, path -> page. */
+export function pathAliases(): [string, string][] {
+  return Object.entries(PATH_ALIASES)
+    .filter(([p]) => !p.endsWith("/") && !p.includes("%"))
+    .map(([p, to]) => [p, to]);
+}
+
+/** /directory.txt: every friendly name on the site and where it goes. */
+export function directoryTxt(): string {
+  const lines: string[] = [
+    "codemonkey.games directory",
+    "==========================",
+    "",
+    `Every short link works on ${LINK_HOST}/<name> and codemonkey.games/<name>.`,
+    `Sitemap: ${SITE}/sitemap.xml`,
+    "",
+    `SHORT LINKS  (${LINK_HOST}/<name>)`,
+  ];
+  const groups = [...new Set(PROJECT_LINKS.map((l) => l.group))];
+  for (const group of groups) {
+    lines.push("", `  ${group}`);
+    for (const link of PROJECT_LINKS.filter((l) => l.group === group)) {
+      lines.push(
+        `    ${pad(`${LINK_HOST}/${link.name}`, 44)}${link.title}`,
+        `    ${" ".repeat(44)}-> ${absoluteTarget(link)}`,
+      );
+    }
+  }
+  lines.push("", "SUBDOMAINS  (<name>.codemonkey.games)", "");
+  for (const [label, to] of friendlySubdomains()) {
+    lines.push(`    ${pad(`${label}.codemonkey.games`, 44)}-> ${to}`);
+  }
+  lines.push("", "OTHER NAMES FOR PAGES  (codemonkey.games/<name>)", "");
+  for (const [path, to] of pathAliases()) {
+    lines.push(`    ${pad(`codemonkey.games${path}`, 44)}-> ${SITE}${to}`);
+  }
+  lines.push("", "PAGES", "");
+  for (const url of sitemapUrls()) lines.push(`    ${url}`);
+  lines.push("");
+  return lines.join("\n");
+}
+
+/** Answers for /directory.txt, /sitemap.xml and /robots.txt, or null. */
+export function siteListResponse(req: Request): Response | null {
+  if (req.method !== "GET" && req.method !== "HEAD") return null;
+  const path = new URL(req.url).pathname;
+  let body: string;
+  let type: string;
+  if (path === "/directory.txt") {
+    body = directoryTxt();
+    type = "text/plain; charset=utf-8";
+  } else if (path === "/sitemap.xml") {
+    body = sitemapXml();
+    type = "application/xml; charset=utf-8";
+  } else if (path === "/robots.txt") {
+    body = robotsTxt();
+    type = "text/plain; charset=utf-8";
+  } else {
+    return null;
+  }
+  return new Response(req.method === "HEAD" ? null : body, {
+    status: 200,
+    headers: { "content-type": type, "cache-control": "public, max-age=300" },
+  });
+}

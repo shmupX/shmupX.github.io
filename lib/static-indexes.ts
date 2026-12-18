@@ -105,8 +105,8 @@ export const STATIC_INDEXES = [
 
 /**
  * Other paths that are one of those pages under another name: path -> the
- * page's canonical URL. /digi-daniel, /digi-dan, /dan-digi, /dj-digi and
- * /digi-dj are the Digi Story, /ga and /genius-avenue are Genius Avenue, and
+ * page's canonical URL. /digi-daniel, /digi-dan, /dan-digi, /dj-digi,
+ * /digi-dj and /daniel-digi are the Digi Story, /ga and /genius-avenue are Genius Avenue, and
  * /third-party-licenses and /opensource are the Third Party Notices (/license),
  * /staff-roll and /credits are 2028's STAFF ROLL (/staffroll), and /welcome
  * and /guide are the new-player flipbook (/start), /ad is Evil Invaders'
@@ -127,6 +127,8 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/dj-digi/": "/digi-story/",
   "/digi-dj": "/digi-story/",
   "/digi-dj/": "/digi-story/",
+  "/daniel-digi": "/digi-story/",
+  "/daniel-digi/": "/digi-story/",
   "/ga": "/genius/",
   "/ga/": "/genius/",
   "/genius-avenue": "/genius/",
