@@ -81,6 +81,10 @@ export const STATIC_INDEXES = [
   "/music-player",
   // MV Creator: the music video timeline sequencer (mv.codemonkey.games).
   "/mv",
+  // MV Creator's full-page '90s magazine ad: every feature, one printed page
+  // (static/mv/magazine). Under /mv/magazine/ rather than an /ad/ path, since
+  // ad blockers drop requests to /ad/ paths (as Evil Invaders' /magazine).
+  "/mv/magazine",
   "/pixel-composer",
   "/pixel-editor",
   // The 2028 contest prize: who wins, the CLAIM PRIZE steps and how the $100
