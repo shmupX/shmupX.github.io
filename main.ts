@@ -10,7 +10,8 @@ import {
   subdomainRedirect,
   withBuiltinAliases,
 } from "./lib/level-subdomain.ts";
-import { join } from "@std/path";
+import { fromFileUrl, join } from "@std/path";
+import { serveFile } from "@std/http/file-server";
 import { launcherDataDir } from "./lib/desktop-browser.ts";
 import {
   applyKept,
@@ -388,6 +389,22 @@ app.use(async (ctx) => {
 // After the packaged app's middleware, so its pages get the kept storage
 // every page gets; ahead of staticFiles(), which has nothing there.
 app.use(async (ctx) => (await serveSpriteX(ctx.req)) ?? ctx.next());
+
+// codemonkey.games/commercial's video, served with byte ranges: iOS Safari
+// plays a video only from a server that answers Range with 206, and
+// staticFiles() answers every request whole (as the deploy does, see
+// lib/offline-store.ts). serveFile() does ranges, HEAD and ETags.
+const COMMERCIAL_VIDEO = fromFileUrl(
+  new URL("./static/commercial/commercial.mp4", import.meta.url),
+);
+app.use(async (ctx) => {
+  const { method } = ctx.req;
+  if (method !== "GET" && method !== "HEAD") return ctx.next();
+  if (new URL(ctx.req.url).pathname !== "/commercial/commercial.mp4") {
+    return ctx.next();
+  }
+  return await serveFile(ctx.req, COMMERCIAL_VIDEO);
+});
 
 app.use(staticFiles());
 
