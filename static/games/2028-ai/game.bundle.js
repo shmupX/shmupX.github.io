@@ -7280,7 +7280,7 @@
           // the pair would crowd the face and LINK off the card.
           if (lang === "both" && person.nameJa && person.nameJa !== person.name) {
             texts.push(self._rollText(person.nameJa, "ja", "#ffd27f", 0, y + 1));
-            var room = maxW - 40;
+            var room = maxW - 40 - (staffIsAgent(person) ? 16 : 0);
             if (widthOf(texts) > room) {
               var fit = room / widthOf(texts);
               texts.forEach(function(p) {
