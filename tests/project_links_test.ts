@@ -82,11 +82,16 @@ Deno.test("the visitor's query rides along and wins", () => {
 
 Deno.test("an outside link goes there whatever the host", () => {
   const res = projectLinkResponse(
+    get("https://link.codemonkey.games/easierbycode", "link.codemonkey.games"),
+  );
+  assertEquals(res?.headers.get("location"), "https://easierbycode.com/");
+  // The Squirrel Nuts design doc has a codemonkey.games copy of its own.
+  const doc = projectLinkResponse(
     get("https://codemonkey.games/squirrel-nuts-doc", "codemonkey.games"),
   );
   assertEquals(
-    res?.headers.get("location"),
-    "https://easierbycode.com/squirrel_nuts_game_design_doc.txt",
+    doc?.headers.get("location"),
+    "/squirrel-nuts-game-design-doc.txt",
   );
 });
 
@@ -112,6 +117,7 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("codemonkey.games/ga "));
   assert(txt.includes("https://codemonkey.games/sitemap.xml"));
   assert(txt.includes("link.codemonkey.games/pr.zip "));
+  assert(txt.includes("link.codemonkey.games/squirrel-nuts-game-design-doc.txt "));
   assert(txt.includes("link.codemonkey.games/shmupx-guide.mp4 "));
 });
 
@@ -120,6 +126,7 @@ Deno.test("the guide page, its video and the press kit are in the sitemap", () =
   assert(urls.includes("https://codemonkey.games/guide/"));
   assert(urls.includes("https://codemonkey.games/shmupx-guide.mp4"));
   assert(urls.includes("https://codemonkey.games/pr.zip"));
+  assert(urls.includes("https://codemonkey.games/squirrel-nuts-game-design-doc.txt"));
 });
 
 Deno.test("sitemap.xml lists each page once, on the canonical site", () => {

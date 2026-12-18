@@ -201,9 +201,9 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
   },
   {
     name: "squirrel-nuts-doc",
-    to: "https://easierbycode.com/squirrel_nuts_game_design_doc.txt",
+    to: "/squirrel-nuts-game-design-doc.txt",
     title: "Squirrel Nuts, the cartridge's design doc (Nora.Ai)",
-    group: "Elsewhere",
+    group: "Games",
   },
   {
     name: "easierbycode",
@@ -227,6 +227,12 @@ export const DOWNLOADS: readonly { path: string; title: string }[] = [
   {
     path: "/pr.zip",
     title: "Press kit: the guide video, the 2028 commercial, stills, ads, a README",
+  },
+  {
+    // A copy of easierbycode.com/squirrel_nuts_game_design_doc.txt, so the
+    // design doc has a codemonkey.games address of its own.
+    path: "/squirrel-nuts-game-design-doc.txt",
+    title: "Squirrel Nuts, shmupX demo cartridge 2: the game design doc (Nora.Ai)",
   },
 ];
 
