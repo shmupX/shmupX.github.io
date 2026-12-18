@@ -1998,6 +1998,8 @@ hit in, as every boss did before. rando's sixth boss, the infected smart plug
 (`bossData/boss5`), shorts out this way: scorched, sparking, its LEDs and eye
 going dark. `tests/boss_death_frames_test.ts`.
 
+**A stage can stay hidden until the URL asks for it.** A level record's `hiddenStages` names stages (`"stageN"`) and the URL parameter that brings each out: rando's is `{ "stage4": "emma" }`, so SquirrelNuts plays only with `?emma=1`, and a plain run goes from stage 3 straight to the smart plug. Without the parameter a run steps over the stage however it got there (a clear, `?stage=`, the Guide's Start Stage), and its story with it; with it the stage plays and no story comes before it, the way a secret level's boss cuts in. A game's last stage is never stepped over. `playableStageId` in game.bundle.js does it, called from `PhaserGameScene.create` and `PhaserAdvScene`; both copies of the level loader carry the field onto the recipe. `tests/hidden_stage_test.ts` pins it.
+
 **A boss can wear parts that come off as shots.** An `overlay` block on a boss
 record lays art over the boss's own, in a container that rides on the boss
 (position, zoom, spin, fade and the death shake, synced after each frame's

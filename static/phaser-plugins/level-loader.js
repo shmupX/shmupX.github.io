@@ -1841,6 +1841,12 @@ export function createLevelLoaderPlugin(Phaser = globalThis.Phaser) {
       if (typeof levelData.endsOnClear === "boolean") {
         recipe.endsOnClear = levelData.endsOnClear;
       }
+      // Stages a game keeps out of its runs until the URL asks for one
+      // (hiddenStages: "stageN" -> the parameter, as stageIsHidden in
+      // game.bundle.js reads it). rando's SquirrelNuts plays with ?emma=1.
+      if (levelData.hiddenStages && typeof levelData.hiddenStages === "object") {
+        recipe.hiddenStages = levelData.hiddenStages;
+      }
 
       const atlasFrames = (() => {
         try {

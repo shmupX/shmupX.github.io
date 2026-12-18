@@ -1854,6 +1854,12 @@
         if (typeof levelData.endsOnClear === "boolean") {
           recipe.endsOnClear = levelData.endsOnClear;
         }
+        // Stages a game keeps out of its runs until the URL asks for one
+        // (hiddenStages: "stageN" -> the parameter, as stageIsHidden in
+        // game.bundle.js reads it). rando's SquirrelNuts plays with ?emma=1.
+        if (levelData.hiddenStages && typeof levelData.hiddenStages === "object") {
+          recipe.hiddenStages = levelData.hiddenStages;
+        }
         const atlasFrames = (() => {
           try {
             const atlas = this.scene.textures.get(atlasKey);
@@ -4656,6 +4662,41 @@
   }
   // A stage's number in the game it came from: its own number, or for a
   // stage of the running game's secret level, the number it has there.
+  // ---- A hidden stage ---------------------------------------------------------
+  // A game may keep a stage out of its runs until the URL asks for it:
+  // `hiddenStages`, "stageN" -> the parameter that brings it out. rando's is
+  // { stage4: "emma" }: SquirrelNuts plays only with ?emma=1. Without it a run
+  // steps over the stage, from the one before straight to the one after,
+  // however it got there (a clear, ?stage=, the Guide's Start Stage), and its
+  // story with it. With it the stage plays, and no story comes before it: the
+  // boss cuts in as a secret level's does. A game's last stage is never
+  // stepped over, so a run always reaches its ending.
+  function hiddenStageParam(recipe, stageId) {
+    var map = recipe && recipe.hiddenStages;
+    if (!map || typeof map !== "object") return null;
+    var name = map["stage" + String(stageId)];
+    return typeof name === "string" && /^[A-Za-z0-9_-]+$/.test(name) ? name : null;
+  }
+  function hiddenStageOpen(name) {
+    try {
+      return new URLSearchParams(globalThis.location.search).get(name) === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+  function stageIsHidden(recipe, stageId) {
+    var name = hiddenStageParam(recipe, stageId);
+    return !!name && !hiddenStageOpen(name);
+  }
+  // The stage a run plays when it comes to `stageId`: that one, or past any
+  // hidden ones, the next it may.
+  function playableStageId(recipe, stageId) {
+    if (!recipe) return stageId;
+    var last = lastStageId(recipe);
+    var id = stageId;
+    while (id < last && stageIsHidden(recipe, id)) id++;
+    return id;
+  }
   function ownStageId(stageId) {
     var s = secretSpan(typeof gameState !== "undefined" && gameState ? gameState._phaserRecipe : null);
     if (!s || !(stageId >= s.first && stageId <= s.last)) return stageId;
@@ -12965,6 +13006,20 @@
       // A secret level has no story between its stages and none after them:
       // past its first stage the run goes straight on, and past its last
       // straight to the game's ending.
+      // A hidden stage (stageIsHidden): a run that may not play it goes on
+      // to the next stage's story, and one that may goes straight in.
+      if (recipe && hiddenStageParam(recipe, gameState.stageId)) {
+        gameState.stageId = playableStageId(recipe, gameState.stageId);
+        if (hiddenStageParam(recipe, gameState.stageId) && !stageIsHidden(recipe, gameState.stageId)) {
+          this.endingFlg = false;
+          var hiddenGame = this.game;
+          setTimeout(function() {
+            hiddenGame.scene.stop("PhaserAdvScene");
+            hiddenGame.scene.start("PhaserGameScene");
+          }, 50);
+          return;
+        }
+      }
       var secret = secretSpan(recipe);
       if (secret && gameState.stageId > secret.first) {
         this.endingFlg = gameState.stageId > secret.last;
@@ -20963,6 +21018,7 @@
     // create
     // =================================================================
     create() {
+      gameState.stageId = playableStageId(recipeData(), gameState.stageId || 0);
       this.recipe = stageRecipe(recipeData(), gameState.stageId || 0);
       if (!this.recipe) {
         var game = this.game;
@@ -21747,7 +21803,7 @@
       var game = this.game;
       this.time.delayedCall(2500, function() {
         var currentKey = self.stageBgmName;
-        var nextStageId = gameState.stageId + 1;
+        var nextStageId = playableStageId(gameState._phaserRecipe, gameState.stageId + 1);
         var bossNames = ["bison", "barlog", "sagat", "vega", "fang"];
         var nextBossName = bossNames[nextStageId] || "";
         // What the next stage will play (stageBgmKey). A theme it shares
