@@ -7629,6 +7629,29 @@ same way, but go.codemonkey.games does not reach the site (Dec 2026). Plain Java
   `noindex` and linked from nowhere. The Fetch Metadata gate only stops another
   site making links in a visitor's name.
 
+### Project links, the directory and the sitemap
+
+`lib/project-links.ts` keeps a second kind of short link: public, friendly
+names for the projects whose real addresses are long, fixed in code rather
+than sealed in the database. `link.codemonkey.games/psyops` (and
+`codemonkey.games/psyops`) opens `/games/2028-ai?level=foo`; from a subdomain
+a link lands on `https://codemonkey.games`, from the apex or localhost it stays
+on the host, and the visitor's query rides along. main.ts asks for a project
+link on a 404, ahead of the database's links, so neither can shadow a page,
+and `/api/links` refuses their names because the site already answers them.
+
+The same tables publish the lists, so they can't drift from the routing:
+
+- `/directory.txt`: every project link, every page subdomain
+  (`PAGE_SUBDOMAINS`, `EDITOR_SUBDOMAINS`, `BUILTIN_ALIASES`), every path
+  alias (`PATH_ALIASES`) and every page.
+- `/sitemap.xml`: the pages, sitemaps.org format, on the canonical site only
+  (redirects stay out).
+- `/robots.txt`: everything open, and the sitemap's address.
+
+To add a link, add an entry to `PROJECT_LINKS`; `tests/project_links_test.ts`
+fails when its name collides with a folder, a page or a page's other name.
+
 ## The new-player flipbook
 
 `codemonkey.games/start` is shmupX for someone who has never seen it: eight
@@ -7743,10 +7766,15 @@ uploaded.
 
 - **Share target.** `static/share/manifest.webmanifest` (scope `/share/`)
   declares `share_target` POST multipart: `title`, `text`, `url`, and files in
-  `shots` (`image/*`). `static/share/sw.js` catches that POST and routes it:
-  - images (by type, or by extension when the type is blank) are kept in Cache
-    Storage (`share-inbox`, key `/share/inbox/<id>`, name in `x-filename`) and
-    the worker answers 303 to `https://mv.codemonkey.games/mv/?shared=N`;
+  `shots` (`image/*`, `text/*`, `application/pdf`, .txt .md .vtt .srt .lrc
+  .pdf). `static/share/sw.js` catches that POST and routes it:
+  - images, text files and PDFs (by type, or by extension when the type is
+    blank) are kept in Cache Storage (`share-inbox`, key `/share/inbox/<id>`,
+    name in `x-filename`) and the worker answers 303 to
+    `https://mv.codemonkey.games/mv/?shared=N`;
+  - shared text that reads as a note (links taken out, more than 2 words, or
+    more than 6 when the share also has a link; a notes app's title goes in
+    front) is kept the same way as `note.txt`;
   - a link that starts with `mv.codemonkey.games` (in `url`, `text` or
     `title`, scheme optional, never inside another URL) is opened as it is,
     with `shared=N` added when images came too;
@@ -7761,7 +7789,22 @@ uploaded.
   only `https://*codemonkey.games` or localhost. On `?shared`, MV Creator puts
   each picture on the first IMAGES lane (making one if needed), one bar each
   from the playhead, media in IndexedDB (`idb:` keys), then drops `shared` from
-  the address.
+  the address. What it does with each item (`useItems` in
+  `svelte-src/mv/App.svelte`):
+  - text files and `note.txt` give their text; PDFs give theirs through pdf.js
+    (`pdfText` in `svelte-src/mv/extract.js`, pdfjs-dist from jsDelivr, first
+    30 pages); a picture whose name isn't a screenshot's goes through
+    tesseract.js OCR (`ocr`, English, from jsDelivr, run in its own worker) and
+    counts as words at confidence 55+ with 4+ words, otherwise it stays a
+    picture;
+  - any words make a new project with `wordsToProject` (`svelte-src/mv/words.js`):
+    9:16, kinetic spriteX words, a WORDS lane with one line per bar (two bars
+    for 5+ words) after a bar of count-in, or the cue times of VTT, SRT or LRC
+    lyrics; rule 1 on the most-said word shows SUPER FINISH, rule 2 on the next
+    brings on the AUDIO PARTY. The project that was open is saved first;
+  - the remaining pictures go on the IMAGES lane, of the new project if there
+    is one. AUTO › WORDS ▸ VIDEO does the same with pasted words or picked
+    files. Tests: `tests/mv_words_test.ts`, `tests/share_test.ts`.
 - **Termux, by hand.** The page can still post Screenshot PNGs (PICK PNGs) to
   the receiver Termux runs on `http://127.0.0.1:8765/shot` (raw PNG,
   `X-Filename`). It only looks for the receiver once it has answered before,

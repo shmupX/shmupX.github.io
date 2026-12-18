@@ -4,8 +4,10 @@
   // Installed (Add to Home screen), this page shows in the share sheet as "To
   // shmupX" (manifest.webmanifest's share_target). /share/sw.js catches the
   // share and sends each kind straight to its part of shmupX:
-  //   images and screenshots -> MV Creator's IMAGES lane
-  //     (kept in Cache Storage, read by mv/ through /share/inbox.html)
+  //   screenshots and pictures -> MV Creator's IMAGES lane
+  //   notes, text files, lyrics, PDFs and photos of text -> a new music
+  //     video made of their words (MV Creator reads them: words.js, extract.js)
+  //     (both kept in Cache Storage, read by mv/ through /share/inbox.html)
   //   mv.codemonkey.games links -> opened in MV Creator as they are
   //   anything else -> back here with ?ignored
   //
@@ -273,12 +275,20 @@ termux-wake-lock
 
 <main>
   <header>
-    <h1>SHARE <span>▸</span> SHMUPX</h1>
-    <p>Share to <b>To shmupX</b> and each kind goes to its place · nothing uploaded</p>
+    <!-- An SVG title always fits the screen, even with large system text:
+         textLength squeezes it to the box, which scales with the page. -->
+    <h1>
+      <svg viewBox="0 0 300 36" role="img" aria-label="Share to shmupX">
+        <text x="150" y="28" text-anchor="middle" textLength="292" lengthAdjust="spacingAndGlyphs"
+          >SHARE <tspan class="arrow">▸</tspan> SHMUPX</text>
+      </svg>
+    </h1>
+    <p>Pictures, notes and mv links go straight into shmupX · nothing uploaded</p>
   </header>
 
   <section class="card routes">
-    <p><b>Images and screenshots</b> › added to MV Creator's IMAGES lane, one bar each from the playhead.</p>
+    <p><b>Notes, text, lyrics, PDFs and photos of a page</b> › MV Creator reads the words and makes a music video of them.</p>
+    <p><b>Screenshots and other pictures</b> › added to MV Creator's IMAGES lane, one bar each from the playhead.</p>
     <p><b>mv.codemonkey.games links</b> › opened in MV Creator.</p>
     <p><b>Other links</b> › ignored.</p>
     <p class="hint">Nothing to run for these. Termux is optional, further down.</p>
@@ -294,7 +304,7 @@ termux-wake-lock
 
   {#if !standalone && !items.length}
     <section class="card">
-      <p class="lead">Install it once and <b>To shmupX</b> shows in your share sheet for pictures and links.</p>
+      <p class="lead">Install it (again, if you added it before today) and <b>To shmupX</b> shows in your share sheet for pictures, notes, PDFs and links.</p>
       {#if installEvent}
         <button class="go" onclick={install}>INSTALL</button>
       {:else}
@@ -302,6 +312,23 @@ termux-wake-lock
       {/if}
     </section>
   {/if}
+
+  <h2 class="sub">TERMUX · OPTIONAL</h2>
+  <section class="status" class:on={receiver?.ok} >
+    {#if checking && !receiver}
+      <p class="hint">Looking for the Termux receiver…</p>
+    {:else if !receiver}
+      <p class="hint">Only if you want screenshots in a Termux script too. Nothing needed for shmupX.</p>
+    {:else if receiver?.ok}
+      <p>
+        <b>RECEIVER ON</b> · port {port} ·
+        {receiver.script ? `runs ${receiver.script}` : "no script set, saves only"}
+      </p>
+    {:else}
+      <p class="hint">Only if you want screenshots in a Termux script too: the receiver on port {port} isn't on.</p>
+    {/if}
+    <button class="ghost" onclick={ping} disabled={checking}>{checking ? "CHECKING" : receiver ? "CHECK AGAIN" : "CHECK TERMUX"}</button>
+  </section>
 
   {#if items.length}
     <ul class="items">
@@ -335,27 +362,11 @@ termux-wake-lock
     {/if}
   {:else}
     <p class="hint">
-      Shared screenshots show up here.
+      Pick PNGs here to send to Termux.
       {onlyScreenshots ? 'Only PNGs with "Screenshot" in the name are sent.' : "Every PNG is sent."}
     </p>
   {/if}
 
-  <h2 class="sub">TERMUX · OPTIONAL</h2>
-  <section class="status" class:on={receiver?.ok} >
-    {#if checking && !receiver}
-      <p class="hint">Looking for the Termux receiver…</p>
-    {:else if !receiver}
-      <p class="hint">Only if you want screenshots in a Termux script too. Nothing needed for shmupX.</p>
-    {:else if receiver?.ok}
-      <p>
-        <b>RECEIVER ON</b> · port {port} ·
-        {receiver.script ? `runs ${receiver.script}` : "no script set, saves only"}
-      </p>
-    {:else}
-      <p class="hint">Only if you want screenshots in a Termux script too: the receiver on port {port} isn't on.</p>
-    {/if}
-    <button class="ghost" onclick={ping} disabled={checking}>{checking ? "CHECKING" : receiver ? "CHECK AGAIN" : "CHECK TERMUX"}</button>
-  </section>
 
   <input bind:this={picker} type="file" accept="image/png,.png" multiple onchange={picked} hidden />
   <button class="go alt small" onclick={pick}>PICK PNGs</button>
@@ -407,6 +418,7 @@ termux-wake-lock
   main {
     box-sizing: border-box;
     max-width: 560px;
+    overflow-wrap: anywhere;
     margin: 0 auto;
     padding: calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
     display: flex;
@@ -418,14 +430,25 @@ termux-wake-lock
     text-align: center;
   }
   h1 {
-    font-family: var(--font-display, sans-serif);
-    font-size: 24px;
-    letter-spacing: 0.14em;
-    margin: 0;
-    color: var(--ink-hi, #fff);
+    margin: 0 auto;
+    width: 100%;
+    max-width: 360px;
+    line-height: 0;
   }
-  h1 span {
-    color: var(--accent, #7f7);
+  h1 svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  h1 text {
+    font-family: var(--font-display, sans-serif);
+    font-size: 28px;
+    font-weight: 700;
+    fill: var(--ink-hi, #fff);
+  }
+  h1 .arrow {
+    fill: var(--accent, #7f7);
   }
   header p {
     margin: 6px 0 0;

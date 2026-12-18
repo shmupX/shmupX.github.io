@@ -1,8 +1,9 @@
 // codemonkey.games/share: the Android share target ("To shmupX"). Each part is
 // checked on its own:
 //   - static/share/manifest.webmanifest declares the share target sw.js serves
-//   - static/share/sw.js sends images to MV Creator (?shared=N), opens
-//     mv.codemonkey.games links as they are, and ignores anything else
+//   - static/share/sw.js sends images, notes, text files and PDFs to MV
+//     Creator (?shared=N), opens mv.codemonkey.games links as they are, and
+//     ignores anything else
 //   - static/share/inbox.html hands the images to codemonkey.games pages only
 //   - static/share/screenshot-receiver.py (Termux side) saves PNGs, runs the
 //     script with the path, and answers codemonkey.games only
@@ -44,6 +45,9 @@ Deno.test("share manifest: images and links posted to /share/receive", async () 
   assertEquals(params.files[0].name, "shots");
   assert(params.files[0].accept.includes("image/*"));
   assert(params.files[0].accept.includes("image/png"));
+  for (const kind of ["text/*", "application/pdf", ".txt", ".pdf", ".lrc"]) {
+    assert(params.files[0].accept.includes(kind), kind);
+  }
   assert(m.icons.some((i: { sizes: string }) => i.sizes === "512x512"));
   const html = await Deno.readTextFile(new URL("index.html", dir));
   assertStringIncludes(html, 'href="/share/manifest.webmanifest"');
@@ -80,18 +84,25 @@ async function share(form: FormData): Promise<Response> {
 
 /** Empties the share inbox and gives back the names it held. */
 async function drainInbox(): Promise<string[]> {
-  const cache = await caches.open("share-inbox");
-  const names = [];
-  for (const k of await cache.keys()) {
-    const r = await cache.match(k);
-    names.push(decodeURIComponent(r!.headers.get("x-filename")!));
-    assertEquals(new Uint8Array(await r!.arrayBuffer()), PNG);
-    await cache.delete(k);
-  }
-  return names.sort();
+  return (await drainBodies()).map(([name]) => name);
 }
 
-Deno.test("share sw.js: images go to MV Creator's picture lane", async () => {
+/** Empties the share inbox: [name, body as text] for each entry, by name. */
+async function drainBodies(): Promise<[string, string][]> {
+  const cache = await caches.open("share-inbox");
+  const out: [string, string][] = [];
+  for (const k of await cache.keys()) {
+    const r = await cache.match(k);
+    out.push([
+      decodeURIComponent(r!.headers.get("x-filename")!),
+      await r!.text(),
+    ]);
+    await cache.delete(k);
+  }
+  return out.sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+Deno.test("share sw.js: images, text files and PDFs go to MV Creator", async () => {
   await drainInbox();
   const form = new FormData();
   form.append(
@@ -99,17 +110,48 @@ Deno.test("share sw.js: images go to MV Creator's picture lane", async () => {
     new File([PNG], "Screenshot_20261218-121100.png", { type: "image/png" }),
   );
   form.append("shots", new File([PNG], "photo.jpg", { type: "image/jpeg" }));
-  form.append("shots", new File([PNG], "notes.txt", { type: "text/plain" }));
+  form.append(
+    "shots",
+    new File(["la la"], "notes.txt", { type: "text/plain" }),
+  );
+  form.append("shots", new File(["%PDF-1.4"], "lyrics.pdf", { type: "" }));
+  form.append("shots", new File(["MZ"], "setup.exe", { type: "" }));
   const res = await share(form);
   assertEquals(res.status, 303);
   assertEquals(
     res.headers.get("location"),
-    "https://mv.codemonkey.games/mv/?shared=2",
+    "https://mv.codemonkey.games/mv/?shared=4",
   );
   assertEquals(await drainInbox(), [
-    "Screenshot_20261218-121100.png",
+    "lyrics.pdf",
+    "notes.txt",
     "photo.jpg",
+    "Screenshot_20261218-121100.png",
   ]);
+});
+
+Deno.test("share sw.js: a shared note becomes note.txt for a words video", async () => {
+  await drainInbox();
+  const form = new FormData();
+  form.append("title", "Midnight drive");
+  form.append("text", "Neon on the windshield\nwe ride until the morning");
+  let res = await share(form);
+  assertEquals(
+    res.headers.get("location"),
+    "https://mv.codemonkey.games/mv/?shared=1",
+  );
+  assertEquals(await drainBodies(), [[
+    "note.txt",
+    "Midnight drive\nNeon on the windshield\nwe ride until the morning",
+  ]]);
+
+  // A link's page title is not a note.
+  const link = new FormData();
+  link.append("title", "MV CREATOR · codemonkey.games");
+  link.append("url", "https://mv.codemonkey.games/mv/");
+  res = await share(link);
+  assertEquals(res.headers.get("location"), "https://mv.codemonkey.games/mv/");
+  assertEquals(await drainInbox(), []);
 });
 
 Deno.test("share sw.js: mv.codemonkey.games links open in MV Creator", async () => {
@@ -145,6 +187,7 @@ Deno.test("share sw.js: other links are ignored, other requests left alone", asy
       "https://example.com/mv.codemonkey.games",
       "https://mv.codemonkey.games.evil.test/x",
       "hello",
+      "see https://example.com/a",
     ]
   ) {
     const form = new FormData();

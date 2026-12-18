@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#12002e">
+    <title>MV CREATOR · The Magazine Ad · codemonkey.games</title>
+    <meta name="description" content="MV Creator, the automatic music video maker: a full-page '90s game magazine ad with every feature. Free in your browser at mv.codemonkey.games.">
+    <meta property="og:title" content="MV CREATOR · It hears the song. It makes the video.">
+    <meta property="og:description" content="Auto subtitles, beat triggers, AUDIO PARTY, SPRITEX WORDS, an ffmpeg render kit, a share target and TikTok posting. Free at mv.codemonkey.games.">
+    <meta property="og:image" content="https://codemonkey.games/mv/magazine/monkey.jpg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/icon-32.png">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <!-- MV Creator's full-page '90s game magazine ad: every feature of the
+         music video maker (svelte-src/mv) and of what was built around it the
+         same week (the ffmpeg MCP in mcp/, the posting server in posting/,
+         the /share share target). No script: one printed page of HTML/CSS.
+         Its pictures are stills from codemonkey.games/midas.mp4, the Midas
+         demo filmed frame by frame. It sits under /mv/magazine/ like Evil
+         Invaders' at /magazine/, since ad blockers drop requests to /ad/
+         paths. The QR is static/qr.js's qrSvg of https://mv.codemonkey.games/,
+         written in once. -->
+    <style>
+      :root {
+        --ink: #000;
+        --yel: #ffe600;
+        --pink: #ff2d78;
+        --cyan: #00e5ff;
+        --lime: #9dff00;
+        --purp: #3b0b8f;
+        --shout: Impact, "Arial Black", "Orbitron", sans-serif;
+        --mono: "Share Tech Mono", ui-monospace, "Courier New", monospace;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: #0a0014; }
+      body {
+        color: #fff;
+        font: 15px/1.38 Arial, Helvetica, sans-serif;
+        padding: max(10px, env(safe-area-inset-top)) 8px max(18px, env(safe-area-inset-bottom));
+        -webkit-text-size-adjust: 100%;
+      }
+      a { color: inherit; }
+
+      /* ── The page: one magazine page, 8.5 x 11 at least ───────────────── */
+      .page {
+        position: relative;
+        width: 100%;
+        max-width: 860px;
+        /* At least an 8.5 x 11 page; a phone's narrow column runs longer. */
+        min-height: calc(min(100vw - 16px, 860px) * 11 / 8.5);
+        margin: 0 auto;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 85% 6%, rgba(255,45,120,.85) 0, rgba(255,45,120,0) 30%),
+          radial-gradient(circle at 6% 40%, rgba(0,229,255,.45) 0, rgba(0,229,255,0) 32%),
+          radial-gradient(circle at 92% 70%, rgba(157,255,0,.25) 0, rgba(157,255,0,0) 30%),
+          linear-gradient(170deg, #12002e 0%, #2a0570 38%, #5a0b7a 62%, #b0103f 100%);
+        border: 4px solid var(--ink);
+        box-shadow: 0 0 0 3px var(--yel), 0 0 50px rgba(255,45,120,.5);
+      }
+      /* Halftone dots and a touch of scanline: the printed, digitized look. */
+      .page::before, .page::after {
+        content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      }
+      .page::before {
+        opacity: .2;
+        background-image: radial-gradient(#000 1.2px, transparent 1.5px);
+        background-size: 6px 6px;
+      }
+      .page::after {
+        opacity: .12;
+        background: repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 3px);
+      }
+      .body { position: relative; z-index: 1; padding: 14px 14px 12px; display: grid; gap: 14px; }
+
+      .shout { font-family: var(--shout); font-weight: 900; }
+
+      /* ── Masthead strip ────────────────────────────────────────────────── */
+      .strip {
+        display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+        font-family: var(--shout); font-weight: 900; font-size: 11px; letter-spacing: .22em;
+        color: var(--cyan); text-shadow: 2px 2px 0 #000;
+        border-bottom: 2px solid rgba(255,255,255,.35); padding-bottom: 6px;
+      }
+      .strip b { color: var(--yel); }
+
+      /* ── The logo and the headline ─────────────────────────────────────── */
+      .logo, .head svg {
+        display: block; width: 100%; height: auto; overflow: visible;
+        font-family: var(--shout); font-weight: 900; font-style: italic;
+      }
+      .logo { filter: drop-shadow(4px 4px 0 #000) drop-shadow(3px 3px 0 var(--pink)); margin-top: 2px; }
+      .tagline {
+        font-family: var(--shout); font-weight: 900; letter-spacing: .14em; font-size: clamp(12px, 3.4vw, 17px);
+        color: #000; background: var(--yel); display: inline-block; padding: 4px 10px;
+        transform: skewX(-10deg); box-shadow: 4px 4px 0 #000; justify-self: start;
+      }
+      .head { margin: 2px 0 0; }
+      .head svg { filter: drop-shadow(3px 3px 0 #000) drop-shadow(4px 4px 0 var(--pink)); }
+      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+      /* ── The hero: actual screens and the starbursts ───────────────────── */
+      .hero { position: relative; height: clamp(300px, 86vw, 520px); margin: 4px 0 2px; }
+      .hero a { display: block; text-decoration: none; }
+      .tv {
+        position: absolute; left: 50%; top: 4%; width: 62%; transform: translateX(-50%) rotate(1.5deg);
+        background: #111; padding: 8px 8px 22px; border: 3px solid #000; border-radius: 10px;
+        box-shadow: 8px 8px 0 #000, inset 0 0 0 2px #444; z-index: 2;
+      }
+      .tv img { display: block; width: 100%; height: auto; border: 2px solid #000; image-rendering: pixelated; }
+      .tv::after {
+        content: "MV CREATOR"; position: absolute; left: 10px; bottom: 4px;
+        font: 900 10px/1 var(--shout); letter-spacing: .3em; color: #888;
+      }
+      .phone {
+        position: absolute; width: 27%; aspect-ratio: 9 / 16; background: #000; padding: 5px;
+        border: 3px solid #fff; outline: 3px solid #000; box-shadow: 6px 6px 0 #000; border-radius: 6px; z-index: 3;
+      }
+      .phone img { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .phone.l { left: 0; bottom: 0; transform: rotate(-7deg); }
+      .phone.r { right: 0; bottom: 3%; transform: rotate(6deg); }
+      .actual {
+        position: absolute; left: 31%; bottom: 3%; z-index: 4; transform: rotate(-3deg);
+        font: 900 11px/1 var(--shout); letter-spacing: .16em; background: #000; color: var(--cyan); padding: 4px 8px;
+      }
+      .burst {
+        position: absolute; display: grid; place-items: center; text-align: center; z-index: 5;
+        aspect-ratio: 1; background: var(--yel); filter: drop-shadow(4px 4px 0 #000);
+        clip-path: polygon(50% 0,61% 18%,80% 8%,79% 29%,100% 30%,86% 47%,100% 64%,79% 68%,82% 90%,62% 81%,50% 100%,38% 81%,18% 90%,21% 68%,0 64%,14% 47%,0 30%,21% 29%,20% 8%,39% 18%);
+      }
+      .burst div { font-family: var(--shout); font-weight: 900; line-height: .92; color: var(--pink); }
+      .burst b { display: block; color: #000; font-size: 1.7em; }
+      .burst.one { right: 0; top: -3%; width: min(40%, 200px); transform: rotate(12deg); }
+      .burst.one div { font-size: clamp(11px, 3.2vw, 20px); }
+      .burst.two { left: 0; top: 6%; width: min(27%, 140px); transform: rotate(-12deg); background: var(--cyan); }
+      .burst.two div { font-size: clamp(11px, 3.1vw, 17px); color: #000; }
+      .burst.two b { color: var(--pink); }
+
+      .pitch { font-size: clamp(15px, 4vw, 18px); font-weight: 700; text-shadow: 1px 1px 0 #000; margin: 0; }
+      .pitch em { font-style: normal; color: var(--yel); }
+
+      /* ── The timeline, drawn ───────────────────────────────────────────── */
+      .tl {
+        background: #0b0b16; border: 3px solid #000; outline: 2px solid var(--cyan); box-shadow: 6px 6px 0 #000;
+        padding: 8px; font-family: var(--mono); font-size: 11px; color: #cfe; position: relative;
+      }
+      .tl-top { display: flex; justify-content: space-between; gap: 6px; color: var(--yel); margin-bottom: 6px; letter-spacing: .08em; flex-wrap: wrap; }
+      .lanes { position: relative; display: grid; gap: 4px; }
+      .lane { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 6px; }
+      .lane > span { color: #9ab; white-space: nowrap; overflow: hidden; }
+      .track {
+        position: relative; height: 22px; background:
+          repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 1px, transparent 1px 25%),
+          repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, transparent 1px 6.25%), #15152a;
+        overflow: hidden;
+      }
+      .wave { display: flex; align-items: center; gap: 1px; height: 100%; padding: 0 1px; }
+      .wave i { flex: 1; background: var(--cyan); opacity: .8; }
+      .clip {
+        position: absolute; top: 2px; bottom: 2px; border: 1px solid #000; border-radius: 2px;
+        font: 700 10px/18px var(--mono); padding: 0 4px; color: #000; white-space: nowrap; overflow: hidden;
+      }
+      .clip.s { background: var(--yel); }
+      .clip.a { background: #8cffa8; }
+      .clip.i { background: var(--pink); color: #fff; }
+      .clip.e { background: #b48cff; }
+      .playhead { position: absolute; top: -4px; bottom: -4px; left: calc(74px + 6px + 47%); width: 2px; background: #ff3030; box-shadow: 0 0 6px #ff3030; }
+      .tl-cap { margin-top: 6px; color: #9ab; font-size: 11px; }
+
+      /* ── The feature boxes ─────────────────────────────────────────────── */
+      .grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+      .box {
+        position: relative; background: rgba(0,0,0,.72); border: 3px solid #000; outline: 2px solid var(--c, var(--yel));
+        box-shadow: 5px 5px 0 #000; padding: 10px 12px 10px 12px;
+      }
+      .box h2 {
+        margin: 0 0 6px; font-family: var(--shout); font-weight: 900; font-style: italic; text-transform: uppercase;
+        font-size: clamp(17px, 4.8vw, 24px); line-height: 1.05; letter-spacing: .01em; color: var(--c, var(--yel));
+        text-shadow: 2px 2px 0 #000; display: flex; gap: 8px; align-items: center;
+      }
+      .box h2 .n {
+        flex: none; display: grid; place-items: center; width: 28px; height: 28px; font-style: normal;
+        background: var(--c, var(--yel)); color: #000; border: 2px solid #fff; font-size: 16px; text-shadow: none;
+      }
+      .box ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+      .box li { padding-left: 16px; position: relative; font-size: 14px; }
+      .box li::before { content: "▸"; position: absolute; left: 0; color: var(--c, var(--yel)); }
+      .box code { font-family: var(--mono); font-size: 13px; color: var(--c, var(--yel)); }
+      .box.white { background: #fff; color: #000; outline-color: #000; }
+      .box.white h2 { color: var(--purp); text-shadow: none; }
+      .box.white li::before, .box.white code { color: var(--pink); }
+      .tag {
+        position: absolute; right: -6px; top: -12px; transform: rotate(6deg);
+        font: 900 11px/1 var(--shout); letter-spacing: .12em; padding: 4px 7px; background: var(--pink); color: #fff; border: 2px solid #000;
+      }
+
+      /* ── Tech specs, the dense box every ad had ────────────────────────── */
+      .specs { background: #fff; color: #000; border: 3px solid #000; box-shadow: 6px 6px 0 #000; padding: 10px 12px; }
+      .specs h2 { margin: 0 0 6px; font: 900 18px/1 var(--shout); letter-spacing: .06em; color: var(--purp); }
+      .specs dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; font-size: 13px; }
+      .specs dt { font-family: var(--shout); font-weight: 900; letter-spacing: .06em; color: var(--pink); }
+      .specs dd { margin: 0; }
+
+      /* ── Coming soon ───────────────────────────────────────────────────── */
+      .soon {
+        display: flex; gap: 10px; align-items: center; background: #000; border: 3px dashed var(--lime); padding: 8px 12px;
+      }
+      .soon .shout { color: var(--lime); font-size: 17px; letter-spacing: .06em; flex: none; transform: skewX(-8deg); }
+      .soon p { margin: 0; font-size: 13px; }
+
+      /* ── The coupon ────────────────────────────────────────────────────── */
+      .coupon {
+        background: var(--yel); color: #000; border: 3px dashed #000; outline: 3px solid var(--yel);
+        padding: 12px; display: grid; grid-template-columns: 1fr; gap: 10px; position: relative;
+      }
+      .coupon::before { content: "✂ CUT OUT AND KEEP"; position: absolute; top: -11px; left: 14px; background: var(--yel); padding: 0 6px; font: 900 11px/22px var(--shout); letter-spacing: .14em; }
+      .coupon h2 { margin: 0; font: 900 italic clamp(22px, 6.6vw, 32px)/.95 var(--shout); text-transform: uppercase; color: var(--purp); }
+      .coupon .row { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; }
+      .qr { background: #fff; border: 3px solid #000; padding: 2px; width: 112px; height: 112px; }
+      .qr svg { display: block; width: 100%; height: 100%; color: #000; }
+      .links { display: grid; gap: 6px; }
+      .links a {
+        display: block; text-decoration: none; font: 900 13px/1.1 var(--shout); letter-spacing: .06em;
+        background: #000; color: #fff; padding: 9px 10px; border: 2px solid #000; box-shadow: 3px 3px 0 var(--pink);
+      }
+      .links a span { display: block; font: 12px/1.2 var(--mono); letter-spacing: 0; color: var(--cyan); margin-top: 3px; word-break: break-all; }
+
+      .foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+      .foot .shout { font-size: clamp(18px, 5.4vw, 28px); line-height: .95; text-shadow: 3px 3px 0 #000; white-space: pre; }
+      .foot .r { text-align: right; color: var(--yel); font-size: 13px; letter-spacing: .1em; }
+      .fine { font-size: 10px; line-height: 1.35; color: rgba(255,255,255,.75); margin: 0; }
+
+      /* Wider than a phone: two columns of boxes, like a real spread. */
+      @media (min-width: 620px) {
+        body { font-size: 15px; padding: 24px 16px 32px; }
+        .body { padding: 20px 22px 16px; gap: 16px; }
+        .grid { grid-template-columns: 1fr 1fr; }
+        .grid .wide { grid-column: 1 / -1; }
+        .hero { height: 480px; }
+        .coupon { grid-template-columns: 1.1fr 1fr; align-items: center; }
+        .coupon .row { grid-template-columns: 130px 1fr; }
+        .qr { width: 130px; height: 130px; }
+      }
+      @media print {
+        body { background: #fff; padding: 0; }
+        .page { box-shadow: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="body">
+
+        <div class="strip"><span>CODEMONKEY.GAMES <b>PRESENTS</b></span><span>FREE · IN YOUR BROWSER · ON YOUR PHONE</span></div>
+
+        <!-- The logo and the headline are SVG text squeezed to the page width
+             (textLength), so a wide face (Android has no Impact and falls to
+             Orbitron) never runs off the page, the way /share's title does. -->
+        <svg class="logo" viewBox="0 0 1000 300" role="img" aria-label="MV Creator, the automatic music video maker">
+          <defs>
+            <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#fff"/>
+              <stop offset=".47" stop-color="#8fe9ff"/><stop offset=".56" stop-color="#1b5bd6"/>
+              <stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#ffe600"/>
+            </linearGradient>
+          </defs>
+          <g transform="skewX(-9) translate(40 0)">
+            <text x="8" y="205" font-size="228" textLength="930" lengthAdjust="spacingAndGlyphs" fill="url(#chrome)" stroke="#000" stroke-width="9" paint-order="stroke" stroke-linejoin="round">MV CREATOR</text>
+            <text x="12" y="284" font-size="62" textLength="924" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#000" stroke-width="7" paint-order="stroke" stroke-linejoin="round">THE AUTOMATIC MUSIC VIDEO MAKER</text>
+          </g>
+        </svg>
+        <div class="tagline">IT HEARS THE SONG. IT MAKES THE VIDEO.</div>
+
+        <h1 class="head">
+          <span class="sr">Drop in a track. It writes the words, finds the beat and throws the party.</span>
+          <svg viewBox="0 0 1000 470" aria-hidden="true">
+            <g transform="skewX(-7) translate(36 0)" stroke="#000" stroke-width="9" paint-order="stroke" stroke-linejoin="round" font-size="104">
+              <text x="6" y="100" textLength="940" lengthAdjust="spacingAndGlyphs" fill="#ffe600">DROP IN A TRACK.</text>
+              <text x="6" y="215" textLength="940" lengthAdjust="spacingAndGlyphs" fill="#fff">IT WRITES THE WORDS,</text>
+              <text x="6" y="330" textLength="940" lengthAdjust="spacingAndGlyphs" fill="#00e5ff">FINDS THE BEAT</text>
+              <text x="6" y="445" textLength="940" lengthAdjust="spacingAndGlyphs" fill="#ffe600">&amp; THROWS THE PARTY.</text>
+            </g>
+          </svg>
+        </h1>
+
+        <div class="hero">
+          <a href="https://mv.codemonkey.games/?demo=midas" aria-label="Open the Midas demo in MV Creator">
+            <div class="tv"><img src="/mv/magazine/monkey.jpg" width="480" height="400" alt="The codemonkey sprite in MV Creator's beat ring, from the Midas demo"></div>
+            <div class="phone l"><img src="/mv/magazine/yeah.jpg" width="360" height="640" alt="SPRITEX WORDS: the word YEAH with its own sprite"></div>
+            <div class="phone r"><img src="/mv/magazine/taking.jpg" width="360" height="640" alt="SPRITEX WORDS: the word TAKING with an alien sprite"></div>
+          </a>
+          <div class="actual">ACTUAL SCREENS · 9:16</div>
+          <div class="burst one"><div><b>522</b>SPRITES<br>ON THE<br>BEAT!</div></div>
+          <div class="burst two"><div><b>AUTO</b>SUBS!</div></div>
+        </div>
+
+        <p class="pitch">Load a song and MV Creator <em>listens to every word</em>, lays it on a beat grid, and lights up the stage with sprites, flashes and a full-on audio visualizer, all <em>timed to the music</em>. Then render it, share it in, and post it. No install. No editing suite. Just the song.</p>
+
+        <div class="tl" aria-label="MV Creator's timeline: a track, a beat grid and lanes">
+          <div class="tl-top"><span>♪ YOUR TRACK · 128 BPM · SNAP 1/4</span><span>▶ 01:12.40 · BAR 39</span></div>
+          <div class="lanes">
+            <div class="lane"><span>TRACK</span><div class="track"><div class="wave"><i style="height:30%"></i><i style="height:62%"></i><i style="height:44%"></i><i style="height:88%"></i><i style="height:52%"></i><i style="height:70%"></i><i style="height:35%"></i><i style="height:92%"></i><i style="height:58%"></i><i style="height:76%"></i><i style="height:40%"></i><i style="height:84%"></i><i style="height:60%"></i><i style="height:95%"></i><i style="height:48%"></i><i style="height:72%"></i><i style="height:38%"></i><i style="height:86%"></i><i style="height:54%"></i><i style="height:78%"></i><i style="height:42%"></i><i style="height:90%"></i><i style="height:57%"></i><i style="height:68%"></i><i style="height:33%"></i><i style="height:80%"></i><i style="height:50%"></i><i style="height:94%"></i><i style="height:46%"></i><i style="height:74%"></i><i style="height:36%"></i><i style="height:82%"></i></div></div></div>
+            <div class="lane"><span>T AUTO SUBS</span><div class="track"><div class="clip a" style="left:2%;width:20%">TAKING THESE…</div><div class="clip a" style="left:24%;width:26%">I'M MOVING THE…</div><div class="clip a" style="left:53%;width:30%">DON'T BE SCARED</div></div></div>
+            <div class="lane"><span>T SUBTITLES</span><div class="track"><div class="clip s" style="left:8%;width:16%">YEAH</div><div class="clip s" style="left:60%;width:22%">SCARED</div></div></div>
+            <div class="lane"><span>▣ IMAGES</span><div class="track"><div class="clip i" style="left:0;width:24%">codemonkey ×4</div><div class="clip i" style="left:38%;width:18%">screenshot</div><div class="clip i" style="left:70%;width:28%">SUPER FINISH</div></div></div>
+            <div class="lane"><span>◆ EVENTS</span><div class="track"><div class="clip e" style="left:25%;width:6%">◆</div><div class="clip e" style="left:50%;width:12%">drop</div><div class="clip e" style="left:75%;width:6%">◆</div></div></div>
+            <div class="playhead" aria-hidden="true"></div>
+          </div>
+          <div class="tl-cap">THE TIMELINE: one track, a beat grid, and lanes of subtitles, pictures and named events over a live stage.</div>
+        </div>
+
+        <div class="grid">
+
+          <section class="box" style="--c:var(--yel)">
+            <h2><span class="n">1</span>BEAT-PERFECT TIMELINE</h2>
+            <ul>
+              <li>Hears the track's BPM and sets the grid in one tap. Or TAP along, set the grid start, and snap to it.</li>
+              <li>Lanes of SUBTITLES, IMAGES and named EVENTS. Press <code>M</code> while it plays to drop a mark on the beat.</li>
+              <li>Sprite-sheet pictures animate on stage: set FRAMES and FPS.</li>
+              <li>Four stage shapes: 16:9, 9:16, 1:1 and the game's own 256:480. Three console-style themes.</li>
+            </ul>
+          </section>
+
+          <section class="box" style="--c:var(--cyan)">
+            <h2><span class="n">2</span>AUTO SUBTITLES</h2>
+            <ul>
+              <li>A speech-to-text model runs right in your browser and writes what it hears onto an AUTO SUBS lane. Nothing is uploaded.</li>
+              <li>Pick BETTER (about 80 MB) or FAST (about 40 MB). The download is kept after the first time.</li>
+              <li>Loud chorus trip it up? It listens again to the stuck part in 30-second pieces.</li>
+              <li>Already have lyrics? Import LRC, VTT or SRT.</li>
+            </ul>
+          </section>
+
+          <section class="box" style="--c:var(--pink)">
+            <h2><span class="n">3</span>TRIGGERS</h2>
+            <ul>
+              <li>Fire events by themselves on a WORD in the lyrics, the tempo going OVER a BPM, or the track getting LOUD OVER a level.</li>
+              <li>A trigger can throw a picture on stage. The flashing SUPER FINISH knockout background is built in.</li>
+              <li>In the Midas demo, the word "legend" brings SUPER FINISH and BPM over 125 starts the party.</li>
+            </ul>
+          </section>
+
+          <section class="box" style="--c:var(--lime)">
+            <h2><span class="n">4</span>AUDIO PARTY</h2>
+            <ul>
+              <li>A full-stage visualizer driven by the track's own frequencies: background frames, stage lights, lips and stars, with 16 bars along the bottom.</li>
+              <li>Tie it to a BPM trigger and it plays while the tempo stays high. The bars run gold with the BPM shown. Or set it to ALWAYS.</li>
+            </ul>
+          </section>
+
+          <section class="box wide" style="--c:var(--yel)">
+            <span class="tag">THE SHOW-STOPPER</span>
+            <h2><span class="n">5</span>SPRITEX WORDS</h2>
+            <ul>
+              <li>Every word of the lyrics pops up big, one at a time, each with its own sprite from the spriteX library: 475 sprite sheets plus the shared library, 522 in all.</li>
+              <li>A word grabs the sprite that shares its name first. The gaps between lines march out the sprites no word took, and the outro fills a whole wall with all 522.</li>
+              <li>Worked out from the time, so scrubbing, pausing and frame-by-frame rendering all show the same frame.</li>
+            </ul>
+          </section>
+
+          <section class="box white">
+            <h2><span class="n" style="background:var(--purp);color:#fff">6</span>BUILT FOR CODERS</h2>
+            <ul>
+              <li>Every beat, bar, subtitle, word and event fires as <code>em:&lt;name&gt;</code> on the page and through <code>window.mv.on(name, fn)</code>.</li>
+              <li>The LISTEN FROM CODE panel shows the hooks, and SUBTITLES AS VTT shows your lanes as WebVTT.</li>
+              <li>EXPORT a <code>.mv.json</code> that any page plays as is with <code>new Timeline(json)</code>.</li>
+            </ul>
+          </section>
+
+          <section class="box" style="--c:var(--cyan)">
+            <h2><span class="n">7</span>SAVES ITSELF</h2>
+            <ul>
+              <li>Projects live in your browser. It saves every half second and again when you leave.</li>
+              <li>An ASSET LIBRARY, UPLOAD for your own pictures, and demos to OPEN: Midas and every maker's S0.</li>
+              <li>Fits a phone on its side on one screen, even zoomed way in.</li>
+            </ul>
+          </section>
+
+          <section class="box wide" style="--c:var(--pink)">
+            <span class="tag">NEW THIS WEEK</span>
+            <h2><span class="n">8</span>FILM IT · THE FFMPEG RENDER KIT</h2>
+            <ul>
+              <li>Add <code>?render=1</code> and a recorder steps the time and films the stage. That's how <code>codemonkey.games/midas.mp4</code> was made.</li>
+              <li>The ffmpeg MCP server gives your AI assistant 11 tools: info, list_files, probe, transcode, trim, concat, images_to_video, add_audio, overlay_image, extract_frames and make_gif.</li>
+              <li>Size presets: vertical 1080×1920 for Shorts, Reels and TikTok, landscape 1920×1080, square, portrait 1080×1350 and a 720p preview.</li>
+              <li>The ARCADE LOOK: crunchy low-res pixels, 5 bits of colour per channel and scanlines, straight out of a 1990 coin-op.</li>
+            </ul>
+          </section>
+
+          <section class="box" style="--c:var(--lime)">
+            <span class="tag">NEW</span>
+            <h2><span class="n">9</span>SHARE IT IN</h2>
+            <ul>
+              <li>Install <code>codemonkey.games/share</code> from Chrome on Android and shmupX shows up in your share sheet.</li>
+              <li>Share a screenshot or any picture and MV Creator opens with it on the IMAGES lane, one bar after the playhead.</li>
+              <li>Share an mv.codemonkey.games link and it opens right in MV Creator.</li>
+            </ul>
+          </section>
+
+          <section class="box" style="--c:var(--yel)">
+            <span class="tag">NEW</span>
+            <h2><span class="n">10</span>POST IT</h2>
+            <ul>
+              <li>A posting server for TikTok keeps your keys off the web page, handles the sign-in, and your render lands in your TikTok inbox as a draft.</li>
+              <li>Runs on a free Cloudflare Worker or on your own computer, with tokens sealed under AES-256.</li>
+              <li>One command posts a render: <code>deno task posting post</code>.</li>
+            </ul>
+          </section>
+
+        </div>
+
+        <div class="soon">
+          <div class="shout">COMING<br>SOON!</div>
+          <p>A word cloud maker that turns a year's top songs and games into a video. Posting to YouTube and Instagram on the same server. Public TikTok posts once TikTok's review is through.</p>
+        </div>
+
+        <div class="specs">
+          <h2>TECH SPECS</h2>
+          <dl>
+            <dt>STAGES</dt><dd>16:9 · 9:16 · 1:1 · 256:480</dd>
+            <dt>LANES</dt><dd>Track · Subtitles · Auto subs · Images · Events</dd>
+            <dt>TRIGGERS</dt><dd>WORD · BPM OVER · LOUD OVER</dd>
+            <dt>IMPORTS</dt><dd>MP3 and other audio · pictures · sprite sheets · JSON · VTT · SRT · LRC</dd>
+            <dt>EXPORTS</dt><dd>.mv.json timeline · WebVTT · MP4 through the render kit</dd>
+            <dt>RENDERS</dt><dd>1080×1920 · 1920×1080 · 1080×1080 · 1080×1350 · 720p · GIF</dd>
+            <dt>LOOKS</dt><dd>Clean · Arcade (low-res, 5-bit colour, scanlines)</dd>
+            <dt>RUNS ON</dt><dd>Any modern browser, phone or desktop · no install</dd>
+            <dt>PRICE</dt><dd>FREE</dd>
+          </dl>
+        </div>
+
+        <div class="coupon">
+          <h2>Get it now.<br>It's free.</h2>
+          <div class="row">
+            <div class="qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges" role="img" aria-label="QR code for mv.codemonkey.games"><title>QR code for mv.codemonkey.games</title><rect width="37" height="37" fill="#fff"/><path fill="#000" d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM31 4h1v1h-1zM32 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM14 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM29 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM23 7h1v1h-1zM26 7h1v1h-1zM28 7h1v1h-1zM29 7h1v1h-1zM30 7h1v1h-1zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM21 8h1v1h-1zM23 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM17 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM29 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM12 11h1v1h-1zM15 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM24 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM24 12h1v1h-1zM26 12h1v1h-1zM29 12h1v1h-1zM31 12h1v1h-1zM32 12h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM8 13h1v1h-1zM13 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM25 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM32 13h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM30 14h1v1h-1zM31 14h1v1h-1zM4 15h1v1h-1zM6 15h1v1h-1zM13 15h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM32 15h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM10 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM16 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM29 16h1v1h-1zM30 16h1v1h-1zM4 17h1v1h-1zM8 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM18 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM26 17h1v1h-1zM30 17h1v1h-1zM31 17h1v1h-1zM32 17h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM24 18h1v1h-1zM25 18h1v1h-1zM26 18h1v1h-1zM28 18h1v1h-1zM30 18h1v1h-1zM31 18h1v1h-1zM32 18h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM8 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM18 19h1v1h-1zM20 19h1v1h-1zM23 19h1v1h-1zM25 19h1v1h-1zM27 19h1v1h-1zM31 19h1v1h-1zM5 20h1v1h-1zM7 20h1v1h-1zM10 20h1v1h-1zM14 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM31 20h1v1h-1zM5 21h1v1h-1zM6 21h1v1h-1zM8 21h1v1h-1zM11 21h1v1h-1zM13 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM18 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM24 21h1v1h-1zM29 21h1v1h-1zM30 21h1v1h-1zM31 21h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM15 22h1v1h-1zM17 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM30 22h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM21 23h1v1h-1zM22 23h1v1h-1zM23 23h1v1h-1zM25 23h1v1h-1zM30 23h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM16 24h1v1h-1zM17 24h1v1h-1zM18 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM29 24h1v1h-1zM30 24h1v1h-1zM12 25h1v1h-1zM14 25h1v1h-1zM16 25h1v1h-1zM19 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM29 25h1v1h-1zM30 25h1v1h-1zM31 25h1v1h-1zM32 25h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM7 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM12 26h1v1h-1zM15 26h1v1h-1zM16 26h1v1h-1zM18 26h1v1h-1zM19 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM31 26h1v1h-1zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM13 27h1v1h-1zM14 27h1v1h-1zM17 27h1v1h-1zM18 27h1v1h-1zM19 27h1v1h-1zM22 27h1v1h-1zM24 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM32 27h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM7 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM20 28h1v1h-1zM22 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM32 28h1v1h-1zM4 29h1v1h-1zM6 29h1v1h-1zM7 29h1v1h-1zM8 29h1v1h-1zM10 29h1v1h-1zM12 29h1v1h-1zM14 29h1v1h-1zM16 29h1v1h-1zM23 29h1v1h-1zM25 29h1v1h-1zM28 29h1v1h-1zM29 29h1v1h-1zM31 29h1v1h-1zM4 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM10 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM17 30h1v1h-1zM18 30h1v1h-1zM21 30h1v1h-1zM22 30h1v1h-1zM24 30h1v1h-1zM27 30h1v1h-1zM30 30h1v1h-1zM32 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM13 31h1v1h-1zM14 31h1v1h-1zM15 31h1v1h-1zM16 31h1v1h-1zM18 31h1v1h-1zM19 31h1v1h-1zM21 31h1v1h-1zM22 31h1v1h-1zM24 31h1v1h-1zM26 31h1v1h-1zM27 31h1v1h-1zM28 31h1v1h-1zM29 31h1v1h-1zM31 31h1v1h-1zM4 32h1v1h-1zM5 32h1v1h-1zM6 32h1v1h-1zM7 32h1v1h-1zM8 32h1v1h-1zM9 32h1v1h-1zM10 32h1v1h-1zM12 32h1v1h-1zM13 32h1v1h-1zM14 32h1v1h-1zM21 32h1v1h-1zM22 32h1v1h-1zM23 32h1v1h-1zM24 32h1v1h-1zM25 32h1v1h-1zM28 32h1v1h-1zM31 32h1v1h-1z"/></svg></div>
+            <div class="links">
+              <a href="https://mv.codemonkey.games/">OPEN MV CREATOR<span>mv.codemonkey.games</span></a>
+              <a href="https://mv.codemonkey.games/?demo=midas">PLAY THE MIDAS DEMO<span>mv.codemonkey.games/?demo=midas</span></a>
+            </div>
+          </div>
+          <div class="links">
+            <a href="/midas.mp4">WATCH THE RENDER<span>codemonkey.games/midas.mp4</span></a>
+            <a href="/share/">ADD THE SHARE TARGET<span>codemonkey.games/share</span></a>
+          </div>
+        </div>
+
+        <div class="foot">
+          <div class="shout">CODEMONKEY
+.GAMES</div>
+          <div class="shout r">YOUR SONG.
+YOUR SPRITES.
+YOUR VIDEO.</div>
+        </div>
+
+        <p class="fine">MV Creator is free and runs in your browser; the speech model downloads once and stays on your device. Auto subtitles are a first draft and can mishear sung words. The Midas demo plays a track with explicit lyrics. TikTok posting needs your own TikTok developer app and your own Cloudflare account or computer; until TikTok reviews the app, direct posts are private and drafts go to your TikTok inbox. The word cloud maker and YouTube and Instagram posting are planned, not built. TikTok, YouTube and Instagram are trademarks of their owners, who do not sponsor or endorse MV Creator. A Genius Avenue company.</p>
+
+      </div>
+    </main>
+  </body>
+</html>

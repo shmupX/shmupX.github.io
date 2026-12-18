@@ -161,7 +161,8 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   pixel: "/pixel-editor/",
   painter: "/pixel-editor/",
   // Digi Daniel's digital stories (static/digi-story/): the channel's own name
-  // as an address, with digi-dan, dan-digi, dj-digi and digi-dj beside it.
+  // as an address, with digi-dan, dan-digi, dj-digi, digi-dj and daniel-digi
+  // beside it.
   // codemonkey.games/digi-daniel (and the other four) is the same page by path
   // (lib/static-indexes.ts PATH_ALIASES).
   "digi-daniel": "/digi-story/",
@@ -169,6 +170,7 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   "dan-digi": "/digi-story/",
   "dj-digi": "/digi-story/",
   "digi-dj": "/digi-story/",
+  "daniel-digi": "/digi-story/",
   // MV Creator (static/mv/): the music video timeline sequencer, every
   // maker's timeline with an editor on it. codemonkey.games/mv is the same
   // page by path (lib/static-indexes.ts STATIC_INDEXES).
