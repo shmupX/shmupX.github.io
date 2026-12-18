@@ -185,6 +185,7 @@ Deno.test("Agent Alber is under SPECIAL THANKS, his face read from spriteX's sha
   const alber = staff.people.find((p) => p.id === "alber")!;
   assertEquals(alber.roles, ["specialThanks"]);
   assertEquals(alber.face, "shadowDash");
+  assertEquals(alber.nameJa, "エージェント・アルバー");
   // Read in place from Firebase atlases/shadow: a cut over one of its own
   // frames, never a copy of its pixels in this repo.
   assert(bundle.includes('rtdb: "atlases/shadow", cuts: { shadowDash: { of: "atlas_s7", x: 31 } }'));

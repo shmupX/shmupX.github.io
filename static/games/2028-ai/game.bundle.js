@@ -6664,7 +6664,7 @@
       { id: "jerren", name: "JERREN", roles: ["sound"], made: [], cameo: "barlog", face: "shades", link: "https://linktr.ee/kerndeuce" },
       { id: "brandon", name: "BRANDON", roles: ["story"], made: [], cameo: "sagat" },
       { id: "benaquista", name: "AGENT BENAQUISTA", roles: ["story"], made: [], cameo: "goki", face: "crewmateRed" },
-      { id: "alber", name: "AGENT ALBER", roles: ["specialThanks"], made: [], cameo: "tora", face: "shadowDash" }
+      { id: "alber", name: "AGENT ALBER", nameJa: "エージェント・アルバー", roles: ["specialThanks"], made: [], cameo: "tora", face: "shadowDash" }
     ],
     roll: {
       duration: 45.6,
