@@ -185,6 +185,19 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "Digi Daniel, Alien Story",
     group: "Stories & video",
   },
+  // Daltonius's boss battle, filmed to boss.mp3 (static/daltonius).
+  {
+    name: "daltonius-video",
+    to: "/daltonius/daltonius-boss-battle.mp4",
+    title: "Daltonius boss battle, 1:27 video at 1080p (boss.mp3)",
+    group: "Stories & video",
+  },
+  {
+    name: "daltonius-short",
+    to: "/daltonius/daltonius-boss-short.mp4",
+    title: "Daltonius boss battle, 0:51 vertical Short",
+    group: "Stories & video",
+  },
   // Contest.
   {
     name: "prize",
@@ -233,6 +246,18 @@ export const DOWNLOADS: readonly { path: string; title: string }[] = [
     // design doc has a codemonkey.games address of its own.
     path: "/squirrel-nuts-game-design-doc.txt",
     title: "Squirrel Nuts, shmupX demo cartridge 2: the game design doc (Nora.Ai)",
+  },
+  {
+    path: "/daltonius/daltonius-boss-battle.mp4",
+    title: "Daltonius boss battle, 1:27 video at 1080p (its page is /daltonius/)",
+  },
+  {
+    path: "/daltonius/daltonius-boss-short.mp4",
+    title: "Daltonius boss battle, 0:51 vertical Short",
+  },
+  {
+    path: "/daltonius/daltonius-boss-battle-script.txt",
+    title: "Daltonius boss battle: the video's script, timed to boss.mp3",
   },
 ];
 
