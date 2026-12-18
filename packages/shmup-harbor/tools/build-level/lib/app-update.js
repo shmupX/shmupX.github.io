@@ -28,9 +28,14 @@ const UPDATER_SHELL_VERSION = 1;
 // The files the channel can replace, by their path inside www/, and where the
 // deployed site serves the same file. game.bundle.js is the one exception:
 // the app's copy is the site's patched for offline hosting (stage.js
-// patchBundleForOffline), so the channel serves its own patched copy.
+// patchBundleForOffline), so the channel serves its own patched copy. The
+// update screen (app-update-screen.js, built from svelte-src/app-update by
+// `deno task app-update:screen`) is the other: the site has no use for it,
+// so the channel serves it too, and a fix to the screen reaches every app
+// that already has it without a new APK.
 const CHANNEL_FILES = {
   "game.bundle.js": null,
+  "app-update-screen.js": null,
   "lib/phaser.min.js": "/games/2028-ai/lib/phaser.min.js",
   "phaser-global.js": "/phaser-plugins/phaser-global.js",
   "extract-mode.js": "/phaser-plugins/extract-mode.js",

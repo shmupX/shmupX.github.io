@@ -7,9 +7,11 @@
 # its music are fetched at build time and staged into the app; nothing is
 # fetched from Firebase when the app runs.
 #
-# Every run attaches what it built to a prerelease named <level>-builds, so the
-# files have plain download links (a run's own artifacts need a GitHub login
-# and expire). A pull request that edits this file builds foo.
+# A run started by hand attaches what it built to a prerelease named
+# <level>-builds, so the files have plain download links (a run's own
+# artifacts need a GitHub login and expire). A pull request that edits this
+# file builds foo as a check and keeps the files as run artifacts only, so a
+# change under review never replaces what players download.
 #
 # Both are built with god mode OFF unless the run says otherwise (god_mode):
 # a god run never reaches the leaderboard, and these builds are for players.
@@ -22,9 +24,20 @@
 # shell, plugins, config.xml) still need a new APK. The web zip has no
 # updater: itch.io serves whatever zip was uploaded last.
 #
-# The APK is a debug build (Cordova's debug key): it installs by sideloading,
-# not through Google Play, and a later debug build from another machine needs
-# the old one removed first. Its app id is com.easierbycode.<level>, so it
+# The APK also carries the update screen (--apk-feed, scaffold/plugins/
+# cordova-plugin-app-update): next to it on the release goes <name>.apk.json
+# (tools/build-level/apk-feed.js), and an installed app that finds a higher
+# versionCode there shows what changed, downloads the new APK with a live
+# progress bar and hands it to Android's installer. Every build's versionCode
+# is the minutes since 1970, so each one is newer than the last.
+#
+# Android installs an update only over an app signed by the same key. With
+# the repository secrets ANDROID_KEYSTORE_BASE64 (a base64 .jks or .p12),
+# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD set,
+# every APK is signed with that one key and updates in place. Without them
+# the APK is a debug build signed with a key this runner made for itself: it
+# installs by sideloading, not through Google Play, and a later build from
+# another run needs the old one removed first (the update screen says so). Its app id is com.easierbycode.<level>, so it
 # sits beside the PsyOps.ai app instead of replacing it.
 #
 # A run can also make a second app of one level: `title` is the name the
@@ -70,6 +83,8 @@ env:
   # What the files and the prerelease are called: the title when there is one.
   OUT_NAME: ${{ inputs.title || inputs.level || 'foo' }}
   UPDATE_CHANNEL: https://codemonkey.games/app-updates/2028-ai/manifest.json
+  # Where the prerelease's files download from: the APK and its feed.
+  RELEASE_DOWNLOAD: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ inputs.title || inputs.level || 'foo' }}-builds
 
 jobs:
   web:
@@ -104,6 +119,9 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Enough history for the changelog in the APK feed.
+          fetch-depth: 60
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -131,12 +149,44 @@ jobs:
           [ -n "$APP_TITLE" ] && brand+=(--title "$APP_TITLE")
           [ -n "$APP_ID" ] && brand+=(--package-id "$APP_ID")
           node packages/shmup-harbor/tools/build-level "$LEVEL" android "$GOD_FLAG" "${brand[@]}" \
-            --update-channel "$UPDATE_CHANNEL" --out build/rel/android
+            --update-channel "$UPDATE_CHANNEL" \
+            --apk-feed "$RELEASE_DOWNLOAD/$OUT_NAME.apk.json" \
+            --build-number "$(( $(date -u +%s) / 60 ))" \
+            --out build/rel/android
           mkdir -p out
           apk=$(find build/rel/android/dist -name '*.apk' ! -name '._*' | head -1)
           [ -n "$apk" ] || { echo "::error title=APK::no APK came out of the build"; exit 1; }
           cp "$apk" "out/$OUT_NAME.apk"
           ls -lh out
+      - name: Sign with the project key, when there is one
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::notice title=Signing::No ANDROID_KEYSTORE_BASE64 secret: this APK keeps the runner's own debug key, so it cannot update an install from another run in place."
+            exit 0
+          fi
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          ks="$RUNNER_TEMP/release.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$ks"
+          "$bt/zipalign" -f -p 4 "out/$OUT_NAME.apk" "$RUNNER_TEMP/aligned.apk"
+          "$bt/apksigner" sign --ks "$ks" --ks-pass env:KEYSTORE_PASS \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASS \
+            --out "out/$OUT_NAME.apk" "$RUNNER_TEMP/aligned.apk"
+          rm -f "$ks" "$RUNNER_TEMP/aligned.apk"
+          "$bt/apksigner" verify --print-certs "out/$OUT_NAME.apk" | head -3
+      - name: Write the APK feed
+        run: |
+          set -euo pipefail
+          node packages/shmup-harbor/tools/build-level/apk-feed.js "out/$OUT_NAME.apk" \
+            --url "$RELEASE_DOWNLOAD/$OUT_NAME.apk" \
+            --release-page "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$OUT_NAME-builds" \
+            --out "out/$OUT_NAME.apk.json"
+          jq '{packageName, versionCode, size, signer, changes: (.changelog|length)}' "out/$OUT_NAME.apk.json"
       - name: Is the update channel reachable from an app?
         # Only a warning: the deploy of this commit may still be on its way,
         # and the app simply keeps its own files until the channel answers.
@@ -151,20 +201,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: out/*.apk
+          path: |
+            out/*.apk
+            out/*.apk.json
           if-no-files-found: error
           retention-days: 14
 
   publish:
     needs: [web, android]
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    # Only a run started by hand replaces what players download.
+    if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
+      TARGET: ${{ github.sha }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -178,7 +231,12 @@ jobs:
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --prerelease --target "$TARGET" \
               --title "$OUT_NAME: APK and offline web build" \
-              --notes "Test builds of $OUT_NAME, rebuilt by the level-release workflow. $OUT_NAME.apk is a debug build to sideload on Android. $OUT_NAME-web.zip plays offline: unzip and open index.html from a local web server."
+              --notes "Test builds of $OUT_NAME, rebuilt by the level-release workflow. $OUT_NAME.apk is a build to sideload on Android; $OUT_NAME.apk.json is what installed copies check for updates. $OUT_NAME-web.zip plays offline: unzip and open index.html from a local web server."
           fi
-          gh release upload "$tag" files/* --clobber
+          # The feed goes last, so it never names an APK that is not up yet.
+          others=$(find files -maxdepth 1 -type f ! -name '*.apk.json' | sort)
+          gh release upload "$tag" $others --clobber
+          for f in files/*.apk.json; do
+            if [ -e "$f" ]; then gh release upload "$tag" "$f" --clobber; fi
+          done
           gh release view "$tag" --json assets --jq '.assets[] | "\(.name) \(.size) \(.url)"'

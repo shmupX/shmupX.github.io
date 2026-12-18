@@ -39,7 +39,7 @@ function stage(wwwRoot: string, extra: Record<string, unknown> = {}) {
 Deno.test("a fresh build and the channel agree on every file they share", async () => {
   const tmp = await Deno.makeTempDir();
   try {
-    const channel = await buildChannel(join(tmp, "channel"));
+    const channel = await buildChannel(join(tmp, "channel"), { changelog: [] });
     stage(join(tmp, "www"), { updateChannel: CHANNEL, godMode: false });
     const bundled = JSON.parse(
       await Deno.readTextFile(join(tmp, "www/app-update.json")),
@@ -92,6 +92,22 @@ Deno.test("a fresh build and the channel agree on every file they share", async 
     );
     assert(shell.includes('id="boot-splash"'));
     assert(await Deno.stat(join(tmp, "www/app-updater.js")));
+    // The update screen ships in the app and rides the channel, so a fix to
+    // it reaches apps that already have it.
+    assertEquals(
+      await Deno.readFile(join(tmp, "channel/app-update-screen.js")),
+      await Deno.readFile(join(tmp, "www/app-update-screen.js")),
+    );
+    assertEquals(
+      channel.files["app-update-screen.js"].url,
+      "app-update-screen.js",
+    );
+    const cfg = JSON.parse(
+      shell.match(/window\.__APP_UPDATE__ = (\{.*?\});<\/script>/)![1],
+    );
+    assertEquals(cfg.channel, CHANNEL);
+    assertEquals(cfg.apkFeed, null);
+    assertEquals(cfg.builtAt, bundled.builtAt);
   } finally {
     await Deno.remove(tmp, { recursive: true });
   }
@@ -118,6 +134,61 @@ Deno.test("without a channel the shell is plain tags, and the record's god mode 
   }
 });
 
+Deno.test("the channel carries what changed, newest first, without merges", async () => {
+  const tmp = await Deno.makeTempDir();
+  try {
+    const channel = await buildChannel(join(tmp, "channel"), {
+      changelog: [
+        {
+          sha: "a1",
+          date: "2026-12-17T10:00:00Z",
+          subject: "Older fix",
+          body: "",
+        },
+        {
+          sha: "b2",
+          date: "2026-12-18T10:00:00Z",
+          subject: "Merge pull request #1",
+          body: "",
+        },
+        {
+          sha: "c3",
+          date: "2026-12-18T11:00:00Z",
+          subject: "Newest change",
+          body: "Why it matters.",
+        },
+      ],
+    });
+    assertEquals(channel.changelog!.map((c) => c.sha), ["c3", "a1"]);
+    const written = JSON.parse(
+      await Deno.readTextFile(join(tmp, "channel/manifest.json")),
+    );
+    assertEquals(written.changelog[0].subject, "Newest change");
+  } finally {
+    await Deno.remove(tmp, { recursive: true });
+  }
+});
+
+Deno.test("--apk-feed builds in the updater and names the feed, with or without a channel", async () => {
+  const tmp = await Deno.makeTempDir();
+  const FEED =
+    "https://github.com/shmupX/shmupX.github.io/releases/download/foo-builds/foo.apk.json";
+  try {
+    stage(join(tmp, "www"), { apkFeed: FEED, splashTitle: "2028" });
+    const shell = await Deno.readTextFile(join(tmp, "www/phaser-game.html"));
+    assert(shell.includes('<script src="app-updater.js"></script>'));
+    const cfg = JSON.parse(
+      shell.match(/window\.__APP_UPDATE__ = (\{.*?\});<\/script>/)![1],
+    );
+    assertEquals(cfg.apkFeed, FEED);
+    assertEquals(cfg.channel, null);
+    assertEquals(cfg.appName, "2028");
+    assert(await Deno.stat(join(tmp, "www/app-update-screen.js")));
+  } finally {
+    await Deno.remove(tmp, { recursive: true });
+  }
+});
+
 Deno.test("what the channel can replace", () => {
   assert(update.isUpdatablePath("game.bundle.js"));
   assert(update.isUpdatablePath("assets/img/title.png"));
@@ -126,6 +197,7 @@ Deno.test("what the channel can replace", () => {
   assert(!update.isUpdatablePath("assets/custom-bgm/abc.mp3"));
   assert(!update.isUpdatablePath("phaser-game.html"));
   assert(!update.isUpdatablePath("app-updater.js"));
+  assert(update.isUpdatablePath("app-update-screen.js"));
   assert(!update.isUpdatablePath("cordova.js"));
   assertEquals(
     update.sitePathFor("assets/img/a.png"),

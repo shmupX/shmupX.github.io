@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        id="cordova-plugin-app-update"
+        version="1.0.0">
+
+    <name>App Update</name>
+    <description>The native half of the update screen (tools/build-level --apk-feed): reads the APK feed, downloads the newer APK with live progress, checks it is this app and newer and signed by the same key, and hands it to Android's PackageInstaller. lib/app-updater-client.js drives it as window.AppUpdate.</description>
+
+    <js-module src="www/app-update.js" name="AppUpdate">
+        <clobbers target="AppUpdate" />
+    </js-module>
+
+    <platform name="android">
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="AppUpdate">
+                <param name="android-package" value="com.easierbycode.appupdate.AppUpdatePlugin" />
+            </feature>
+        </config-file>
+
+        <!-- Lets the app ask Android to install its own update. The player
+             still allows it once in settings ("Install unknown apps") and
+             confirms the system prompt; nothing installs without them.
+             No FileProvider: the APK goes in through a PackageInstaller
+             session, so no content:// URI is ever handed out (a provider in
+             the manifest crashed earlier builds on boot, see
+             cordova-plugin-apk-forge/plugin.xml). -->
+        <config-file target="AndroidManifest.xml" parent="/manifest">
+            <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+        </config-file>
+
+        <source-file src="src/android/AppUpdatePlugin.kt"
+                     target-dir="app/src/main/java/com/easierbycode/appupdate" />
+    </platform>
+</plugin>

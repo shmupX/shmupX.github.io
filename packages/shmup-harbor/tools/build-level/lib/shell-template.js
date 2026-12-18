@@ -300,10 +300,15 @@ function renderShell(opts) {
   const gameScripts = (opts.hasGamepad ? ["gamepad-compatibility-plugin.js"] : [])
     .concat(["lib/phaser.min.js", "game.bundle.js"])
     .concat(opts.hasExtract ? ["extract-mode.js"] : []);
-  const update = opts.appUpdate && opts.appUpdate.channel ? opts.appUpdate : null;
+  const update = opts.appUpdate && (opts.appUpdate.channel || opts.appUpdate.apkFeed)
+    ? opts.appUpdate
+    : null;
   const scriptTags = update
     ? "\n    <script>window.__APP_UPDATE__ = " + jsonLiteral({
-      channel: String(update.channel),
+      channel: update.channel ? String(update.channel) : null,
+      apkFeed: update.apkFeed ? String(update.apkFeed) : null,
+      appName: update.appName ? String(update.appName) : null,
+      builtAt: update.builtAt ? String(update.builtAt) : null,
       bundledVersion: String(update.bundledVersion || ""),
       bundledManifest: "app-update.json",
       scripts: gameScripts,
