@@ -19,9 +19,11 @@
 //
 // analyse(audioBuffer) does the listening once per track, off the stage's
 // hot path: a loudness curve, an onset curve, the tempo along the track and
-// one BPM and grid start for the whole thing.
+// one BPM and grid start for the whole thing, plus the drums (hits.js: each
+// kick, snare, hat and flash) and the beat grid they sit on best.
 
 import { eventName, round, uid } from "./project.js";
+import { bestGrid, listenHits } from "./hits.js";
 
 export const TRIGGER_KINDS = ["word", "bpm", "loud"];
 export const TRIGGER_LABEL = { word: "WORD", bpm: "BPM OVER", loud: "LOUD OVER" };
@@ -103,7 +105,11 @@ export function analyse(buf) {
   const whole = tempoOf(onset, 0, n);
   const bpm = whole.bpm;
   const tempo = tempoCurve(onset, n, bpm);
-  return { rate: RATE, duration: n / RATE, level, onset, bpm, offset: gridStart(onset, bpm), tempo };
+  // The drums, band by band (hits.js), and the beat grid they sit on best:
+  // the whole-track tempo above or the one the drums keep.
+  const hits = listenHits(buf);
+  const grid = bestGrid(hits, [bpm, hits.bpm]);
+  return { rate: RATE, duration: n / RATE, level, onset, bpm, offset: gridStart(onset, bpm), tempo, hits, grid };
 }
 
 /**
