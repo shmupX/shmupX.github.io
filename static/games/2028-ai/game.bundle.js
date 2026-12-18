@@ -6346,6 +6346,19 @@
   var CONTEST_BTN_KEY = "contestBtn";
   var CONTEST_BTN_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC8AAAAzCAYAAAAHM1FMAAACmklEQVR42u1ZO27jMBAd0TqAEKtXCreqjPQCXAVQAHfuAiSA4cpVyhSGbhDAleBigT3BAlvsAVKm8wlygeQGkrfwjkRTHP6sfIjVAIHAx5nnxyEzJMEgSZIDeGohAEBRFAAAUFUVjEajphPbVVV1AhGXffl4Kk6Gm8Sh32azOYrHhi+GyQ75kb6+jDuOl1dvSvzy6q3BsO3CY4Oj3lCcJl6MGMSLFAXLfFV9Kn4dD+plYsB8PpeSUziVISrOll/Vz85df0iq+3G0p8dneH0ZN386XFttzrVj9p+NfXWYTjxWHNZXBaDWsu3y0Fkcx434UDatT4/jjigRdzUZv+kyAQDIsux02eBIbCpBi/8i/XT9prMm8nTEx3Hs5/EAAGC9XjsdD1TbvMij2/4pfwoPfD6YMfDYBvFf9g+bpqm/4gEAVqsVAADUdQ2MtZOB7bquu1P2D5d9+XgqToabxKFfWZZtqSzL0puMY7JDfqS/f150HG9u35X4ze17g2HbhccGR72dywgvRgziRYqCZb6qPhW/joe8jPAHHxOcyhAVZ8uv6j/7PH8k3TdfnT3c7+Hh/qKTXQr/8MvIMft7Y18dpprJD7mMmGTKZHnoLIqiplyGrtPqajJ+XaZ5m06n7akyz/PDcrmE3W7nRY2fzWYwmUzaTYoxBlEU+XsZWSwWTscD1TYv8ui2f8qfwoM8z4fLyCD+fxIfDC8jw8uIuWGyGTXS72zSl5E/P7rL//ouUOLXd0GDYduFxwY/ES92ykwUKQqW+ar6TH5XxdNLqaQy9Klnm88ycaB8dk1miK9MvYi3yb5qeVAD5I1/Gelth1Vlqk8jX0ZsprXPZePKHSRJciiKArbbrRc1PssySNP0dIcdXkaGI/Eg/vvbXxdS9MtJ8eTYAAAAAElFTkSuQmCC";
   var contestAd = null;
+  var contestAskedDone = false;
+  // ?contest=1 opens the ad on the title once the board's contest is known,
+  // the way ?claim=1 opens the claim panel: a link straight to it.
+  function contestAsked() {
+    if (contestAskedDone || typeof location === "undefined") return false;
+    try {
+      if (new URLSearchParams(location.search).get("contest") !== "1") return false;
+    } catch (_e) {
+      return false;
+    }
+    contestAskedDone = true;
+    return true;
+  }
   function contestAdFacts() {
     const c = gameState.contest;
     const tz = c && c.timeZone || "America/Phoenix";
@@ -13057,6 +13070,7 @@
             this.howtoBtn.disableInteractive();
           }
         }
+        if (contestOn && !contestAd && contestAsked()) openContestAd(this);
       }
       var gp = pollGamepads();
       if (this.staffRollPanel && this.staffRollPanel.active && this.staffRollPanel.padInput) this.staffRollPanel.padInput(gp);
