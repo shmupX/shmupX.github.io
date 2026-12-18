@@ -39,6 +39,7 @@ interface Branded {
 async function brand(
   levelName: string,
   levelData: unknown,
+  override?: string,
 ): Promise<Branded> {
   const script = `
     const path = require("path");
@@ -46,9 +47,9 @@ async function brand(
     const { appTitleFor, rebrandConfigXml, rebrandManifestJson } =
       require(path.join(lib, "rebrand.js"));
     const { packageIdFor } = require(path.join(lib, "slug.js"));
-    const [levelName, levelData] = JSON.parse(process.argv[1]);
+    const [levelName, levelData, override] = JSON.parse(process.argv[1]);
     const scaffold = path.join(lib, "..", "scaffold");
-    const title = appTitleFor(levelName, levelData);
+    const title = appTitleFor(levelName, levelData, override);
     const packageId = packageIdFor(levelName);
     const xml = rebrandConfigXml(path.join(scaffold, "config.xml"), title, packageId);
     const m = rebrandManifestJson(path.join(scaffold, "manifest.json"), title);
@@ -62,7 +63,7 @@ async function brand(
     }));
   `;
   const out = await new Deno.Command("node", {
-    args: ["-e", script, JSON.stringify([levelName, levelData])],
+    args: ["-e", script, JSON.stringify([levelName, levelData, override])],
     stdout: "piped",
     stderr: "piped",
   }).output();
@@ -102,5 +103,22 @@ Deno.test({
   async fn() {
     const b = await brand("gs", { title: "R&D <2>" });
     assertEquals(b.name, "R&amp;D &lt;2&gt;");
+  },
+});
+
+Deno.test({
+  name: "--title names a second app of one level over the record's title",
+  ignore: !nodeAvailable,
+  async fn() {
+    // 2028-PS2 is foo under its own label (and, from the workflow, its own
+    // package id), so it installs beside 2019-PS2 and the foo app.
+    const b = await brand("foo", { name: "foo", title: "2028" }, " 2028-PS2 ");
+    assertEquals(b.title, "2028-PS2");
+    assertEquals(b.name, "2028-PS2");
+    assertEquals(b.manifest, { name: "2028-PS2", short_name: "2028-PS2" });
+    // The package id is still the level's unless --package-id says otherwise.
+    assertEquals(b.packageId, "com.easierbycode.foo");
+    // A blank --title falls back to the record's title.
+    assertEquals((await brand("foo", { title: "2028" }, "  ")).title, "2028");
   },
 });
