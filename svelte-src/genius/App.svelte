@@ -55,7 +55,7 @@
     },
     fight: {
       label: "Mortal Monday",
-      cam: { fx: 626, fy: 290, rx: -10, ry: 4, z: 800, y: 20 },
+      cam: { fx: 626, fy: 290, rx: -10, ry: 4, z: 800, y: -110 },
     },
     digi: {
       label: "Digi Daniel 2026",
