@@ -6780,6 +6780,7 @@
     var patterns = [
       function(i) { return key + "_idle" + i + ".gif"; },
       function(i) { return key + "_idle" + i + ".png"; },
+      function(i) { return key + "_idle" + i; },
       function(i) { return key + i + ".gif"; },
       function(i) { return key + i + ".png"; },
       function(i) { return key + "0" + i + ".gif"; },

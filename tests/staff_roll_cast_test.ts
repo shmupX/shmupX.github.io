@@ -311,3 +311,26 @@ Deno.test("Daltonius's walk takes turns: the laptop throw, a boss's death, then 
     assert(dal - pre >= 24 + 4, `Preslar meets the dying Daltonius at ${t.toFixed(2)} s`);
   }
 });
+
+Deno.test("every face, thrown thing and change the roll names is found on the sheet it lives on", async () => {
+  const f0 = bundle.indexOf("  function staffCharacterFrames");
+  const f1 = bundle.indexOf("\n  }\n", f0) + 4;
+  const frames = new Function(bundle.slice(f0, f1) + "\nreturn staffCharacterFrames;")() as (
+    atlas: { has: (k: string) => boolean },
+    key: string,
+  ) => string[];
+  const sheet = (path: string) =>
+    Deno.readTextFile(new URL(path, import.meta.url)).then((t) => {
+      const f = JSON.parse(t).frames;
+      const keys = new Set(Array.isArray(f) ? f.map((x: { filename: string }) => x.filename) : Object.keys(f));
+      return { has: (k: string) => keys.has(k) };
+    });
+  const gs = await sheet("../static/games/squad/play/assets/level_atlas.json");
+  const own = await sheet("../static/games/2028-ai/assets/game_asset.json");
+  assertEquals(frames(gs, "Daltonius"), ["Daltonius_idle0", "Daltonius_idle1"]);
+  assertEquals(frames(gs, "laptop"), ["laptop0", "laptop1"]);
+  assertEquals(frames(gs, "liuKangDragon").length, 10);
+  assertEquals(frames(gs, "geekBadge"), ["geekBadge_0"]);
+  assertEquals(frames(gs, "clevin"), ["clevin"]);
+  assertEquals(frames(own, "explosion").length, 7);
+});
