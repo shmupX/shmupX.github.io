@@ -7585,9 +7585,10 @@ disagree.
 `codemonkey.games/links/` makes short links: paste a URL, optionally pick the
 name, get `codemonkey.games/<name>`. They are for handing test links (cheats
 and all) to trusted testers, so each keeps only its name, where it goes and how
-many times it was opened. `go.codemonkey.games` opens the same page (a
-PAGE_SUBDOMAINS label), and `go.codemonkey.games/<name>` opens the same link,
-so links made there read `go.codemonkey.games/<name>`. Plain JavaScript, no build step
+many times it was opened. `link.codemonkey.games` opens the same page (a
+PAGE_SUBDOMAINS label), and `link.codemonkey.games/<name>` opens the same link,
+so links made there read `link.codemonkey.games/<name>`. `go` is wired the
+same way, but go.codemonkey.games does not reach the site (Dec 2026). Plain JavaScript, no build step
 (`static/links/index.html`); the API is `routes/api/links.ts` and the store is
 `lib/short-links.ts`.
 

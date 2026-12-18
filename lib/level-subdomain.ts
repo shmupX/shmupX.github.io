@@ -27,7 +27,7 @@
 //                                   MV Creator; ga and genius-avenue open
 //                                   Genius Avenue; third-party-licenses and
 //                                   opensource open the Third Party Notices;
-//                                   go opens Short links)
+//                                   link and go open Short links)
 //
 // Only the root is redirected. Every other path on a subdomain serves as the
 // apex does, which is what lets the redirect be relative: the game page and
@@ -179,10 +179,13 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   // /opensource are the same page by path (lib/static-indexes.ts).
   "third-party-licenses": "/license/",
   opensource: "/license/",
-  // Short links (static/links/): go.codemonkey.games opens the page that makes
-  // them, and go.codemonkey.games/<name> opens a link the way
+  // Short links (static/links/): link.codemonkey.games opens the page that
+  // makes them, and link.codemonkey.games/<name> opens a link the way
   // codemonkey.games/<name> does (main.ts), since every other path on a
-  // subdomain serves as the apex does.
+  // subdomain serves as the apex does. go is wired the same, but on Dec 17,
+  // 2026 go.codemonkey.games did not reach the site at all (every other label
+  // did), so link is the one in use.
+  link: "/links/",
   go: "/links/",
 };
 

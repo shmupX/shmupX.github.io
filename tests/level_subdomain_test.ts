@@ -707,9 +707,11 @@ Deno.test("third-party-licenses.codemonkey.games and opensource.codemonkey.games
   }
 });
 
-Deno.test("go.codemonkey.games opens Short links; other paths serve as the apex", () => {
-  assertEquals(subdomainTarget("go", KEYS), "/links/");
-  assertEquals(subdomainTarget("go", null), "/links/");
+Deno.test("link and go.codemonkey.games open Short links; other paths serve as the apex", () => {
+  for (const label of ["link", "go"]) {
+    assertEquals(subdomainTarget(label, KEYS), "/links/");
+    assertEquals(subdomainTarget(label, null), "/links/");
+  }
   assertEquals(
     subdomainRedirect(
       new Request("http://x/", { headers: { host: "go.codemonkey.games" } }),
