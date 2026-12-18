@@ -8,7 +8,11 @@ import {
   sitemapXml,
 } from "../lib/project-links.ts";
 import { NAME_RE, RESERVED_NAMES } from "../lib/short-links.ts";
-import { PATH_ALIASES, STATIC_INDEXES } from "../lib/static-indexes.ts";
+import {
+  dirIndexRedirect,
+  PATH_ALIASES,
+  STATIC_INDEXES,
+} from "../lib/static-indexes.ts";
 
 const get = (url: string, host?: string, method = "GET") =>
   new Request(url, { method, headers: host ? { host } : {} });
@@ -121,24 +125,21 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("link.codemonkey.games/shmupx-guide.mp4 "));
   assert(txt.includes("link.codemonkey.games/daltonius-video "));
   assert(txt.includes("link.codemonkey.games/daltonius/daltonius-boss-short.mp4 "));
-  assert(txt.includes("link.codemonkey.games/c2 "));
-  assert(txt.includes("https://easierbycode.com/mv/c2-music-video.mp4"));
+  assert(txt.includes("https://codemonkey.games/c2/"));
 });
 
-Deno.test("codemonkey.games/c2 and /C2 go to the C2 music video", () => {
-  for (const path of ["/c2", "/C2", "/c2/"]) {
-    for (const host of ["codemonkey.games", "link.codemonkey.games"]) {
-      const res = projectLinkResponse(
-        new Request(`https://${host}${path}`, { headers: { host } }),
-      );
-      assert(res, `${host}${path}`);
-      assertEquals(res.status, 302);
-      assertEquals(
-        res.headers.get("location"),
-        "https://easierbycode.com/mv/c2-music-video.mp4",
-      );
-    }
-  }
+Deno.test("codemonkey.games/c2 and /C2 open the C2 page, query kept", () => {
+  assertEquals(dirIndexRedirect("/c2?text=hi"), "/c2/?text=hi");
+  assertEquals(dirIndexRedirect("/C2?text=hi"), "/c2/?text=hi");
+  assertEquals(dirIndexRedirect("/C2/"), "/c2/");
+  assertEquals(
+    projectLinkResponse(
+      new Request("https://codemonkey.games/c2", {
+        headers: { host: "codemonkey.games" },
+      }),
+    ),
+    null,
+  );
 });
 
 Deno.test("the guide page, its video and the press kit are in the sitemap", () => {

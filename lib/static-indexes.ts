@@ -29,6 +29,10 @@ export const STATIC_INDEXES = [
   // Prize Claim Check: the host's half of a contest claim (the game's half is
   // PRIZE CLAIM in static/games/2028-ai/game.bundle.js).
   "/claim",
+  // C2 by Team Sleep, the arcade music video, with ?text= drawn into it
+  // (svelte-src/c2, lib/c2-page.ts). /C2 is the same page (PATH_ALIASES);
+  // mv.codemonkey.games/c2 is it too, as every subdomain path is.
+  "/c2",
   // 2028's commercial (svelte-src/commercial): the 27 s vertical spot, a
   // tap for sound, and the print ad under it.
   "/commercial",
@@ -129,6 +133,8 @@ export const STATIC_INDEXES = [
  * Bare and trailing-slash forms both, and the query rides along.
  */
 export const PATH_ALIASES: Readonly<Record<string, string>> = {
+  "/C2": "/c2/",
+  "/C2/": "/c2/",
   "/digi-daniel": "/digi-story/",
   "/digi-daniel/": "/digi-story/",
   "/digi-dan": "/digi-story/",

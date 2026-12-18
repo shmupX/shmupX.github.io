@@ -2,6 +2,7 @@ import { App, HttpError, staticFiles } from "fresh";
 import { define, type State } from "./utils.ts";
 import { injectLauncherMarker } from "./lib/launcher-inject.ts";
 import { dirIndexRedirect } from "./lib/static-indexes.ts";
+import { c2PageHtml, isC2Page } from "./lib/c2-page.ts";
 import { handleGamemakers } from "./lib/gamemakers.ts";
 import { apexRoot } from "./lib/apex-root.ts";
 import {
@@ -547,6 +548,24 @@ app.use(async (ctx) => {
   if (!file) return ctx.next();
   const res = await serveFile(ctx.req, file);
   return res.status === 404 ? ctx.next() : res;
+});
+
+// codemonkey.games/c2 (and mv.codemonkey.games/c2): the C2 music video page,
+// with the message from ?text= put in its title and link preview, so a
+// texted link previews with it (lib/c2-page.ts).
+app.use(async (ctx) => {
+  if (ctx.req.method !== "GET") return ctx.next();
+  const url = new URL(ctx.req.url);
+  if (!isC2Page(url.pathname) || !url.search) return ctx.next();
+  const res = await ctx.next();
+  const type = res.headers.get("content-type") ?? "";
+  if (res.status !== 200 || !type.includes("text/html")) return res;
+  const html = c2PageHtml(await res.text(), url.search);
+  const headers = new Headers(res.headers);
+  headers.delete("content-length");
+  headers.delete("etag");
+  headers.delete("last-modified");
+  return new Response(html, { status: 200, headers });
 });
 
 app.use(staticFiles());
