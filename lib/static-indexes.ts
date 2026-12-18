@@ -85,6 +85,10 @@ export const STATIC_INDEXES = [
   // (static/mv/magazine). Under /mv/magazine/ rather than an /ad/ path, since
   // ad blockers drop requests to /ad/ paths (as Evil Invaders' /magazine).
   "/mv/magazine",
+  // shmupX demo cartridge 2, Squirrel Nuts (Nora.Ai, courtesy of Nuance
+  // Labs): its page with the '90s TV spot and the Short. Beside /nora.txt,
+  // the voice chat the cartridge came from, which stays a file.
+  "/nora",
   "/pixel-composer",
   "/pixel-editor",
   // The 2028 contest prize: who wins, the CLAIM PRIZE steps and how the $100

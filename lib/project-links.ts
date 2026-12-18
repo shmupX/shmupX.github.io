@@ -72,6 +72,21 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "EVIL INVADERS '95 (same as evil-invaders-95)",
     group: "Games",
   },
+  // shmupX demo cartridge 2: Squirrel Nuts, created by Nora.Ai courtesy
+  // of Nuance Labs, with its '90s TV spot (static/nora). The apex root's
+  // ?demo=2 lands on the same page (lib/apex-root.ts).
+  {
+    name: "squirrel-nuts",
+    to: "/nora/",
+    title: "Squirrel Nuts, shmupX demo cartridge 2 (Nora.Ai, courtesy of Nuance Labs)",
+    group: "Games",
+  },
+  {
+    name: "demo-2",
+    to: "/nora/",
+    title: "shmupX demo cartridge 2 (same as squirrel-nuts)",
+    group: "Games",
+  },
   {
     name: "2019",
     to: "/games/2028-ai?level=2019-PS2",
@@ -185,9 +200,9 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     group: "Elsewhere",
   },
   {
-    name: "squirrel-nuts",
+    name: "squirrel-nuts-doc",
     to: "https://easierbycode.com/squirrel_nuts_game_design_doc.txt",
-    title: "SquirrelNuts, the shmupX cartridge's design doc (Nora.Ai)",
+    title: "Squirrel Nuts, the cartridge's design doc (Nora.Ai)",
     group: "Elsewhere",
   },
   {

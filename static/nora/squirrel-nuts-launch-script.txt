@@ -1,0 +1,74 @@
+SQUIRREL NUTS - shmupX cartridge launch ad
+Game design: Nora.Ai   |   Style: 90s game TV spot
+Source: squirrel_nuts_game_design_doc.txt + the Nora voice chat (static/nora.txt in shmupX)
+
+Hero:  SNIFF - the scruffy earth dog with the pine cones
+Boss:  SQUIRREL_NUTS - a furious space squirrel that rode in on an asteroid.
+       Red eyes, little teeth bared, tail puffed up to twice its size.
+Art:   Daniel's squirrel and acorn sprites; Sniff and the pine cones drawn for the ad.
+
+Two cuts from one script:
+  FULL  = 16:9 1920x1080, about 72 s (YouTube upload)
+  SHORT = 9:16 1080x1920, about 50 s (YouTube Short)
+VO = announcer voice-over, also shown as captions so it works muted.
+
+------------------------------------------------------------------
+SCENE 1  COLD OPEN                      FULL 0:00-0:04  SHORT 0:00-0:03
+PICTURE: TV static snaps to a flashing red-and-yellow warning card.
+ON SCREEN: "WARNING!"  /  "THIS CARTRIDGE IS NUTS"
+VO: "Warning! This cartridge... is nuts."
+SFX: static burst, alarm blips.
+
+SCENE 2  THE CRASH                      FULL 0:04-0:12  SHORT 0:03-0:08
+PICTURE: Night sky over a pine forest. An asteroid streaks across,
+         slams into the park. White flash, screen shake, smoke.
+ON SCREEN: "LAST NIGHT..."
+VO: "Last night, something crash-landed in the park."
+SFX: rising whoosh, big boom.
+
+SCENE 3  THE BOSS REVEAL                FULL 0:12-0:24  SHORT 0:08-0:16
+PICTURE: Two red eyes glow in the smoking crater. The squirrel rises
+         into a pulsing red glow. Callout arrows pop on beat.
+ON SCREEN: "RED EYES!"  "TEETH BARED!"  "TAIL PUFFED UP 2X!"
+VO: "Red eyes. Little teeth bared. And a tail puffed up to twice its size."
+SFX: heartbeat thump, hiss.
+
+SCENE 4  NAME SLAM                      FULL 0:24-0:28  SHORT 0:16-0:19
+PICTURE: Logo slams in with screen shake on a starburst.
+ON SCREEN: "SQUIRREL_NUTS"  "THE FURIOUS SPACE SQUIRREL"
+VO: "It's... Squirrel Nuts!"
+SFX: screech + crash cymbal.
+
+SCENE 5  THE HERO                       FULL 0:28-0:37  SHORT 0:19-0:25
+PICTURE: Sunny park. Sniff runs in, skids to a stop, juggles pine cones.
+ON SCREEN: "SNIFF!"  "ARMED WITH PINE CONES"
+VO: "But one scruffy dog isn't scared. Sniff! Armed with nothing but pine cones."
+SFX: bark, boing.
+
+SCENE 6  GAMEPLAY MONTAGE               FULL 0:37-0:55  SHORT 0:25-0:39
+PICTURE: Vertical shmup. Sniff at the bottom fires pine cones; the boss
+         at the top sprays acorn bullet patterns; hits flash, score climbs,
+         boss health bar drains. Fast cuts, zoom punches.
+ON SCREEN: "PINE CONE POWER!"  "DODGE THE ACORN STORM!"  "BOSS BATTLE!"
+           "POWER ACORN!" pickups fall toward Sniff.
+VO: "Fling pine cones! Dodge the acorn storm! And take down one furious
+     space squirrel... before it goes totally nuts!"
+SFX: shots, hits, explosions.
+
+SCENE 7  FEATURE BLITZ                  FULL 0:55-1:02  SHORT 0:39-0:43
+PICTURE: Rapid zoom cards on a checkerboard.
+ON SCREEN: "ARCADE SHMUP ACTION"  "1 FURIOUS SPACE SQUIRREL"
+           "DESIGNED BY NORA.AI"
+VO: "Arcade shoot-em-up action. Dreamed up by Nora dot A I."
+
+SCENE 8  CARTRIDGE + TAG                FULL 1:02-1:12  SHORT 0:43-0:50
+PICTURE: The SQUIRREL NUTS cartridge zooms in, label facing camera,
+         sparkle. Logo and URL.
+ON SCREEN: "SQUIRREL NUTS"  "A shmupX CARTRIDGE"  "codemonkey.games"
+           (full cut also: "GAME DESIGN BY NORA.AI")
+VO: "Squirrel Nuts. Only on shmup X. Get it... before it gets you!"
+SFX: final stinger, squirrel chitter.
+------------------------------------------------------------------
+Music: original chiptune made for this ad (no samples).
+Voice: synthetic announcer voice (flite), pitched down.
+Art: original pixel art made for this ad.

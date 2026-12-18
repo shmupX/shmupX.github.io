@@ -82,7 +82,7 @@ Deno.test("the visitor's query rides along and wins", () => {
 
 Deno.test("an outside link goes there whatever the host", () => {
   const res = projectLinkResponse(
-    get("https://codemonkey.games/squirrel-nuts", "codemonkey.games"),
+    get("https://codemonkey.games/squirrel-nuts-doc", "codemonkey.games"),
   );
   assertEquals(
     res?.headers.get("location"),
