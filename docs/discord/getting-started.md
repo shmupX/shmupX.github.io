@@ -7,7 +7,7 @@
 
 **Play now**
 • **Browser (any phone, tablet or computer):** https://foo.codemonkey.games
-• **Android:** the 2028 app (ask in #general for the current link)
+• **Android:** the 2028 app, https://codemonkey.games/android
 • **iPhone:** use the browser link until Sh'M↑ Maker hits the App Store on **Jan 23, 2027**
 
 **Make your own**

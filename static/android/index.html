@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>2028 for Android · codemonkey.games</title>
+  <meta name="description" content="Download 2028 for Android and install it in a minute.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:title" content="2028 for Android">
+  <meta property="og:description" content="Download the 2028 APK and install it in a minute.">
+  <!-- The public Android download: the stable address docs and the Discord
+       point at (codemonkey.games/android, also /apk). The button
+       goes to foo.apk on the foo-builds prerelease, which
+       .github/workflows/level-release.yml rebuilds under the same name, so
+       this link never goes stale. No framework. -->
+  <link rel="stylesheet" href="/fonts/launcher.css">
+  <link rel="stylesheet" href="/house-style.css">
+  <style>
+    :root { color-scheme: dark; --gold: #ffd24a; --gold-dim: #ffd24a99; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); }
+    body { color: var(--ink); font: 15px/1.6 var(--font-mono); }
+    .wrap { max-width: 620px; margin: 0 auto; padding-block: max(28px, env(safe-area-inset-top)) max(64px, env(safe-area-inset-bottom)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 24px; }
+    h1, h2, p { margin: 0; }
+    a { color: var(--gold); }
+    .eyebrow { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink-dim); }
+    .eyebrow a { color: inherit; }
+    .mark { font: 900 clamp(34px, 12vw, 64px)/1.05 var(--font-mono); letter-spacing: .04em; color: #fff; text-shadow: 3px 3px 0 #c0392b, 0 0 18px rgba(255, 210, 74, .35); }
+    .sub { font-size: clamp(15px, 4.2vw, 20px); color: var(--ink-hi); }
+    h2 { font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+    section { display: grid; gap: 12px; border: 1px solid var(--gold-dim); background: linear-gradient(180deg, rgba(255, 210, 74, .06), transparent 60%), #07070a; padding: 18px 16px; }
+    ol, ul { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+    li::marker { color: var(--gold); }
+    .dim { color: var(--ink-dim); font-size: 13px; }
+    .ui { font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: #1b1b22; border: 1px solid #444; padding: 1px 6px; white-space: nowrap; }
+    .play { display: block; text-align: center; font: 800 16px var(--font-display); letter-spacing: .14em; text-transform: uppercase; text-decoration: none; color: #0e0e02; background: var(--gold); padding: 16px 12px; box-shadow: 0 0 18px rgba(255, 210, 74, .45); }
+    .alt { display: block; text-align: center; font: 700 13px var(--font-display); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; color: var(--gold); border: 1px solid var(--gold-dim); padding: 12px; }
+    footer { font-size: 12px; color: var(--ink-dim); text-align: center; }
+    :focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header style="display:grid;gap:12px">
+    <div class="eyebrow"><a href="/launcher">codemonkey.games</a> · 2028 · Android</div>
+    <h1 class="mark">2028</h1>
+    <p class="sub">The shmup you can play, mod and build levels for, as an Android app.</p>
+  </header>
+
+  <a class="play" id="download" href="https://github.com/shmupX/shmupX.github.io/releases/download/foo-builds/foo.apk" download>Download for Android</a>
+  <p class="dim" style="text-align:center;margin-top:-12px">foo.apk · about 45 MB</p>
+
+  <section>
+    <h2>Install it</h2>
+    <ol>
+      <li>Tap <span class="ui">Download for Android</span> and open <b>foo.apk</b> when it finishes.</li>
+      <li>If Android says your browser can't install apps, tap <span class="ui">Settings</span>, turn on <b>Allow from this source</b>, and go back.</li>
+      <li>Tap <span class="ui">Install</span>, then <span class="ui">Open</span>.</li>
+    </ol>
+    <p class="dim">The app isn't on Google Play yet, so Android asks this once. It's the same game as foo.codemonkey.games.</p>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <ul>
+      <li><b>It plays offline.</b> The whole game is in the app.</li>
+      <li><b>New builds come often</b> while 2028 is in beta. This page always has the newest one, and the Discord's #changelog says what changed.</li>
+      <li><b>Contest runs count.</b> The app is one of the two places runs count for the <a href="/contest/">$100 contest</a>.</li>
+    </ul>
+  </section>
+
+  <a class="alt" href="https://foo.codemonkey.games">No Android? Play in the browser</a>
+
+  <footer>Bugs and questions: the 2028 Discord, #bug-reports and #faq.</footer>
+</main>
+</body>
+</html>

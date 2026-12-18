@@ -10,7 +10,7 @@ A vertical shmup made with shmupX, a game maker that runs in the browser. You ca
 Yes, it's free, and no, you don't need an account to play or to use the editor.
 
 **Where do I play?**
-https://foo.codemonkey.games in any browser, or the Android app. On iPhone, use the browser link until the App Store release on **Jan 23, 2027**.
+https://foo.codemonkey.games in any browser, or the Android app from https://codemonkey.games/android. On iPhone, use the browser link until the App Store release on **Jan 23, 2027**.
 
 **When does it come out?**
 • **Jan 7, 2027 (RC0):** the game maker plus the 2028 demo game.

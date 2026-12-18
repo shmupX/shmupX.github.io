@@ -26,6 +26,9 @@
 export const STATIC_INDEXES = [
   // The alien story: Digi Daniel's tap-through story of 256x480 pixel frames.
   "/alien-story",
+  // 2028 for Android: the public APK download (foo.apk on the foo-builds
+  // release). /apk is the same page (PATH_ALIASES).
+  "/android",
   // Prize Claim Check: the host's half of a contest claim (the game's half is
   // PRIZE CLAIM in static/games/2028-ai/game.bundle.js).
   "/claim",
@@ -133,6 +136,8 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/digi-dj/": "/digi-story/",
   "/daniel-digi": "/digi-story/",
   "/daniel-digi/": "/digi-story/",
+  "/apk": "/android/",
+  "/apk/": "/android/",
   "/ga": "/genius/",
   "/ga/": "/genius/",
   "/genius-avenue": "/genius/",
