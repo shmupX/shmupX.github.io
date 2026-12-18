@@ -29,6 +29,11 @@
 //                     tells two uploads of the same version apart by.
 //   --out <dir>       Override build root (default: <cmg>/build/<slug>)
 //   --package-id <id> Override package id (default: com.easierbycode.<slug>)
+//   --title <label>   What the phone's launcher calls the app, over the
+//                     record's title and the level name. With --package-id it
+//                     makes a second app of one level (2028-PS2 from foo)
+//                     that installs beside the first; the level, its
+//                     leaderboard and the slug stay the level's.
 //   --skip-bgm        Skip custom BGM downloads
 //   --win-target <t>  Windows electron-builder target: portable (default,
 //                     one self-contained .exe), nsis, zip or dir.
@@ -163,6 +168,7 @@ function parseArgs(argv) {
     "entry",
     "pad",
     "update-channel",
+    "title",
   ]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -189,7 +195,7 @@ async function main() {
       "Usage: node tools/build-level <levelName> " +
         "<android|ios|linux|windows|mac|desktop|all> " +
         "[--stage-only] [--project-only] [--out DIR] [--package-id ID] " +
-        "[--build-number N] [--skip-bgm] " +
+        "[--title LABEL] [--build-number N] [--skip-bgm] " +
         "[--win-target portable|nsis|zip|dir] [--win-arch x64|arm64|ia32] " +
         "[--mac-target dmg|zip|dir] [--mac-arch x64|arm64|universal] " +
         "[--linux-arch x64|arm64|armv7l] [--level-file PATH]",
@@ -344,7 +350,7 @@ async function main() {
 
   // What the phone's launcher calls the app. The slug and package id above
   // stay the build name's whatever the record's title says.
-  const appTitle = appTitleFor(levelName, levelData);
+  const appTitle = appTitleFor(levelName, levelData, args.flags.title);
   if (appTitle !== levelName) console.log("  app title: " + appTitle);
 
   // 2. Stage www

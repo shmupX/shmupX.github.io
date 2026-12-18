@@ -26,8 +26,14 @@
 # not through Google Play, and a later debug build from another machine needs
 # the old one removed first. Its app id is com.easierbycode.<level>, so it
 # sits beside the PsyOps.ai app instead of replacing it.
+#
+# A run can also make a second app of one level: `title` is the name the
+# phone shows and `package_id` its own app id, so it installs beside the
+# level's own app. 2028-PS2 is foo built that way (title 2028-PS2, package id
+# com.easierbycode.a2028ps2), to sit next to 2019-PS2. Its files and its
+# prerelease are named after the title: 2028-PS2.apk on 2028-PS2-builds.
 name: level-release
-run-name: "Builds · ${{ inputs.level || 'foo' }}"
+run-name: "Builds · ${{ inputs.title || inputs.level || 'foo' }}"
 
 on:
   pull_request:
@@ -40,6 +46,16 @@ on:
         required: true
         default: foo
         type: string
+      title:
+        description: The app's name on the phone, for a second app of this level (e.g. 2028-PS2). Blank keeps the level's.
+        required: false
+        default: ""
+        type: string
+      package_id:
+        description: Its own app id, so it installs beside the level's app (e.g. com.easierbycode.a2028ps2). Blank keeps com.easierbycode.<level>.
+        required: false
+        default: ""
+        type: string
       god_mode:
         description: Bake god mode on (a test build; its runs never reach the leaderboard).
         required: false
@@ -49,6 +65,10 @@ on:
 env:
   LEVEL: ${{ inputs.level || 'foo' }}
   GOD_FLAG: ${{ inputs.god_mode && '--god' || '--no-god' }}
+  APP_TITLE: ${{ inputs.title || '' }}
+  APP_ID: ${{ inputs.package_id || '' }}
+  # What the files and the prerelease are called: the title when there is one.
+  OUT_NAME: ${{ inputs.title || inputs.level || 'foo' }}
   UPDATE_CHANNEL: https://codemonkey.games/app-updates/2028-ai/manifest.json
 
 jobs:
@@ -63,11 +83,13 @@ jobs:
       - name: Stage the offline web build
         run: |
           set -euo pipefail
-          node packages/shmup-harbor/tools/build-level "$LEVEL" linux --stage-only "$GOD_FLAG" --out build/rel/web
+          brand=()
+          [ -n "$APP_TITLE" ] && brand+=(--title "$APP_TITLE")
+          node packages/shmup-harbor/tools/build-level "$LEVEL" linux --stage-only "$GOD_FLAG" "${brand[@]}" --out build/rel/web
           www=build/rel/web/www
           [ -f "$www/index.html" ] || cp "$www/phaser-game.html" "$www/index.html"
           mkdir -p out
-          (cd "$www" && zip -qr "$GITHUB_WORKSPACE/out/$LEVEL-web.zip" .)
+          (cd "$www" && zip -qr "$GITHUB_WORKSPACE/out/$OUT_NAME-web.zip" .)
           ls -lh out
           echo "bgm files: $(ls "$www/assets/custom-bgm" 2>/dev/null | wc -l)"
       - uses: actions/upload-artifact@v4
@@ -105,12 +127,15 @@ jobs:
         run: |
           set -euo pipefail
           export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          node packages/shmup-harbor/tools/build-level "$LEVEL" android "$GOD_FLAG" \
+          brand=()
+          [ -n "$APP_TITLE" ] && brand+=(--title "$APP_TITLE")
+          [ -n "$APP_ID" ] && brand+=(--package-id "$APP_ID")
+          node packages/shmup-harbor/tools/build-level "$LEVEL" android "$GOD_FLAG" "${brand[@]}" \
             --update-channel "$UPDATE_CHANNEL" --out build/rel/android
           mkdir -p out
           apk=$(find build/rel/android/dist -name '*.apk' ! -name '._*' | head -1)
           [ -n "$apk" ] || { echo "::error title=APK::no APK came out of the build"; exit 1; }
-          cp "$apk" "out/$LEVEL.apk"
+          cp "$apk" "out/$OUT_NAME.apk"
           ls -lh out
       - name: Is the update channel reachable from an app?
         # Only a warning: the deploy of this commit may still be on its way,
@@ -148,12 +173,12 @@ jobs:
       - name: Attach to the <level>-builds prerelease
         run: |
           set -euo pipefail
-          tag="$LEVEL-builds"
+          tag="$OUT_NAME-builds"
           ls -lh files
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --prerelease --target "$TARGET" \
-              --title "$LEVEL: APK and offline web build" \
-              --notes "Test builds of $LEVEL, rebuilt by the level-release workflow. $LEVEL.apk is a debug build to sideload on Android. $LEVEL-web.zip plays offline: unzip and open index.html from a local web server."
+              --title "$OUT_NAME: APK and offline web build" \
+              --notes "Test builds of $OUT_NAME, rebuilt by the level-release workflow. $OUT_NAME.apk is a debug build to sideload on Android. $OUT_NAME-web.zip plays offline: unzip and open index.html from a local web server."
           fi
           gh release upload "$tag" files/* --clobber
           gh release view "$tag" --json assets --jq '.assets[] | "\(.name) \(.size) \(.url)"'
