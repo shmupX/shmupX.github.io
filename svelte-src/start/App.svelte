@@ -676,8 +676,9 @@
     color: var(--select);
   }
   .sprite-pin {
-    transform: rotate(90deg);
     display: inline-flex;
+    margin-left: 6px;
+    vertical-align: middle;
   }
   .pads {
     display: flex;
@@ -1070,9 +1071,6 @@
     gap: 6px;
     font: 700 13px var(--font-display), system-ui;
     color: var(--accent);
-  }
-  .out :global(.sprite) {
-    transform: rotate(90deg);
   }
   .twin {
     display: grid;
