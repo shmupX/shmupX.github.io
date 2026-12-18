@@ -76,6 +76,9 @@ export const STATIC_INDEXES = [
   "/mv",
   "/pixel-composer",
   "/pixel-editor",
+  // The 2028 contest prize: who wins, the CLAIM PRIZE steps and how the $100
+  // Discord gift card is redeemed (no real code on it).
+  "/redeem",
   // The new-player flipbook: shmupX in eight pictures (svelte-src/start).
   // /welcome and /guide are the same page (PATH_ALIASES).
   "/start",

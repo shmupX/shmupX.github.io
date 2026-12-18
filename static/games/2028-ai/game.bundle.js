@@ -6134,6 +6134,7 @@
   var claimPanel = null;
   var claimAskedDone = false;
   var CLAIM_GOLD = "#ffd24a";
+  var CLAIM_GUIDE_URL = "https://codemonkey.games/redeem/";
   function claimQr() {
     if (!claimQr.lib) {
       claimQr.lib = (function() {
@@ -6205,6 +6206,18 @@
     box.appendChild(idLine);
     const status = claimEl("div", "color:#fff;", claimStatusText());
     box.appendChild(status);
+    // The player's guide to the prize (static/redeem/index.html): who wins,
+    // these steps and how the gift card is redeemed. Absolute, so the apps
+    // open it in the phone's browser too (openExternalUrl).
+    const guide = claimEl("a", "color:" + CLAIM_GOLD + ";font-size:13px;letter-spacing:.06em;", "HOW THE PRIZE IS REDEEMED \u25B8");
+    guide.href = CLAIM_GUIDE_URL;
+    guide.target = "_blank";
+    guide.rel = "noopener";
+    guide.addEventListener("click", (e) => {
+      e.preventDefault();
+      openExternalUrl(CLAIM_GUIDE_URL);
+    });
+    box.appendChild(guide);
     const field = (label, placeholder, max) => {
       const l = claimEl("label", "display:grid;gap:4px;font-size:12px;letter-spacing:.08em;color:#ccc;", label);
       const input = claimEl("input", "font:16px Arial,sans-serif;padding:10px;border:1px solid #666;background:#111;color:#fff;");

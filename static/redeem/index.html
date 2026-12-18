@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>$100 Prize Redemption · 2028 contest · codemonkey.games</title>
+  <meta name="description" content="How the winner of the 2028 $100 high score contest claims the prize and redeems the $100 Discord gift card.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:title" content="2028 contest: $100 Discord gift card, redemption instructions">
+  <meta property="og:description" content="Top of foo's WORLD BEST board at the end of 2026 wins. Claim it in the game, then redeem the code in Discord.">
+  <!-- The player's guide to the 2028 contest prize: who wins, how the
+       winner claims it in the game (the CLAIM PRIZE panel in
+       static/games/2028-ai/game.bundle.js, checked by the host at /claim/),
+       and how a $100 Discord gift card code is redeemed. Every picture is
+       an inline SVG drawn for this page; no real gift code appears here.
+       The Discord steps follow Discord's own gift card announcement
+       (discord.com/blog/discord-gift-cards-the-easiest-holiday-gift-on-your-list).
+       No framework, like /claim/. -->
+  <link rel="stylesheet" href="/fonts/launcher.css">
+  <link rel="stylesheet" href="/house-style.css">
+  <style>
+    :root { color-scheme: dark; --gold: #ffd24a; --gold-dim: #ffd24a99; --blurple: #8f7bff; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); }
+    body { color: var(--ink); font: 15px/1.6 var(--font-mono); }
+    .wrap { max-width: 680px; margin: 0 auto; padding-block: max(28px, env(safe-area-inset-top)) max(64px, env(safe-area-inset-bottom)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+    h1, h2 { margin: 0; }
+    p { margin: 0; }
+    a { color: var(--gold); }
+    .eyebrow { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink-dim); }
+    .eyebrow a { color: inherit; }
+    .mark { font: 900 clamp(30px, 10vw, 58px)/1.05 var(--font-mono); letter-spacing: .04em; color: #fff; text-shadow: 3px 3px 0 #c0392b, 0 0 18px rgba(255, 210, 74, .35); overflow-wrap: anywhere; }
+    .sub { font: 400 clamp(15px, 4.2vw, 22px)/1.35 var(--font-mono); color: var(--ink-hi); }
+    h2 { font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); display: flex; gap: 10px; align-items: baseline; }
+    h2 .n { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--gold); color: var(--gold); font-size: 14px; }
+    section { display: grid; gap: 14px; border: 1px solid var(--gold-dim); background: linear-gradient(180deg, rgba(255, 210, 74, .06), transparent 60%), #07070a; padding: 18px 16px; }
+    ol, ul { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+    li::marker { color: var(--gold); }
+    .dim { color: var(--ink-dim); }
+    .ui { font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: #1b1b22; border: 1px solid #444; padding: 1px 6px; white-space: nowrap; }
+    figure { margin: 0; display: grid; gap: 6px; }
+    figure svg { display: block; width: 100%; height: auto; }
+    figcaption { font-size: 12px; color: var(--ink-dim); text-align: center; }
+    .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
+    .facts dt { color: var(--ink-dim); text-transform: uppercase; font-size: 12px; letter-spacing: .1em; padding-top: 3px; }
+    .facts dd { margin: 0; }
+    .note { border-left: 3px solid var(--gold); padding: 6px 0 6px 12px; }
+    .play { display: block; text-align: center; font: 800 15px var(--font-display); letter-spacing: .14em; text-transform: uppercase; text-decoration: none; color: #0e0e02; background: var(--gold); padding: 14px 12px; box-shadow: 0 0 18px rgba(255, 210, 74, .45); }
+    footer { font-size: 12px; color: var(--ink-dim); display: grid; gap: 6px; text-align: center; }
+    :focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header style="display:grid;gap:12px">
+    <div class="eyebrow"><a href="/launcher">codemonkey.games</a> · 2028 · $100 contest</div>
+    <h1 class="mark" aria-label="President Evil">PЯΣ$†dεИt Σv†Ɫ</h1>
+    <p class="sub">Discord · $100 Gift Card · Redemption instructions</p>
+  </header>
+
+  <figure>
+    <svg viewBox="0 0 640 380" role="img" aria-labelledby="card-t">
+      <title id="card-t">The prize: a $100 Discord gift card for the 2028 contest winner</title>
+      <defs>
+        <linearGradient id="cardbg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#2a1d5c"/>
+          <stop offset=".55" stop-color="#140b33"/>
+          <stop offset="1" stop-color="#05030f"/>
+        </linearGradient>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff3b0"/>
+          <stop offset=".5" stop-color="#ffd24a"/>
+          <stop offset="1" stop-color="#c98a00"/>
+        </linearGradient>
+        <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+          <rect width="4" height="2" fill="#ffffff" opacity=".035"/>
+        </pattern>
+        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="8"/>
+        </filter>
+      </defs>
+      <rect x="70" y="40" width="500" height="300" rx="26" fill="#ffd24a" opacity=".35" filter="url(#glow)"/>
+      <rect x="70" y="40" width="500" height="300" rx="26" fill="url(#cardbg)" stroke="#ffd24a" stroke-width="3"/>
+      <rect x="70" y="40" width="500" height="300" rx="26" fill="url(#scan)"/>
+      <!-- pixel stars -->
+      <g fill="#fff">
+        <rect x="120" y="86" width="4" height="4"/><rect x="498" y="78" width="4" height="4"/>
+        <rect x="530" y="150" width="3" height="3"/><rect x="160" y="290" width="3" height="3"/>
+        <rect x="448" y="300" width="4" height="4"/><rect x="300" y="70" width="3" height="3"/>
+      </g>
+      <!-- a pixel trophy -->
+      <g transform="translate(468 196)" fill="url(#gold)">
+        <rect x="8" y="0" width="56" height="10"/><rect x="12" y="10" width="48" height="26"/>
+        <rect x="0" y="6" width="10" height="20"/><rect x="62" y="6" width="10" height="20"/>
+        <rect x="20" y="36" width="32" height="8"/><rect x="30" y="44" width="12" height="14"/>
+        <rect x="18" y="58" width="36" height="10"/>
+      </g>
+      <text x="104" y="98" fill="#ffd24a" font-family="Orbitron, Arial Black, sans-serif" font-weight="900" font-size="20" letter-spacing="4">2028 · CONTEST PRIZE</text>
+      <text x="100" y="214" fill="url(#gold)" stroke="#000" stroke-width="2" paint-order="stroke" font-family="Orbitron, Arial Black, sans-serif" font-weight="900" font-size="112" letter-spacing="2">$100</text>
+      <text x="106" y="262" fill="#ffffff" font-family="Orbitron, Arial Black, sans-serif" font-weight="800" font-size="25" letter-spacing="5">DISCORD GIFT CARD</text>
+      <text x="106" y="304" fill="#b9b2e8" font-family="Share Tech Mono, monospace" font-size="17" letter-spacing="2">CODE: XXXX-XXXX-XXXX-XXXX</text>
+    </svg>
+    <figcaption>Drawn for this page. The real code reaches the winner only.</figcaption>
+  </figure>
+
+  <section aria-labelledby="who">
+    <h2 id="who">Who wins</h2>
+    <dl class="facts">
+      <dt>Prize</dt><dd>One $100 Discord gift card</dd>
+      <dt>Winner</dt><dd>Top of foo's all-time board (WORLD BEST) when the contest ends</dd>
+      <dt>Window</dt><dd>Dec 17, 2026 12:00 AM to Jan 1, 2027 12:00 AM, Arizona time. Only runs played in that window count.</dd>
+      <dt>Play at</dt><dd><a href="https://foo.codemonkey.games">foo.codemonkey.games</a> or the Android app</dd>
+    </dl>
+    <p class="dim">Runs played with God Mode or BFG (max weapons) never go on the board. Full rules: <a href="https://github.com/shmupX/shmupX.github.io#100-contest">$100 contest details</a>.</p>
+  </section>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1"><span class="n">1</span>Claim it in the game</h2>
+    <p>The board remembers which device set the WORLD BEST. On that device, the title screen shows a <span class="ui">🏆 Claim prize</span> button.</p>
+    <ol>
+      <li>codemonkey.games sends the winner a claim code.</li>
+      <li>Tap <span class="ui">🏆 Claim prize</span>, type the code, and put your <b>Discord name</b> in <span class="ui">Pay me at</span>, so the gift card reaches you.</li>
+      <li>Tap <span class="ui">Make my claim</span>. Send a screenshot of the QR, or the link, to codemonkey.games on Discord.</li>
+      <li>When your claim is checked, you get a short code back. If it matches the gold code on your screen, your claim reached the right person.</li>
+    </ol>
+    <figure>
+      <svg viewBox="0 0 640 420" role="img" aria-labelledby="claim-t">
+        <title id="claim-t">The game's PRIZE CLAIM panel: a claim code field, a Discord name field and the MAKE MY CLAIM button</title>
+        <rect width="640" height="420" fill="#000"/>
+        <rect x="150" y="18" width="340" height="384" rx="22" fill="#050505" stroke="#333" stroke-width="3"/>
+        <text x="174" y="66" fill="#ffd24a" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="20" letter-spacing="3">PRIZE CLAIM</text>
+        <rect x="392" y="46" width="76" height="28" fill="none" stroke="#777"/>
+        <text x="430" y="65" fill="#fff" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="12" letter-spacing="1">CLOSE</text>
+        <text x="174" y="100" fill="#ccc" font-family="Share Tech Mono, monospace" font-size="13" letter-spacing="1">THIS DEVICE  ABCD-1234</text>
+        <text x="174" y="140" fill="#ccc" font-family="Arial, sans-serif" font-size="11" letter-spacing="1">CODE FROM CODEMONKEY.GAMES</text>
+        <rect x="174" y="148" width="292" height="38" fill="#111" stroke="#666"/>
+        <text x="186" y="173" fill="#fff" font-family="Share Tech Mono, monospace" font-size="16">XXXX-XXXX</text>
+        <text x="174" y="214" fill="#ccc" font-family="Arial, sans-serif" font-size="11" letter-spacing="1">PAY ME AT (CASH APP $TAG OR DISCORD NAME)</text>
+        <rect x="174" y="222" width="292" height="38" fill="#111" stroke="#ffd24a" stroke-width="2"/>
+        <text x="186" y="247" fill="#fff" font-family="Share Tech Mono, monospace" font-size="16">yourname</text>
+        <rect x="174" y="280" width="292" height="44" fill="#ffd24a"/>
+        <text x="320" y="308" fill="#000" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="15" letter-spacing="2">MAKE MY CLAIM</text>
+        <!-- a QR-ish block -->
+        <g fill="#fff" transform="translate(296 340)">
+          <rect width="48" height="48" fill="#fff"/>
+          <rect x="4" y="4" width="14" height="14" fill="#000"/><rect x="30" y="4" width="14" height="14" fill="#000"/>
+          <rect x="4" y="30" width="14" height="14" fill="#000"/><rect x="24" y="24" width="6" height="6" fill="#000"/>
+          <rect x="34" y="34" width="6" height="6" fill="#000"/><rect x="22" y="38" width="6" height="6" fill="#000"/>
+        </g>
+        <!-- pointer to the Discord name field -->
+        <path d="M 520 241 L 474 241" stroke="#ffd24a" stroke-width="3" marker-end="url(#arr)"/>
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#ffd24a"/></marker></defs>
+        <text x="526" y="236" fill="#ffd24a" font-family="Share Tech Mono, monospace" font-size="14">your</text>
+        <text x="526" y="254" fill="#ffd24a" font-family="Share Tech Mono, monospace" font-size="14">Discord</text>
+      </svg>
+      <figcaption>The game's PRIZE CLAIM panel, drawn. Codes here are examples.</figcaption>
+    </figure>
+    <p class="note dim">Keep the game installed, with its data, until the prize is in your hands: the device's ID lives in that browser or app.</p>
+  </section>
+
+  <section aria-labelledby="s2">
+    <h2 id="s2"><span class="n">2</span>Get your gift card code</h2>
+    <p>Once your claim checks out, codemonkey.games sends you the $100 Discord gift card code. Keep it private: anyone who has the code can redeem it.</p>
+  </section>
+
+  <section aria-labelledby="s3">
+    <h2 id="s3"><span class="n">3</span>Redeem it in Discord</h2>
+    <ol>
+      <li>In any web browser, go to <b>discord.com/redeem</b>.</li>
+      <li>Sign in to the Discord account you want the $100 on. Check it's the right one: a balance can't be moved to another account once it's redeemed.</li>
+      <li>Type the code exactly as you got it, then follow the prompts.</li>
+    </ol>
+    <p class="dim">In the Discord desktop app you can also redeem it under <span class="ui">User Settings</span> › <span class="ui">Billing</span> › <span class="ui">Payment Methods</span>.</p>
+    <figure>
+      <svg viewBox="0 0 640 400" role="img" aria-labelledby="redeem-t">
+        <title id="redeem-t">A browser at discord.com/redeem showing a Redeem Gift Card box with a Code field</title>
+        <rect width="640" height="400" rx="14" fill="#1e1f24"/>
+        <rect width="640" height="44" rx="14" fill="#2b2d33"/>
+        <rect y="30" width="640" height="14" fill="#2b2d33"/>
+        <circle cx="24" cy="22" r="6" fill="#ff5f57"/><circle cx="44" cy="22" r="6" fill="#febc2e"/><circle cx="64" cy="22" r="6" fill="#28c840"/>
+        <rect x="92" y="11" width="456" height="22" rx="11" fill="#17181c"/>
+        <text x="110" y="27" fill="#c9cbd1" font-family="Share Tech Mono, monospace" font-size="14">discord.com/redeem</text>
+        <!-- dimmed app behind -->
+        <g opacity=".35">
+          <rect x="0" y="44" width="64" height="356" fill="#18191d"/>
+          <circle cx="32" cy="80" r="18" fill="#3a3c44"/><circle cx="32" cy="128" r="18" fill="#3a3c44"/><circle cx="32" cy="176" r="18" fill="#3a3c44"/>
+          <rect x="84" y="70" width="180" height="12" rx="6" fill="#3a3c44"/><rect x="84" y="96" width="140" height="12" rx="6" fill="#3a3c44"/>
+        </g>
+        <rect x="64" y="44" width="576" height="356" fill="#000" opacity=".45"/>
+        <!-- the dialog -->
+        <rect x="150" y="92" width="380" height="250" rx="12" fill="#2b2d33" stroke="#3f4148"/>
+        <text x="176" y="134" fill="#fff" font-family="Arial, sans-serif" font-weight="700" font-size="20">Redeem Gift Card</text>
+        <path d="M 496 116 L 510 130 M 510 116 L 496 130" stroke="#b5bac1" stroke-width="2.5" stroke-linecap="round"/>
+        <g transform="translate(176 148)">
+          <rect width="20" height="13" fill="#fff"/>
+          <rect y="0" width="20" height="2" fill="#b22234"/><rect y="4" width="20" height="2" fill="#b22234"/><rect y="8" width="20" height="2" fill="#b22234"/><rect y="12" width="20" height="1" fill="#b22234"/>
+          <rect width="9" height="7" fill="#3c3b6e"/>
+        </g>
+        <text x="204" y="160" fill="#b5bac1" font-family="Arial, sans-serif" font-size="14">United States</text>
+        <text x="176" y="202" fill="#dbdee1" font-family="Arial, sans-serif" font-weight="700" font-size="15">Code</text>
+        <rect x="176" y="212" width="328" height="44" rx="6" fill="#1e1f22" stroke="#ffd24a" stroke-width="2"/>
+        <text x="190" y="240" fill="#8c8f96" font-family="Share Tech Mono, monospace" font-size="17">XXXX-XXXX-XXXX-XXXX</text>
+        <rect x="370" y="280" width="134" height="40" rx="6" fill="#8f7bff"/>
+        <text x="437" y="305" fill="#fff" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="15">Redeem</text>
+        <text x="176" y="305" fill="#ffd24a" font-family="Share Tech Mono, monospace" font-size="13">type it exactly</text>
+      </svg>
+      <figcaption>Drawn after Discord's Redeem Gift Card box. Your code goes in the Code field.</figcaption>
+    </figure>
+    <ul>
+      <li><b>What it buys:</b> Nitro, Shop items like avatar decorations and profile effects, Server Boosts, and in-game items from Game Shops. You can also send Nitro or Shop items to a friend.</li>
+      <li><b>Where to spend it:</b> on Discord's desktop app or the web. The iPhone and Android apps can't spend the balance.</li>
+      <li><b>Region:</b> a card works on accounts set to the country it was bought in. The prize is a US card, so your account's Country/Region needs to be the United States.</li>
+    </ul>
+  </section>
+
+  <a class="play" href="https://foo.codemonkey.games">Play 2028 for the prize ▸</a>
+
+  <footer>
+    <p>Discord's own steps: <a href="https://discord.com/blog/discord-gift-cards-the-easiest-holiday-gift-on-your-list" rel="noopener">Discord gift cards</a>. Discord is a trademark of Discord Inc.; this contest isn't run or sponsored by Discord.</p>
+    <p>A CODEMONKEY.GAMES PRODUCTION</p>
+  </footer>
+</main>
+</body>
+</html>

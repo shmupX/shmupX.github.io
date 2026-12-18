@@ -1,6 +1,7 @@
-**$100 $cash high score contest, Dec 17 to Dec 31, 2026:** play at
+**$100 Discord gift card high score contest, Dec 17 to Dec 31, 2026:** play at
 [foo.codemonkey.games](https://foo.codemonkey.games) or the Android app. See
-the [contest details](#100-contest).
+the [contest details](#100-contest) and
+[how the prize is redeemed](https://2028.codemonkey.games/redeem/).
 
 **BPM events:** how a page reacts to a song's tempo (`BPM12`, `BPM14`, …) is in
 [BPM events](#bpm-events).
@@ -79,7 +80,7 @@ to score notifications. The top score wins the [$100 contest](#100-contest).
 
 ## $100 contest
 
-**$100 $cash** to whoever's top of the leaderboard at end-of-year. The contest
+A **$100 Discord gift card** to whoever's top of the leaderboard at end-of-year. The contest
 starts **Dec 17, 2026 at midnight** and ends **Dec 31, 2026 at midnight**
 (12:00 AM Jan 1, 2027), Arizona time. Only runs played in that window count.
 
@@ -95,6 +96,12 @@ starts **Dec 17, 2026 at midnight** and ends **Dec 31, 2026 at midnight**
   on the board.
 - **No cheats:** runs played with God Mode or BFG (max weapons) never go on
   the board.
+- **Claiming and redeeming the prize:** the device that set the WORLD BEST gets
+  a **🏆 CLAIM PRIZE** button on the title. The winner types the claim code
+  codemonkey.games sends them, puts their Discord name under PAY ME AT, and
+  sends the QR or link back on Discord. Once the claim checks out, the $100
+  Discord gift card code is redeemed at discord.com/redeem. Every step, with
+  pictures: [2028.codemonkey.games/redeem](https://2028.codemonkey.games/redeem/).
 
 ## Design doc
 

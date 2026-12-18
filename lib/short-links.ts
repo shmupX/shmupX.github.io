@@ -68,6 +68,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "phaser-plugins",
   "pixel-composer",
   "pixel-editor",
+  "redeem",
   "snes",
   "staffroll",
   "start",
