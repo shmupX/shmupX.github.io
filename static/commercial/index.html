@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>2028 · The Commercial</title>
+    <meta name="description" content="2028: AI President Challenges World. No votes. No mercy. The 27-second commercial and print ad. Play live at live.codemonkey.games.">
+    <meta property="og:title" content="2028 · No votes. No mercy.">
+    <meta property="og:description" content="The 2028 commercial. $100 contest Dec 17 to Dec 31. Play live at live.codemonkey.games.">
+    <meta property="og:image" content="https://codemonkey.games/commercial/poster.jpg">
+    <meta property="og:video" content="https://codemonkey.games/commercial/commercial.mp4">
+    <meta property="og:video:type" content="video/mp4">
+    <meta property="og:video:width" content="1080">
+    <meta property="og:video:height" content="1920">
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/icon-32.png">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+    <link rel="preload" href="/commercial/poster.jpg" as="image">
+  </head>
+  <body>
+    <!-- Svelte 5 UI: svelte-src/commercial, built by `deno task commercial:build`.
+         The 2028 commercial (27 s, 1080x1920, original audio) plays muted on
+         its own; a tap turns the sound on. The print ad sits under it.
+         commercial.mp4 is served with byte ranges by main.ts, since iOS
+         Safari won't play a video from a server that answers ranges whole. -->
+    <div id="app"></div>
+    <script type="module" src="/commercial/app.js"></script>
+  </body>
+</html>

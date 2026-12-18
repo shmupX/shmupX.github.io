@@ -29,6 +29,9 @@ export const STATIC_INDEXES = [
   // Prize Claim Check: the host's half of a contest claim (the game's half is
   // PRIZE CLAIM in static/games/2028-ai/game.bundle.js).
   "/claim",
+  // 2028's commercial (svelte-src/commercial): the 27 s vertical spot, a
+  // tap for sound, and the print ad under it.
+  "/commercial",
   // Daltonius's Computer Precinct: an attract-mode battle, and his death
   // scene. Its art and modules are relative, so the bare URL would 404 them.
   "/daltonius",

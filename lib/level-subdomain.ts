@@ -210,6 +210,10 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   start: "/start/",
   welcome: "/start/",
   guide: "/start/",
+  // 2028's commercial (static/commercial/): the 27 s vertical spot and the
+  // print ad. codemonkey.games/commercial is the same page by path
+  // (lib/static-indexes.ts STATIC_INDEXES).
+  commercial: "/commercial/",
 };
 
 /**
