@@ -1,4 +1,4 @@
-import { App, staticFiles } from "fresh";
+import { App, HttpError, staticFiles } from "fresh";
 import { define, type State } from "./utils.ts";
 import { injectLauncherMarker } from "./lib/launcher-inject.ts";
 import { dirIndexRedirect } from "./lib/static-indexes.ts";
@@ -22,7 +22,12 @@ import {
   readKept,
 } from "./lib/kept-storage.ts";
 import { decodedPath, memberLibrary } from "./lib/member-packs.ts";
-import { MEMBER_DEFAULTS, packFileName } from "./lib/member-content.ts";
+import {
+  MEMBER_DEFAULTS,
+  memberPacks,
+  packFileName,
+  packFor,
+} from "./lib/member-content.ts";
 import {
   GAME_FAVS_KEY,
   localRunOptions,
@@ -273,6 +278,52 @@ function memberDefault(path: string, method: string): Response | null {
   });
 }
 
+/**
+ * The 404 for a member path no pack here answers: it names the pack, so the
+ * eShop's install (static/eshop-library.js) can say where the file comes from.
+ */
+function memberNotFound(
+  pathname: string,
+  rule: { id: string; title: string },
+): Response {
+  return new Response(
+    `${pathname} comes in the "${rule.title}" member pack ` +
+      `(${packFileName(rule.id)}).`,
+    {
+      status: 404,
+      headers: {
+        "content-type": "text/plain; charset=UTF-8",
+        "x-shmupx-member-pack": rule.id,
+      },
+    },
+  );
+}
+
+// The website carries no third-party content either: .gitignore keeps the
+// member packs' files out of git, so Deploy never has them. A member path the
+// deploy does have (the Saturn tone bank, the Switch page) is served as any
+// file is; one it does not have gets the same named 404 the Steam build gives,
+// or its MEMBER_DEFAULTS answer, instead of a bare one.
+const WEB_MEMBER_RULES = memberPacks([]);
+app.use(async (ctx) => {
+  if (STANDALONE || MEMBERS) return ctx.next();
+  const { method } = ctx.req;
+  if (method !== "GET" && method !== "HEAD") return ctx.next();
+  const path = decodedPath(new URL(ctx.req.url).pathname);
+  const rule = path ? packFor(path, WEB_MEMBER_RULES) : null;
+  if (!path || !rule) return ctx.next();
+  // Fresh throws its 404 (HttpError) rather than returning one when nothing
+  // further down answers.
+  try {
+    const res = await ctx.next();
+    if (res.status !== 404) return res;
+  } catch (err) {
+    if (!(err instanceof HttpError) || err.status !== 404) throw err;
+  }
+  return memberDefault(path, method) ??
+    memberNotFound(new URL(ctx.req.url).pathname, rule);
+});
+
 app.use(async (ctx) => {
   if (!STANDALONE && !MEMBERS) return ctx.next();
   const { method } = ctx.req;
@@ -323,17 +374,7 @@ app.use(async (ctx) => {
       // goes on to what it carries or downloads — or, just below, to what
       // it never carries.
       if (MEMBERS.exclusive) {
-        return memberDefault(path, method) ?? new Response(
-          `${pathname} comes in the "${rule.title}" member pack ` +
-            `(${packFileName(rule.id)}).`,
-          {
-            status: 404,
-            headers: {
-              "content-type": "text/plain; charset=UTF-8",
-              "x-shmupx-member-pack": rule.id,
-            },
-          },
-        );
+        return memberDefault(path, method) ?? memberNotFound(pathname, rule);
       }
     }
   }
