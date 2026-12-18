@@ -15,6 +15,7 @@
   import Party from "./Party.svelte";
   import Kinetic from "./Kinetic.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
+  import { openInbox } from "./inbox.js";
   import { listAssets, spriteURL } from "../every-maker/library.js";
   import {
     barBeat, barLen, beatLen, eventName, frameAt, fmtTime, fromJSON, imagesAt, KIND_GLYPH, KIND_LABEL,
@@ -226,10 +227,16 @@
     const params = new URLSearchParams(location.search);
     const id = currentProjectId();
     const stored = id ? loadProject(id) : null;
-    if (["midas", "track-12", "track12"].includes(params.get("demo"))) openMidasDemo();
-    else if (params.has("demo")) openDemo();
-    else if (stored) setProject(normalize(stored), { fresh: true });
-    else setProject(newProject(), { fresh: true });
+    let opening;
+    if (["midas", "track-12", "track12"].includes(params.get("demo"))) opening = openMidasDemo();
+    else if (params.has("demo")) opening = openDemo();
+    else if (stored) opening = setProject(normalize(stored), { fresh: true });
+    else opening = setProject(newProject(), { fresh: true });
+    // ?shared=N: pictures shared to "To shmupX" (codemonkey.games/share) are
+    // waiting in the share inbox. They go on once the project is open.
+    if (params.has("shared")) {
+      Promise.race([opening, new Promise((r) => setTimeout(r, 3000))]).catch(() => {}).then(takeShared);
+    }
 
     // The autosave waits half a second; leaving the page doesn't.
     const flush = () => saveTimer && saveNow();
@@ -987,6 +994,63 @@
   }
 
   // -------------------------------------------------------------- pictures
+  /**
+   * Pictures shared from the phone (?shared=N, see inbox.js): each one goes
+   * on the first IMAGES lane (made if there is none) as its own clip, one bar
+   * long, one after another from the playhead, and the last one is selected.
+   */
+  async function takeShared() {
+    const url = new URL(location.href);
+    url.searchParams.delete("shared");
+    history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+    let inbox;
+    try {
+      inbox = await openInbox();
+    } catch (err) {
+      return say(String(err?.message ?? err));
+    }
+    try {
+      const pics = inbox.items.filter((i) => (i.type || i.blob?.type || "").startsWith("image/") || /\.(png|jpe?g|gif|webp|avif|heic|heif|bmp)$/i.test(i.name));
+      if (!pics.length) return say("The shared pictures were already added.");
+      let lane = project.lanes.find((l) => l.kind === "image");
+      if (!lane) {
+        lane = newLane("image");
+        project.lanes = [...project.lanes, lane];
+        lane = project.lanes[project.lanes.length - 1];
+      }
+      const len = barLen(project);
+      let at = snapTime(project, t);
+      let last = null;
+      for (const pic of pics) {
+        const key = "img:" + uid();
+        const clip = newClip("image", at, len);
+        try {
+          await putMedia(key, pic.blob);
+          clip.src = "idb:" + key;
+        } catch {
+          clip.src = await new Promise((r) => {
+            const fr = new FileReader();
+            fr.onload = () => r(String(fr.result));
+            fr.onerror = () => r("");
+            fr.readAsDataURL(pic.blob);
+          });
+        }
+        clip.name = pic.name.replace(/\.[^.]+$/, "");
+        lane.clips.push(clip);
+        last = clip;
+        at = round(at + len);
+      }
+      if (last) sel = { lane: lane.id, clip: last.id };
+      commit();
+      await inbox.take(pics.map((p) => p.key));
+      say(pics.length === 1 ? `Added the shared picture to ${lane.name || "IMAGES"}.` : `Added ${pics.length} shared pictures to ${lane.name || "IMAGES"}.`);
+    } catch (err) {
+      say(String(err?.message ?? err));
+    } finally {
+      inbox.close();
+    }
+  }
+
   async function pictureFile(e) {
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = "";

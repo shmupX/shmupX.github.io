@@ -1,18 +1,38 @@
 {
   "id": "/share/",
-  "name": "Screenshot to Termux · codemonkey.games",
-  "short_name": "To Termux",
-  "description": "Share Screenshot PNGs here and they go to your Termux script.",
+  "name": "Share to shmupX · codemonkey.games",
+  "short_name": "To shmupX",
+  "description": "Share images and mv.codemonkey.games links here and they open in the part of shmupX that takes them.",
   "start_url": "/share/",
   "scope": "/share/",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [
-    { "src": "/app-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/app-icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/app-icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/app-icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app-icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app-icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/app-icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "share_target": {
     "action": "/share/receive",
@@ -21,8 +41,27 @@
     "params": {
       "title": "title",
       "text": "text",
+      "url": "url",
       "files": [
-        { "name": "shots", "accept": ["image/png", ".png"] }
+        {
+          "name": "shots",
+          "accept": [
+            "image/*",
+            "image/png",
+            "image/jpeg",
+            "image/gif",
+            "image/webp",
+            "image/avif",
+            "image/heic",
+            ".png",
+            ".jpg",
+            ".jpeg",
+            ".gif",
+            ".webp",
+            ".avif",
+            ".heic"
+          ]
+        }
       ]
     }
   }

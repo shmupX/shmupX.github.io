@@ -1,16 +1,19 @@
 <script>
-  // Screenshot to Termux: an Android share target that hands Screenshot PNGs
-  // to Daniel's own Termux script on the same phone.
+  // Share to shmupX: an Android share target for codemonkey.games.
   //
   // Installed (Add to Home screen), this page shows in the share sheet as "To
-  // Termux" (manifest.webmanifest's share_target). /share/sw.js catches the
-  // share, keeps the files in Cache Storage, and opens this page, which posts
-  // each Screenshot PNG to the receiver Termux runs on 127.0.0.1
-  // (/share/screenshot-receiver.py). The receiver saves it to ~/screenshots
-  // and runs the script with the file's path. Nothing leaves the phone.
+  // shmupX" (manifest.webmanifest's share_target). /share/sw.js catches the
+  // share and sends each kind straight to its part of shmupX:
+  //   images and screenshots -> MV Creator's IMAGES lane
+  //     (kept in Cache Storage, read by mv/ through /share/inbox.html)
+  //   mv.codemonkey.games links -> opened in MV Creator as they are
+  //   anything else -> back here with ?ignored
   //
-  // When the receiver isn't running, SHARE TO TERMUX sends the same files
-  // through Termux's own share handler (~/bin/termux-file-editor) instead.
+  // The Termux route is still here by hand: PICK PNGs (or open this page
+  // with pictures still waiting) and SEND posts each Screenshot PNG to the
+  // receiver Termux runs on 127.0.0.1 (/share/screenshot-receiver.py), which
+  // saves it and runs Daniel's script with its path. Without the receiver,
+  // SHARE TO TERMUX uses Termux's own share handler.
   import { onMount } from "svelte";
 
   const INBOX = "share-inbox";
@@ -24,6 +27,7 @@
   let receiver = $state(null); // { ok, script, dir } | { down: true, error }
   let checking = $state(false);
   let error = $state("");
+  let notice = $state("");
   let copied = $state(false);
   let installEvent = $state(null);
   let standalone = $state(false);
@@ -66,10 +70,16 @@ termux-wake-lock
     }
     const params = new URLSearchParams(location.search);
     if (params.get("error")) error = `The share didn't come through: ${params.get("error")}`;
+    if (params.has("ignored")) {
+      notice = "That share had no picture and no mv.codemonkey.games link, so shmupX left it alone.";
+    }
     const justShared = params.has("received");
     if (location.search) history.replaceState(null, "", "/share/");
     await loadInbox();
-    await ping();
+    // Only look for the Termux receiver once it has answered before (or when
+    // asked): Chrome may show a permission prompt for it, and shmupX itself
+    // doesn't need it.
+    if (load("share.termux") === "1") await ping();
     if (justShared && receiver?.ok) await sendAll();
   });
 
@@ -119,6 +129,7 @@ termux-wake-lock
       const res = await local("/ping", { signal: AbortSignal.timeout(3000) });
       const body = await res.json();
       receiver = res.ok ? body : { down: true, error: body.error || `HTTP ${res.status}` };
+      if (res.ok) save("share.termux", "1");
     } catch {
       receiver = { down: true, error: "" };
     } finally {
@@ -262,32 +273,28 @@ termux-wake-lock
 
 <main>
   <header>
-    <h1>SCREENSHOT <span>▸</span> TERMUX</h1>
-    <p>Share a Screenshot PNG here and your Termux script gets it · nothing uploaded</p>
+    <h1>SHARE <span>▸</span> SHMUPX</h1>
+    <p>Share to <b>To shmupX</b> and each kind goes to its place · nothing uploaded</p>
   </header>
 
-  <section class="status" class:on={receiver?.ok} class:off={receiver?.down}>
-    {#if checking && !receiver}
-      <p>Looking for the Termux receiver…</p>
-    {:else if receiver?.ok}
-      <p>
-        <b>RECEIVER ON</b> · port {port} ·
-        {receiver.script ? `runs ${receiver.script}` : "no script set, saves only"}
-      </p>
-    {:else}
-      <p><b>RECEIVER NOT RUNNING</b> · port {port}</p>
-      <p class="hint">Start it in Termux (setup below), then check again.</p>
-    {/if}
-    <button class="ghost" onclick={ping} disabled={checking}>{checking ? "CHECKING" : "CHECK AGAIN"}</button>
+  <section class="card routes">
+    <p><b>Images and screenshots</b> › added to MV Creator's IMAGES lane, one bar each from the playhead.</p>
+    <p><b>mv.codemonkey.games links</b> › opened in MV Creator.</p>
+    <p><b>Other links</b> › ignored.</p>
+    <p class="hint">Nothing to run for these. Termux is optional, further down.</p>
   </section>
+
 
   {#if error}
     <p class="error">{error}</p>
   {/if}
+  {#if notice}
+    <p class="hint">{notice}</p>
+  {/if}
 
   {#if !standalone && !items.length}
     <section class="card">
-      <p class="lead">Install it once and <b>To Termux</b> shows in your share sheet for PNGs.</p>
+      <p class="lead">Install it once and <b>To shmupX</b> shows in your share sheet for pictures and links.</p>
       {#if installEvent}
         <button class="go" onclick={install}>INSTALL</button>
       {:else}
@@ -333,10 +340,27 @@ termux-wake-lock
     </p>
   {/if}
 
+  <h2 class="sub">TERMUX · OPTIONAL</h2>
+  <section class="status" class:on={receiver?.ok} >
+    {#if checking && !receiver}
+      <p class="hint">Looking for the Termux receiver…</p>
+    {:else if !receiver}
+      <p class="hint">Only if you want screenshots in a Termux script too. Nothing needed for shmupX.</p>
+    {:else if receiver?.ok}
+      <p>
+        <b>RECEIVER ON</b> · port {port} ·
+        {receiver.script ? `runs ${receiver.script}` : "no script set, saves only"}
+      </p>
+    {:else}
+      <p class="hint">Only if you want screenshots in a Termux script too: the receiver on port {port} isn't on.</p>
+    {/if}
+    <button class="ghost" onclick={ping} disabled={checking}>{checking ? "CHECKING" : receiver ? "CHECK AGAIN" : "CHECK TERMUX"}</button>
+  </section>
+
   <input bind:this={picker} type="file" accept="image/png,.png" multiple onchange={picked} hidden />
   <button class="go alt small" onclick={pick}>PICK PNGs</button>
 
-  <details open={receiver?.down && !items.length}>
+  <details>
     <summary>One-time Termux setup</summary>
     <p class="meta">
       Paste this into Termux. Put your script's path in place of {SCRIPT_PLACEHOLDER}
@@ -446,6 +470,12 @@ termux-wake-lock
   }
   .ghost:disabled {
     opacity: 0.5;
+  }
+  .sub {
+    margin: 12px 0 0;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    color: var(--muted, #999);
   }
   .status,
   .card {

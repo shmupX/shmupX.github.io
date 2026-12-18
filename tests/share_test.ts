@@ -1,7 +1,9 @@
-// codemonkey.games/share: the Android share target that hands Screenshot PNGs
-// to a Termux script. Three parts, each checked on its own:
+// codemonkey.games/share: the Android share target ("To shmupX"). Each part is
+// checked on its own:
 //   - static/share/manifest.webmanifest declares the share target sw.js serves
-//   - static/share/sw.js keeps a shared file and sends the page to ?received=N
+//   - static/share/sw.js sends images to MV Creator (?shared=N), opens
+//     mv.codemonkey.games links as they are, and ignores anything else
+//   - static/share/inbox.html hands the images to codemonkey.games pages only
 //   - static/share/screenshot-receiver.py (Termux side) saves PNGs, runs the
 //     script with the path, and answers codemonkey.games only
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
@@ -23,46 +25,47 @@ const PNG = new Uint8Array([
   4,
 ]);
 
-Deno.test("share manifest: PNG share target posted to /share/receive", async () => {
+Deno.test("share manifest: images and links posted to /share/receive", async () => {
   const m = JSON.parse(
     await Deno.readTextFile(new URL("manifest.webmanifest", dir)),
   );
   assertEquals(m.scope, "/share/");
   assertEquals(m.start_url, "/share/");
+  assertEquals(m.short_name, "To shmupX");
   assertEquals(m.share_target.action, "/share/receive");
   assertEquals(m.share_target.method, "POST");
   assertEquals(m.share_target.enctype, "multipart/form-data");
-  const files = m.share_target.params.files;
-  assertEquals(files[0].name, "shots");
-  assert(files[0].accept.includes("image/png"));
+  const params = m.share_target.params;
+  assertEquals([params.title, params.text, params.url], [
+    "title",
+    "text",
+    "url",
+  ]);
+  assertEquals(params.files[0].name, "shots");
+  assert(params.files[0].accept.includes("image/*"));
+  assert(params.files[0].accept.includes("image/png"));
   assert(m.icons.some((i: { sizes: string }) => i.sizes === "512x512"));
   const html = await Deno.readTextFile(new URL("index.html", dir));
   assertStringIncludes(html, 'href="/share/manifest.webmanifest"');
 });
 
-Deno.test("share sw.js: keeps shared files and redirects to the page", async () => {
-  const listeners: Record<string, (e: unknown) => void> = {};
+type Listener = (e: unknown) => void;
+
+async function loadWorker(): Promise<Record<string, Listener>> {
+  const listeners: Record<string, Listener> = {};
   const fakeSelf = {
     location: new URL("https://codemonkey.games/share/sw.js"),
-    addEventListener: (
-      t: string,
-      fn: (e: unknown) => void,
-    ) => (listeners[t] = fn),
+    addEventListener: (t: string, fn: Listener) => (listeners[t] = fn),
     skipWaiting() {},
     clients: { claim: () => Promise.resolve() },
   };
   const src = await Deno.readTextFile(new URL("sw.js", dir));
   new Function("self", src)(fakeSelf);
+  return listeners;
+}
 
-  const form = new FormData();
-  form.append(
-    "shots",
-    new File([PNG], "Screenshot_20261218-121100.png", { type: "image/png" }),
-  );
-  form.append(
-    "shots",
-    new File([PNG], "Screenshot_20261218-121200.png", { type: "image/png" }),
-  );
+async function share(form: FormData): Promise<Response> {
+  const listeners = await loadWorker();
   let responded: Promise<Response> | null = null;
   listeners.fetch({
     request: new Request("https://codemonkey.games/share/receive", {
@@ -72,34 +75,121 @@ Deno.test("share sw.js: keeps shared files and redirects to the page", async () 
     respondWith: (p: Promise<Response>) => (responded = p),
   });
   assert(responded, "sw.js answers the share POST");
-  const res = await (responded as unknown as Promise<Response>);
-  assertEquals(res.status, 303);
-  assertEquals(
-    res.headers.get("location"),
-    "https://codemonkey.games/share/?received=2",
-  );
+  return await (responded as unknown as Promise<Response>);
+}
 
+/** Empties the share inbox and gives back the names it held. */
+async function drainInbox(): Promise<string[]> {
   const cache = await caches.open("share-inbox");
-  const keys = await cache.keys();
   const names = [];
-  for (const k of keys) {
+  for (const k of await cache.keys()) {
     const r = await cache.match(k);
     names.push(decodeURIComponent(r!.headers.get("x-filename")!));
     assertEquals(new Uint8Array(await r!.arrayBuffer()), PNG);
     await cache.delete(k);
   }
-  assertEquals(names.sort(), [
-    "Screenshot_20261218-121100.png",
-    "Screenshot_20261218-121200.png",
-  ]);
+  return names.sort();
+}
 
-  // Anything else is left to the network.
+Deno.test("share sw.js: images go to MV Creator's picture lane", async () => {
+  await drainInbox();
+  const form = new FormData();
+  form.append(
+    "shots",
+    new File([PNG], "Screenshot_20261218-121100.png", { type: "image/png" }),
+  );
+  form.append("shots", new File([PNG], "photo.jpg", { type: "image/jpeg" }));
+  form.append("shots", new File([PNG], "notes.txt", { type: "text/plain" }));
+  const res = await share(form);
+  assertEquals(res.status, 303);
+  assertEquals(
+    res.headers.get("location"),
+    "https://mv.codemonkey.games/mv/?shared=2",
+  );
+  assertEquals(await drainInbox(), [
+    "Screenshot_20261218-121100.png",
+    "photo.jpg",
+  ]);
+});
+
+Deno.test("share sw.js: mv.codemonkey.games links open in MV Creator", async () => {
+  await drainInbox();
+  const form = new FormData();
+  form.append("text", "look at this mv.codemonkey.games/?demo=midas.");
+  let res = await share(form);
+  assertEquals(res.status, 303);
+  assertEquals(
+    res.headers.get("location"),
+    "https://mv.codemonkey.games/?demo=midas",
+  );
+  assertEquals(await drainInbox(), []);
+
+  // A link and a picture together: the picture lands in that project.
+  const both = new FormData();
+  both.append("url", "http://mv.codemonkey.games/mv/?demo=1");
+  both.append(
+    "shots",
+    new File([PNG], "Screenshot_1.png", { type: "image/png" }),
+  );
+  res = await share(both);
+  assertEquals(
+    res.headers.get("location"),
+    "https://mv.codemonkey.games/mv/?demo=1&shared=1",
+  );
+  assertEquals(await drainInbox(), ["Screenshot_1.png"]);
+});
+
+Deno.test("share sw.js: other links are ignored, other requests left alone", async () => {
+  for (
+    const text of [
+      "https://example.com/mv.codemonkey.games",
+      "https://mv.codemonkey.games.evil.test/x",
+      "hello",
+    ]
+  ) {
+    const form = new FormData();
+    form.append("text", text);
+    const res = await share(form);
+    assertEquals(res.status, 303);
+    assertEquals(
+      res.headers.get("location"),
+      "https://codemonkey.games/share/?ignored=1",
+      text,
+    );
+  }
+  assertEquals(await drainInbox(), []);
+
+  const listeners = await loadWorker();
   let other = false;
   listeners.fetch({
     request: new Request("https://codemonkey.games/share/app.js"),
     respondWith: () => (other = true),
   });
   assert(!other);
+});
+
+Deno.test("share inbox.html: answers codemonkey.games pages only", async () => {
+  const html = await Deno.readTextFile(new URL("inbox.html", dir));
+  const m = html.match(/const ALLOWED = (\/.+\/[a-z]*);/);
+  assert(m, "inbox.html keeps its origin allowlist in const ALLOWED");
+  const allowed = new Function(`return ${m[1]}`)() as RegExp;
+  for (
+    const ok of [
+      "https://codemonkey.games",
+      "https://mv.codemonkey.games",
+      "https://2028.codemonkey.games",
+      "http://localhost:8000",
+    ]
+  ) assert(allowed.test(ok), ok);
+  for (
+    const no of [
+      "http://codemonkey.games",
+      "https://codemonkey.games.evil.test",
+      "https://evilcodemonkey.games",
+      "https://example.com",
+    ]
+  ) assert(!allowed.test(no), no);
+  assertStringIncludes(html, "e.source !== parent");
 });
 
 async function hasPython(): Promise<boolean> {

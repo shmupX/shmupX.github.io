@@ -7734,26 +7734,40 @@ GIF is saved in the current folder under the video's name.
   imports. Its code notes (`SNIPPETS` in `App.svelte`) are the same blocks as
   above; change both together. Tests: `tests/mp4togif_test.ts`.
 
-## Screenshot to Termux
+## Share to shmupX
 
 `codemonkey.games/share` is an Android share target: installed from Chrome (Add
-to Home screen), it shows in the share sheet as **To Termux** for PNGs, and each
-shared PNG with "Screenshot" in its name goes to a script in Termux on the same
-phone. Nothing is uploaded.
+to Home screen), it shows in the share sheet as **To shmupX** and sends each
+kind of share straight to the part of shmupX that takes it. Nothing is
+uploaded.
 
 - **Share target.** `static/share/manifest.webmanifest` (scope `/share/`)
-  declares `share_target` POST multipart, field `shots`, `image/png`.
-  `static/share/sw.js` catches that POST, keeps each file in Cache Storage
-  (`share-inbox`, key `/share/inbox/<id>`, name in `x-filename`) and answers
-  303 to `/share/?received=N`. `routes/share/receive.ts` answers the same POST
-  on the server only when the worker isn't running yet: back to the page with a
-  note, body unread.
-- **Hand-off.** The page posts each Screenshot PNG to the receiver Termux runs
-  on `http://127.0.0.1:8765/shot` (raw PNG, `X-Filename`), after a `/ping`.
-  Chrome counts 127.0.0.1 as secure, so it isn't mixed content; its Local
-  Network Access check may ask once. Without the receiver, SHARE TO TERMUX
-  re-shares the files through Termux's own share handler
-  (`~/bin/termux-file-editor`).
+  declares `share_target` POST multipart: `title`, `text`, `url`, and files in
+  `shots` (`image/*`). `static/share/sw.js` catches that POST and routes it:
+  - images (by type, or by extension when the type is blank) are kept in Cache
+    Storage (`share-inbox`, key `/share/inbox/<id>`, name in `x-filename`) and
+    the worker answers 303 to `https://mv.codemonkey.games/mv/?shared=N`;
+  - a link that starts with `mv.codemonkey.games` (in `url`, `text` or
+    `title`, scheme optional, never inside another URL) is opened as it is,
+    with `shared=N` added when images came too;
+  - anything else goes back to `/share/?ignored=1`.
+  `routes/share/receive.ts` answers the same POST on the server only when the
+  worker isn't running yet: back to the page with a note, body unread.
+- **Hand-off to MV Creator.** MV Creator may be on `mv.codemonkey.games`, a
+  different origin from the inbox, so `svelte-src/mv/inbox.js` opens
+  `https://codemonkey.games/share/inbox.html` in a hidden iframe (same site, so
+  it sees the same first-party storage) and asks it by `postMessage` to `list`
+  and then `take` (delete) the items. The bridge answers its parent only, and
+  only `https://*codemonkey.games` or localhost. On `?shared`, MV Creator puts
+  each picture on the first IMAGES lane (making one if needed), one bar each
+  from the playhead, media in IndexedDB (`idb:` keys), then drops `shared` from
+  the address.
+- **Termux, by hand.** The page can still post Screenshot PNGs (PICK PNGs) to
+  the receiver Termux runs on `http://127.0.0.1:8765/shot` (raw PNG,
+  `X-Filename`). It only looks for the receiver once it has answered before,
+  or on CHECK TERMUX, since Chrome's Local Network Access check may ask.
+  Without the receiver, SHARE TO TERMUX re-shares the files through Termux's
+  own share handler (`~/bin/termux-file-editor`).
 - **Receiver.** `static/share/screenshot-receiver.py`, standard library only:
   listens on 127.0.0.1, answers `https://codemonkey.games` only (CORS plus
   `Access-Control-Allow-Private-Network`), takes PNG bytes only (checked by
@@ -7762,9 +7776,10 @@ phone. Nothing is uploaded.
   stdin closed, waiting 25 s for its output. Setup and options are in its
   docstring and on the page.
 - **Build.** Svelte 5 in `svelte-src/share`, built by `deno task share:build`
-  into `static/share/app.js` (committed). Tests: `tests/share_test.ts`
-  (manifest, the worker's POST under Deno's Cache Storage, and the receiver
-  over HTTP when `python3` is there).
+  into `static/share/app.js` (committed); MV Creator by `deno task mv:build`.
+  Tests: `tests/share_test.ts` (manifest, the worker's routing under Deno's
+  Cache Storage, the bridge's origin list, and the receiver over HTTP when
+  `python3` is there).
 
 ## Deploy
 

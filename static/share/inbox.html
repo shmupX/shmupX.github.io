@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>share inbox · codemonkey.games</title>
+    <meta name="robots" content="noindex">
+  </head>
+  <body>
+    <!-- The share inbox's door for other codemonkey.games pages. Images shared
+         to "To shmupX" wait in this origin's Cache Storage (share-inbox,
+         filled by /share/sw.js). MV Creator can run on mv.codemonkey.games,
+         another origin, so it loads this page in a hidden frame and asks:
+           { op: "list", id }        -> { op: "list", id, items: [{ key, name, type, blob }] }
+           { op: "take", id, keys }  -> { op: "taken", id }   (removes them)
+         Only *.codemonkey.games (and localhost, for development) is answered.
+         The frame shares this origin's storage because both pages are on the
+         same site. -->
+    <script type="module">
+      const INBOX = "share-inbox";
+      const ALLOWED = /^(https:\/\/([a-z0-9-]+\.)*codemonkey\.games|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+      addEventListener("message", async (e) => {
+        if (e.source !== parent || !ALLOWED.test(e.origin)) return;
+        const { op, id, keys } = e.data || {};
+        try {
+          const cache = await caches.open(INBOX);
+          if (op === "list") {
+            const items = [];
+            for (const req of await cache.keys()) {
+              const res = await cache.match(req);
+              if (!res) continue;
+              items.push({
+                key: req.url,
+                name: decodeURIComponent(res.headers.get("x-filename") || "shared"),
+                type: res.headers.get("content-type") || "",
+                blob: await res.blob(),
+              });
+            }
+            parent.postMessage({ op: "list", id, items }, e.origin);
+          } else if (op === "take" && Array.isArray(keys)) {
+            for (const k of keys) await cache.delete(k);
+            parent.postMessage({ op: "taken", id }, e.origin);
+          }
+        } catch (err) {
+          parent.postMessage({ op: "error", id, error: String(err?.message || err) }, e.origin);
+        }
+      });
+      if (parent !== window) parent.postMessage({ op: "ready" }, "*");
+    </script>
+  </body>
+</html>

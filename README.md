@@ -396,6 +396,21 @@ use a **BPM OVER** trigger ([Reacts to keywords and BPM](#reacts-to-keywords-and
 it fires its own event, `fast` unless you rename it, when the measured tempo
 goes over your number.
 
+## Share to shmupX
+
+Open [codemonkey.games/share](https://codemonkey.games/share/) in Chrome on
+Android and install it (Chrome menu › Add to Home screen). **To shmupX** then
+shows in the share sheet:
+
+- **Images and screenshots** go on MV Creator's IMAGES lane, one bar each from
+  the playhead, in the project you last had open.
+- **Links that start with mv.codemonkey.games** open in MV Creator.
+- **Other links** are left alone.
+
+Nothing is uploaded. The page can also hand Screenshot PNGs to a script in
+Termux, if you run the small receiver it shows how to set up; shmupX itself
+doesn't need it.
+
 ## MP4 to GIF
 
 Pick a video at [codemonkey.games/gif](https://codemonkey.games/gif/) and you
