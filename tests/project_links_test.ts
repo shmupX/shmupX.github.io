@@ -121,6 +121,24 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("link.codemonkey.games/shmupx-guide.mp4 "));
   assert(txt.includes("link.codemonkey.games/daltonius-video "));
   assert(txt.includes("link.codemonkey.games/daltonius/daltonius-boss-short.mp4 "));
+  assert(txt.includes("link.codemonkey.games/c2 "));
+  assert(txt.includes("https://easierbycode.com/mv/c2-music-video.mp4"));
+});
+
+Deno.test("codemonkey.games/c2 and /C2 go to the C2 music video", () => {
+  for (const path of ["/c2", "/C2", "/c2/"]) {
+    for (const host of ["codemonkey.games", "link.codemonkey.games"]) {
+      const res = projectLinkResponse(
+        new Request(`https://${host}${path}`, { headers: { host } }),
+      );
+      assert(res, `${host}${path}`);
+      assertEquals(res.status, 302);
+      assertEquals(
+        res.headers.get("location"),
+        "https://easierbycode.com/mv/c2-music-video.mp4",
+      );
+    }
+  }
 });
 
 Deno.test("the guide page, its video and the press kit are in the sitemap", () => {

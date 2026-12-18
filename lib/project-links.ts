@@ -198,6 +198,15 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "Daltonius boss battle, 0:51 vertical Short",
     group: "Stories & video",
   },
+  // C2 by Team Sleep, the arcade music video made in MV Creator
+  // (?demo=C2), served from easierbycode.com. Names are matched in lower
+  // case, so codemonkey.games/C2 lands here too.
+  {
+    name: "c2",
+    to: "https://easierbycode.com/mv/c2-music-video.mp4",
+    title: "C2 by Team Sleep, the arcade music video",
+    group: "Stories & video",
+  },
   // Contest.
   {
     name: "prize",
