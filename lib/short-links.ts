@@ -42,6 +42,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "app-icons",
   "backups",
   "champion",
+  "claim",
   "daltonius",
   "desktop",
   "deza-load",
