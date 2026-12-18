@@ -93,6 +93,8 @@ starts **Dec 17, 2026 at midnight** and ends **Dec 31, 2026 at midnight**
   It started at 0 for the contest. On foo.codemonkey.games, a best score saved
   on a device before the contest started stays on that device and doesn't go
   on the board.
+- **No cheats:** runs played with God Mode or BFG (max weapons) never go on
+  the board.
 
 ## Design doc
 

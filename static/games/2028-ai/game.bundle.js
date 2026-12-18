@@ -4501,16 +4501,20 @@
   // today's.
   function submitHighScore(score, options) {
     const raiseDaily = !(options && options.daily === false);
+    // ?god=1 and ?bfg=1 (max weapons) are cheats: neither run reaches a
+    // board (the WORLD BEST a prize contest pays on), on any page. An
+    // exported app still keeps such a run as its own local best.
     const godRun = !!gameState.godFlg;
-    if (godRun && !isExportedLevelApp()) {
+    const cheatRun = godRun || !!gameState.bfgFlg;
+    if (cheatRun && !isExportedLevelApp()) {
       return Promise.resolve(normalizeScore(gameState.highScore));
     }
     const candidate = normalizeScore(score);
     if (candidate > 0) {
       keepLocalBest(candidate);
     }
-    if (godRun) {
-      setScoreSyncStatus("disabled", "God mode run — not submitted.");
+    if (cheatRun) {
+      setScoreSyncStatus("disabled", (godRun ? "God mode" : "BFG") + " run — not submitted.");
       return Promise.resolve(normalizeScore(gameState.highScore));
     }
     // The boards of the game this run was played in, fixed now. No game id,
