@@ -74,6 +74,7 @@
     margin: 0;
     background: #000;
     color: #eee;
+    overflow-x: hidden;
   }
   main {
     display: flex;
@@ -84,7 +85,7 @@
   }
   .spot {
     position: relative;
-    width: min(100vw, calc(100svh * 9 / 16));
+    width: min(100%, calc(100svh * 9 / 16));
     aspect-ratio: 9 / 16;
     background: #000 url("/commercial/poster.jpg") center / cover;
   }
@@ -148,11 +149,11 @@
     text-decoration: none;
     font-weight: 900;
     box-shadow: 0 0 20px rgba(255, 120, 0, 0.5);
-    max-width: calc(100vw - 32px);
+    max-width: calc(100% - 32px);
     text-align: center;
   }
   .ad {
-    width: min(100vw, 560px);
+    width: min(100%, 560px);
     height: auto;
     display: block;
   }

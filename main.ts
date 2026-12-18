@@ -10,7 +10,7 @@ import {
   subdomainRedirect,
   withBuiltinAliases,
 } from "./lib/level-subdomain.ts";
-import { fromFileUrl, join } from "@std/path";
+import { dirname, fromFileUrl, join } from "@std/path";
 import { serveFile } from "@std/http/file-server";
 import { launcherDataDir } from "./lib/desktop-browser.ts";
 import {
@@ -393,17 +393,46 @@ app.use(async (ctx) => (await serveSpriteX(ctx.req)) ?? ctx.next());
 // codemonkey.games/commercial's video, served with byte ranges: iOS Safari
 // plays a video only from a server that answers Range with 206, and
 // staticFiles() answers every request whole (as the deploy does, see
-// lib/offline-store.ts). serveFile() does ranges, HEAD and ETags.
-const COMMERCIAL_VIDEO = fromFileUrl(
-  new URL("./static/commercial/commercial.mp4", import.meta.url),
-);
+// lib/offline-store.ts). serveFile() does ranges, HEAD and ETags. The file
+// is looked for up from this module and from the working directory, since
+// the deploy runs the bundled _fresh/server.js, not this file, with static/
+// copied to _fresh/client/; if none has it, staticFiles() answers as before.
+const COMMERCIAL_VIDEO_PATH = "/commercial/commercial.mp4";
+let commercialVideo: Promise<string | null> | undefined;
+async function findCommercialVideo(): Promise<string | null> {
+  const starts: string[] = [];
+  try {
+    starts.push(dirname(fromFileUrl(import.meta.url)));
+  } catch { /* not a file: URL */ }
+  starts.push(Deno.cwd());
+  for (const start of starts) {
+    let dir = start;
+    for (let i = 0; i < 6; i++) {
+      // static/ in a checkout; client/ is where the build copies it
+      // beside _fresh/server.js.
+      for (const base of ["static", "client"]) {
+        const file = join(dir, base, "commercial", "commercial.mp4");
+        try {
+          if ((await Deno.stat(file)).isFile) return file;
+        } catch { /* keep walking */ }
+      }
+      const parent = dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+  return null;
+}
 app.use(async (ctx) => {
   const { method } = ctx.req;
   if (method !== "GET" && method !== "HEAD") return ctx.next();
-  if (new URL(ctx.req.url).pathname !== "/commercial/commercial.mp4") {
+  if (new URL(ctx.req.url).pathname !== COMMERCIAL_VIDEO_PATH) {
     return ctx.next();
   }
-  return await serveFile(ctx.req, COMMERCIAL_VIDEO);
+  const file = await (commercialVideo ??= findCommercialVideo());
+  if (!file) return ctx.next();
+  const res = await serveFile(ctx.req, file);
+  return res.status === 404 ? ctx.next() : res;
 });
 
 app.use(staticFiles());
