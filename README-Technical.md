@@ -7683,6 +7683,38 @@ const gif = await mp4ToGif(file, { width: 640, fps: 12, onProgress });
   run time (external in the build), so it runs the same file everyone else
   imports. Tests: `tests/mp4togif_test.ts`.
 
+## Screenshot to Termux
+
+`codemonkey.games/share` is an Android share target: installed from Chrome (Add
+to Home screen), it shows in the share sheet as **To Termux** for PNGs, and each
+shared PNG with "Screenshot" in its name goes to a script in Termux on the same
+phone. Nothing is uploaded.
+
+- **Share target.** `static/share/manifest.webmanifest` (scope `/share/`)
+  declares `share_target` POST multipart, field `shots`, `image/png`.
+  `static/share/sw.js` catches that POST, keeps each file in Cache Storage
+  (`share-inbox`, key `/share/inbox/<id>`, name in `x-filename`) and answers
+  303 to `/share/?received=N`. `routes/share/receive.ts` answers the same POST
+  on the server only when the worker isn't running yet: back to the page with a
+  note, body unread.
+- **Hand-off.** The page posts each Screenshot PNG to the receiver Termux runs
+  on `http://127.0.0.1:8765/shot` (raw PNG, `X-Filename`), after a `/ping`.
+  Chrome counts 127.0.0.1 as secure, so it isn't mixed content; its Local
+  Network Access check may ask once. Without the receiver, SHARE TO TERMUX
+  re-shares the files through Termux's own share handler
+  (`~/bin/termux-file-editor`).
+- **Receiver.** `static/share/screenshot-receiver.py`, standard library only:
+  listens on 127.0.0.1, answers `https://codemonkey.games` only (CORS plus
+  `Access-Control-Allow-Private-Network`), takes PNG bytes only (checked by
+  signature) up to 64 MB, Screenshot names only unless `--all`, saves to
+  `~/screenshots` (never over a file), and runs `SCRIPT <path>` with no shell,
+  stdin closed, waiting 25 s for its output. Setup and options are in its
+  docstring and on the page.
+- **Build.** Svelte 5 in `svelte-src/share`, built by `deno task share:build`
+  into `static/share/app.js` (committed). Tests: `tests/share_test.ts`
+  (manifest, the worker's POST under Deno's Cache Storage, and the receiver
+  over HTTP when `python3` is there).
+
 ## Deploy
 
 Deno Deploy git integration: the app is linked to this repo in the Deploy

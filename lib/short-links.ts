@@ -72,6 +72,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "pixel-editor",
   "plugins",
   "redeem",
+  "share",
   "snes",
   "staffroll",
   "start",

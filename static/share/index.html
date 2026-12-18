@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>Screenshot to Termux · codemonkey.games</title>
+    <meta name="description" content="An Android share target: share Screenshot PNGs to it and they go to your own Termux script on the same phone. Nothing is uploaded.">
+    <meta property="og:title" content="Screenshot to Termux · codemonkey.games">
+    <meta property="og:description" content="Share a screenshot, your Termux script gets it. Phone to phone, nothing uploaded.">
+    <meta property="og:image" content="https://codemonkey.games/app-icons/icon-512.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/icon-32.png">
+    <link rel="manifest" href="/share/manifest.webmanifest">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+  </head>
+  <body>
+    <!-- Svelte 5 UI: svelte-src/share, built by `deno task share:build`.
+         Installed, this page is an Android share target for PNGs
+         (manifest.webmanifest's share_target); sw.js keeps what is shared
+         and the page posts each Screenshot PNG to the Termux receiver,
+         /share/screenshot-receiver.py, on 127.0.0.1. -->
+    <div id="app"></div>
+    <script type="module" src="/share/app.js"></script>
+  </body>
+</html>
