@@ -58,6 +58,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "icons",
   "license",
   "links",
+  "magazine",
   "mortal-monday",
   "music-player",
   "mv",
@@ -75,6 +76,8 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "tilemap-editor",
   "ui",
   "virtual-pad",
+  // a page under another name (lib/static-indexes.ts PATH_ALIASES)
+  "ad",
   // served from elsewhere or by the build
   "spritex",
   "eshop",

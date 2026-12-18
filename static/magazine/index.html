@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>Evil Invaders · The Magazine Ad</title>
+    <meta name="description" content="Evil Invaders: the invasion has been elected. A full-page '90s game magazine ad. Play free at easierbycode.com/evil-invaders-phaser4.">
+    <meta property="og:title" content="Evil Invaders · The invasion has been elected!">
+    <meta property="og:description" content="The full-page magazine ad. Play free on the web, Android, Linux, PS2, iOS beta and itch.io.">
+    <meta property="og:image" content="https://codemonkey.games/magazine/og.jpg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/icon-32.png">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+    <!-- Evil Invaders' full-page '90s magazine ad (8.5x11, 300 dpi), made
+         from the game's own sprites. No script: a picture and two downloads.
+         codemonkey.games/ad redirects here (lib/static-indexes.ts PATH_ALIASES);
+         the files live under /magazine/ rather than /ad/ because ad blockers
+         drop requests to /ad/ paths. -->
+    <style>
+      html, body { margin: 0; background: #000; color: #eee; }
+      main {
+        display: flex; flex-direction: column; align-items: center; gap: 16px;
+        padding: calc(16px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom));
+      }
+      a.full { display: block; width: min(100%, 820px); }
+      a.full img { display: block; width: 100%; height: auto; }
+      .get { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; padding: 0 16px; }
+      .get a {
+        font-family: var(--font-display, "Arial Black", sans-serif);
+        font-size: 14px; font-weight: 900; letter-spacing: .06em;
+        text-decoration: none; padding: 13px 20px; border-radius: 6px; text-align: center;
+      }
+      .pdf { color: #000; background: linear-gradient(#ffe066, #ff8a00); box-shadow: 0 0 20px rgba(255,120,0,.5); }
+      .png { color: #ffcc33; border: 2px solid #ffcc33; }
+      .play { color: #1ebb3f; border: 2px solid #1ebb3f; }
+      footer { font-family: var(--font-mono, monospace); font-size: 11px; letter-spacing: .12em; opacity: .6; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="full" href="/magazine/evil-invaders-magazine.png">
+        <img src="/magazine/magazine.jpg" width="1275" height="1650"
+          alt="Evil Invaders magazine ad: The invasion has been elected! Meet the cabinet, power-ups, build your own invasion with the level editor. Available now on web, Android, Steam / Linux, PS2, iOS TestFlight beta and itch.io.">
+      </a>
+      <div class="get">
+        <a class="pdf" href="/magazine/evil-invaders-magazine.pdf" download>⬇ PRINT PDF</a>
+        <a class="png" href="/magazine/evil-invaders-magazine.png" download>⬇ FULL PNG</a>
+        <a class="play" href="https://easierbycode.com/evil-invaders-phaser4">▶ PLAY FREE</a>
+      </div>
+      <footer>A CODEMONKEY.GAMES PRODUCTION</footer>
+    </main>
+  </body>
+</html>
