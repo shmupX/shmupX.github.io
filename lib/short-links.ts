@@ -41,6 +41,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "alien-story",
   "app-icons",
   "backups",
+  "c2",
   "champion",
   "claim",
   "commercial",
@@ -331,6 +332,22 @@ export async function createLink(
  * The redirect for a GET or HEAD of /<name> that the rest of the app had no
  * answer for, or null when there is no such link (the caller keeps its 404).
  */
+/** True when `to` is the very address `req` asked for (host and path). */
+export function pointsAtItself(req: Request, to: string): boolean {
+  let dest: URL;
+  try {
+    dest = new URL(to);
+  } catch {
+    return false;
+  }
+  const url = new URL(req.url);
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ??
+    url.host).split(",")[0].trim().toLowerCase();
+  const strip = (p: string) => p.replace(/\/+$/, "") || "/";
+  return dest.host.toLowerCase() === host &&
+    strip(dest.pathname) === strip(url.pathname);
+}
+
 export async function shortLinkResponse(
   req: Request,
   f: Fetch = fetch,
@@ -347,6 +364,10 @@ export async function shortLinkResponse(
     return null;
   }
   if (!link) return null;
+  // A link to its own address would send the browser round in circles
+  // (mv.codemonkey.games/c2-v2 kept as a link to itself): let the rest of
+  // the site answer instead.
+  if (pointsAtItself(req, link.url)) return null;
   if (req.method === "GET" && !isBot(req.headers.get("user-agent"))) {
     await countView(name, f, db);
   }

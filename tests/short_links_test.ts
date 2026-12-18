@@ -12,6 +12,7 @@ import {
   RESERVED_NAMES,
   sealDestination,
   shortLinkResponse,
+  pointsAtItself,
 } from "../lib/short-links.ts";
 
 const DB = "https://db.test";
@@ -174,4 +175,27 @@ Deno.test("every top-level folder of the site is a reserved name", () => {
       );
     }
   }
+});
+
+Deno.test("a link to its own address is not followed", () => {
+  const req = (u: string, host: string) => new Request(u, { headers: { host } });
+  assert(
+    pointsAtItself(
+      req("https://x.deno.net/c2-v2", "mv.codemonkey.games"),
+      "https://mv.codemonkey.games/c2-v2",
+    ),
+  );
+  assert(
+    pointsAtItself(
+      req("https://mv.codemonkey.games/c2-v2/", "mv.codemonkey.games"),
+      "https://mv.codemonkey.games/c2-v2?text=hi",
+    ),
+  );
+  assert(
+    !pointsAtItself(
+      req("https://codemonkey.games/c2-v2", "codemonkey.games"),
+      "https://mv.codemonkey.games/c2-v2",
+    ),
+  );
+  assert(!pointsAtItself(req("https://codemonkey.games/a", "codemonkey.games"), "not a url"));
 });
