@@ -163,6 +163,20 @@ Deno.test("a BFG run is no record, and the HUD's best does not climb with it", a
   );
 });
 
+Deno.test("a BFG run never reaches a board, like a god run", async () => {
+  // The WORLD BEST board is what a prize contest pays on, so a max-weapons
+  // run is turned back before any board write, on every page.
+  const submit = functionSource(await read(BUNDLE), "submitHighScore");
+  assert(
+    submit.includes("const cheatRun = godRun || !!gameState.bfgFlg;"),
+    "submitHighScore doesn't treat ?bfg=1 as a cheat",
+  );
+  const gate = submit.indexOf("if (cheatRun && !isExportedLevelApp())");
+  const noted = submit.indexOf("if (cheatRun) {");
+  const write = submit.indexOf("getBoardPaths()");
+  assert(gate >= 0 && noted > gate && write > noted, "a BFG run can reach the boards");
+});
+
 Deno.test("the Guide's Cheats list it and the editor's PLAY passes it on", async () => {
   const js = await read(BUNDLE);
   assert(
