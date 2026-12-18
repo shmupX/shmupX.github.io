@@ -7651,21 +7651,68 @@ on page 3.
 
 ## MP4 to GIF
 
-`codemonkey.games/gif` turns a phone video into a looping GIF in the browser,
-nothing uploaded: pick a video and the GIF is made at once, then SAVE GIF or
-SHARE. It is the browser version of the Termux script `mp4togif.sh` (ffmpeg's
-`fps=12,scale=640:-1`, `palettegen=stats_mode=diff`,
-`paletteuse=dither=bayer:bayer_scale=5`, `-loop 0`), with the same defaults. A
-video longer than a minute uses its first minute; Settings change the width,
-fps, start and end.
+Pick a video at [codemonkey.games/gif](https://codemonkey.games/gif/) and you
+get a looping GIF, made on the phone with nothing uploaded. It uses the same
+settings as the Termux script: 640 px wide, 12 fps, a palette from the pixels
+that move, a light Bayer dither, looping forever. A video longer than a minute
+uses its first minute unless you change the end time.
 
-The converter is a plain module any page can import:
+**In a page** (`mp4ToGif(file, options)` returns a `Blob`, `image/gif`; it
+needs a page, not a Worker):
 
 ```js
-import { gifName, mp4ToGif } from "https://codemonkey.games/plugins/mp4togif.js";
-const gif = await mp4ToGif(file, { width: 640, fps: 12, onProgress });
-// gif is a Blob (image/gif); gifName(file) is "gameplay.gif" for gameplay.mp4
+import { mp4ToGif, gifName } from "https://codemonkey.games/plugins/mp4togif.js";
+
+const gif = await mp4ToGif(file); // file from <input type="file">
+const a = document.createElement("a");
+a.href = URL.createObjectURL(gif);
+a.download = gifName(file); // gameplay.mp4 -> gameplay.gif
+a.click();
 ```
+
+**Every option** (these are the defaults):
+
+```js
+const gif = await mp4ToGif(file, {
+  width: 640,         // px; the height keeps the shape
+  fps: 12,
+  start: 0,           // seconds
+  end: undefined,     // seconds; undefined = to the end
+  loop: 0,            // 0 = forever, -1 = play once
+  statsMode: "diff",  // palette from moving pixels; "full" = all
+  dither: "bayer",    // or "none"
+  bayerScale: 5,      // 0 to 5; 5 = lightest
+  maxColors: 256,
+  onProgress: (p) => console.log(p.percent + "%"),
+  signal: undefined,  // an AbortController's signal, to stop
+});
+```
+
+**Your own frames** (a canvas game's recording):
+
+```js
+import { framesToGif } from "https://codemonkey.games/plugins/mp4togif.js";
+
+const gif = await framesToGif({
+  width: canvas.width,
+  height: canvas.height,
+  fps: 12,
+  count: frames.length,
+  getFrame: (i) => frames[i].data, // RGBA bytes, e.g. an ImageData's
+});
+```
+
+**In Termux** (ffmpeg; `pkg install ffmpeg` and `termux-setup-storage` once):
+
+```sh
+curl -fsSLO https://codemonkey.games/plugins/mp4togif.sh && chmod +x mp4togif.sh
+./mp4togif.sh ~/storage/downloads/gameplay2.mp4
+./mp4togif.sh    # no file named: your newest MP4
+```
+
+`WIDTH=800 FPS=10 ./mp4togif.sh clip.mp4` changes the settings, and a second
+argument names the GIF (`./mp4togif.sh clip.mp4 small.gif`). Without one, the
+GIF is saved in the current folder under the video's name.
 
 - **How.** It seeks a `<video>` frame by frame (so it needs a page, not a
   Worker) and reads every frame twice: once to count the colors that change
@@ -7678,10 +7725,14 @@ const gif = await mp4ToGif(file, { width: 640, fps: 12, onProgress });
   (`{ width, height, fps, count, getFrame(i) }`, RGBA per frame).
 - **The picker.** A page can't look through the phone's files, so it can't pick
   "the newest video" itself; Android's picker lists the newest first.
+- **The script.** `static/plugins/mp4togif.sh` is Daniel's Termux script with a
+  path as `$1` (else the newest MP4 in `.`, Downloads, DCIM and Movies), the
+  GIF's name as `$2`, and `WIDTH`/`FPS` from the environment.
 - **Build.** Svelte 5 in `svelte-src/gif`, built by `deno task gif:build` into
   `static/gif/app.js` (committed). The page imports `/plugins/mp4togif.js` at
   run time (external in the build), so it runs the same file everyone else
-  imports. Tests: `tests/mp4togif_test.ts`.
+  imports. Its code notes (`SNIPPETS` in `App.svelte`) are the same blocks as
+  above; change both together. Tests: `tests/mp4togif_test.ts`.
 
 ## Screenshot to Termux
 

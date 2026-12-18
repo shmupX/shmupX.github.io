@@ -8,11 +8,13 @@
   // video" itself. Android's picker lists the newest first, so the newest is
   // the first tile there.
   import { DEFAULTS, gifName, mp4ToGif, probeVideo } from "/plugins/mp4togif.js";
+  import CodeBlock from "./CodeBlock.svelte";
 
   // A long recording makes a huge GIF, so only the first minute is used
   // unless the settings ask for more.
   const FIRST_SECONDS = 60;
   const IMPORT_URL = "https://codemonkey.games/plugins/mp4togif.js";
+  const SCRIPT_URL = "https://codemonkey.games/plugins/mp4togif.sh";
 
   let input = $state();
   let file = $state(null);
@@ -27,7 +29,6 @@
   let gif = $state(null);
   let gifUrl = $state("");
   let elapsed = $state(0);
-  let copied = $state(false);
   let controller = null;
 
   let outHeight = $derived(info ? Math.round((info.height * width) / info.width) : 0);
@@ -38,13 +39,54 @@
       navigator.canShare({ files: [new File([gif], "x.gif", { type: "image/gif" })] }),
   );
 
-  const code = `import { mp4ToGif, gifName } from "${IMPORT_URL}";
+  // The code notes: each block copies whole and runs as it stands. The same
+  // text is in README.md and README-Technical.md ("MP4 to GIF").
+  const SNIPPETS = [
+    {
+      title: "In a page",
+      code: `import { mp4ToGif, gifName } from "${IMPORT_URL}";
 
-const gif = await mp4ToGif(file, {
-  width: 640, fps: 12,          // the script's defaults
+const gif = await mp4ToGif(file); // file from <input type="file">
+const a = document.createElement("a");
+a.href = URL.createObjectURL(gif);
+a.download = gifName(file); // gameplay.mp4 -> gameplay.gif
+a.click();`,
+    },
+    {
+      title: "Every option (these are the defaults)",
+      code: `const gif = await mp4ToGif(file, {
+  width: 640,         // px; the height keeps the shape
+  fps: 12,
+  start: 0,           // seconds
+  end: undefined,     // seconds; undefined = to the end
+  loop: 0,            // 0 = forever, -1 = play once
+  statsMode: "diff",  // palette from moving pixels; "full" = all
+  dither: "bayer",    // or "none"
+  bayerScale: 5,      // 0 to 5; 5 = lightest
+  maxColors: 256,
   onProgress: (p) => console.log(p.percent + "%"),
-});
-// gif is a Blob (image/gif); name it gifName(file)`;
+  signal: undefined,  // an AbortController's signal, to stop
+});`,
+    },
+    {
+      title: "Your own frames (a canvas game's recording)",
+      code: `import { framesToGif } from "${IMPORT_URL}";
+
+const gif = await framesToGif({
+  width: canvas.width,
+  height: canvas.height,
+  fps: 12,
+  count: frames.length,
+  getFrame: (i) => frames[i].data, // RGBA bytes, e.g. an ImageData's
+});`,
+    },
+    {
+      title: "In Termux (ffmpeg)",
+      code: `curl -fsSLO ${SCRIPT_URL} && chmod +x mp4togif.sh
+./mp4togif.sh ~/storage/downloads/gameplay2.mp4
+./mp4togif.sh    # no file named: your newest MP4`,
+    },
+  ];
 
   function pick() {
     input?.click();
@@ -111,16 +153,6 @@ const gif = await mp4ToGif(file, {
       await navigator.share({ files: [f] });
     } catch {
       // Closed the share sheet: nothing to do.
-    }
-  }
-
-  async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(code);
-      copied = true;
-      setTimeout(() => (copied = false), 1500);
-    } catch {
-      // No clipboard here; the code is still on screen to select.
     }
   }
 
@@ -229,14 +261,13 @@ const gif = await mp4ToGif(file, {
 
   <details class="dev">
     <summary>Use it in your own code</summary>
-    <pre><code>{code}</code></pre>
-    <button class="ghost" onclick={copyCode}>{copied ? "COPIED" : "COPY"}</button>
-    <p class="meta">
-      Options: width, fps, start, end, loop (0 forever, -1 once), statsMode
-      ("diff" or "full"), dither ("bayer" or "none"), bayerScale (0 to 5),
-      maxColors, onProgress, signal. framesToGif() takes your own RGBA frames
-      (a canvas game's recording) instead of a video.
+    <p class="lead">
+      <code>mp4ToGif(file, options)</code> returns a <code>Blob</code> (<code>image/gif</code>).
+      It needs a page, not a Worker.
     </p>
+    {#each SNIPPETS as s (s.title)}
+      <CodeBlock title={s.title} code={s.code} />
+    {/each}
   </details>
 
   <footer>A CODEMONKEY.GAMES PLUGIN</footer>
@@ -416,15 +447,19 @@ const gif = await mp4ToGif(file, {
     border: 1px solid var(--line-hi, #666);
     border-radius: 6px;
   }
-  pre {
+  .dev {
+    text-align: left;
+  }
+  .lead {
     margin: 0;
-    padding: 12px;
-    overflow-x: auto;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.5;
-    background: var(--surface, #111);
-    border-radius: 6px;
+    color: var(--ink-dim, #aaa);
+  }
+  code {
+    font-family: var(--font-mono, monospace);
     color: var(--ink, #eee);
+    white-space: nowrap;
   }
   footer {
     margin-top: 8px;
