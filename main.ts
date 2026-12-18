@@ -2,13 +2,14 @@ import { App, HttpError, staticFiles } from "fresh";
 import { define, type State } from "./utils.ts";
 import { injectLauncherMarker } from "./lib/launcher-inject.ts";
 import { dirIndexRedirect } from "./lib/static-indexes.ts";
-import { c2PageHtml, isC2Page } from "./lib/c2-page.ts";
+import { c2PageHtml, c2VariantResponse, isC2Page } from "./lib/c2-page.ts";
 import { handleGamemakers } from "./lib/gamemakers.ts";
 import { apexRoot } from "./lib/apex-root.ts";
 import {
   cloudLevelAliases,
   cloudLevelKeys,
   cloudShelfSlugs,
+  subdomainOf,
   subdomainRedirect,
   withBuiltinAliases,
 } from "./lib/level-subdomain.ts";
@@ -62,6 +63,17 @@ export const app = new App<State>();
 // shadow one. Fresh throws its 404 rather than returning it, so both are
 // caught; anything else passes through untouched. Not in a packaged app,
 // whose 404s stay local and instant.
+// mv.codemonkey.games/<name>: the C2 page making the music video for
+// easierbycode.com/<name>.mp3, when there is one (lib/c2-page.ts). Last of
+// the 404 answers, so it never shadows a page or a link.
+function c2Variant(req: Request): Promise<Response | null> {
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ??
+    new URL(req.url).host;
+  return c2VariantResponse(req, subdomainOf(host), async () => {
+    const file = await findStaticFile("c2", "index.html");
+    return file ? await Deno.readTextFile(file) : null;
+  });
+}
 const LINKS_ON = (Deno.build as { standalone?: boolean }).standalone !== true;
 app.use(async (ctx) => {
   if (!LINKS_ON) return ctx.next();
@@ -71,13 +83,13 @@ app.use(async (ctx) => {
   } catch (err) {
     if ((err as { status?: number })?.status !== 404) throw err;
     const link = projectLinkResponse(ctx.req) ??
-      await shortLinkResponse(ctx.req);
+      await shortLinkResponse(ctx.req) ?? await c2Variant(ctx.req);
     if (link) return link;
     throw err;
   }
   if (res.status !== 404) return res;
   return projectLinkResponse(ctx.req) ?? (await shortLinkResponse(ctx.req)) ??
-    res;
+    (await c2Variant(ctx.req)) ?? res;
 });
 
 // /directory.txt, /sitemap.xml and /robots.txt (lib/project-links.ts): every
