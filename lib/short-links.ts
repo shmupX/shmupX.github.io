@@ -58,6 +58,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "icons",
   "license",
   "links",
+  "mortal-monday",
   "music-player",
   "mv",
   "n64dd",

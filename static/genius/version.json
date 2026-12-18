@@ -1,7 +1,7 @@
 {
   "name": "genius-avenue",
-  "version": "811354b8114d",
-  "sourceHash": "811354b8114d065bfea7232bec9f9e607e1ef2dc340d904627a97d15093441e7",
+  "version": "a52becbd2659",
+  "sourceHash": "a52becbd26594fca9eb15a9e63dce271a7254b0031a1128c56df2e110bf25e01",
   "source": "https://github.com/shmupX/shmupX.github.io/tree/main/svelte-src/genius",
   "copies": [
     "https://codemonkey.games/genius/",

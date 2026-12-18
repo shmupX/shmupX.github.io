@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>MORTAL MONDAY · ATTRACT MODE</title>
+    <meta name="description" content="MORTAL MONDAY: Agent Hazey's attract mode, a Digi Story on Genius Avenue.">
+    <meta property="og:title" content="MORTAL MONDAY">
+    <meta property="og:description" content="Despair side-scrolling! Agent Hazey's attract mode.">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overscroll-behavior: none;
+      }
+    </style>
+    <!-- The site's one Phaser build. scene.js reads globalThis.Phaser. -->
+    <script src="/games/2028-ai/lib/phaser.min.js"></script>
+  </head>
+  <body>
+    <!-- Svelte 5 UI: svelte-src/mortal-monday, built by `deno task mortal-monday:build`
+         (scripts/build-digi-story.ts). The loop runs by itself; ?attract=1 is the
+         Genius Avenue cabinet's screen (no taps, no sound). ?card=<n> opens on a card. -->
+    <div id="app"></div>
+    <script type="module" src="/mortal-monday/app.js"></script>
+  </body>
+</html>
