@@ -6749,7 +6749,7 @@
   // once, when the STAFF ROLL opens.
   var STAFF_FACE_SHEETS = [
     { texture: "staffSheet_gs", path: "/games/squad/play/assets/level_atlas" },
-    // The roll's own sheet, for faces no game has (crewmateRed, shades, strawHat, hazey).
+    // The roll's own sheet, for faces no game has (crewmateRed, shades, strawHat).
     { texture: "staffSheet_faces", path: "/games/2028-ai/assets/staff/faces" },
     // An atlas in spriteX's library (Firebase atlases/<name>, the json and
     // png spriteX shows), read in place the same way. A `cuts` entry names
@@ -6757,8 +6757,25 @@
     // a face can be one character from a frame that holds two (shadowDash
     // is Shadow's half of atlas_s7, the half with Tikal left out). The cut
     // is a frame over the atlas's own pixels; nothing is copied.
-    { texture: "staffSheet_spritexShadow", rtdb: "atlases/shadow", cuts: { shadowDash: { of: "atlas_s7", x: 31 } } }
+    { texture: "staffSheet_spritexShadow", rtdb: "atlases/shadow", cuts: { shadowDash: { of: "atlas_s7", x: 31 } } },
+    // Hazey's flap, the same atlas easierbycode.com/hbh plays (spriteX's
+    // atlases/hazey: three frames, its keys spriteX's spelling of atlas_s0..2).
+    // The cuts are those whole frames under her name, and `fps` her own
+    // speed there (hbh's hazey-flap runs at 5); every other face steps at 8.
+    { texture: "staffSheet_spritexHazey", rtdb: "atlases/hazey", cuts: {
+      hazey_idle0: { of: "k_00610074006c00610073005f00730030" },
+      hazey_idle1: { of: "k_00610074006c00610073005f00730031" },
+      hazey_idle2: { of: "k_00610074006c00610073005f00730032" }
+    }, fps: { hazey: 5 } }
   ];
+  // How fast a face's frames step: its sheet's own `fps` for it, else 8.
+  function staffFaceFps(key) {
+    for (var i = 0; i < STAFF_FACE_SHEETS.length; i++) {
+      var fps = STAFF_FACE_SHEETS[i].fps;
+      if (fps && fps[key]) return fps[key];
+    }
+    return 8;
+  }
   // Where a sheet's site path is read from. The hosted game reads it from
   // its own server. An exported app (the APK, the offline web zip, itch.io)
   // has no /games/ folder: this game's own files sit beside its index.html,
@@ -7248,6 +7265,7 @@
       if (scale >= 1) scale = Math.min(Math.floor(scale), 2);
       s.setScale(scale);
       s.rollFrames = frames;
+      s.rollFps = staffFaceFps(key);
       this.rollAnimated.push(s);
       return s;
     }
@@ -7567,9 +7585,9 @@
         if (SHMUPX_STAFF.roll.loop && this.rollT + dt >= d) this.rollLap++;
         this.rollT = SHMUPX_STAFF.roll.loop ? (this.rollT + dt) % d : Math.min(d, this.rollT + dt);
       }
-      var frame = Math.floor(this.rollAnimClock * 8);
       for (var i = 0; i < this.rollAnimated.length; i++) {
         var s = this.rollAnimated[i];
+        var frame = Math.floor(this.rollAnimClock * (s.rollFps || 8));
         if (s.active && s.rollFrames.length > 1) s.setFrame(s.rollFrames[frame % s.rollFrames.length]);
       }
       this._drawRollStage();

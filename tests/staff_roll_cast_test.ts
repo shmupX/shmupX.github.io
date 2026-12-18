@@ -335,7 +335,7 @@ Deno.test("every face, thrown thing and change the roll names is found on the sh
   assertEquals(frames(own, "explosion").length, 7);
 });
 
-Deno.test("Agent Hazey is under SPECIAL THANKS after Alber, her face 1x from the roll's own sheet", async () => {
+Deno.test("Agent Hazey is under SPECIAL THANKS after Alber, flapping as she does on hbh", () => {
   const { staff } = load();
   const ids = staff.people.filter((p) => p.roles.includes("specialThanks")).map((p) => p.id);
   assertEquals(ids, ["alber", "hazey"]);
@@ -343,11 +343,13 @@ Deno.test("Agent Hazey is under SPECIAL THANKS after Alber, her face 1x from the
   assertEquals(hazey.name, "AGENT HAZEY");
   assertEquals(hazey.nameJa, "エージェント・ヘイジー");
   assertEquals(hazey.face, "hazey");
-  const sheet = JSON.parse(
-    await Deno.readTextFile(
-      new URL("../static/games/2028-ai/assets/staff/faces.json", import.meta.url),
-    ),
-  );
-  assertEquals(sheet.frames.hazey.frame, { x: 163, y: 0, w: 37, h: 30 });
-  assertEquals(sheet.frames.strawHat.frame, { x: 48, y: 0, w: 115, h: 112 });
+  // Read in place from Firebase atlases/hazey, the atlas easierbycode.com/hbh
+  // plays: its three whole frames under her name, at hbh's 5 fps.
+  assert(bundle.includes('{ texture: "staffSheet_spritexHazey", rtdb: "atlases/hazey", cuts: {'));
+  for (let i = 0; i < 3; i++) {
+    assert(bundle.includes(`hazey_idle${i}: { of: "k_00610074006c00610073005f0073003${i}" }`));
+  }
+  assert(bundle.includes("}, fps: { hazey: 5 } }"));
+  assert(bundle.includes("s.rollFps = staffFaceFps(key);"));
+  assert(bundle.includes("Math.floor(this.rollAnimClock * (s.rollFps || 8))"));
 });
