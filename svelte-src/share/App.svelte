@@ -303,6 +303,23 @@ termux-wake-lock
     </section>
   {/if}
 
+  <h2 class="sub">TERMUX · OPTIONAL</h2>
+  <section class="status" class:on={receiver?.ok} >
+    {#if checking && !receiver}
+      <p class="hint">Looking for the Termux receiver…</p>
+    {:else if !receiver}
+      <p class="hint">Only if you want screenshots in a Termux script too. Nothing needed for shmupX.</p>
+    {:else if receiver?.ok}
+      <p>
+        <b>RECEIVER ON</b> · port {port} ·
+        {receiver.script ? `runs ${receiver.script}` : "no script set, saves only"}
+      </p>
+    {:else}
+      <p class="hint">Only if you want screenshots in a Termux script too: the receiver on port {port} isn't on.</p>
+    {/if}
+    <button class="ghost" onclick={ping} disabled={checking}>{checking ? "CHECKING" : receiver ? "CHECK AGAIN" : "CHECK TERMUX"}</button>
+  </section>
+
   {#if items.length}
     <ul class="items">
       {#each items as item (item.id)}
@@ -335,27 +352,11 @@ termux-wake-lock
     {/if}
   {:else}
     <p class="hint">
-      Shared screenshots show up here.
+      Pick PNGs here to send to Termux.
       {onlyScreenshots ? 'Only PNGs with "Screenshot" in the name are sent.' : "Every PNG is sent."}
     </p>
   {/if}
 
-  <h2 class="sub">TERMUX · OPTIONAL</h2>
-  <section class="status" class:on={receiver?.ok} >
-    {#if checking && !receiver}
-      <p class="hint">Looking for the Termux receiver…</p>
-    {:else if !receiver}
-      <p class="hint">Only if you want screenshots in a Termux script too. Nothing needed for shmupX.</p>
-    {:else if receiver?.ok}
-      <p>
-        <b>RECEIVER ON</b> · port {port} ·
-        {receiver.script ? `runs ${receiver.script}` : "no script set, saves only"}
-      </p>
-    {:else}
-      <p class="hint">Only if you want screenshots in a Termux script too: the receiver on port {port} isn't on.</p>
-    {/if}
-    <button class="ghost" onclick={ping} disabled={checking}>{checking ? "CHECKING" : receiver ? "CHECK AGAIN" : "CHECK TERMUX"}</button>
-  </section>
 
   <input bind:this={picker} type="file" accept="image/png,.png" multiple onchange={picked} hidden />
   <button class="go alt small" onclick={pick}>PICK PNGs</button>
