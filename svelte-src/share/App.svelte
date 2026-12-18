@@ -273,8 +273,15 @@ termux-wake-lock
 
 <main>
   <header>
-    <h1>SHARE <span>▸</span> SHMUPX</h1>
-    <p>Share to <b>To shmupX</b> and each kind goes to its place · nothing uploaded</p>
+    <!-- An SVG title always fits the screen, even with large system text:
+         textLength squeezes it to the box, which scales with the page. -->
+    <h1>
+      <svg viewBox="0 0 300 36" role="img" aria-label="Share to shmupX">
+        <text x="150" y="28" text-anchor="middle" textLength="292" lengthAdjust="spacingAndGlyphs"
+          >SHARE <tspan class="arrow">▸</tspan> SHMUPX</text>
+      </svg>
+    </h1>
+    <p>Pictures and mv links go straight into shmupX · nothing uploaded</p>
   </header>
 
   <section class="card routes">
@@ -408,6 +415,7 @@ termux-wake-lock
   main {
     box-sizing: border-box;
     max-width: 560px;
+    overflow-wrap: anywhere;
     margin: 0 auto;
     padding: calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
     display: flex;
@@ -419,14 +427,25 @@ termux-wake-lock
     text-align: center;
   }
   h1 {
-    font-family: var(--font-display, sans-serif);
-    font-size: 24px;
-    letter-spacing: 0.14em;
-    margin: 0;
-    color: var(--ink-hi, #fff);
+    margin: 0 auto;
+    width: 100%;
+    max-width: 360px;
+    line-height: 0;
   }
-  h1 span {
-    color: var(--accent, #7f7);
+  h1 svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  h1 text {
+    font-family: var(--font-display, sans-serif);
+    font-size: 28px;
+    font-weight: 700;
+    fill: var(--ink-hi, #fff);
+  }
+  h1 .arrow {
+    fill: var(--accent, #7f7);
   }
   header p {
     margin: 6px 0 0;
