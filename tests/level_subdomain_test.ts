@@ -708,8 +708,8 @@ Deno.test("third-party-licenses.codemonkey.games and opensource.codemonkey.games
   }
 });
 
-Deno.test("start, welcome and guide.codemonkey.games open the new-player flipbook", () => {
-  for (const label of ["start", "welcome", "guide"]) {
+Deno.test("start and welcome.codemonkey.games open the new-player flipbook", () => {
+  for (const label of ["start", "welcome"]) {
     assertEquals(subdomainTarget(label, KEYS), "/start/");
     assertEquals(subdomainTarget(label, null), "/start/");
     assertEquals(
@@ -726,6 +726,20 @@ Deno.test("start, welcome and guide.codemonkey.games open the new-player flipboo
       "/start/",
     );
   }
+});
+
+Deno.test("guide.codemonkey.games opens the guide video's page", () => {
+  assertEquals(subdomainTarget("guide", KEYS), "/guide/");
+  assertEquals(subdomainTarget("guide", null), "/guide/");
+  assertEquals(
+    subdomainRedirect(
+      new Request("http://x/", {
+        headers: { host: "guide.codemonkey.games" },
+      }),
+      KEYS,
+    )!.headers.get("location"),
+    "/guide/",
+  );
 });
 
 Deno.test("link and go.codemonkey.games open Short links; other paths serve as the apex", () => {

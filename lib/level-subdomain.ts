@@ -31,7 +31,7 @@
 //                                   opens 2028.Ai with online play on;
 //                                   staffroll, staff-roll and credits open
 //                                   2028's STAFF ROLL page; start, welcome
-//                                   and guide open the new-player flipbook)
+//                                   open the new-player flipbook, guide its video)
 //
 // Only the root is redirected. Every other path on a subdomain serves as the
 // apex does, which is what lets the redirect be relative: the game page and
@@ -208,10 +208,12 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   credits: "/staffroll/",
   // The new-player flipbook (static/start/): shmupX in eight pictures, for
   // someone who has never seen it. codemonkey.games/start is the page;
-  // /welcome and /guide are the same page by path (lib/static-indexes.ts).
+  // /welcome is the same page by path (lib/static-indexes.ts). guide opens
+  // its video (static/guide), as codemonkey.games/guide and
+  // link.codemonkey.games/guide do.
   start: "/start/",
   welcome: "/start/",
-  guide: "/start/",
+  guide: "/guide/",
   // 2028's commercial (static/commercial/): the 27 s vertical spot and the
   // print ad. codemonkey.games/commercial is the same page by path
   // (lib/static-indexes.ts STATIC_INDEXES).

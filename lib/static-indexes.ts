@@ -50,6 +50,10 @@ export const STATIC_INDEXES = [
   // Genius Avenue: the CSS-3D street (Dreamweaver Studio, Codemonkey Games).
   // /ga and /genius-avenue are the same page (PATH_ALIASES).
   "/genius",
+  // The shmupX guide: the flipbook's eight pages as a 28 s video
+  // (/shmupx-guide.mp4), with the flipbook, PLAY, MAKE and the press kit
+  // (/pr.zip) under it. link.codemonkey.games/guide opens it.
+  "/guide",
   // MP4 to GIF (svelte-src/gif): one button over /plugins/mp4togif.js, the
   // browser version of the mp4togif.sh Termux script.
   "/gif",
@@ -99,7 +103,7 @@ export const STATIC_INDEXES = [
   // Screenshot PNG to the Termux receiver on 127.0.0.1.
   "/share",
   // The new-player flipbook: shmupX in eight pictures (svelte-src/start).
-  // /welcome and /guide are the same page (PATH_ALIASES).
+  // /welcome is the same page (PATH_ALIASES); /guide is its video.
   "/start",
   // The house style guide: a reference page for the launcher and editor tokens.
   "/style-guide",
@@ -113,7 +117,7 @@ export const STATIC_INDEXES = [
  * /digi-dj and /daniel-digi are the Digi Story, /ga and /genius-avenue are Genius Avenue, and
  * /third-party-licenses and /opensource are the Third Party Notices (/license),
  * /staff-roll and /credits are 2028's STAFF ROLL (/staffroll), and /welcome
- * and /guide are the new-player flipbook (/start), /ad is Evil Invaders'
+ * is the new-player flipbook (/start), /ad is Evil Invaders'
  * magazine ad (/magazine), /tournament, /2026-contest, /2026-tournament,
  * /$100, /100, /buck, /$ and /challenge are the 2026 contest (/contest), the
  * way their subdomains
@@ -147,8 +151,6 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/credits/": "/staffroll/",
   "/welcome": "/start/",
   "/welcome/": "/start/",
-  "/guide": "/start/",
-  "/guide/": "/start/",
   "/ad": "/magazine/",
   "/ad/": "/magazine/",
   // The 2026 contest (/contest) under its other names. A client that
