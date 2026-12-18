@@ -62,6 +62,36 @@ function assertKotlinCompiles(androidRoot) {
   }
 }
 
+// SpriteShareActivity loads file:///android_asset/www/sprite-share/
+// sprite-picker.html. Every APK up to RC0.121526 shipped without that folder
+// (the plugin put it there as resource-files, and a later `cordova prepare`
+// deleted them), so sharing a picture to the app opened the activity and
+// stopped at "Failed to load the Sprite Share UI." Nothing in the build
+// noticed. Now it does, before Gradle runs.
+const SPRITE_SHARE_UI = [
+  "sprite-picker.html",
+  "sprite-picker.css",
+  "sprite-picker-app.js",
+  "sprite-detect.js",
+];
+function assertSpriteShareUi(androidRoot) {
+  const pluginJava = path.join(
+    androidRoot, "app", "src", "main", "java", "com", "easierbycode", "spriteshare",
+  );
+  if (!fs.existsSync(pluginJava)) return; // plugin not in this build
+  const dir = path.join(androidRoot, "app", "src", "main", "assets", "www", "sprite-share");
+  const missing = SPRITE_SHARE_UI.filter(function (f) {
+    return !fs.existsSync(path.join(dir, f));
+  });
+  if (missing.length) {
+    throw new Error(
+      "android: Sprite Share's picker UI is missing from the APK's assets (" +
+        missing.join(", ") + " under " + dir + "); sharing an image to the " +
+        "app would show \"Failed to load the Sprite Share UI.\"",
+    );
+  }
+}
+
 // ------------------------------------------------------------------- iOS
 
 // Compile the staged Xcode project and wrap the result as an .ipa.
@@ -235,6 +265,9 @@ async function buildCordova(opts) {
     // native project; `platform add` above already ran one, and a second is
     // cheap insurance that the project reflects everything staged since.
     run("cordova", ["prepare", platform], { cwd: cordovaDir });
+    if (platform === "android") {
+      assertSpriteShareUi(path.join(cordovaDir, "platforms", "android"));
+    }
     const projectRoot = path.join(cordovaDir, "platforms", platform);
     console.log(
       platform + ": --project-only, the native project is at " + projectRoot,
@@ -244,6 +277,7 @@ async function buildCordova(opts) {
 
   if (platform === "android") {
     assertKotlinCompiles(path.join(cordovaDir, "platforms", "android"));
+    assertSpriteShareUi(path.join(cordovaDir, "platforms", "android"));
     run("cordova", ["compile", "android", "--debug", "--packageType=apk"], {
       cwd: cordovaDir,
     });
@@ -287,4 +321,4 @@ async function buildCordova(opts) {
   return { artifacts };
 }
 
-module.exports = { buildCordova };
+module.exports = { buildCordova, assertSpriteShareUi };
