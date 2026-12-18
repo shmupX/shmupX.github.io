@@ -6641,6 +6641,14 @@
   // plays, so a credit can become a scene and a scene can carry credits.
   // Everyone walks left to right, timed so no two walkers or role tags meet
   // (tests/staff_roll_cast_test.ts plays the floor through to check).
+  // `turns` (optional) gives a walker a different act on each lap of the
+  // loop, in order, round and round. In a turn: `attack` throws one of their
+  // character's projectiles ahead of them (`with` its key, read like a face,
+  // from this game's atlas or a sheet in STAFF_FACE_SHEETS; `at` the points
+  // of the walk, 0..1, where each leaves their hand); `dies` (0..1) stops
+  // them there and plays a boss's death (shake, explosions, fade); `becomes`
+  // walks them on as another character, its frames played once as the
+  // change (`morph` the stretch of the walk it takes) and its last one held.
   var SHMUPX_STAFF = {
     roles: [
       { id: "art", en: "ART", ja: "アート" },
@@ -6671,7 +6679,13 @@
       duration: 45.6,
       loop: true,
       events: [
-        { at: 0, type: "walk", who: "dompom" },
+        // Daltonius, gs's boss: throws his laptop (bulletDataB), dies as a
+        // boss dies, then turns into the dragon (his stage2 morph).
+        { at: 0, type: "walk", who: "dompom", turns: [
+          { attack: { with: "laptop", at: [0.22, 0.58] } },
+          { dies: 0.78 },
+          { becomes: "liuKangDragon", morph: [0.1, 0.35] }
+        ] },
         { at: 2.3, type: "hop", who: "preslar" },
         { at: 5.4, type: "walk", who: "mcnamara" },
         { at: 11.4, type: "pace", who: "bass" },
@@ -7072,6 +7086,7 @@
       this.rollSpeedIndex = 0;
       this.rollPaused = false;
       this.rollT = 0;
+      this.rollLap = 0;
       this.rollFilter = null;
       this.rollSelected = -1;
       this.rollSpot = null;
@@ -7505,6 +7520,7 @@
         if (this.rollSpot.t >= (STAFF_MOTION_SECONDS[this.rollSpot.type] || 6)) this.rollSpot = null;
       } else {
         var d = SHMUPX_STAFF.roll.duration;
+        if (SHMUPX_STAFF.roll.loop && this.rollT + dt >= d) this.rollLap++;
         this.rollT = SHMUPX_STAFF.roll.loop ? (this.rollT + dt) % d : Math.min(d, this.rollT + dt);
       }
       var frame = Math.floor(this.rollAnimClock * 8);
@@ -7537,6 +7553,7 @@
     }
     _drawRollStage() {
       if (!this.rollStage) return;
+      this.rollStage.setPosition(0, 0);
       var live = this._rollActive();
       var seen = {};
       var left = 26;
@@ -7558,7 +7575,16 @@
           this.rollStage.add(tag);
           actor = this.rollStageSprites[e.who] = { sprite: sprite, tag: tag };
         }
-        var pose = staffMotionPose(e.type, live[i].k);
+        var k = live[i].k;
+        var pose = staffMotionPose(e.type, k);
+        // Which lap this walk is in (an event after the lap's start still
+        // belongs to the lap before until the clock reaches it).
+        var turn = null;
+        if (e.turns && e.turns.length) {
+          var lap = this.rollSpot ? 0 : this.rollLap - (this.rollT < e.at ? 1 : 0);
+          turn = e.turns[(lap % e.turns.length + e.turns.length) % e.turns.length];
+        }
+        if (turn && turn.dies != null) pose = { x: Math.min(pose.x, staffMotionPose(e.type, turn.dies).x), dy: 0, facing: pose.facing };
         var rtl = e.from === "right";
         var x = rtl ? right - pose.x * (right - left) : left + pose.x * (right - left);
         var y = this.rollFloorY - pose.dy;
@@ -7581,12 +7607,14 @@
         var half = actor.tag.width / 2;
         var tagX = Phaser.Math.Clamp(x, 16 + half, this.GW - 16 - half);
         actor.tag.setPosition(Math.round(tagX), Math.round(top - 2));
+        this._drawRollTurn(e, turn, actor, person, k, left, right, top, y);
       }
       for (var who in this.rollStageSprites) {
         if (seen[who]) continue;
         var a = this.rollStageSprites[who];
         if (a.sprite) a.sprite.setVisible(false);
         a.tag.setVisible(false);
+        this._hideRollTurn(a);
       }
       var bar = this.rollBar;
       bar.clear();
@@ -7594,6 +7622,161 @@
       bar.fillRect(20, 424, this.GW - 40, 2);
       bar.fillStyle(16776960, 1);
       bar.fillRect(20, 424, Math.round((this.GW - 40) * (this.rollT / SHMUPX_STAFF.roll.duration)), 2);
+    }
+    // A walker's thrown projectiles: each leaves the hand at its point of the
+    // walk, arcs forward over FLIGHT seconds and lands on the floor ahead,
+    // gone at the card's edge. Drawn from the roll's clock, so PAUSE holds it.
+    // A sprite of `key` for the parade's extras (a thrown laptop, a boss's
+    // explosions, a morph), from this game's atlas or a face sheet. Its
+    // frames are stepped by the turn, not the roll's 8 fps clock.
+    _rollExtra(key, maxH, maxW, origin) {
+      var s = this._rollSprite(key, maxH, maxW);
+      for (var i = 0; !s && i < STAFF_FACE_SHEETS.length; i++) {
+        var tex = STAFF_FACE_SHEETS[i].texture;
+        if (this.scene.textures.exists(tex)) s = this._rollSprite(key, maxH, maxW, tex);
+      }
+      if (!s) return null;
+      this.rollAnimated = this.rollAnimated.filter(function(x) {
+        return x !== s;
+      });
+      s.setOrigin(0.5, origin);
+      s.setVisible(false);
+      this.rollStage.add(s);
+      return s;
+    }
+    _hideRollTurn(actor) {
+      ["shots", "booms"].forEach(function(k) {
+        (actor[k] || []).forEach(function(s) {
+          if (s) s.setVisible(false);
+        });
+      });
+      if (actor.alt) {
+        actor.alt.setVisible(false);
+        actor.alt.clearTint();
+      }
+      if (actor.flash) actor.flash.setVisible(false);
+      if (actor.sprite) {
+        actor.sprite.setAlpha(1);
+        actor.sprite.clearTint();
+      }
+      actor.tag.setAlpha(1);
+    }
+    _drawRollTurn(e, turn, actor, person, k, left, right, top, floor) {
+      this._hideRollTurn(actor);
+      if (!turn || !actor.sprite) return;
+      var len = STAFF_MOTION_SECONDS[e.type] || 6;
+      var s = actor.sprite;
+      if (turn.attack) this._drawRollAttack(e, turn.attack, actor, k, left, right, top, floor);
+      if (turn.dies != null) {
+        // As bossDie: the boss shakes while explosions walk over it (one
+        // every 250 ms in play, quicker here), then fades out.
+        var d = turn.dies, t = (k - d) * len;
+        if (t < 0) return;
+        var SHAKE = [[4, -2], [-3, 1], [2, -1], [-2, 1], [1, 1], [0, 0]];
+        if (t < 0.6) {
+          var o = SHAKE[Math.floor(t / 0.06) % SHAKE.length];
+          s.x += o[0] / 2;
+          s.y += o[1] / 2;
+        }
+        var fade = Phaser.Math.Clamp((t - 0.6) / 0.3, 0, 1);
+        s.setAlpha(1 - fade);
+        actor.tag.setAlpha(1 - fade);
+        if (!actor.booms) {
+          actor.booms = [];
+          for (var b = 0; b < 4; b++) actor.booms.push(this._rollExtra("explosion", 20, 20, 0.5));
+        }
+        var SPOTS = [[-5, 0.35], [6, 0.6], [-2, 0.75], [4, 0.45]];
+        var h = s.displayHeight;
+        for (var n = 0; n < actor.booms.length; n++) {
+          var boom = actor.booms[n];
+          if (!boom) continue;
+          var bt = t - n * 0.18;
+          var f = Math.floor(bt * 18);
+          if (bt < 0 || f >= boom.rollFrames.length) continue;
+          boom.setFrame(boom.rollFrames[f]);
+          boom.setPosition(Math.round(s.x + SPOTS[n][0]), Math.round(floor - h * SPOTS[n][1]));
+          boom.setVisible(true);
+        }
+      }
+      if (turn.becomes) {
+        // Out of the death before it: he comes back as that death left him,
+        // a faded red husk that won't keep still. Then the change tears in:
+        // the card flashes white and jolts, the explosions run backwards
+        // into him, and the new body (the stage2 morph, played once and its
+        // last frame held) flickers solid white as it takes over.
+        if (actor.alt === undefined) actor.alt = this._rollExtra(turn.becomes, 32, 24, 1);
+        var alt = actor.alt;
+        if (!alt) return;
+        var m = turn.morph || [0, 0];
+        var husk = [[2, -1], [-2, 0], [1, 1], [-1, -1], [0, 1]];
+        if (k < m[0]) {
+          var jt = husk[Math.floor(k * len / 0.07) % husk.length];
+          s.x += jt[0];
+          s.y += jt[1];
+          s.setAlpha(0.4 + 0.15 * Math.sin(k * len * 40));
+          s.setTint(16727104);
+          return;
+        }
+        var p = Phaser.Math.Clamp((k - m[0]) / Math.max(1e-3, m[1] - m[0]), 0, 1);
+        var frames = alt.rollFrames;
+        alt.setFrame(frames[Math.min(frames.length - 1, Math.floor(p * frames.length))]);
+        alt.setPosition(s.x, s.y);
+        alt.setFlipX(s.flipX);
+        alt.setVisible(true);
+        if (p < 0.5 && Math.floor(p * 16) % 2 === 0) alt.setTintFill(16777215);
+        s.setTint(16727104);
+        s.setAlpha(Math.max(0, 0.5 - p * 2));
+        var mt = (k - m[0]) * len;
+        if (mt < 0.35) {
+          var jolt = husk[Math.floor(mt / 0.05) % husk.length];
+          this.rollStage.setPosition(jolt[0] * 2, jolt[1] * 2);
+          if (!actor.flash) {
+            actor.flash = this.scene.add.rectangle(this.GW / 2, floor - 30, this.GW - 32, 72, 16777215);
+            this.rollStage.add(actor.flash);
+          }
+          actor.flash.setVisible(true);
+          actor.flash.setAlpha(0.85 * (1 - mt / 0.35));
+        }
+        if (!actor.booms) {
+          actor.booms = [];
+          for (var b2 = 0; b2 < 4; b2++) actor.booms.push(this._rollExtra("explosion", 20, 20, 0.5));
+        }
+        var IN = [[-14, 0.3], [13, 0.55], [-10, 0.8], [11, 0.2]];
+        for (var q = 0; q < actor.booms.length; q++) {
+          var ib = actor.booms[q];
+          if (!ib) continue;
+          var qt = mt - q * 0.08;
+          var qf = Math.floor(qt * 18);
+          if (qt < 0 || qf >= ib.rollFrames.length) continue;
+          var pull = qf / ib.rollFrames.length;
+          ib.setFrame(ib.rollFrames[ib.rollFrames.length - 1 - qf]);
+          ib.setPosition(Math.round(s.x + IN[q][0] * (1 - pull)), Math.round(floor - s.displayHeight * IN[q][1]));
+          ib.setVisible(true);
+        }
+        actor.tag.setY(Math.min(actor.tag.y, s.y - alt.displayHeight - 2));
+      }
+    }
+    _drawRollAttack(e, a, actor, k, left, right, top, floor) {
+      var FLIGHT = 1.2, REACH = 150, ARC = 22;
+      var len = STAFF_MOTION_SECONDS[e.type] || 6;
+      if (!actor.shots) actor.shots = [];
+      for (var n = 0; n < a.at.length; n++) {
+        var shot = actor.shots[n];
+        if (shot === undefined) {
+          shot = this._rollExtra(a.with, 16, 20, 1);
+          if (shot) shot.rollFrames.length > 1 && this.rollAnimated.push(shot);
+          actor.shots[n] = shot || null;
+        }
+        if (!shot) continue;
+        var u = (k - a.at[n]) * len / FLIGHT;
+        var x0 = left + staffMotionPose(e.type, a.at[n]).x * (right - left);
+        var x = x0 + 6 + u * REACH;
+        var hand = top + (floor - top) * 0.45;
+        var y = hand + (floor - hand) * u - Math.sin(u * Math.PI) * ARC;
+        var on = u >= 0 && u < 1 && x < this.GW - 16;
+        shot.setVisible(on);
+        if (on) shot.setPosition(Math.round(x), Math.round(y));
+      }
     }
     _moveRollSelection(step) {
       var n = SHMUPX_STAFF.people.length;
