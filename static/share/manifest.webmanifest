@@ -2,7 +2,7 @@
   "id": "/share/",
   "name": "Share to shmupX · codemonkey.games",
   "short_name": "To shmupX",
-  "description": "Share images and mv.codemonkey.games links here and they open in the part of shmupX that takes them.",
+  "description": "Share pictures, notes, photos of text, PDFs and mv.codemonkey.games links here and they open in the part of shmupX that takes them.",
   "start_url": "/share/",
   "scope": "/share/",
   "display": "standalone",
@@ -59,7 +59,19 @@
             ".gif",
             ".webp",
             ".avif",
-            ".heic"
+            ".heic",
+            "text/*",
+            "text/plain",
+            "text/markdown",
+            "text/vtt",
+            "application/x-subrip",
+            "application/pdf",
+            ".txt",
+            ".md",
+            ".vtt",
+            ".srt",
+            ".lrc",
+            ".pdf"
           ]
         }
       ]

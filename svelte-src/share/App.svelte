@@ -4,8 +4,10 @@
   // Installed (Add to Home screen), this page shows in the share sheet as "To
   // shmupX" (manifest.webmanifest's share_target). /share/sw.js catches the
   // share and sends each kind straight to its part of shmupX:
-  //   images and screenshots -> MV Creator's IMAGES lane
-  //     (kept in Cache Storage, read by mv/ through /share/inbox.html)
+  //   screenshots and pictures -> MV Creator's IMAGES lane
+  //   notes, text files, lyrics, PDFs and photos of text -> a new music
+  //     video made of their words (MV Creator reads them: words.js, extract.js)
+  //     (both kept in Cache Storage, read by mv/ through /share/inbox.html)
   //   mv.codemonkey.games links -> opened in MV Creator as they are
   //   anything else -> back here with ?ignored
   //
@@ -281,11 +283,12 @@ termux-wake-lock
           >SHARE <tspan class="arrow">▸</tspan> SHMUPX</text>
       </svg>
     </h1>
-    <p>Pictures and mv links go straight into shmupX · nothing uploaded</p>
+    <p>Pictures, notes and mv links go straight into shmupX · nothing uploaded</p>
   </header>
 
   <section class="card routes">
-    <p><b>Images and screenshots</b> › added to MV Creator's IMAGES lane, one bar each from the playhead.</p>
+    <p><b>Notes, text, lyrics, PDFs and photos of a page</b> › MV Creator reads the words and makes a music video of them.</p>
+    <p><b>Screenshots and other pictures</b> › added to MV Creator's IMAGES lane, one bar each from the playhead.</p>
     <p><b>mv.codemonkey.games links</b> › opened in MV Creator.</p>
     <p><b>Other links</b> › ignored.</p>
     <p class="hint">Nothing to run for these. Termux is optional, further down.</p>

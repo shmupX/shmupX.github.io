@@ -402,12 +402,19 @@ Open [codemonkey.games/share](https://codemonkey.games/share/) in Chrome on
 Android and install it (Chrome menu › Add to Home screen). **To shmupX** then
 shows in the share sheet:
 
-- **Images and screenshots** go on MV Creator's IMAGES lane, one bar each from
-  the playhead, in the project you last had open.
+- **Notes, text files, lyrics, PDFs and photos of a page** become a music video:
+  MV Creator reads the words (photos with the phone's own text reader, OCR),
+  puts one line per bar on a tall 9:16 stage as spriteX words, and has the
+  words said most flash SUPER FINISH and bring on the AUDIO PARTY. Lyrics with
+  times (.lrc, .srt, .vtt) keep them. Load a track under it with ♪ LOAD TRACK.
+- **Screenshots and other pictures** go on MV Creator's IMAGES lane, one bar
+  each from the playhead, in the project you last had open.
 - **Links that start with mv.codemonkey.games** open in MV Creator.
 - **Other links** are left alone.
 
-Nothing is uploaded. The page can also hand Screenshot PNGs to a script in
+The same words-to-video maker is in MV Creator under AUTO (WORDS ▸ VIDEO):
+paste a note or pick a file. Nothing is uploaded; the first photo read
+downloads the text reader once. The page can also hand Screenshot PNGs to a script in
 Termux, if you run the small receiver it shows how to set up; shmupX itself
 doesn't need it.
 

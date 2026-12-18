@@ -16,6 +16,8 @@
   import Kinetic from "./Kinetic.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { openInbox } from "./inbox.js";
+  import { wordCount, wordsToProject } from "./words.js";
+  import { isScreenshot, kindOf, ocr, ocrDone, pdfText } from "./extract.js";
   import { listAssets, spriteURL } from "../every-maker/library.js";
   import {
     barBeat, barLen, beatLen, eventName, frameAt, fmtTime, fromJSON, imagesAt, KIND_GLYPH, KIND_LABEL,
@@ -995,9 +997,8 @@
 
   // -------------------------------------------------------------- pictures
   /**
-   * Pictures shared from the phone (?shared=N, see inbox.js): each one goes
-   * on the first IMAGES lane (made if there is none) as its own clip, one bar
-   * long, one after another from the playhead, and the last one is selected.
+   * What was shared from the phone (?shared=N, see inbox.js and
+   * /share/sw.js), taken out of the share inbox once it's used.
    */
   async function takeShared() {
     const url = new URL(location.href);
@@ -1010,45 +1011,133 @@
       return say(String(err?.message ?? err));
     }
     try {
-      const pics = inbox.items.filter((i) => (i.type || i.blob?.type || "").startsWith("image/") || /\.(png|jpe?g|gif|webp|avif|heic|heif|bmp)$/i.test(i.name));
-      if (!pics.length) return say("The shared pictures were already added.");
-      let lane = project.lanes.find((l) => l.kind === "image");
-      if (!lane) {
-        lane = newLane("image");
-        project.lanes = [...project.lanes, lane];
-        lane = project.lanes[project.lanes.length - 1];
-      }
-      const len = barLen(project);
-      let at = snapTime(project, t);
-      let last = null;
-      for (const pic of pics) {
-        const key = "img:" + uid();
-        const clip = newClip("image", at, len);
-        try {
-          await putMedia(key, pic.blob);
-          clip.src = "idb:" + key;
-        } catch {
-          clip.src = await new Promise((r) => {
-            const fr = new FileReader();
-            fr.onload = () => r(String(fr.result));
-            fr.onerror = () => r("");
-            fr.readAsDataURL(pic.blob);
-          });
-        }
-        clip.name = pic.name.replace(/\.[^.]+$/, "");
-        lane.clips.push(clip);
-        last = clip;
-        at = round(at + len);
-      }
-      if (last) sel = { lane: lane.id, clip: last.id };
-      commit();
-      await inbox.take(pics.map((p) => p.key));
-      say(pics.length === 1 ? `Added the shared picture to ${lane.name || "IMAGES"}.` : `Added ${pics.length} shared pictures to ${lane.name || "IMAGES"}.`);
+      if (!inbox.items.length) return say("What you shared was already added.");
+      await useItems(inbox.items);
+      await inbox.take(inbox.items.map((i) => i.key));
     } catch (err) {
       say(String(err?.message ?? err));
     } finally {
       inbox.close();
     }
+  }
+
+  /**
+   * Shared or picked things, each where it fits:
+   *   a note's words (text, lyrics, a PDF, a photo of a page) -> a new music
+   *     video made of them (words.js)
+   *   screenshots, and photos with no words to read -> the IMAGES lane, one
+   *     bar each from the playhead (of the new video when there is one)
+   * items: [{ name, type, blob }]
+   */
+  async function useItems(items) {
+    const texts = [];
+    const pics = [];
+    let title = "";
+    for (const item of items) {
+      const kind = kindOf({ name: item.name, type: item.type || item.blob?.type });
+      try {
+        if (kind === "text") {
+          texts.push(await item.blob.text());
+          if (!title && item.name !== "note.txt") title = item.name;
+        } else if (kind === "pdf") {
+          say(`Reading ${item.name}…`);
+          texts.push(await pdfText(item.blob));
+          if (!title) title = item.name;
+        } else if (kind === "image" && !isScreenshot(item.name)) {
+          say(`Looking for words in ${item.name}…`);
+          const read = await ocr(item.blob, (f, status) => {
+            if (/recogniz/i.test(status)) say(`Reading the words in ${item.name}: ${Math.round(f * 100)}%`);
+            else if (f < 1) say(`Getting the text reader ready: ${Math.round(f * 100)}%`);
+          });
+          if (read.confidence >= 55 && wordCount(read.text) >= 4) texts.push(read.text);
+          else pics.push(item);
+        } else if (kind === "image") {
+          pics.push(item);
+        }
+      } catch (err) {
+        if (kind === "image") pics.push(item);
+        else say(`Couldn't read ${item.name}: ${err?.message ?? err}`);
+      }
+    }
+    ocrDone();
+
+    let made = null;
+    const words = texts.map((x) => x.trim()).filter(Boolean).join("\n\n");
+    if (words) {
+      made = wordsToProject(words, { title });
+      if (made) {
+        saveNow();
+        resetAudio();
+        await setProject(made, { fresh: true });
+        menu = "";
+      }
+    }
+    const added = pics.length ? await addPictures(pics) : 0;
+    const lines = made?.lanes.find((l) => l.kind === "subtitle")?.clips.length ?? 0;
+    if (made) {
+      say(
+        `Made "${made.title}" from your words: ${lines} line${lines === 1 ? "" : "s"}` +
+          (added ? `, and ${added} picture${added === 1 ? "" : "s"} on IMAGES` : "") +
+          ". Tap ▶ to play, or ♪ LOAD TRACK to put music under it.",
+      );
+    } else if (added) {
+      say(added === 1 ? "Added the shared picture to IMAGES." : `Added ${added} shared pictures to IMAGES.`);
+    } else if (texts.length) {
+      say("There were no words in it to make a video from.");
+    } else {
+      say("Nothing in it that MV Creator can use.");
+    }
+  }
+
+  /** Pictures onto the first IMAGES lane (made if needed), one bar each from the playhead. */
+  async function addPictures(pics) {
+    let lane = project.lanes.find((l) => l.kind === "image");
+    if (!lane) {
+      project.lanes = [...project.lanes, newLane("image")];
+      lane = project.lanes[project.lanes.length - 1];
+    }
+    const len = barLen(project);
+    let at = snapTime(project, t);
+    let last = null;
+    for (const pic of pics) {
+      const key = "img:" + uid();
+      const clip = newClip("image", at, len);
+      try {
+        await putMedia(key, pic.blob);
+        clip.src = "idb:" + key;
+      } catch {
+        clip.src = await new Promise((r) => {
+          const fr = new FileReader();
+          fr.onload = () => r(String(fr.result));
+          fr.onerror = () => r("");
+          fr.readAsDataURL(pic.blob);
+        });
+      }
+      clip.name = String(pic.name || "PICTURE").replace(/\.[^.]+$/, "");
+      lane.clips.push(clip);
+      last = clip;
+      at = round(at + len);
+    }
+    if (last) sel = { lane: lane.id, clip: last.id };
+    commit();
+    return pics.length;
+  }
+
+  // ------------------------------------------------ words to a music video
+  let wordsDraft = $state("");
+  let wordsPicker = $state();
+
+  async function wordsFromDraft() {
+    const text = wordsDraft.trim();
+    if (!text) return say("Type or paste some words first.");
+    await useItems([{ name: "note.txt", type: "text/plain", blob: new Blob([text], { type: "text/plain" }) }]);
+    wordsDraft = "";
+  }
+
+  async function wordsFromFiles(e) {
+    const files = [...(e.currentTarget.files ?? [])];
+    e.currentTarget.value = "";
+    if (files.length) await useItems(files.map((f) => ({ name: f.name, type: f.type, blob: f })));
   }
 
   async function pictureFile(e) {
@@ -1239,7 +1328,20 @@ tl.play();
 
   {#if menu === "auto"}
     <section class="panel auto">
-      <div class="panel-head">AUTO SUBTITLES <button class="x" onclick={() => (menu = "")} aria-label="Close">✕</button></div>
+      <div class="panel-head">WORDS ▸ VIDEO <button class="x" onclick={() => (menu = "")} aria-label="Close">✕</button></div>
+      <p class="dim">
+        A music video from a note: paste it, or pick a text file, lyrics (.vtt .srt .lrc), a PDF or a photo of a page.
+        Each line becomes a bar of spriteX words; the words said most flash SUPER FINISH and bring on the AUDIO PARTY.
+        Sharing a note or a photo to <b>To shmupX</b> on your phone does the same.
+      </p>
+      <textarea class="words" bind:value={wordsDraft} rows="4" placeholder="Paste a note or lyrics" aria-label="Words for the video"></textarea>
+      <div class="row wrap">
+        <button class="hot" onclick={wordsFromDraft} disabled={!wordsDraft.trim()}>MAKE VIDEO</button>
+        <button onclick={() => wordsPicker.click()}>PICK NOTE · PDF · PHOTO</button>
+        <input bind:this={wordsPicker} type="file" hidden multiple accept="text/*,.txt,.md,.vtt,.srt,.lrc,application/pdf,.pdf,image/*" onchange={wordsFromFiles} />
+      </div>
+
+      <div class="panel-head">AUTO SUBTITLES</div>
       <p class="dim">Listens to the track in this browser and writes what it hears onto an AUTO SUBS lane. The first time downloads the listener; after that it's kept.</p>
       <div class="row wrap">
         <select bind:value={auto.model} aria-label="Listener" disabled={auto.state === "run"}>
