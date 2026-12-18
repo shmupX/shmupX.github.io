@@ -31,11 +31,19 @@
             </activity>
         </config-file>
 
-        <!-- Copy picker UI assets into the APK's assets/www/sprite-share/ directory -->
-        <resource-file src="www/sprite-picker.html"   target="app/src/main/assets/www/sprite-share/sprite-picker.html" />
-        <resource-file src="www/sprite-picker.css"    target="app/src/main/assets/www/sprite-share/sprite-picker.css" />
-        <resource-file src="www/sprite-picker-app.js" target="app/src/main/assets/www/sprite-share/sprite-picker-app.js" />
-        <resource-file src="www/sprite-detect.js"     target="app/src/main/assets/www/sprite-share/sprite-detect.js" />
+        <!-- The picker UI, at file:///android_asset/www/sprite-share/.
+             <asset>, not <resource-file>: an asset goes into the platform's
+             www AND platform_www, and `cordova prepare` rebuilds assets/www
+             from www + platform_www, deleting anything else. As resource-files
+             these four landed in assets/www/sprite-share/ and the next prepare
+             (the one adding the second plugin runs) wiped them, so every APK
+             shipped without them and a share showed "Failed to load the
+             Sprite Share UI." lib/run-cordova.js now refuses to build an APK
+             without them. -->
+        <asset src="www/sprite-picker.html"   target="sprite-share/sprite-picker.html" />
+        <asset src="www/sprite-picker.css"    target="sprite-share/sprite-picker.css" />
+        <asset src="www/sprite-picker-app.js" target="sprite-share/sprite-picker-app.js" />
+        <asset src="www/sprite-detect.js"     target="sprite-share/sprite-detect.js" />
     </platform>
 
     <platform name="ios">
