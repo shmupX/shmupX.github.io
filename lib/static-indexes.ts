@@ -66,6 +66,9 @@ export const STATIC_INDEXES = [
   "/mv",
   "/pixel-composer",
   "/pixel-editor",
+  // The new-player flipbook: shmupX in eight pictures (svelte-src/start).
+  // /welcome and /guide are the same page (PATH_ALIASES).
+  "/start",
   // The house style guide: a reference page for the launcher and editor tokens.
   "/style-guide",
   "/tilemap-editor",
@@ -77,7 +80,9 @@ export const STATIC_INDEXES = [
  * page's canonical URL. /digi-daniel, /digi-dan, /dan-digi, /dj-digi and
  * /digi-dj are the Digi Story, /ga and /genius-avenue are Genius Avenue, and
  * /third-party-licenses and /opensource are the Third Party Notices (/license),
- * and /staff-roll and /credits are 2028's STAFF ROLL (/staffroll), the way their subdomains are (lib/level-subdomain.ts PAGE_SUBDOMAINS).
+ * /staff-roll and /credits are 2028's STAFF ROLL (/staffroll), and /welcome
+ * and /guide are the new-player flipbook (/start), the way their subdomains
+ * are (lib/level-subdomain.ts PAGE_SUBDOMAINS).
  * Bare and trailing-slash forms both, and the query rides along.
  */
 export const PATH_ALIASES: Readonly<Record<string, string>> = {
@@ -103,6 +108,10 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/staff-roll/": "/staffroll/",
   "/credits": "/staffroll/",
   "/credits/": "/staffroll/",
+  "/welcome": "/start/",
+  "/welcome/": "/start/",
+  "/guide": "/start/",
+  "/guide/": "/start/",
 };
 
 /**

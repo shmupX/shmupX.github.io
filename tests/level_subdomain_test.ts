@@ -707,6 +707,26 @@ Deno.test("third-party-licenses.codemonkey.games and opensource.codemonkey.games
   }
 });
 
+Deno.test("start, welcome and guide.codemonkey.games open the new-player flipbook", () => {
+  for (const label of ["start", "welcome", "guide"]) {
+    assertEquals(subdomainTarget(label, KEYS), "/start/");
+    assertEquals(subdomainTarget(label, null), "/start/");
+    assertEquals(
+      subdomainTarget(label, KEYS, {}, "?lang=ja"),
+      "/start/?lang=ja",
+    );
+    assertEquals(
+      subdomainRedirect(
+        new Request("http://x/", {
+          headers: { host: `${label}.codemonkey.games` },
+        }),
+        KEYS,
+      )!.headers.get("location"),
+      "/start/",
+    );
+  }
+});
+
 Deno.test("link and go.codemonkey.games open Short links; other paths serve as the apex", () => {
   for (const label of ["link", "go"]) {
     assertEquals(subdomainTarget(label, KEYS), "/links/");
