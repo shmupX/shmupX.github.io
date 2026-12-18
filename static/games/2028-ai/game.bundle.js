@@ -5401,6 +5401,20 @@
     gameState.akebonoCnt = 0;
     gameState.shortFlg = false;
   }
+  // The six bosses' Street Fighter music and voices are the
+  // 2028-ai-street-fighter member pack (lib/member-content.ts). The website
+  // leaves them out and answers them with a 404; a checkout or Steam build
+  // with the pack restored still has them, so BootScene keeps asking. A
+  // missing one is no error: it goes quiet (the sound calls skip a key that
+  // never loaded), with no red panel and no retry.
+  var MEMBER_PACK_SOUND = /(^|\/)assets\/sounds\/boss_(barlog|bison|fang|goki|sagat|vega)_[^/?#]+$/;
+  var memberPackSoundsMissing = 0;
+  function isMemberPackSound(file) {
+    if (!file || file.type !== "audio") return false;
+    var src = file.src || file.url || "";
+    if (typeof src !== "string") src = String(src);
+    return MEMBER_PACK_SOUND.test(src.split(/[?#]/)[0]);
+  }
   var BootScene = class extends Phaser.Scene {
     constructor() {
       super({ key: "BootScene" });
@@ -5445,6 +5459,12 @@
         if (file.key === "custom-bgm-manifest") {
           return;
         }
+        if (isMemberPackSound(file)) {
+          if (memberPackSoundsMissing++ === 0) {
+            console.info("Boss music and voices are not here (the 2028-ai-street-fighter member pack); the bosses play silent.");
+          }
+          return;
+        }
         console.warn("Load error:", file.key, file.src);
         if (file.type === "audio") {
           failedAudioFiles.push({ key: file.key, src: file.src || file.url });
@@ -5464,7 +5484,7 @@
       this.load.on("filecomplete-image-loading_bg", ensureLoadingPreview);
       this.load.on("filecomplete-image-loading0", ensureLoadingPreview);
       this.load.on("loaderror", function(file) {
-        if (file.key === "custom-bgm-manifest") {
+        if (file.key === "custom-bgm-manifest" || isMemberPackSound(file)) {
           return;
         }
         console.error("LOAD ERROR:", file.key, file.type, file.src || file.url);
