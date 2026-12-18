@@ -273,3 +273,12 @@ Deno.test("every AGENT carries the 🛡 after their name, from the device's emoj
   const agents = staff.people.filter((p) => /^AGENT /.test(p.name)).map((p) => p.id);
   assertEquals(agents, ["dompom", "preslar", "bass", "smith", "benaquista", "alber"]);
 });
+
+Deno.test("Agent Dom Pom's face is Daltonius, the character he made, from gs's sheet", async () => {
+  const { staff } = load();
+  assertEquals(staff.people.find((p) => p.id === "dompom")!.face, "Daltonius");
+  const sheet = JSON.parse(
+    await Deno.readTextFile(new URL("../static/games/squad/play/assets/level_atlas.json", import.meta.url)),
+  );
+  assert(sheet.frames.Daltonius_idle0 && sheet.frames.Daltonius_idle1, "gs's sheet lost Daltonius");
+});

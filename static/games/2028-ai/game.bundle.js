@@ -6653,7 +6653,7 @@
       { id: "specialThanks", en: "SPECIAL THANKS", ja: "スペシャルサンクス" }
     ],
     people: [
-      { id: "dompom", name: "AGENT DOM POM", roles: ["art"], made: ["Daltonius"], cameo: "soliderA" },
+      { id: "dompom", name: "AGENT DOM POM", roles: ["art"], made: ["Daltonius"], cameo: "soliderA", face: "Daltonius" },
       { id: "preslar", name: "AGENT PRESLAR", roles: ["art"], made: [], cameo: "soliderB", face: "clevin" },
       { id: "mcnamara", name: "SEAMUS MCNAMARA", roles: ["gameTesting"], made: [], cameo: "trooper_" },
       { id: "bass", name: "AGENT BASS", roles: ["makerTesting"], made: [], cameo: "soliderC", face: "geekBadge" },
