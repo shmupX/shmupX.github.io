@@ -265,3 +265,11 @@ Deno.test("Agents Bass and Smith, with no character of their own, wear the badge
   const level = await Deno.readTextFile(new URL("../static/games/squad/play/assets/level.json", import.meta.url));
   assert(level.includes('"texture":["geekBadge_0"]'), "Clevin no longer shoots the badge");
 });
+
+Deno.test("every AGENT carries the 🛡 after their name, from the device's emoji, not art", () => {
+  assert(bundle.includes('var STAFF_AGENT_MARK = "\\u{1F6E1}\\uFE0F";'));
+  assert(bundle.includes("return /^AGENT /.test(person.name);"));
+  const { staff } = load();
+  const agents = staff.people.filter((p) => /^AGENT /.test(p.name)).map((p) => p.id);
+  assertEquals(agents, ["dompom", "preslar", "bass", "smith", "benaquista", "alber"]);
+});
