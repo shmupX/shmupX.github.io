@@ -201,6 +201,9 @@ async function buildCordova(opts) {
     // (.github/workflows/ios-publish.yml) takes the Xcode project from here and
     // archives it itself, under a signing identity this tool never holds.
     projectOnly,
+    // The APK update screen's native half (--apk-feed):
+    // scaffold/plugins/cordova-plugin-app-update.
+    appUpdatePlugin,
   } = opts;
   // The page the app opens — and so the one that needs cordova.js.
   const entry = opts.entry || "phaser-game.html";
@@ -247,7 +250,11 @@ async function buildCordova(opts) {
     // The phone as the controller while the game is on an external display
     // (Pixel Desktop mode, a USB-C monitor): the plugin reads
     // www/second-screen.json, which lib/second-screen.js staged.
-    for (const name of ["cordova-plugin-sprite-share", "cordova-plugin-second-screen"]) {
+    const androidPlugins = ["cordova-plugin-sprite-share", "cordova-plugin-second-screen"];
+    // Downloads a newer APK with live progress and hands it to Android's
+    // installer (lib/app-updater-client.js drives it from the update screen).
+    if (appUpdatePlugin) androidPlugins.push("cordova-plugin-app-update");
+    for (const name of androidPlugins) {
       const plug = path.join(scaffoldRoot, "plugins", name);
       if (fs.existsSync(plug)) {
         run("cordova", ["plugin", "add", plug, "--nosave"], { cwd: cordovaDir });

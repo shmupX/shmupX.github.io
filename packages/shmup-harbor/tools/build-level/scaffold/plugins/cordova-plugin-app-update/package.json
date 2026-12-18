@@ -1,0 +1,12 @@
+{
+  "name": "cordova-plugin-app-update",
+  "version": "1.0.0",
+  "description": "Download a newer APK of this app with live progress and hand it to Android's package installer.",
+  "cordova": {
+    "id": "cordova-plugin-app-update",
+    "platforms": ["android"]
+  },
+  "keywords": ["cordova", "ecosystem:cordova", "cordova-android"],
+  "author": "easierbycode",
+  "license": "MIT"
+}

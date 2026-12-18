@@ -41,6 +41,7 @@
     "disc:inject": "deno run -A packages/shmup-harbor/scripts/inject-disc.ts",
     "sav:profile": "deno run -A packages/shmup-harbor/tools/sav-profiler/main.ts",
     "app-update:channel": "deno run -A scripts/app-update/build-channel.ts",
+    "app-update:screen": "deno run -A scripts/build-app-update-screen.ts",
     "2028-ai:bgm": "deno run -A scripts/2028-ai/download-custom-bgm.ts",
     "2028-ai:stage-bgm": "deno run -A --node-modules-dir=none scripts/2028-ai/stage-bgm.ts",
     "super-mario-sp:rom": "deno run -A tools/super-mario-sp/main.ts",

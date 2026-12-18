@@ -39,19 +39,22 @@ build only happens on a Mac), `--level-file <path>` (read the level from a local
 JSON file instead of Firebase), `--no-god` / `--god` (bake god mode off / on
 whatever the record's `godMode` says; a build players get says `--no-god`,
 since a god run never reaches the leaderboard), `--update-channel <url>` (the
-self-update below).
+self-update below), `--apk-feed <url>` (Android: the APK update below).
 
 ### The self-update (`--update-channel`)
 
 An app built with `--update-channel https://codemonkey.games/app-updates/2028-ai/manifest.json`
 stays an installed game: every launch plays the files on the device and needs
-no network. In the background, once the game has been up a while (at most every
-six hours, never offline or under data saving), `www/app-updater.js`
+no network. In the background, once the game has been up a few seconds (at most
+every hour, never offline or under data saving), `www/app-updater.js`
 (`lib/app-updater-client.js`) reads that one small manifest, compares each
 file's SHA-256 with what the app has (`www/app-update.json`, written at build
-time by `lib/app-update.js`), downloads only the files that differ (a download
-over 5 MB waits for a connection that is not cellular), checks each one, keeps
-them in IndexedDB, and plays them from the **next** launch. If that launch does
+time by `lib/app-update.js`), and when files differ shows the update screen: what changed
+(the commits since this build, which the channel carries), the size, and an
+Install button. Install downloads them with a live progress bar, checks each
+one, keeps them in IndexedDB and restarts the game onto them; Later hides the
+screen and downloads them quietly (over 5 MB, not on cellular) for the **next**
+launch, and the screen waits 12 hours before asking about that build again. If that launch does
 not bring the game up (a script that fails to load, or no running scene within
 30 seconds, or two launches that never get there), the app goes back to the files
 it shipped with and never fetches that update again.
@@ -62,6 +65,29 @@ What moves: `game.bundle.js`, `lib/phaser.min.js`, the shared plugins
 does not: the level the app was built from (`foo.json`), its own music
 (`assets/custom-bgm/`), and everything native (the Cordova shell, plugins,
 `config.xml`, `phaser-game.html` itself), which still take a new APK.
+
+The update screen is Svelte 5 (`svelte-src/app-update`), built to
+`lib/app-update-screen.js` by `deno task app-update:screen` and committed. It
+ships in the app and rides the channel too, so a change to it reaches apps that
+already have it.
+
+### The APK update (`--apk-feed`)
+
+Some changes need a new APK. An Android app built with `--apk-feed <url>` (and
+a rising `--build-number`, which becomes its versionCode) also reads the small
+JSON at `<url>`, which `apk-feed.js` writes beside the APK
+(`.github/workflows/level-release.yml` puts `<name>.apk.json` on the
+`<name>-builds` release). A higher versionCode there shows the same screen;
+Install downloads the APK with live progress, checks its size, SHA-256,
+package and versionCode, and hands it to Android's installer through
+`scaffold/plugins/cordova-plugin-app-update` ("Install unknown apps" is asked
+for once, then Android shows its own update prompt and restarts the app).
+
+Android installs an update only over an app signed with the same key. When
+the feed or the download names a different signing certificate, the screen
+says a fresh install is needed (uninstalling clears what the app saved on the
+phone) and links the release page instead of downloading. So in-place updates
+need every APK signed with one project key; see level-release.yml.
 
 The manifest is written by `deno task app-update:channel`
 (`scripts/app-update/build-channel.ts`) on every deploy, as part of `deno task

@@ -1,0 +1,138 @@
+# Checks the apps' update screen end to end, and saves a picture of every
+# step as the run's "shots" artifact:
+#
+#  * browser: the game staged from this checkout, played in a phone-sized
+#    Chromium against a channel one build newer (scripts/app-update/test/
+#    make-channel.ts): the screen, the changelog, the live byte count, the
+#    restart onto the new build, and "Later". Then the APK screen with the
+#    native half stood in for.
+#  * android: two real APKs of foo built on this runner (so they share its
+#    debug key, as two release builds would share one project key), A
+#    offered B through the APK feed in an Android emulator: the screen,
+#    the download, Android's update prompt, and B installed in place.
+#
+# Builds nothing anyone downloads and publishes nothing.
+name: app-update-test
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/app-update-test.yml"
+      - "svelte-src/app-update/**"
+      - "scripts/app-update/**"
+      - "packages/shmup-harbor/tools/build-level/lib/app-update*.js"
+      - "packages/shmup-harbor/tools/build-level/lib/app-updater-client.js"
+      - "packages/shmup-harbor/tools/build-level/apk-feed.js"
+      - "packages/shmup-harbor/tools/build-level/scaffold/plugins/cordova-plugin-app-update/**"
+  workflow_dispatch:
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Stage the app twice (update channel; APK feed)
+        run: |
+          set -euo pipefail
+          tool=packages/shmup-harbor/tools/build-level
+          lvl=(--level-file static/games/2028-ai/foo.json --skip-bgm --no-god --stage-only)
+          node $tool foo linux "${lvl[@]}" --update-channel http://127.0.0.1:8123/channel/manifest.json --out build/t-files
+          node $tool foo linux "${lvl[@]}" --apk-feed https://example.invalid/foo.apk.json --title 2028 --out build/t-apk
+          mkdir -p srv
+          cp -r build/t-files/www srv/files
+          cp -r build/t-apk/www srv/apk
+      - name: A channel one build newer
+        run: |
+          deno install
+          deno run -A scripts/app-update/test/make-channel.ts srv "$(jq -r .builtAt srv/files/app-update.json)"
+      - name: Playwright
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pw"
+          cp scripts/app-update/test/browser-check.mjs "$RUNNER_TEMP/pw/"
+          cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm i playwright@1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Walk the update screen
+        run: |
+          set -euo pipefail
+          (cd srv && python3 -m http.server 8123 >/tmp/http.log 2>&1 &)
+          sleep 1
+          node "$RUNNER_TEMP/pw/browser-check.mjs" http://127.0.0.1:8123 shots/browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-browser
+          path: shots
+          retention-days: 14
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      PKG: com.easierbycode.foo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 60
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Android SDK packages and Cordova
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" || true
+          yes | sdkmanager --licenses >/dev/null || true
+          npm i -g cordova@12
+      - name: Build A and B (one runner, one debug key)
+        env:
+          CORDOVA_ANDROID_GRADLE_DISTRIBUTION_URL: https://services.gradle.org/distributions/gradle-8.14.2-bin.zip
+        run: |
+          set -euo pipefail
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          tool=packages/shmup-harbor/tools/build-level
+          feed="file:///data/user/0/$PKG/files/feed.json"
+          n=$(( $(date -u +%s) / 60 ))
+          for v in a b; do
+            node $tool foo android --level-file static/games/2028-ai/foo.json --skip-bgm --no-god \
+              --apk-feed "$feed" --build-number "$n" --out "build/$v"
+            apk=$(find "build/$v/dist" -name '*.apk' ! -name '._*' | head -1)
+            cp "$apk" "$v.apk"
+            n=$((n + 1))
+          done
+          node $tool/apk-feed.js b.apk --url "file:///data/user/0/$PKG/files/b.apk" --out b.apk.json
+          ls -lh a.apk b.apk b.apk.json
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Update A to B in an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: node scripts/app-update/test/android-check.mjs "$PKG" a.apk b.apk b.apk.json shots/android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-android
+          path: shots
+          retention-days: 14

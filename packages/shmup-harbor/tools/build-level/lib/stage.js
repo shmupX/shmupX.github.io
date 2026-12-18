@@ -181,6 +181,8 @@ function trimStageBgm(wwwRoot, levelData) {
 //            gstatic; null or incomplete → the shell loads them from gstatic
 // updateChannel = the self-update manifest's URL (--update-channel); null →
 //            no updater, the app plays only what it was built with
+// apkFeed  = Android: the APK feed's URL (--apk-feed), for the update screen
+//            that installs a newer APK; the updater is staged for either
 // splashTitle = the words on the first screen, before the game is up
 function stageWww(opts) {
   const {
@@ -198,6 +200,7 @@ function stageWww(opts) {
     gameId,
     firebaseSdkDir,
     updateChannel,
+    apkFeed,
     splashTitle,
   } = opts;
 
@@ -288,15 +291,26 @@ function stageWww(opts) {
   // file the channel can replace is in place, before the shell that names the
   // version.
   let appUpdate = null;
-  if (updateChannel) {
+  if (updateChannel || apkFeed) {
     copyFile(path.join(__dirname, "app-updater-client.js"), path.join(wwwRoot, "app-updater.js"));
+    // The update screen the player sees (svelte-src/app-update).
+    copyFile(path.join(__dirname, "app-update-screen.js"), path.join(wwwRoot, "app-update-screen.js"));
     const skip = unplayed.map((key) => "assets/sounds/" + key + ".mp3");
     if (!playsToneBank) skip.push("assets/tone-bank/");
     const manifest = bundledManifest({ wwwRoot, channel: updateChannel, skip, trimBgm: unplayed });
     fs.writeFileSync(path.join(wwwRoot, "app-update.json"), JSON.stringify(manifest));
-    appUpdate = { channel: updateChannel, bundledVersion: manifest.version };
-    console.log("  update channel: " + updateChannel + " (this build " + manifest.version + ", " +
-      Object.keys(manifest.files).length + " files)");
+    appUpdate = {
+      channel: updateChannel,
+      apkFeed: apkFeed || null,
+      appName: splashTitle || levelName,
+      builtAt: manifest.builtAt,
+      bundledVersion: manifest.version,
+    };
+    if (updateChannel) {
+      console.log("  update channel: " + updateChannel + " (this build " + manifest.version + ", " +
+        Object.keys(manifest.files).length + " files)");
+    }
+    if (apkFeed) console.log("  apk feed: " + apkFeed);
   }
 
   // Offline entry document. The editor's GOD MODE toggle rides the level

@@ -61,6 +61,15 @@
 //                     at <url>, for its next launch. scripts/app-update/
 //                     build-channel.ts writes the manifest on every deploy:
 //                     https://codemonkey.games/app-updates/2028-ai/manifest.json
+//   --apk-feed <url>  Android: build in the APK update screen
+//                     (scaffold/plugins/cordova-plugin-app-update). The app
+//                     reads the small JSON at <url> (level-release.yml writes
+//                     <name>.apk.json beside the APK on its GitHub release),
+//                     and when it names a higher versionCode shows what
+//                     changed, downloads the APK with live progress and hands
+//                     it to Android's installer. Android only installs it over
+//                     an app signed with the same key. Pair with
+//                     --build-number so each build's versionCode goes up.
 //   --pad <layout>    The touch controller the phone shows when the game
 //                     goes to an external display: twin (two sticks) or
 //                     classic (stick + ABXY, the default). See
@@ -168,6 +177,7 @@ function parseArgs(argv) {
     "entry",
     "pad",
     "update-channel",
+    "apk-feed",
     "title",
   ]);
   for (let i = 0; i < argv.length; i++) {
@@ -397,11 +407,13 @@ async function main() {
   const updateChannel = typeof args.flags["update-channel"] === "string"
     ? args.flags["update-channel"]
     : null;
+  const apkFeed = typeof args.flags["apk-feed"] === "string" ? args.flags["apk-feed"] : null;
 
   stageWww({
     godMode: godFlag,
     firebaseSdkDir,
     updateChannel,
+    apkFeed,
     splashTitle: appTitle,
     gameDir: GAME_DIR,
     gamepad: GAMEPAD_PLUGIN,
@@ -504,6 +516,7 @@ async function main() {
           configXml: rebrandedConfig,
           iconDir: appIcon ? appIcon.dir : null,
           projectOnly,
+          appUpdatePlugin: !!apkFeed,
         });
       }
     } catch (err) {
