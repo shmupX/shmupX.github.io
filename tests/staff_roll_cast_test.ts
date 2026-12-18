@@ -240,3 +240,14 @@ Deno.test("the list stops short of the parade's tallest walker", () => {
   assert(bundle.includes("var STAFF_PARADE_HEADROOM = 24 + 14 + 2 + 12 + 2;"));
   assert(bundle.includes("var room = this.rollFloorY - STAFF_PARADE_HEADROOM - y;"));
 });
+
+Deno.test("JC Bustillos's face is the straw hat fighter, 1x, from the roll's own sheet", async () => {
+  const { staff } = load();
+  assertEquals(staff.people.find((p) => p.id === "bustillos")!.face, "strawHat");
+  const sheet = JSON.parse(
+    await Deno.readTextFile(
+      new URL("../static/games/2028-ai/assets/staff/faces.json", import.meta.url),
+    ),
+  );
+  assertEquals(sheet.frames.strawHat.frame, { x: 48, y: 0, w: 115, h: 112 });
+});

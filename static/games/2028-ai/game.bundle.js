@@ -6657,7 +6657,7 @@
       { id: "mcnamara", name: "SEAMUS MCNAMARA", roles: ["gameTesting"], made: [], cameo: "trooper_" },
       { id: "bass", name: "AGENT BASS", roles: ["makerTesting"], made: [], cameo: "soliderC" },
       { id: "smith", name: "AGENT SMITH", roles: ["makerTesting"], made: [], cameo: "duke_" },
-      { id: "bustillos", name: "JC BUSTILLOS", roles: ["marketing"], made: [], cameo: "bison" },
+      { id: "bustillos", name: "JC BUSTILLOS", roles: ["marketing"], made: [], cameo: "bison", face: "strawHat" },
       { id: "codemonkey", name: "CODEMONKEY.GAMES", roles: ["program"], face: "goki", made: ["trump", "elon", "flirtyGirl", "monkeyBrain", "stickman", "tiger", "redEyeOcto", "ufo", "flirtyRevenge", "orbous", "asteroidFace", "pyramidNewer"], cameo: "player" },
       { id: "2d", name: "2-D", roles: ["sound"], made: [], cameo: "fang" },
       { id: "mydifferentbeats", name: "MYDIFFERENTBEATS", roles: ["sound"], made: [], cameo: "vega", link: "https://www.instagram.com/edwin_robinson_ii/" },
@@ -6691,7 +6691,7 @@
   // once, when the STAFF ROLL opens.
   var STAFF_FACE_SHEETS = [
     { texture: "staffSheet_gs", path: "/games/squad/play/assets/level_atlas" },
-    // The roll's own sheet, for faces no game has (crewmateRed, shades).
+    // The roll's own sheet, for faces no game has (crewmateRed, shades, strawHat).
     { texture: "staffSheet_faces", path: "/games/2028-ai/assets/staff/faces" },
     // An atlas in spriteX's library (Firebase atlases/<name>, the json and
     // png spriteX shows), read in place the same way. A `cuts` entry names
