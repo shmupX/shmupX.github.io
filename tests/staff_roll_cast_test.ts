@@ -54,7 +54,7 @@ Deno.test("the ending's text roll is the cast's, role by role", () => {
     [".: PROGRAM :.", "CODEMONKEY.GAMES"],
     [".: SOUND :.", "2-D, MYDIFFERENTBEATS, JERREN"],
     [".: STORY :.", "BRANDON, AGENT BENAQUISTA"],
-    [".: SPECIAL THANKS :.", "AGENT ALBER"],
+    [".: SPECIAL THANKS :.", "AGENT ALBER, AGENT HAZEY"],
   ]);
 });
 
@@ -271,7 +271,7 @@ Deno.test("every AGENT carries the 🛡 after their name, from the device's emoj
   assert(bundle.includes("return /^AGENT /.test(person.name);"));
   const { staff } = load();
   const agents = staff.people.filter((p) => /^AGENT /.test(p.name)).map((p) => p.id);
-  assertEquals(agents, ["dompom", "preslar", "bass", "smith", "benaquista", "alber"]);
+  assertEquals(agents, ["dompom", "preslar", "bass", "smith", "benaquista", "alber", "hazey"]);
 });
 
 Deno.test("Agent Dom Pom's face is Daltonius, the character he made, from gs's sheet", async () => {
@@ -333,4 +333,21 @@ Deno.test("every face, thrown thing and change the roll names is found on the sh
   assertEquals(frames(gs, "geekBadge"), ["geekBadge_0"]);
   assertEquals(frames(gs, "clevin"), ["clevin"]);
   assertEquals(frames(own, "explosion").length, 7);
+});
+
+Deno.test("Agent Hazey is under SPECIAL THANKS after Alber, her face 1x from the roll's own sheet", async () => {
+  const { staff } = load();
+  const ids = staff.people.filter((p) => p.roles.includes("specialThanks")).map((p) => p.id);
+  assertEquals(ids, ["alber", "hazey"]);
+  const hazey = staff.people.find((p) => p.id === "hazey")!;
+  assertEquals(hazey.name, "AGENT HAZEY");
+  assertEquals(hazey.nameJa, "エージェント・ヘイジー");
+  assertEquals(hazey.face, "hazey");
+  const sheet = JSON.parse(
+    await Deno.readTextFile(
+      new URL("../static/games/2028-ai/assets/staff/faces.json", import.meta.url),
+    ),
+  );
+  assertEquals(sheet.frames.hazey.frame, { x: 163, y: 0, w: 37, h: 30 });
+  assertEquals(sheet.frames.strawHat.frame, { x: 48, y: 0, w: 115, h: 112 });
 });
