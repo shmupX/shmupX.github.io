@@ -159,7 +159,7 @@ Deno.test("mv.codemonkey.games/<name> serves the page when the mp3 is there", as
       '<meta name="c2-audio" content="https://easierbycode.com/c2-v2.mp3">',
     ),
   );
-  assert(html.includes("<title>“yo” · C2</title>"));
+  assert(html.includes("<title>“yo” · C2 V2</title>"));
   assert(!html.includes("og:video"));
   // Cached: asked once.
   await c2VariantResponse(
@@ -190,4 +190,13 @@ Deno.test("mv.codemonkey.games/<name> serves the page when the mp3 is there", as
     ),
     null,
   );
+});
+
+Deno.test("the preview title names the song", () => {
+  const html = "<title>x</title>";
+  assertEquals(
+    c2PageHtml(html, "?text=yo&audio=https://easierbycode.com/sahara.mp3"),
+    "<title>“yo” · SAHARA</title>",
+  );
+  assertEquals(c2PageHtml(html, "?text=yo"), "<title>“yo” · C2</title>");
 });

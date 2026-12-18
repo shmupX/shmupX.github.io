@@ -60,12 +60,15 @@ function attr(text: string): string {
  * The page's HTML with the message from `search` in its <title> and link
  * preview (og:title, twitter:title), or the HTML as it is when there is none.
  */
-export function c2PageHtml(html: string, search: string): string {
+export function c2PageHtml(html: string, search: string, name = ""): string {
   const message = c2Message(search);
   if (!message) return html;
   const title = attr(`“${message}”`);
+  const song = attr(
+    name || c2Title(c2SongName(c2Audio(search))) || "C2",
+  );
   return html
-    .replace(/<title>[^<]*<\/title>/, `<title>${title} · C2</title>`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${title} · ${song}</title>`)
     .replace(
       /(<meta property="og:title" content=")[^"]*(")/,
       `$1${title}$2`,
@@ -236,7 +239,7 @@ export function c2VariantHtml(
       `$1${name} · the music video$2`,
     )
     .replace(/<meta property="og:video[^>]*>\s*/g, "");
-  out = c2PageHtml(out, search);
+  out = c2PageHtml(out, search, c2Title(c2SongName(audio)) || "C2");
   return out;
 }
 

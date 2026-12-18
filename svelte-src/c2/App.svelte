@@ -26,7 +26,8 @@
   const live = !!audioUrl;
   const song = c2SongName(audioUrl);
   const title = (params.get("title") || "").slice(0, 24).toUpperCase() || (live ? c2Title(song) || "C2" : "C2");
-  const artist = (params.get("artist") || "").slice(0, 24).toUpperCase() || "TEAM SLEEP";
+  const artist = (params.get("artist") || "").slice(0, 24).toUpperCase() ||
+    (!live || /^c2\b/i.test(song) ? "TEAM SLEEP" : "CODEMONKEY");
   const subtitle = (params.get("subtitle") || "").slice(0, 32).toUpperCase() || (live ? "" : "A SEASON IN BETWEEN");
   // The song's own address, on this site's mv. host, with the message on it.
   const friendly = (() => {
