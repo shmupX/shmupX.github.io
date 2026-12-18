@@ -58,6 +58,8 @@ export function newProject(title = "UNTITLED MV") {
     // Daniel's audio-party-vue visualizer on the stage the whole time (a
     // trigger can also bring it on for a while: SHOW AUDIO PARTY).
     party: false,
+    // WORD CLOUD (wordcloud.js): { on, text } with text a ranked list.
+    cloud: null,
   };
 }
 
@@ -230,6 +232,7 @@ export function normalize(p) {
     }));
   out.triggers = (Array.isArray(p.triggers) ? p.triggers : []).filter((r) => r && typeof r === "object");
   out.party = !!p.party;
+  out.cloud = p.cloud && typeof p.cloud === "object" ? { on: !!p.cloud.on, text: String(p.cloud.text || "") } : null;
   return out;
 }
 

@@ -1,0 +1,29 @@
+// 2002 · TOP 10 MUSIC + GAMES, for MV Creator's WORD CLOUD (?demo=2002).
+// MUSIC: Billboard Year-End Hot 100 singles of 2002, positions 1-10.
+//   https://en.wikipedia.org/wiki/Billboard_Year-End_Hot_100_singles_of_2002
+// GAMES: best-selling video games of 2002 in the United States (NPD Group).
+//   https://en.wikipedia.org/wiki/2002_in_video_games
+// Titles and names only. First line of a list = #1.
+= 2002
+# MUSIC
+How You Remind Me | Nickelback
+Foolish | Ashanti
+Hot in Herre | Nelly
+Dilemma | Nelly feat. Kelly Rowland
+Wherever You Will Go | The Calling
+A Thousand Miles | Vanessa Carlton
+In the End | Linkin Park
+What's Luv? | Fat Joe feat. Ashanti
+U Got It Bad | Usher
+Blurry | Puddle of Mudd
+# GAMES
+Grand Theft Auto: Vice City
+Madden NFL 2003
+Grand Theft Auto III
+Spider-Man: The Movie
+Medal of Honor: Frontline
+Super Mario Sunshine
+Super Mario Advance 2: Super Mario World
+Gran Turismo 3: A-Spec
+Tony Hawk's Pro Skater 4
+NCAA Football 2003
