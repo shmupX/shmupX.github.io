@@ -134,7 +134,7 @@ const html = `<!DOCTYPE html>
 <body>
 <main class="wrap">
   <header class="head">
-    <div class="eyebrow"><a href="/">codemonkey.games</a> · shmupX</div>
+    <div class="eyebrow"><a href="/launcher">codemonkey.games</a> · shmupX</div>
     <h1>Third Party Notices</h1>
     <p class="sets-forth">The following sets forth attribution notices for third party software that may be contained in portions of this product.</p>
     <p class="dim">This product is shmupX: the codemonkey.games site, its games and tools, and its desktop, Android and iOS apps. ${count} components, by licence:</p>

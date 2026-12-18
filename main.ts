@@ -3,6 +3,7 @@ import { define, type State } from "./utils.ts";
 import { injectLauncherMarker } from "./lib/launcher-inject.ts";
 import { dirIndexRedirect } from "./lib/static-indexes.ts";
 import { handleGamemakers } from "./lib/gamemakers.ts";
+import { apexRoot } from "./lib/apex-root.ts";
 import {
   cloudLevelAliases,
   cloudLevelKeys,
@@ -214,6 +215,37 @@ app.use(async (ctx) => {
     undefined,
     shelf ?? [],
   ) ?? ctx.next();
+});
+
+// codemonkey.games/ (and www.) is 2028's STAFF ROLL, the launcher is at
+// /launcher (routes/launcher.tsx), and a root URL with a query goes on to the
+// launcher with it (lib/apex-root.ts). After the subdomain roots, so those
+// keep their redirects; every other host's root, localhost and a packaged
+// app's included, is still the launcher. The page is
+// static/staffroll/index.html itself; if it can't be found, the launcher
+// answers as before rather than a 404.
+let staffRollHtml: Promise<string | null> | undefined;
+app.use(async (ctx) => {
+  const root = apexRoot(ctx.req);
+  if (root === null) return ctx.next();
+  if (root.kind === "redirect") {
+    return new Response(null, {
+      status: 302,
+      headers: { location: root.location, "cache-control": "no-store" },
+    });
+  }
+  const html = await (staffRollHtml ??= findStaticFile(
+    "staffroll",
+    "index.html",
+  ).then((file) => file ? Deno.readTextFile(file) : null).catch(() => null));
+  if (html === null) return ctx.next();
+  return new Response(ctx.req.method === "HEAD" ? null : html, {
+    status: 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+    },
+  });
 });
 
 // A packaged app's page keeps nothing past the launch (a fresh CEF profile and
@@ -440,7 +472,11 @@ app.use(async (ctx) => (await serveSpriteX(ctx.req)) ?? ctx.next());
 // copied to _fresh/client/; if none has it, staticFiles() answers as before.
 const COMMERCIAL_VIDEO_PATH = "/commercial/commercial.mp4";
 let commercialVideo: Promise<string | null> | undefined;
-async function findCommercialVideo(): Promise<string | null> {
+function findCommercialVideo(): Promise<string | null> {
+  return findStaticFile("commercial", "commercial.mp4");
+}
+/** A file under static/ (or the build's client/ copy of it), or null. */
+async function findStaticFile(...parts: string[]): Promise<string | null> {
   const starts: string[] = [];
   try {
     starts.push(dirname(fromFileUrl(import.meta.url)));
@@ -452,7 +488,7 @@ async function findCommercialVideo(): Promise<string | null> {
       // static/ in a checkout; client/ is where the build copies it
       // beside _fresh/server.js.
       for (const base of ["static", "client"]) {
-        const file = join(dir, base, "commercial", "commercial.mp4");
+        const file = join(dir, base, ...parts);
         try {
           if ((await Deno.stat(file)).isFile) return file;
         } catch { /* keep walking */ }

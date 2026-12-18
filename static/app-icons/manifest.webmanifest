@@ -3,7 +3,7 @@
   "short_name": "shmupX",
   "description": "shmupX // codemonkey.games — retro game launcher",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/launcher",
   "scope": "/",
   "display": "fullscreen",
   "orientation": "any",

@@ -150,7 +150,7 @@
 
 <main class:ja={lang === "ja"}>
   <header>
-    <a class="home" href="/">CODEMONKEY.GAMES</a>
+    <a class="home" href="/launcher">CODEMONKEY.GAMES</a>
     <h1>
       <span class="game">2028</span>
       {#if lang !== "ja"}<span>STAFF ROLL</span>{/if}
@@ -201,6 +201,7 @@
 
   <footer>
     <a class="play" href="/games/2028-ai">PLAY 2028 ▶</a>
+    <a class="launcher" href="/launcher">ALL GAMES ▶</a>
   </footer>
 
   {#if card && roll}
@@ -296,6 +297,9 @@
   .note { text-align: center; color: #888; margin: 24px 0; }
   footer { text-align: center; margin-top: 28px; }
   .play { color: #ffff00; text-decoration: none; font-size: 18px; }
+  /* The launcher: codemonkey.games/ is this page now, so the games live at
+     /launcher. */
+  .launcher { display: block; margin-top: 12px; color: #888; text-decoration: none; font-size: 13px; }
   .scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); z-index: 5; }
   .card {
     position: fixed; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%);

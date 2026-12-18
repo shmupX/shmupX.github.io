@@ -714,7 +714,7 @@ function openHelpWindow() {
     content: el,
   });
   el.querySelector("#help-console").addEventListener("click", () => {
-    location.href = "/";
+    location.href = "/launcher";
   });
   return win;
 }
@@ -988,7 +988,7 @@ document.getElementById("tb-layouts").addEventListener("click", (e) => {
 });
 
 document.getElementById("tb-console").addEventListener("click", () => {
-  location.href = "/";
+  location.href = "/launcher";
 });
 
 // A pad at the desktop (see pad.js): the ring moves between icons, taskbar
@@ -1007,7 +1007,7 @@ installPadNav({
     if (open) open.remove();
     else document.getElementById("tb-start").click();
   },
-  toConsole: () => { location.href = "/"; },
+  toConsole: () => { location.href = "/launcher"; },
 });
 
 // ---- boot --------------------------------------------------------------

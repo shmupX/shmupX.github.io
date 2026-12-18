@@ -216,7 +216,7 @@
     </div>
     <div class="pads"><span class="ab b">B</span> ◀ &nbsp; ▶ <span class="ab a">A</span></div>
   </div>
-  <a class="chip" href="/">🐵 codemonkey.games</a>
+  <a class="chip" href="/launcher">🐵 codemonkey.games</a>
 {/snippet}
 
 <!-- 03 · play: a run, in miniature -->
@@ -359,7 +359,7 @@
     <a class="xt" href="https://mv.codemonkey.games"><span>🎬</span><b>MV CREATOR</b><i>mv.codemonkey.games</i></a>
     <a class="xt" href="/genius/"><span>🏙</span><b>GENIUS AVENUE</b><i>codemonkey.games/genius</i></a>
     <a class="xt" href="https://link.codemonkey.games"><span>🔗</span><b>SHORT LINKS</b><i>link.codemonkey.games</i></a>
-    <a class="xt" href="/"><span>🛒</span><b>ESHOP</b><i>codemonkey.games</i></a>
+    <a class="xt" href="/launcher"><span>🛒</span><b>ESHOP</b><i>codemonkey.games</i></a>
   </div>
   <h1 class="go">{t.go}</h1>
   <div class="ctas">
