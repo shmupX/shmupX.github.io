@@ -20080,6 +20080,45 @@
     charge.setData("rotY", dy / dist);
     scene.enemyBullets.push(charge);
   }
+  // A boss record's own death. `anim.death` on a boss record is the pose it
+  // dies in: its frames cycle every BOSS_DEATH_FRAME_MS through the death
+  // shake, the explosions and the fade, from the stage being fought (a
+  // stage2 block's own `anim.death` once the boss has turned). A record
+  // without one dies in the pose it was hit in, as before. rando's sixth
+  // boss, the infected smart plug, shorts out this way.
+  var BOSS_DEATH_FRAME_MS = 90;
+  var BOSS_DEATH_MS = 2600;
+  function bossDeathFrames(scene) {
+    var rec = scene.bossStage2Done && scene.bossStage2 ? scene.bossStage2 : scene.bossRecord;
+    var list = rec && rec.anim ? rec.anim.death : null;
+    return list && list.length ? bulletFramesInAtlas(scene, list, null) : [];
+  }
+  function playBossDeath(scene, boss, frames) {
+    if (!frames.length || !boss) return;
+    var shadow = boss.getData("shadow");
+    var show = function(i) {
+      if (!boss.active) return;
+      try {
+        boss.setFrame(frames[i % frames.length]);
+      } catch (e) {
+      }
+      if (shadow && shadow.active) {
+        try {
+          shadow.setFrame(frames[i % frames.length]);
+        } catch (e) {
+        }
+      }
+    };
+    show(0);
+    var steps = Math.ceil(BOSS_DEATH_MS / BOSS_DEATH_FRAME_MS);
+    for (var i = 1; i < steps; i++) {
+      (function(k) {
+        scene.time.delayedCall(BOSS_DEATH_FRAME_MS * k, function() {
+          show(k);
+        });
+      })(i);
+    }
+  }
   function bossDie(scene, boss, owner) {
     if (scene.stageCleared) return;
     var ps = scene.players || [];
@@ -20153,6 +20192,7 @@
       { x: 1, y: 1 },
       { x: 0, y: 0 }
     ];
+    playBossDeath(scene, boss, bossDeathFrames(scene));
     var shakeDelays = [0, 80, 70, 50, 50, 40, 0, 80, 70, 50, 50, 40];
     var cumDelay = 0;
     for (var si = 0; si < shakeOffsets.length; si++) {

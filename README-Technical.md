@@ -1988,6 +1988,16 @@ monkey-kombat's `liu-kang.png`, packed into the level's atlas) spitting the
 Character Library's `deza_dragon` heads (`deza1_52_0.gif`, `deza1_52_1.gif`).
 `tests/boss_stage2_test.ts` pins it.
 
+**A boss can die in a pose of its own.** `anim.death` on a boss record names
+the frames it dies in: `bossDie` cycles them every 90 ms on the boss and its
+shadow through the death shake, the explosions and the fade
+(`bossDeathFrames` / `playBossDeath`), from the stage being fought, so a
+`stage2` block's own `anim.death` takes over once the boss has turned. A record
+without one, or whose death art is not in the atlas, dies in the pose it was
+hit in, as every boss did before. rando's sixth boss, the infected smart plug
+(`bossData/boss5`), shorts out this way: scorched, sparking, its LEDs and eye
+going dark. `tests/boss_death_frames_test.ts`.
+
 **A boss can wear parts that come off as shots.** An `overlay` block on a boss
 record lays art over the boss's own, in a container that rides on the boss
 (position, zoom, spin, fade and the death shake, synced after each frame's
