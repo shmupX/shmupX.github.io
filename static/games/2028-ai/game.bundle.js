@@ -6714,7 +6714,7 @@
       { id: "jerren", name: "JERREN", roles: ["sound"], made: [], cameo: "barlog", face: "shades", link: "https://linktr.ee/kerndeuce" },
       { id: "brandon", name: "BRANDON", roles: ["story"], made: [], cameo: "sagat" },
       { id: "benaquista", name: "AGENT BENAQUISTA", roles: ["story"], made: [], cameo: "goki", face: "crewmateRed" },
-      { id: "alber", name: "AGENT ALBER", nameJa: "エージェント・アルバー", roles: ["specialThanks"], made: [], cameo: "tora", face: "shadowDash" }
+      { id: "hazey", name: "AGENT HAZEY", nameJa: "エージェント・ヘイジー", roles: ["specialThanks"], made: [], cameo: "tora", face: "shadowDash" }
     ],
     roll: {
       duration: 45.6,
@@ -6738,7 +6738,7 @@
         { at: 32.5, type: "walk", who: "brandon" },
         { at: 35, type: "pace", who: "benaquista" },
         { at: 38.9, type: "hop", who: "jerren" },
-        { at: 42.6, type: "zip", who: "alber" }
+        { at: 42.6, type: "zip", who: "hazey" }
       ]
     }
   };
