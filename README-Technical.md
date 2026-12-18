@@ -7629,6 +7629,29 @@ same way, but go.codemonkey.games does not reach the site (Dec 2026). Plain Java
   `noindex` and linked from nowhere. The Fetch Metadata gate only stops another
   site making links in a visitor's name.
 
+### Project links, the directory and the sitemap
+
+`lib/project-links.ts` keeps a second kind of short link: public, friendly
+names for the projects whose real addresses are long, fixed in code rather
+than sealed in the database. `link.codemonkey.games/psyops` (and
+`codemonkey.games/psyops`) opens `/games/2028-ai?level=foo`; from a subdomain
+a link lands on `https://codemonkey.games`, from the apex or localhost it stays
+on the host, and the visitor's query rides along. main.ts asks for a project
+link on a 404, ahead of the database's links, so neither can shadow a page,
+and `/api/links` refuses their names because the site already answers them.
+
+The same tables publish the lists, so they can't drift from the routing:
+
+- `/directory.txt`: every project link, every page subdomain
+  (`PAGE_SUBDOMAINS`, `EDITOR_SUBDOMAINS`, `BUILTIN_ALIASES`), every path
+  alias (`PATH_ALIASES`) and every page.
+- `/sitemap.xml`: the pages, sitemaps.org format, on the canonical site only
+  (redirects stay out).
+- `/robots.txt`: everything open, and the sitemap's address.
+
+To add a link, add an entry to `PROJECT_LINKS`; `tests/project_links_test.ts`
+fails when its name collides with a folder, a page or a page's other name.
+
 ## The new-player flipbook
 
 `codemonkey.games/start` is shmupX for someone who has never seen it: eight

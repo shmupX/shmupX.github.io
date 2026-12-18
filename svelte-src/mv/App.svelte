@@ -15,6 +15,7 @@
   import Party from "./Party.svelte";
   import Kinetic from "./Kinetic.svelte";
   import Arcade from "./Arcade.svelte";
+  import WordCloud from "./WordCloud.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { openInbox } from "./inbox.js";
   import { wordCount, wordsToProject } from "./words.js";
@@ -65,6 +66,11 @@
   // place from Daniel's site.
   const C2_TRACK = "https://easierbycode.com/C2.mp3";
   const C2_ID = "demo-c2";
+  // The 2002 word cloud demo (?demo=2002): 2002's top 10 songs and games as a
+  // WORD CLOUD, to Midas.
+  const CLOUD_DEMO_ID = "demo-2002";
+  const CLOUD_LIST = "/mv/demos/2002-top10.txt";
+  const MIDAS = "https://easierbycode.com/midas.mp3";
   // ?render=1: a recorder steps the time itself and films the stage (how midas.mp4 was made).
   const rendering = new URLSearchParams(location.search).has("render");
   // While rendering nothing plays, so the party's 16 bars come from the
@@ -154,7 +160,7 @@
   // A BPM OVER rule is past its threshold right now: the visualizer runs hot.
   const tempoHot = $derived(project.triggers.some((r) => r.on && r.kind === "bpm" && bpmNow > (Number(r.over) || 0)));
   const partyWanted = $derived(project.party || project.triggers.some((r) => r.on && r.picture === "party"));
-  const demoOn = $derived(demo && project.id === DEMO_ID);
+  const demoOn = $derived(demo && (project.id === DEMO_ID || project.id === CLOUD_DEMO_ID));
   const partyOn = $derived(project.party || partyAt(autoEvents, t));
   const tempoRange = $derived.by(() => {
     const bpms = (analysis?.tempo ?? []).map((p) => p.bpm).filter(Boolean);
@@ -237,6 +243,7 @@
     let opening;
     if (["midas", "track-12", "track12"].includes(params.get("demo"))) opening = openMidasDemo();
     else if (String(params.get("demo")).toLowerCase() === "c2") opening = openC2Demo();
+    else if (["2002", "cloud", "wordcloud"].includes(params.get("demo"))) opening = openCloudDemo();
     else if (params.has("demo")) opening = openDemo();
     else if (stored) opening = setProject(normalize(stored), { fresh: true });
     else opening = setProject(newProject(), { fresh: true });
@@ -470,6 +477,39 @@
     } catch (err) {
       say(String(err?.message ?? err));
     }
+  }
+
+  async function openCloudDemo() {
+    demo = true;
+    demoGate = false;
+    calls = {};
+    lastCall = null;
+    try {
+      const res = await fetch(CLOUD_LIST);
+      if (!res.ok) throw new Error(`demo list answered ${res.status}`);
+      const p = newProject("2002 / TOP 10 WORD CLOUD (DEMO)");
+      p.id = CLOUD_DEMO_ID;
+      p.cloud = { on: true, text: await res.text() };
+      p.aspect = "16:9";
+      p.audio = { name: "midas.mp3", duration: 0, url: MIDAS };
+      resetAudio();
+      menu = matchMedia("(min-width: 900px)").matches ? "listen" : "";
+      await setProject(p, { fresh: true });
+      if (!audio?.src || audioState) throw new Error("Midas didn't load. Check the connection and reload.");
+      if (rendering) return;
+      await demoAutoplay();
+    } catch (err) {
+      say(String(err?.message ?? err));
+    }
+  }
+
+  /** WORD CLOUD on or off; turning it on with no list starts from the 2002 one. */
+  async function setCloud(on) {
+    if (on && !project.cloud?.text) {
+      const text = await fetch(CLOUD_LIST).then((r) => (r.ok ? r.text() : ""), () => "");
+      project.cloud = { on: true, text: text || "= TOP\n# LIST\nFIRST | SOMEONE\nSECOND" };
+    } else project.cloud = { text: "", ...project.cloud, on };
+    commit();
   }
 
   /** Play straight away where the browser allows sound, else ask for one tap. */
@@ -1465,6 +1505,20 @@ tl.play();
         <button class:on={!project.kinetic} onclick={() => { project.kinetic = false; commit(); }}>OFF</button>
         <button class:on={project.kinetic} onclick={() => { project.kinetic = true; commit(); }}>ON</button>
       </div>
+
+      <div class="panel-head">WORD CLOUD</div>
+      <p class="dim">
+        A ranked list as a word cloud that builds to the beat: each item shown big, then flown into the cloud, #10 to #1 for every list,
+        then the cloud breaks into its words. One item a line, <code>Title | Artist</code>, under <code># LIST NAME</code> headers, first line #1;
+        <code>= TITLE</code> is the word in the middle. <code>?demo=2002</code> plays 2002's top 10 songs and games.
+      </p>
+      <div class="row wrap">
+        <button class:on={!project.cloud?.on} onclick={() => setCloud(false)}>OFF</button>
+        <button class:on={project.cloud?.on} onclick={() => setCloud(true)}>ON</button>
+      </div>
+      {#if project.cloud}
+        <label class="wide">LIST <textarea rows="8" bind:value={project.cloud.text} onchange={commit}></textarea></label>
+      {/if}
     </section>
   {/if}
 
@@ -1479,7 +1533,8 @@ tl.play();
         data-flash={flash % 2}
       >
         {#if project.kinetic}<Kinetic {t} {project} {analysis} {duration} hot={tempoHot} />{/if}
-        <Party analyser={rendering ? renderAnalyser : analyser} clock={rendering ? t : null} backdrop={!project.kinetic && !project.arcade?.on} active={partyOn} hot={tempoHot} bpm={analysis && partyOn ? bpmNow : 0} {playing} />
+        {#if project.cloud?.on}<WordCloud {t} {project} {analysis} {duration} />{/if}
+        <Party analyser={rendering ? renderAnalyser : analyser} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on && !project.arcade?.on} active={partyOn} hot={tempoHot} bpm={analysis && partyOn ? bpmNow : 0} {playing} />
         {#if project.arcade?.on}<Arcade {t} {project} {analysis} />{/if}
         {#each onStage as c (c.id)}
           {@const url = resolveSrc(c.src)}
