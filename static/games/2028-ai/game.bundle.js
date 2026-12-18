@@ -6625,7 +6625,8 @@
   // the atlas lacks just draws no sprite.
   //
   // `face` (optional) picks the person's icon by key, ahead of `made` and
-  // `cameo`. A face this game's atlas lacks is read from another game's
+  // `cameo`. An agent with no character of their own wears the badge Clevin
+  // shoots in gs (geekBadge, from gs's sheet beside him). A face this game's atlas lacks is read from another game's
   // sheet the site already serves (STAFF_FACE_SHEETS), in place: Clevin
   // flies in gs, so foo's roll shows him from gs's own sheet, not a copy.
   //
@@ -6655,8 +6656,8 @@
       { id: "dompom", name: "AGENT DOM POM", roles: ["art"], made: ["Daltonius"], cameo: "soliderA" },
       { id: "preslar", name: "AGENT PRESLAR", roles: ["art"], made: [], cameo: "soliderB", face: "clevin" },
       { id: "mcnamara", name: "SEAMUS MCNAMARA", roles: ["gameTesting"], made: [], cameo: "trooper_" },
-      { id: "bass", name: "AGENT BASS", roles: ["makerTesting"], made: [], cameo: "soliderC" },
-      { id: "smith", name: "AGENT SMITH", roles: ["makerTesting"], made: [], cameo: "duke_" },
+      { id: "bass", name: "AGENT BASS", roles: ["makerTesting"], made: [], cameo: "soliderC", face: "geekBadge" },
+      { id: "smith", name: "AGENT SMITH", roles: ["makerTesting"], made: [], cameo: "duke_", face: "geekBadge" },
       { id: "bustillos", name: "JC BUSTILLOS", roles: ["marketing"], made: [], cameo: "bison", face: "strawHat" },
       { id: "codemonkey", name: "CODEMONKEY.GAMES", roles: ["program"], face: "goki", made: ["trump", "elon", "flirtyGirl", "monkeyBrain", "stickman", "tiger", "redEyeOcto", "ufo", "flirtyRevenge", "orbous", "asteroidFace", "pyramidNewer"], cameo: "player" },
       { id: "2d", name: "2-D", roles: ["sound"], made: [], cameo: "fang" },

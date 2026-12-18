@@ -252,3 +252,16 @@ Deno.test("JC Bustillos's face is the straw hat fighter, 1x, from the roll's own
   );
   assertEquals(sheet.frames.strawHat.frame, { x: 48, y: 0, w: 115, h: 112 });
 });
+
+Deno.test("Agents Bass and Smith, with no character of their own, wear the badge Clevin shoots", async () => {
+  const { staff } = load();
+  for (const id of ["bass", "smith"]) {
+    assertEquals(staff.people.find((p) => p.id === id)!.face, "geekBadge");
+  }
+  const sheet = JSON.parse(
+    await Deno.readTextFile(new URL("../static/games/squad/play/assets/level_atlas.json", import.meta.url)),
+  );
+  assert(sheet.frames.geekBadge_0, "gs's sheet lost the badge");
+  const level = await Deno.readTextFile(new URL("../static/games/squad/play/assets/level.json", import.meta.url));
+  assert(level.includes('"texture":["geekBadge_0"]'), "Clevin no longer shoots the badge");
+});
