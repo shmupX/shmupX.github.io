@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>shmupX · START</title>
+    <meta name="description" content="shmupX in eight pictures: play, make, draw, compose, share and export a shoot-'em-up at codemonkey.games.">
+    <meta property="og:title" content="shmupX · START">
+    <meta property="og:description" content="Play · Make · Share. shmupX in eight pictures.">
+    <meta property="og:image" content="https://codemonkey.games/app-icons/icon-512.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/icon-32.png">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+    <!-- The sprites come off the game's own atlas, so start that download
+         before the app asks for it. -->
+    <link rel="preload" href="/games/2028-ai/assets/game_asset.json" as="fetch" crossorigin="anonymous">
+  </head>
+  <body>
+    <!-- Svelte 5 UI: svelte-src/start, built by `deno task start:build`.
+         A flipbook for a new player: eight pages, one idea each, few words
+         (EN JA ES PT FR DE KO ZH; ?lang= picks one). Swipe, ◀ ▶, the arrow
+         keys or a pad's d-pad flip; #3 opens on page 3. Every sprite is cut
+         at run time from /games/2028-ai/assets/game_asset.json. -->
+    <div id="app"></div>
+    <script type="module" src="/start/app.js"></script>
+  </body>
+</html>

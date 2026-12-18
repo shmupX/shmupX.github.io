@@ -7617,6 +7617,26 @@ same way, but go.codemonkey.games does not reach the site (Dec 2026). Plain Java
   `noindex` and linked from nowhere. The Fetch Metadata gate only stops another
   site making links in a visitor's name.
 
+## The new-player flipbook
+
+`codemonkey.games/start` is shmupX for someone who has never seen it: eight
+pages, one idea each, pictures first and a few words, flipped by swipe, ◀ ▶,
+the arrow keys or a pad's d-pad and bumpers. The pages are the launcher, play,
+make (the wave grid), draw and music, share (a game is an address, WORLD BEST,
+online two-player), export targets, and the extras with PLAY and MAKE buttons.
+`/welcome` and `/guide` are the same page (PATH_ALIASES), and `start.`,
+`welcome.` and `guide.codemonkey.games` open it (PAGE_SUBDOMAINS). `#3` opens
+on page 3.
+
+- **Languages.** EN, JA, ES, PT, FR, DE, KO and ZH, from `?lang=`, then the
+  last pick (localStorage), then the browser. The launcher's and editor's own
+  labels (Games, PLACE, SAVE…) stay as the screens show them.
+- **Sprites.** Cut at run time from `/games/2028-ai/assets/game_asset.json`
+  and `powerups.json` with CSS (`svelte-src/start/Sprite.svelte`): the page
+  holds no frames or pixels of its own.
+- **Build.** Svelte 5 in `svelte-src/start`, built by `deno task start:build`
+  into `static/start/app.js` (committed).
+
 ## Deploy
 
 Deno Deploy git integration: the app is linked to this repo in the Deploy
