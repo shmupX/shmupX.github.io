@@ -158,13 +158,13 @@ Deno.test("the staff roll page's cut markers are in 2028's bundle", async () => 
   );
 });
 
-Deno.test("/start is the new-player flipbook; /welcome and /guide are the same page", () => {
+Deno.test("/start is the new-player flipbook; /welcome is the same page; /guide is its video", () => {
   assertEquals(dirIndexRedirect("/start"), "/start/");
   assertEquals(dirIndexRedirect("/start?lang=ja"), "/start/?lang=ja");
   assertEquals(dirIndexRedirect("/start/"), null);
-  for (const name of ["welcome", "guide"]) {
-    assertEquals(dirIndexRedirect(`/${name}`), "/start/");
-    assertEquals(dirIndexRedirect(`/${name}/`), "/start/");
-  }
+  assertEquals(dirIndexRedirect("/welcome"), "/start/");
+  assertEquals(dirIndexRedirect("/welcome/"), "/start/");
+  assertEquals(dirIndexRedirect("/guide"), "/guide/");
+  assertEquals(dirIndexRedirect("/guide/"), null);
   assertEquals(dirIndexRedirect("/start/app.js"), null);
 });
