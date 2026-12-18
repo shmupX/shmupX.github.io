@@ -3403,6 +3403,12 @@ the host's latency; their movement is predicted locally to hide most of it.
 - `game.bundle.js` `cmgNet*` — the host half.
 - The launcher marks games with a live run (`svelte-src/Dashboard.svelte`).
 
+**live.codemonkey.games** is the public way in: a PAGE_SUBDOMAINS label that
+opens 2028.Ai (the level `foo`) with `?online=1`, so a visitor's run streams
+live and the title screen lists the other runs to watch or join. The path's own
+query is a default (`pageTarget`): `live.codemonkey.games/?level=2019-PS2` opens
+another game online, and `?online=0` turns it off.
+
 Every part fails soft: no bundle (an offline export), no network or no database
 leaves `?online=1` inert and the game plays exactly as it does offline.
 
