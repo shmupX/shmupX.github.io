@@ -504,6 +504,13 @@ const RANGED_VIDEOS: Record<string, string[]> = {
     "daltonius",
     "daltonius-boss-short.mp4",
   ],
+  // Shout It Into Existence, the README tagline's music video: 1:24 at 1080p
+  // and a 0:52 vertical Short (static/shout, script and tracks beside them).
+  "/shout/shout-into-existence.mp4": ["shout", "shout-into-existence.mp4"],
+  "/shout/shout-into-existence-short.mp4": [
+    "shout",
+    "shout-into-existence-short.mp4",
+  ],
   // The shmupX guide: the /start flipbook's eight pages as a 28 s vertical
   // video with 2028's adventure BGM, played on /guide (static/guide).
   "/shmupx-guide.mp4": ["shmupx-guide.mp4"],

@@ -205,6 +205,19 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "DJ Fox, the playlist (open, change and play it)",
     group: "Tools",
   },
+  // Shout It Into Existence, the ICQ tagline's music video (static/shout).
+  {
+    name: "shout-video",
+    to: "/shout/shout-into-existence.mp4",
+    title: "Shout It Into Existence, 1:24 music video at 1080p (spriteX words)",
+    group: "Stories & video",
+  },
+  {
+    name: "shout-short",
+    to: "/shout/shout-into-existence-short.mp4",
+    title: "Shout It Into Existence, 0:52 vertical Short",
+    group: "Stories & video",
+  },
   // Contest.
   {
     name: "prize",
@@ -269,6 +282,18 @@ export const DOWNLOADS: readonly { path: string; title: string }[] = [
   {
     path: "/daltonius/daltonius-boss-battle-script.txt",
     title: "Daltonius boss battle: the video's script, timed to boss.mp3",
+  },
+  {
+    path: "/shout/shout-into-existence.mp4",
+    title: "Shout It Into Existence, 1:24 music video at 1080p",
+  },
+  {
+    path: "/shout/shout-into-existence-short.mp4",
+    title: "Shout It Into Existence, 0:52 vertical Short",
+  },
+  {
+    path: "/shout/shout-into-existence-script.txt",
+    title: "Shout It Into Existence: the script, with the sprite each word spawns",
   },
 ];
 

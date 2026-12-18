@@ -4,6 +4,16 @@
 > can: shout a sprite, a stage, a boss into your phone, and shmupX brings it
 > online. Uh-oh. Your game just logged on.
 
+**Shout It Into Existence**, the tagline as a music video: a robot voice shouts
+every word and each one spawns a spriteX sprite.
+[Full video (1:24)](https://codemonkey.games/shout/shout-into-existence.mp4) ·
+[Short (0:52)](https://codemonkey.games/shout/shout-into-existence-short.mp4) ·
+[script](https://codemonkey.games/shout/shout-into-existence-script.txt). To
+open it in [MV Creator](https://mv.codemonkey.games), load
+[the track](https://codemonkey.games/shout/shout-into-existence.mp3), import
+[its subtitles](https://codemonkey.games/shout/shout-into-existence.vtt) and
+turn on SPRITEX WORDS.
+
 **$100 Discord gift card high score contest, Dec 17 to Dec 31, 2026:** play at
 [foo.codemonkey.games](https://foo.codemonkey.games) or the Android app. See
 the [contest details](#100-contest) and

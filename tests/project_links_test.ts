@@ -125,6 +125,8 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("link.codemonkey.games/shmupx-guide.mp4 "));
   assert(txt.includes("link.codemonkey.games/daltonius-video "));
   assert(txt.includes("link.codemonkey.games/daltonius/daltonius-boss-short.mp4 "));
+  assert(txt.includes("link.codemonkey.games/shout-video "));
+  assert(txt.includes("link.codemonkey.games/shout/shout-into-existence-short.mp4 "));
   assert(txt.includes("https://codemonkey.games/c2/"));
 });
 
@@ -150,6 +152,8 @@ Deno.test("the guide page, its video and the press kit are in the sitemap", () =
   assert(urls.includes("https://codemonkey.games/squirrel-nuts-game-design-doc.txt"));
   assert(urls.includes("https://codemonkey.games/daltonius/daltonius-boss-battle.mp4"));
   assert(urls.includes("https://codemonkey.games/daltonius/daltonius-boss-short.mp4"));
+  assert(urls.includes("https://codemonkey.games/shout/shout-into-existence.mp4"));
+  assert(urls.includes("https://codemonkey.games/shout/shout-into-existence-short.mp4"));
 });
 
 Deno.test("sitemap.xml lists each page once, on the canonical site", () => {
