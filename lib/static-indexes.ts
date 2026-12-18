@@ -98,6 +98,10 @@ export const STATIC_INDEXES = [
   // The 2028 contest prize: who wins, the CLAIM PRIZE steps and how the $100
   // Discord gift card is redeemed (no real code on it).
   "/redeem",
+  // Playlists (svelte-src/playlists): open, change, play and share the
+  // site's .m3u playlists (lib/playlists.ts). link.codemonkey.games/dj-fox
+  // opens DJ Fox in it.
+  "/playlists",
   // Screenshot to Termux (svelte-src/share): an installable Android share
   // target for PNGs; sw.js keeps what is shared and the page posts each
   // Screenshot PNG to the Termux receiver on 127.0.0.1.

@@ -39,6 +39,7 @@ import { isStored, serveStored, sweepPartials } from "./lib/offline-store.ts";
 import { serveSpriteX } from "./lib/spritex-proxy.ts";
 import { shortLinkResponse } from "./lib/short-links.ts";
 import { projectLinkResponse, siteListResponse } from "./lib/project-links.ts";
+import { playlistResponse } from "./lib/playlists.ts";
 import {
   arcadeRecipePath,
   isKeptManifest,
@@ -82,6 +83,11 @@ app.use(async (ctx) => {
 // friendly name on the site and the pages they open, built from the same
 // tables that route them, so the lists can't drift from the site.
 app.use((ctx) => siteListResponse(ctx.req) ?? ctx.next());
+
+// Playlists (lib/playlists.ts): /<name>.m3u answers with the copy an admin
+// saved from /playlists/ when there is one (else staticFiles() serves git's),
+// /<Name>.m3u goes to the lowercase name, and /api/playlists lists and saves.
+app.use(async (ctx) => (await playlistResponse(ctx.req)) ?? ctx.next());
 
 // Stamp the launcher-detection marker (lib/launcher-inject.ts) into every
 // game HTML response, wherever it comes from: staticFiles() built-ins or

@@ -207,6 +207,13 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "C2 by Team Sleep, the arcade music video",
     group: "Stories & video",
   },
+  // Playlists (lib/playlists.ts): DJ Fox opened on the playlists page.
+  {
+    name: "dj-fox",
+    to: "/playlists/?open=dj-fox",
+    title: "DJ Fox, the playlist (open, change and play it)",
+    group: "Tools",
+  },
   // Contest.
   {
     name: "prize",
@@ -255,6 +262,10 @@ export const DOWNLOADS: readonly { path: string; title: string }[] = [
     // design doc has a codemonkey.games address of its own.
     path: "/squirrel-nuts-game-design-doc.txt",
     title: "Squirrel Nuts, shmupX demo cartridge 2: the game design doc (Nora.Ai)",
+  },
+  {
+    path: "/dj-fox.m3u",
+    title: "DJ Fox, the playlist file (.m3u); change it at /playlists/",
   },
   {
     path: "/daltonius/daltonius-boss-battle.mp4",
