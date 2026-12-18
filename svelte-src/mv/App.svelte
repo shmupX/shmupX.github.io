@@ -1716,9 +1716,9 @@ tl.play();
   @keyframes call-b { from { color: var(--select-ink); } }
   .call-last { background: rgba(0, 0, 0, .5); padding: 1px 5px; text-transform: none; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @keyframes call-hit { from { background: var(--select); color: var(--select-ink); } to { background: rgba(0, 0, 0, .5); } }
-  .demo-gate { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; gap: 8px; text-align: center; background: rgba(0, 0, 0, .6); border: 0; color: var(--ink-hi); cursor: pointer; font: inherit; }
-  .demo-gate b { font-family: var(--font-display); font-size: max(12px, 7cqh); letter-spacing: .14em; color: var(--accent); }
-  .demo-gate span { font-size: max(9px, 3.4cqh); color: var(--ink); }
+  .demo-gate { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; grid-template-columns: minmax(0, 1fr); white-space: normal; gap: 8px; padding: 0 6%; text-align: center; background: rgba(0, 0, 0, .6); border: 0; color: var(--ink-hi); cursor: pointer; font: inherit; }
+  .demo-gate b { font-family: var(--font-display); font-size: max(12px, min(7cqh, 9cqw)); letter-spacing: .14em; color: var(--accent); }
+  .demo-gate span { font-size: max(9px, min(3.4cqh, 4.4cqw)); color: var(--ink); }
   .hint { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-size: max(8px, 4cqh); letter-spacing: .16em; color: var(--ink-dim); line-height: 1.8; padding: 8px; }
 
   .inspector { flex: 0 0 290px; background: var(--surface); border: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow: auto; }
