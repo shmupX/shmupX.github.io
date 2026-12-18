@@ -166,15 +166,15 @@ Deno.test("Agent Benaquista's face is the red crewmate, from the roll's own shee
   assert(bundle.includes('path: "/games/2028-ai/assets/staff/faces"'));
 });
 
-Deno.test("JC Bustillos's face is his sunglasses sprite, 1x, from the roll's own sheet", async () => {
+Deno.test("Jerren's face is the sunglasses sprite, 1x, from the roll's own sheet", async () => {
   const { staff } = load();
-  assertEquals(staff.people.find((p) => p.id === "bustillos")!.face, "jcShades");
+  assertEquals(staff.people.find((p) => p.id === "jerren")!.face, "shades");
   const sheet = JSON.parse(
     await Deno.readTextFile(
       new URL("../static/games/2028-ai/assets/staff/faces.json", import.meta.url),
     ),
   );
-  assertEquals(sheet.frames.jcShades.frame, { x: 32, y: 0, w: 16, h: 29 });
+  assertEquals(sheet.frames.shades.frame, { x: 32, y: 0, w: 16, h: 29 });
 });
 
 Deno.test("Agent Alber is under SPECIAL THANKS, his face read from spriteX's shadow atlas", () => {
