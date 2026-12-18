@@ -259,6 +259,15 @@ its `mv.on(…)` box counts each callback as it happens.
 
 ### Using it
 
+- **ARCADE demo.** [?demo=c2](https://mv.codemonkey.games/mv/?demo=c2) plays
+  Team Sleep's C2 (read in place from easierbycode.com/C2.mp3) on the
+  **ARCADE** stage: an early-90s arcade street fight drawn small with hard
+  pixel edges and scanlines. The two brawlers trade hits on the track's
+  loudest beats, the crowd jumps on the beat, ROUND banners land on bar lines
+  and the bars up top follow the loudness. A tall screen gets the 9:16 stage.
+  Filmed with `scripts/render-arcade.mjs` (same drawing code, svelte-src/mv/arcade.js)
+  as [the full video](https://easierbycode.com/mv/c2-music-video.mp4) and
+  [the Short](https://easierbycode.com/mv/c2-short.mp4).
 - **Demos.** [?demo=midas](https://mv.codemonkey.games/?demo=midas) plays Midas
   (Track 12) on a phone-shaped stage with **SPRITEX WORDS** on: all 500 words
   the subtitles hold pop up one at a time, each with its own sprite out of

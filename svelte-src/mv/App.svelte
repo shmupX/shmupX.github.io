@@ -14,6 +14,7 @@
   import { onDestroy, onMount, untrack } from "svelte";
   import Party from "./Party.svelte";
   import Kinetic from "./Kinetic.svelte";
+  import Arcade from "./Arcade.svelte";
   import WordCloud from "./WordCloud.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { openInbox } from "./inbox.js";
@@ -61,6 +62,10 @@
   // heard, the two trigger rules, and a live count of every callback.
   const TRACK12 = "https://easierbycode.com/audio-party-vue/track-12.mp3";
   const DEMO_ID = "demo-midas";
+  // The C2 demo (?demo=c2): Team Sleep's C2 on the ARCADE stage, read in
+  // place from Daniel's site.
+  const C2_TRACK = "https://easierbycode.com/C2.mp3";
+  const C2_ID = "demo-c2";
   // The 2002 word cloud demo (?demo=2002): 2002's top 10 songs and games as a
   // WORD CLOUD, to Midas.
   const CLOUD_DEMO_ID = "demo-2002";
@@ -237,6 +242,7 @@
     const stored = id ? loadProject(id) : null;
     let opening;
     if (["midas", "track-12", "track12"].includes(params.get("demo"))) opening = openMidasDemo();
+    else if (String(params.get("demo")).toLowerCase() === "c2") opening = openC2Demo();
     else if (["2002", "cloud", "wordcloud"].includes(params.get("demo"))) opening = openCloudDemo();
     else if (params.has("demo")) opening = openDemo();
     else if (stored) opening = setProject(normalize(stored), { fresh: true });
@@ -443,6 +449,29 @@
       await setProject(p, { fresh: true });
       if (!audio?.src || audioState) throw new Error("Track 12 didn't load. Check the connection and reload.");
       // ?render=1: a recorder drives the time itself (scripts/render-mv.mjs), so don't start playing.
+      if (rendering) return;
+      await demoAutoplay();
+    } catch (err) {
+      say(String(err?.message ?? err));
+    }
+  }
+
+  async function openC2Demo() {
+    demo = true;
+    demoGate = false;
+    calls = {};
+    lastCall = null;
+    try {
+      const p = newProject("TEAM SLEEP · C2 (DEMO)");
+      p.id = C2_ID;
+      p.arcade = { on: true, title: "C2", artist: "TEAM SLEEP", subtitle: "A SEASON IN BETWEEN" };
+      // A small screen gets the Short's shape.
+      p.aspect = matchMedia("(max-aspect-ratio: 3/4)").matches ? "9:16" : "16:9";
+      p.audio = { name: "C2.mp3", duration: 0, url: C2_TRACK };
+      resetAudio();
+      menu = "";
+      await setProject(p, { fresh: true });
+      if (!audio?.src || audioState) throw new Error("C2 didn't load. Check the connection and reload.");
       if (rendering) return;
       await demoAutoplay();
     } catch (err) {
@@ -1457,6 +1486,16 @@ tl.play();
         <button class:on={project.party} onclick={() => setParty(true)}>ALWAYS</button>
       </div>
 
+      <div class="panel-head">ARCADE</div>
+      <p class="dim">
+        An early-90s arcade street fight that moves to the track: two brawlers trade hits on its loudest beats, the crowd jumps on the beat,
+        ROUND banners land on bar lines and the bars up top follow the loudness. 9:16 gets the tall stage. Watch it in <a href="?demo=c2">the C2 demo</a>.
+      </p>
+      <div class="row wrap">
+        <button class:on={!project.arcade?.on} onclick={() => { project.arcade = { ...(project.arcade || {}), on: false }; commit(); }}>OFF</button>
+        <button class:on={project.arcade?.on} onclick={() => { project.arcade = { title: project.title, artist: "", subtitle: "", ...(project.arcade || {}), on: true }; commit(); }}>ON</button>
+      </div>
+
       <div class="panel-head">SPRITEX WORDS</div>
       <p class="dim">
         Every subtitle word, one at a time, each with its own sprite from spriteX (a word picks a sprite named after it when there is one).
@@ -1495,7 +1534,8 @@ tl.play();
       >
         {#if project.kinetic}<Kinetic {t} {project} {analysis} {duration} hot={tempoHot} />{/if}
         {#if project.cloud?.on}<WordCloud {t} {project} {analysis} {duration} />{/if}
-        <Party analyser={rendering ? renderAnalyser : analyser} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on} active={partyOn} hot={tempoHot} bpm={analysis && partyOn ? bpmNow : 0} {playing} />
+        <Party analyser={rendering ? renderAnalyser : analyser} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on && !project.arcade?.on} active={partyOn} hot={tempoHot} bpm={analysis && partyOn ? bpmNow : 0} {playing} />
+        {#if project.arcade?.on}<Arcade {t} {project} {analysis} />{/if}
         {#each onStage as c (c.id)}
           {@const url = resolveSrc(c.src)}
           {#if url && c.crop}
@@ -1550,6 +1590,12 @@ tl.play();
             {/each}
             {#if lastCall}<div class="call-last">{lastCall.type}: {lastCall.text}</div>{/if}
           </div>
+        {/if}
+        {#if demo && demoGate && project.id === C2_ID}
+          <button class="demo-gate" onclick={demoTap}>
+            <b>▶ PLAY C2</b>
+            <span>Your browser wants one tap before it plays sound.</span>
+          </button>
         {/if}
         {#if demoOn && demoGate}
           <button class="demo-gate" onclick={demoTap}>
