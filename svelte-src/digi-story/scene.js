@@ -9,10 +9,127 @@
 
 import { STORY } from "./story.js";
 import { sfx } from "./sfx.js";
+import { adById, FEATURE, LAUNCH, shuffleAd } from "./ads.js";
 
 export const W = 180;
 export const H = 320;
 const A = (k) => `digidaniel_${k}`;
+
+// ── the house ads, all through the city ─────────────────────────────────
+// A trifecta puts the shmupX trailer kit's videos into the world:
+//   movie theater screen  the NOW SHOWING card (App.svelte plays the C2 Short)
+//   digital signage       a city bus with the shmupX launch date on its LED
+//                         strip and the card's ad playing on its side screen
+//   subliminal            a two-frame flash of the card's ad, on nearly every
+//                         card
+// Every card shuffles in one of the known games and music videos (ads.js);
+// its screens play that one, and App.svelte's ad chip names it with PLAY,
+// SHARE and 2P. The bus counts as words on the canvas only because its LED
+// strip is drawn in pixels, like the sign it is.
+
+// How often the trailer turns up where nobody put it: crazy high.
+const COINCIDENCE = 0.97;
+
+// The rule, by its name: once the player has looked at the house game on the
+// bus, the next shuffle loads that game into the arcade cabinet closest to
+// the player and within the camera, on the next card that has a cabinet. One
+// load per sighting. It lasts through WATCH AGAIN and a reload in the same
+// tab (sessionStorage), so a bus seen in Chapter 6 lights the JAN cabinet on
+// the next run.
+export const WHEN_PLAYER_LOOKS_AT_HOUSE_GAME_NEXT_SHUFFLE_LOADS_IT_IN_THE_ARCADE_CLOSEST_AND_WITHIN_CAMERA = true;
+const SIGHTING_KEY = "digi-story:house-game-seen";
+const sighting = {
+  get() {
+    try {
+      return sessionStorage.getItem(SIGHTING_KEY);
+    } catch {
+      return null;
+    }
+  },
+  set(id) {
+    try {
+      if (id) sessionStorage.setItem(SIGHTING_KEY, id);
+      else sessionStorage.removeItem(SIGHTING_KEY);
+    } catch {
+      /* private mode: the rule still holds until the page closes */
+    }
+    memo = id;
+  },
+};
+let memo = null;
+const seenId = () => sighting.get() ?? memo;
+
+// The cards with an arcade cabinet on camera.
+const hasCabinet = (card) =>
+  card.scene === "steamLadder" || (card.scene === "eraVideos" && (card.theme ?? "arcade") === "arcade");
+
+// The cabinet closest to the player among those inside the camera.
+function closestInCamera(xs, playerX) {
+  let best = -1;
+  xs.forEach((x, i) => {
+    if (x < 0 || x > W) return;
+    if (best < 0 || Math.abs(x - playerX) < Math.abs(xs[best] - playerX)) best = i;
+  });
+  return best;
+}
+
+// No flashes for anyone who asked the system for less motion.
+const CALM = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+// One <video> per ad, muted and looping, kept off screen; the scene copies
+// its frames onto canvas textures. Same-origin files only, so the canvas is
+// never tainted for WebGL.
+const videos = new Map();
+function videoFor(src) {
+  let v = videos.get(src);
+  if (!v) {
+    v = document.createElement("video");
+    v.muted = true;
+    v.defaultMuted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.preload = "auto";
+    v.setAttribute("playsinline", "");
+    v.setAttribute("muted", "");
+    v.setAttribute("aria-hidden", "true");
+    v.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+    v.src = src;
+    document.body.append(v);
+    videos.set(src, v);
+  }
+  return v;
+}
+function pauseVideos() {
+  for (const v of videos.values()) v.pause();
+}
+// A phone that blocked muted autoplay gets another go on the next tap.
+const wanted = new Set();
+export function wakeVideos() {
+  for (const v of wanted) if (v.paused) v.play().catch(() => {});
+}
+
+// A 3x5 pixel font for the bus's LED strip and screens with no video.
+const GLYPHS = {
+  A: "010101111101101", B: "110101110101110", C: "011100100100011", D: "110101101101110",
+  E: "111100110100111", F: "111100110100100", G: "011100101101011", H: "101101111101101",
+  I: "111010010010111", J: "001001001101010", K: "101101110101101", L: "100100100100111",
+  M: "101111111101101", N: "110101101101101", O: "010101101101010", P: "110101110100100",
+  Q: "010101101110011", R: "110101110101101", S: "011100010001110", T: "111010010010010",
+  U: "101101101101111", V: "101101101101010", W: "101101111111101", X: "101101010101101",
+  Y: "101101010010010", Z: "111001010100111", 0: "111101101101111", 1: "010110010010111",
+  2: "110001010100111", 3: "110001010001110", 4: "101101111001001", 5: "111100110001110",
+  6: "011100111101111", 7: "111001010010010", 8: "111101111101111", 9: "111101111001110",
+  ".": "000000000000010", "'": "010010000000000", " ": "000000000000000",
+};
+const textWidth = (text) => text.length * 4 - 1;
+// plot(x, y) fills one pixel.
+function pixelText(text, x, y, plot) {
+  [...text.toUpperCase()].forEach((ch, i) => {
+    const bits = GLYPHS[ch] ?? GLYPHS[" "];
+    for (let b = 0; b < 15; b++) if (bits[b] === "1") plot(x + i * 4 + (b % 3), y + Math.floor(b / 3));
+  });
+}
+let tvSeq = 0;
 
 const BG = {
   sky: [0x9fd3ff, 0x9fd3ff, 0xe8f6ff, 0xe8f6ff],
@@ -64,10 +181,14 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       this.gen = 0;
       this.layer = null;
       this.followers = [];
+      this.screens = [];
+      this.ad = FEATURE;
+      this.house = false;
     }
 
     update() {
       for (const f of this.followers) f();
+      for (const s of this.screens) this.paint(s);
     }
 
     preload() {
@@ -159,6 +280,132 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       return dan;
     }
 
+    // ── house ads ────────────────────────────────────────────────────────
+    // A w x h screen at (x, y) in `parent` that plays `ad`'s video (copied
+    // onto a canvas texture every frame), or shows its tag when it has none.
+    tv(parent, x, y, w, h, ad = this.ad) {
+      const key = `tv-${++tvSeq}`;
+      const tex = this.textures.createCanvas(key, w, h);
+      const img = this.add.image(x, y, key);
+      (parent ?? this.layer).add(img);
+      const video = ad.video ? videoFor(ad.video) : null;
+      if (video) {
+        wanted.add(video);
+        video.play().catch(() => {});
+      }
+      const s = { key, tex, img, w, h, ad, video, t: -1 };
+      this.screens.push(s);
+      this.paint(s, true);
+      return img;
+    }
+
+    paint(s, first = false) {
+      const { tex, w, h, video } = s;
+      const ctx = tex.context;
+      if (video && video.readyState >= 2) {
+        if (video.currentTime === s.t) return;
+        s.t = video.currentTime;
+        // Cover: crop the video to the screen's shape, centered.
+        const vw = video.videoWidth || 9;
+        const vh = video.videoHeight || 16;
+        const scale = Math.max(w / vw, h / vh);
+        const sw = w / scale;
+        const sh = h / scale;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, w, h);
+        tex.refresh();
+        return;
+      }
+      if (!first) return;
+      // No frame yet (or no video at all): the ad's tag on a dark screen.
+      ctx.fillStyle = "#0a0a12";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = s.ad.kind === "game" ? "#4fffd2" : "#ff4fd8";
+      const tag = s.ad.tag;
+      const k = Math.max(1, Math.floor(Math.min((w - 2) / textWidth(tag), (h - 2) / 5)));
+      const x0 = Math.floor((w - textWidth(tag) * k) / 2);
+      const y0 = Math.floor((h - 5 * k) / 2);
+      pixelText(tag, 0, 0, (x, y) => ctx.fillRect(x0 + x * k, y0 + y * k, k, k));
+      tex.refresh();
+    }
+
+    dropTv(img) {
+      const i = this.screens.findIndex((s) => s.img === img);
+      if (i < 0) return;
+      const [s] = this.screens.splice(i, 1);
+      img.destroy();
+      this.textures.remove(s.key);
+    }
+
+    // Subliminal: two frames of the card's ad over the whole card.
+    subliminal(gen) {
+      this.time.delayedCall(1500 + Math.random() * 3000, () => {
+        if (!this.alive(gen)) return;
+        const img = this.tv(this.layer, W / 2, H / 2, W, H).setAlpha(0.3);
+        this.layer.bringToTop(img);
+        this.time.delayedCall(70, () => this.alive(gen) && this.dropTv(img));
+      });
+    }
+
+    // Digital signage: a city bus, its LED strip carrying the shmupX launch
+    // date and its side screen the card's ad. Make it before Digi Daniel so
+    // it passes behind him, then drive() it.
+    bus(floor) {
+      const bus = this.add.container(-60, floor);
+      const g = this.add.graphics();
+      g.fillStyle(0x000000, 0.25).fillRect(-46, -3, 92, 3);
+      g.fillStyle(0xffc83d).fillRoundedRect(-48, -42, 96, 36, 4);
+      g.fillStyle(0xe0a020).fillRect(-48, -14, 96, 4);
+      g.fillStyle(0x223344);
+      for (let i = 0; i < 7; i++) g.fillRect(-44 + i * 12, -38, 9, 8);
+      g.fillStyle(0x9fd3ff).fillRect(41, -38, 6, 16);
+      g.fillStyle(0xfff27a).fillRect(45, -16, 3, 3);
+      g.fillStyle(0xff3355).fillRect(-48, -16, 2, 3);
+      g.fillStyle(0x0a0a12).fillRect(-45, -28, 64, 10).fillRect(21, -28, 20, 15);
+      for (const wx of [-30, 28]) {
+        g.fillStyle(0x111111).fillCircle(wx, -6, 6);
+        g.fillStyle(0x777777).fillCircle(wx, -6, 2);
+      }
+      const led = this.add.graphics();
+      pixelText(`SHMUPX ${LAUNCH}`, -43, -26, (x, y) => led.fillStyle(0xff4fd8).fillRect(x, y, 1, 1));
+      this.tweens.add({ targets: led, alpha: 0.55, duration: 380, yoyo: true, repeat: -1, ease: "Stepped" });
+      bus.add([g, led]);
+      this.tv(bus, 31, -20.5, 18, 13);
+      this.layer.add(bus);
+      return bus;
+    }
+
+    // Drives the bus across. Once it is well inside the camera the player has
+    // looked at the house game, and the sighting is kept for the next cabinet.
+    drive(bus, gen, ms = 3600, from = -60, to = W + 60) {
+      bus.x = from;
+      onEvent?.({ type: "ad", id: this.ad.id, where: "ON THE BUS" });
+      let looked = false;
+      return this.tweenTo(bus, {
+        x: to,
+        duration: ms,
+        onUpdate: () => {
+          if (looked || !this.alive(gen) || bus.x < W * 0.3 || bus.x > W * 0.7) return;
+          looked = true;
+          sighting.set(this.ad.id);
+        },
+      });
+    }
+
+    // The rule's other half: on a card with cabinets, if the player has seen
+    // the house game, load it into the cabinet closest to the player within
+    // the camera. `cabs` are [container, screenX, screenY, w, h, worldX].
+    loadHouseGame(cabs, playerX) {
+      if (!this.house) return -1;
+      const i = closestInCamera(cabs.map((c) => c[5]), playerX);
+      if (i < 0) return -1;
+      const [cab, x, y, w, h, wx] = cabs[i];
+      this.tv(cab, x, y, w, h);
+      onEvent?.({ type: "ad", id: this.ad.id, where: "LOADED IN THE ARCADE" });
+      this.time.delayedCall(900, () => this.pop("LOADED!", wx, cab.y - 80, "#4fffd2"));
+      return i;
+    }
+
     // A purple headband with a pink badge, tied at the back, redrawn every
     // frame over whichever pose he is in. Hidden until `band.visible = true`.
     headband(dan) {
@@ -244,11 +491,27 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       this.tweens.killAll();
       this.time.removeAllEvents();
       if (this.layer) this.layer.destroy();
+      for (const s of this.screens) this.textures.remove(s.key);
+      this.screens = [];
+      wanted.clear();
+      pauseVideos();
       this.followers = [];
       this.layer = this.add.container(0, 0);
       const card = STORY[i];
+      // The next shuffle: the theater always runs the feature, a cabinet
+      // card after a sighting loads the house game that was seen, and every
+      // other card draws a new ad.
+      const seen = seenId();
+      this.house = false;
+      if (card.scene === "nowShowing") this.ad = FEATURE;
+      else if (seen && hasCabinet(card)) {
+        this.ad = adById(seen);
+        this.house = true;
+        sighting.set(null);
+      } else this.ad = shuffleAd(this.ad?.id);
       const run = ROUTINES[card.scene];
       run.call(this, card, this.gen).catch((e) => console.warn("[digi-story]", e));
+      if (!CALM && card.scene !== "nowShowing" && Math.random() < COINCIDENCE) this.subliminal(this.gen);
     }
   }
 
@@ -275,6 +538,8 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         const screen = this.add.rectangle(0, -40, 22, 17, 0x223355).setOrigin(0.5);
         cab.add(screen);
         this.layer.add(cab);
+        // He stands at 100; the cabinet is the one in camera.
+        this.loadHouseGame([[cab, 0, -40, 22, 17, 150]], 100);
         return { cab, screen };
       },
       async beat(dan, { cab, screen }, row, gen) {
@@ -355,8 +620,7 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         return { hole, time: 61.27 };
       },
       async beat(dan, state, row, gen) {
-        dan.setFlipX(false);
-        dan.play(A("walk"));
+          dan.play(A("walk"));
         dan.anims.timeScale = 2.2;
         await this.tweenTo(dan, { x: 104, duration: 520 });
         if (!this.alive(gen)) return;
@@ -418,9 +682,16 @@ export function startStory(parent, { onReady, onEvent, onError }) {
   const ROUTINES = {
     async intro(card, gen) {
       this.background(card.bg, 0);
+      // The far street, where the bus goes by behind him.
+      const street = this.add.graphics();
+      street.fillStyle(0x10213a, 0.18).fillRect(0, 200, W, 10);
+      street.fillStyle(0xffffff, 0.5).fillRect(0, 210, W, 1);
+      this.layer.add(street);
+      const bus = this.bus(210);
       const dan = this.fighter(W / 2, 262, 4);
       const moves = ["punch", "uppercut", "kick", "punch", "punch"];
       let n = 0;
+      this.time.delayedCall(700, () => this.alive(gen) && this.drive(bus, gen, 4200));
       await this.wait(1200);
       while (this.alive(gen)) {
         sfx.whiff();
@@ -465,7 +736,6 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       await this.wait(700);
       if (!this.alive(gen)) return;
 
-      dan.setFlipX(false);
       dan.play(A("kick"));
       await this.wait(110);
       sfx.hit();
@@ -730,6 +1000,8 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       this.background(card.bg, floor);
       const xs = card.ladder.map((_, i) => 22 + i * 27);
       const cabs = card.ladder.map(([, color], i) => steamCabinet.call(this, xs[i], floor, color));
+      // He walks in from the left and stops first at xs[0] - 10.
+      this.loadHouseGame(cabs.map((c, i) => [c.cab, 0, -41, 14, 12, xs[i]]), xs[0] - 10);
       const dan = this.fighter(-24, floor, 2);
       await this.wait(500);
       for (let i = 0; i < cabs.length; i++) {
@@ -1262,6 +1534,8 @@ export function startStory(parent, { onReady, onEvent, onError }) {
         this.tweens.add({ targets: b, scaleY: -1, duration: 260, yoyo: true, repeat: -1 });
         this.tweens.add({ targets: b, x: bx - 30, y: by - 8, duration: 9000, yoyo: true, repeat: -1 });
       }
+      const bus = this.bus(floor - 14);
+      this.time.delayedCall(2600, () => this.alive(gen) && this.drive(bus, gen, 3800));
       const { ride, dan, spin } = this.scooter(-40, floor);
       spin(true);
       await this.tweenTo(ride, { x: 64, duration: 1300, ease: "Quad.easeOut" });
@@ -1352,6 +1626,8 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       this.saguaro(hills, 150, floor, 42, 0x1d2a2a);
       this.saguaro(hills, 104, floor, 22, 0x1d2a2a);
       this.layer.add(hills);
+      const bus = this.bus(floor - 10);
+      this.time.delayedCall(3200, () => this.alive(gen) && this.drive(bus, gen, 3800));
       const { ride, dan, spin } = this.scooter(-40, floor);
       spin(true);
       this.push(dan);
@@ -1577,6 +1853,47 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       this.tweenTo(boss, { x: W / 2, y: 128, angle: 0, duration: 500 });
       await this.wait(900);
       onEvent?.({ type: "score" });
+    },
+
+    // Chapter 7: the movie theater. App.svelte puts the feature on the
+    // screen (HTML video, sharp at any size); this is the house: the
+    // projector beam, the dust in it and the seats, with him in the middle
+    // of row one.
+    async nowShowing(card, gen) {
+      this.background(card.bg, 0);
+      onEvent?.({ type: "ad", id: FEATURE.id, where: "NOW SHOWING" });
+      const beam = this.add.graphics();
+      beam.fillStyle(0xfff3c0, 0.09).fillTriangle(W / 2, H + 10, 52, 70, 128, 70);
+      beam.fillTriangle(W / 2, H + 10, 52, 198, 128, 198);
+      this.layer.add(beam);
+      this.tweens.add({ targets: beam, alpha: 0.6, duration: 90, yoyo: true, repeat: -1, repeatDelay: 1700 });
+      const dust = this.add.particles(0, 0, "px", {
+        x: { min: 64, max: 116 },
+        y: { min: 200, max: 290 },
+        lifespan: 2600,
+        speedY: { min: -6, max: -2 },
+        speedX: { min: -3, max: 3 },
+        alpha: { start: 0.5, end: 0 },
+        scale: 0.5,
+        frequency: 160,
+      });
+      this.layer.add(dust);
+      const dan = this.fighter(W / 2, 322, 2);
+      const seats = this.add.graphics();
+      for (let row = 0; row < 2; row++) {
+        const y = 290 + row * 18;
+        seats.fillStyle(row ? 0x050811 : 0x0b1328);
+        for (let x = -8 + row * 10; x < W; x += 22) seats.fillRoundedRect(x, y, 18, 24, 4);
+      }
+      this.layer.add(seats);
+      await this.wait(2200);
+      if (!this.alive(gen)) return;
+      onEvent?.({ type: "stamp" });
+      while (this.alive(gen)) {
+        await this.wait(3200);
+        if (!this.alive(gen)) return;
+        await this.act(dan, "win");
+      }
     },
 
     async outro(card, gen) {
