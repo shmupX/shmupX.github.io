@@ -61,6 +61,9 @@ export const STATIC_INDEXES = [
   // the roll out of the game's bundle, so the two never differ. /staff-roll
   // and /credits are the same page (PATH_ALIASES).
   "/staffroll",
+  // MORTAL MONDAY's attract mode: Agent Hazey's looping Digi Story
+  // (svelte-src/mortal-monday), the screen of her cabinet on Genius Avenue.
+  "/mortal-monday",
   // The music player (AZLegendGolden's deck, vendored): every URL in it is
   // relative too, so the launcher's sidebar and a game's hidden frame both
   // load the one copy.

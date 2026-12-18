@@ -4,7 +4,8 @@
   // a flat face pushed up translateZ(h); the four walls are faces stood up
   // rotateX(-90deg) around their bottom edge, the two sides turned a further
   // rotateY(90deg). Faces are shaded from one color so the volume reads with
-  // no lighting. `front` (a snippet) is drawn on the street-facing wall.
+  // no lighting. `front` (a snippet) is drawn on the street-facing wall,
+  // `side` (a snippet) on the wall at x + w.
   let {
     x = 0,
     y = 0,
@@ -17,6 +18,7 @@
     frontBg = "",
     cls = "",
     front = undefined,
+    side = undefined,
   } = $props();
 
   const shade = (amt) =>
@@ -56,7 +58,9 @@
     style:height="{h}px"
     style:transform="translate3d({w - d / 2}px, {d / 2 - h}px, 0px) rotateX(-90deg) rotateY(90deg)"
     style:background={shade(42)}
-  ></div>
+  >
+    {@render side?.()}
+  </div>
   <div
     class="face front"
     style:width="{w}px"

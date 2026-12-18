@@ -13,11 +13,13 @@
   // WebGL: every wall, window and sign is a div.
   //
   // Drag to look around, wheel (or the +/- keys) to zoom, 1-4 or the
-  // buttons for the views. ?view=dreamweaver|codemonkey|digi opens on one.
+  // buttons for the views. ?view=dreamweaver|codemonkey|fight|digi opens on one.
   //
   // Arcade.svelte stands the arcade cabinets in front of both stores (tap one
   // to play it, full size, in front of the cabinet); DigiWalk.svelte puts
-  // Digi Daniel and his 2026 highlights on the near sidewalk.
+  // Digi Daniel and his 2026 highlights on the near sidewalk. FightCabs.svelte
+  // stands MORTAL MONDAY (Agent Hazey's attract mode) and MONKEY KOMBAT on the
+  // sidewalk in front of Codemonkey Games (?view=fight).
   // Studio.svelte lights a window on the Codemonkey Games building with a
   // computer whose monitor shows easierbycode.com/resume; tap it to open the
   // page full screen.
@@ -27,6 +29,7 @@
   import GameSelect from "./GameSelect.svelte";
   import Arcade from "./Arcade.svelte";
   import DigiWalk from "./DigiWalk.svelte";
+  import FightCabs from "./FightCabs.svelte";
   import Studio from "./Studio.svelte";
   import { site } from "./site.js";
 
@@ -50,12 +53,16 @@
       href: site("/"),
       cta: "Enter codemonkey.games",
     },
+    fight: {
+      label: "Mortal Monday",
+      cam: { fx: 626, fy: 292, rx: -10, ry: 4, z: 620, y: 10 },
+    },
     digi: {
       label: "Digi Daniel 2026",
       cam: { fx: 440, fy: 468, rx: -16, ry: 0, z: 420, y: 0 },
     },
   };
-  const ORDER = ["street", "dreamweaver", "codemonkey", "digi"];
+  const ORDER = ["street", "dreamweaver", "codemonkey", "fight", "digi"];
 
   const asked = new URLSearchParams(location.search).get("view") ?? "";
   const first = Object.hasOwn(VIEWS, asked) ? asked : "street";
@@ -182,7 +189,7 @@
     clearTimeout(playTimer);
     multiGame = null;
     touched = true;
-    view = c.id === "dreamweaver" ? "dreamweaver" : "codemonkey";
+    view = c.view ?? (c.id === "dreamweaver" ? "dreamweaver" : "codemonkey");
     cam = f.cam ?? { fx: f.fx, fy: f.fy, rx: -6, ry: 0, z: 700, y: -20 };
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     playTimer = setTimeout(() => (playing = c), reduced ? 0 : 950);
@@ -190,7 +197,7 @@
 
   function leaveCabinet() {
     clearTimeout(playTimer);
-    const back = playing?.id === "dreamweaver" ? "dreamweaver" : "codemonkey";
+    const back = playing?.view ?? (playing?.id === "dreamweaver" ? "dreamweaver" : "codemonkey");
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     multiGame = null;
     playing = null;
@@ -402,6 +409,9 @@
 
       <!-- Arcade cabinets in front of both stores -->
       <Arcade guard={() => !moved} onplay={playCabinet} onhover={(c) => (hovered = c)} />
+
+      <!-- MORTAL MONDAY and MONKEY KOMBAT on the sidewalk in front -->
+      <FightCabs guard={() => !moved} onplay={playCabinet} onhover={(c) => (hovered = c)} />
 
       <!-- The studio window over the arcade: a computer showing the resume -->
       <DemoBox guard={() => !moved} onplay={playCabinet} onhover={(c) => (hovered = c)} />
