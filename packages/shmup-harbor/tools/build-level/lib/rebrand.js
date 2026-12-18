@@ -22,7 +22,13 @@ function xmlEscape(s) {
 // gs's is SQUAD — else the name it was built by. Only the label: the slug and
 // the package id stay the build name's, so a game retitled after it was
 // installed updates in place rather than landing beside itself.
-function appTitleFor(levelName, levelData) {
+//
+// `override` is a label asked for on the command line (--title): a second app
+// of one game, such as 2028-PS2 built from foo, so it sits on the phone under
+// its own name beside the first. It wins over the record's title.
+function appTitleFor(levelName, levelData, override) {
+  const asked = typeof override === "string" ? override.trim() : "";
+  if (asked) return asked;
   const own = levelData && typeof levelData.title === "string"
     ? levelData.title.trim()
     : "";

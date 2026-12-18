@@ -24,7 +24,10 @@ is the project directory, which is what `.github/workflows/ios-publish.yml`
 archives and signs on a GitHub Mac), `--build-number <n>` (config.xml's
 `ios-CFBundleVersion`, and `android-versionCode` when `n` is a plain integer —
 what App Store Connect tells two uploads of one version apart by),
-`--out <dir>`, `--package-id <id>`, `--skip-bgm`,
+`--out <dir>`, `--package-id <id>`, `--title <label>` (what the phone's
+launcher calls the app, over the record's title; with `--package-id` it makes
+a second app of one level, like `2028-PS2` from `foo`, that installs beside the
+first — the level, its leaderboard and the slug stay the level's), `--skip-bgm`,
 `--win-target <portable|nsis|zip|dir>` (default `portable` — one self-contained
 `.exe`, the closest thing to the AppImage), `--win-arch <x64|arm64|ia32>`
 (default `x64`, *not* the host arch), `--linux-arch <x64|arm64|armv7l>`
