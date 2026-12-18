@@ -197,6 +197,17 @@ function gridStart(onset, bpm) {
   return round(bestAt / RATE);
 }
 
+/**
+ * Tempo of a live onset curve (100 frames a second, oldest first), for
+ * live.js. `around` steadies it near the last reading. phase: seconds from
+ * the curve's start to its first beat.
+ */
+export function liveTempo(onset, around = 0) {
+  const n = onset.length;
+  const r = around ? tempoOf(onset, 0, n, around * 0.8, around * 1.25, around, 0.35) : tempoOf(onset, 0, n);
+  return { bpm: r.bpm, strength: r.strength, phase: r.bpm ? gridStart(onset, r.bpm) : 0 };
+}
+
 // ------------------------------------------------------------ rules → events
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -272,18 +283,30 @@ export function triggerEvents(p, analysis, duration = Infinity) {
     delete e.until;
     withPics.push({ ...e, for: hold });
     const r = (p.triggers ?? []).find((x) => x.id === e.trigger);
-    const pic = triggerPicture(r);
-    if (pic?.party) {
-      withPics.push({ at: e.at, type: "party", show: "party", trigger: e.trigger, auto: true, lane: "TRIGGERS", id: `${e.trigger}@${e.at}#${withPics.length}`, for: hold });
-    } else if (pic) {
-      const { name = "", src, x = 0.5, y = 0.5, scale = 1, frames = 1, fps = 8, crop, sheet, fit } = pic;
-      withPics.push({
-        at: e.at, type: "image", trigger: e.trigger, auto: true, lane: "TRIGGERS", id: `${e.trigger}@${e.at}#${withPics.length}`,
-        src, name, for: hold, x, y, scale, frames, fps, ...(crop ? { crop, sheet } : {}), ...(fit ? { fit } : {}),
-      });
-    }
+    const shown = pictureEvent(r, e.at, hold, `${e.trigger}@${e.at}#${withPics.length}`);
+    if (shown) withPics.push(shown);
   }
   return withPics.sort((a, b) => a.at - b.at);
+}
+
+/**
+ * What a rule puts on the stage for `hold` seconds from `at`: an image event,
+ * an AUDIO PARTY span, or null. Shared with live firing (App.svelte).
+ */
+export function pictureEvent(r, at, hold, id) {
+  const pic = triggerPicture(r);
+  if (pic?.party) return { at, type: "party", show: "party", trigger: r.id, auto: true, lane: "TRIGGERS", id, for: hold };
+  if (!pic) return null;
+  const { name = "", src, x = 0.5, y = 0.5, scale = 1, frames = 1, fps = 8, crop, sheet, fit } = pic;
+  return {
+    at, type: "image", trigger: r.id, auto: true, lane: "TRIGGERS", id,
+    src, name, for: hold, x, y, scale, frames, fps, ...(crop ? { crop, sheet } : {}), ...(fit ? { fit } : {}),
+  };
+}
+
+/** How long a rule's picture holds after a fire. */
+export function ruleHold(p, id) {
+  return holdOf(p, id);
 }
 
 function holdOf(p, id) {
