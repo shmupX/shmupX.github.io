@@ -22,7 +22,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { execFileSync } = require("child_process");
+const { execFileSync, spawnSync } = require("child_process");
 
 // What the game in an APK is made of, for the changelog.
 const GAME_PATHS = [
@@ -74,11 +74,20 @@ function badging(apk) {
 }
 
 function signer(apk) {
-  const text = execFileSync(buildTool("apksigner"), ["verify", "--print-certs", apk], {
+  // apksigner labels the line "Signer #1 …" or, for v3.1 key rotation,
+  // "Signer (minSdkVersion=…) …", so match on the digest itself.
+  const res = spawnSync(buildTool("apksigner"), ["verify", "--print-certs", apk], {
     encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
   });
-  const m = text.match(/Signer #1 certificate SHA-256 digest:\s*([0-9a-f]+)/i);
-  return m ? m[1].toLowerCase() : null;
+  const text = (res.stdout || "") + "\n" + (res.stderr || "");
+  const m = text.match(/certificate SHA-256 digest:\s*([0-9a-f]{64})/i);
+  if (m) return m[1].toLowerCase();
+  console.error(
+    "apk-feed: could not read the signing certificate (apksigner exit " + res.status + "):\n" +
+      text.trim().split("\n").slice(0, 8).join("\n"),
+  );
+  return null;
 }
 
 function changelog() {

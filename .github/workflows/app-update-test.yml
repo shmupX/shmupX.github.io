@@ -115,6 +115,9 @@ jobs:
             n=$((n + 1))
           done
           node $tool/apk-feed.js b.apk --url "file:///data/user/0/$PKG/files/b.apk" --out b.apk.json
+          # The feed must name B's signing key, so a wrong key is caught
+          # before the download instead of after it.
+          jq -e '.signer | test("^[0-9a-f]{64}$")' b.apk.json
           ls -lh a.apk b.apk b.apk.json
       - name: Enable KVM
         run: |
