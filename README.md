@@ -1,3 +1,9 @@
+# shmupX · I seek you. I shout. It spawns.
+
+> *If I had ICQ's powers, I could shout anything into existence.* Now anyone
+> can: shout a sprite, a stage, a boss into your phone, and shmupX brings it
+> online. Uh-oh. Your game just logged on.
+
 **$100 Discord gift card high score contest, Dec 17 to Dec 31, 2026:** play at
 [foo.codemonkey.games](https://foo.codemonkey.games) or the Android app. See
 the [contest details](#100-contest) and
