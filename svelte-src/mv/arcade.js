@@ -11,6 +11,16 @@
 //
 // Fonts: "Orbitron" and "Athena" (the 2028 game's pixel font) by those names.
 // Titles come from opts.title / opts.artist / opts.subtitle.
+//
+// What the fighters do comes from cues (hits.js stageCues): { t, move, v }
+// with move "punch" (a snare), "stomp" (a kick), "flicker" (a hat) or
+// "special" (a flash: a flying kick and a white flash). A strike lands at the
+// cue's exact time: the wind-up comes before it, the fist is all the way out
+// on the frame nearest it, and the spark and shake start there. With no
+// opts.cues, the track's own hits (analysis.hits) are the cues; an analysis
+// from before hits.js falls back to its loudest onsets.
+
+import { hitCues } from "./hits.js";
 
 export function prepareArcade(A, opts = {}) {
   const createCanvas = opts.createCanvas ?? ((w, h) => {
@@ -22,7 +32,8 @@ export function prepareArcade(A, opts = {}) {
   const W = TALL ? 270 : 480, H = TALL ? 480 : 270;
   const a = { intro: opts.intro ?? "full" };
   const TITLE = opts.title ?? "C2", ARTIST = opts.artist ?? "TEAM SLEEP", SUB = opts.subtitle ?? "A SEASON IN BETWEEN";
-  const BEAT = 60 / (A.bpm || 120);
+  const GRID = A.grid ?? { bpm: A.bpm || 120, offset: A.offset || 0 };
+  const BEAT = 60 / (GRID.bpm || 120);
   const DUR = A.duration;
   const segFrom = Number(opts.from || 0);
   const segTo = Math.min(DUR, Number(opts.to || DUR));
@@ -33,47 +44,98 @@ export function prepareArcade(A, opts = {}) {
 
   // ------------------------------------------------------------ listening
   const lvl = (t) => A.level[Math.max(0, Math.min(A.level.length - 1, Math.floor(t * A.rate)))] || 0;
-  const beatAt = (t) => (t - A.offset) / BEAT;
+  const beatAt = (t) => (t - (GRID.offset || 0)) / BEAT;
   const pulse = (t, every = 1) => {
     const b = beatAt(t) / every;
     if (b < 0) return 0;
     return Math.exp(-(b - Math.floor(b)) * 5);
   };
-  // strong onsets: local peaks in the top few percent, at least 0.22 s apart
-  const hits = (() => {
+  // ------------------------------------------------------------ cues
+  // Strike timing, in seconds from the cue: the wind-up starts WIND before
+  // it, the fist (or foot) stays all the way out from HOLD0 to HOLD1 (so the
+  // frame nearest the cue shows it at 30 fps), then comes back by BACK.
+  const WIND = 0.09, HOLD0 = -0.017, HOLD1 = 0.04, BACK = 0.2;
+  const STRIKE_GAP = WIND + BACK + 0.01; // two strikes never overlap
+  const cues = (() => {
+    if (Array.isArray(opts.cues)) return opts.cues.slice().sort((x, y) => x.t - y.t);
+    if (A.hits) return hitCues(A.hits);
+    return legacyCues();
+  })();
+  // the hits the screen reacts to (a shake, the crowd's arms): every cue
+  const hits = cues.filter((c) => c.move !== "flicker").map((c) => ({ t: c.t, v: c.v, move: c.move }));
+  const kicks = cues.filter((c) => c.move === "stomp");
+  const hats = cues.filter((c) => c.move === "flicker");
+  const flashes = cues.filter((c) => c.move === "special");
+  const quiet = (t) => (a.intro === "full" && t - segFrom < 5) || t > END - 9.5;
+  // strikes: every special, and the punches that leave room for each other
+  // (the harder one wins when two crowd in), fighters taking turns
+  const punches = (() => {
+    const want = cues.filter((c) => (c.move === "punch" || c.move === "special") && !quiet(c.t));
+    const kept = [];
+    for (const c of want) {
+      const last = kept[kept.length - 1];
+      if (last && c.t - last.t < STRIKE_GAP) {
+        const better = (c.move === "special" && last.move !== "special") || (c.move === last.move && c.v > last.v);
+        if (better) kept[kept.length - 1] = c;
+        continue;
+      }
+      kept.push(c);
+    }
+    let side = 0;
+    return kept.map((c) => ({ t: c.t, v: c.v, side: (side ^= 1) ^ 1, kind: c.move === "special" ? "kick" : "punch", word: c.word }));
+  })();
+  // An old analysis (no hits): its loudest onsets, a strike at most every
+  // 1.1 s, a flying kick every third.
+  function legacyCues() {
     const o = A.onset;
     const sorted = [...o].sort((x, y) => x - y);
     const th = sorted[Math.floor(sorted.length * 0.965)];
-    const out = [];
+    const peaks = [];
     for (let i = 2; i < o.length - 2; i++) {
       if (o[i] >= th && o[i] >= o[i - 1] && o[i] >= o[i + 1] && o[i] >= o[i - 2] && o[i] >= o[i + 2]) {
         const t = i / A.rate;
-        if (!out.length || t - out[out.length - 1].t > 0.22) out.push({ t, v: o[i] });
+        if (!peaks.length || t - peaks[peaks.length - 1].t > 0.22) peaks.push({ t, v: o[i] });
       }
     }
-    return out;
-  })();
-  // punches: a strong hit, at least 1.1 s after the last, alternating fighters
-  const punches = (() => {
+    const vs = peaks.map((h) => h.v).sort((x, y) => x - y);
+    const th2 = vs[Math.floor(vs.length * 0.5)];
     const out = [];
-    let side = 0;
-    const vs = hits.map((h) => h.v).sort((x, y) => x - y);
-    const th = vs[Math.floor(vs.length * 0.5)];
-    for (const h of hits) {
-      if (h.v < th || h.t < 9 || h.t > END - 6) continue;
-      if (out.length && h.t - out[out.length - 1].t < 1.1) continue;
-      out.push({ t: h.t, side, kind: (out.length % 3 === 2) ? "kick" : "punch" });
-      side ^= 1;
+    let lastT = -9, n = 0;
+    for (const h of peaks) {
+      if (h.v < th2 || h.t < 9 || h.t > END - 6 || h.t - lastT < 1.1) continue;
+      out.push({ t: h.t, v: 1, move: n++ % 3 === 2 ? "special" : "punch" });
+      lastT = h.t;
     }
     return out;
-  })();
+  }
   const lastBefore = (list, t) => {
     let lo = 0, hi = list.length - 1, r = -1;
     while (lo <= hi) { const m = (lo + hi) >> 1; if (list[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; }
     return r < 0 ? null : list[r];
   };
+  // The strike under way at t: which one, how far from its cue (below 0
+  // while winding up) and how far out the fist is, 0 to 1.
+  function strikeAt(t) {
+    const pu = lastBefore(punches, t + WIND);
+    const pAge = pu ? t - pu.t : 9;
+    const strike = pAge < -WIND || pAge > BACK ? 0
+      : pAge < HOLD0 ? ((pAge + WIND) / (WIND + HOLD0)) ** 2 // speeding into the hit
+      : pAge <= HOLD1 ? 1
+      : 1 - ease((pAge - HOLD1) / (BACK - HOLD1));
+    return { pu, pAge, strike };
+  }
+
+  // How long ago the last cue of a list landed (counted from HOLD0 before it,
+  // so the frame nearest a cue already shows it); 9 when none.
+  const since = (list, t) => {
+    const c = lastBefore(list, t - HOLD0);
+    return c ? Math.max(0, t - c.t - HOLD0) : 9;
+  };
+  // A kick's thump, 1 at the kick and gone in about a quarter second; the
+  // beat grid's pulse when the track has no kicks.
+  const thump = (t) => (kicks.length ? Math.exp(-since(kicks, t) * 9) : pulse(t));
   // rounds on bar lines (4 beats)
-  const bar = (sec) => A.offset + Math.round((sec - A.offset) / (BEAT * 4)) * BEAT * 4;
+  const bar = (sec) => (GRID.offset || 0) + Math.round((sec - (GRID.offset || 0)) / (BEAT * 4)) * BEAT * 4;
   const ROUNDS = [
     { t: bar(6.5), text: "ROUND 1" },
     { t: bar(DUR * 0.34), text: "ROUND 2" },
@@ -176,7 +238,7 @@ export function prepareArcade(A, opts = {}) {
   // a digitized-photo-ish brawler: flat shapes, dark outline, a light rim
   function drawFighter(g, f, x, y, sc, t, act, react) {
     const d = f.face; // 1 faces right
-    const bob = pulse(t, 2) * 2 * sc;
+    const bob = thump(t) * 2 * sc;
     const k = act; // 0..1 strike extension
     const lean = react * -4 * d * sc;
     const hipY = y - 30 * sc + bob * 0.5, shY = y - 54 * sc + bob;
@@ -256,11 +318,14 @@ export function prepareArcade(A, opts = {}) {
   function frame(t) {
     const local = t - segFrom;
     const L = lvl(t);
-    const p1 = pulse(t), p2 = pulse(t, 2), p4 = pulse(t, 4);
-    const hit = lastBefore(hits, t);
-    const hitAge = hit ? t - hit.t : 9;
-    const shake = hitAge < 0.12 ? (1 - hitAge / 0.12) * 2 : 0;
-    const sx = Math.round((Math.sin(t * 91) * shake)), sy = Math.round(Math.cos(t * 77) * shake);
+    const p1 = thump(t), p2 = Math.max(p1 * 0.8, pulse(t, 2) * 0.5), p4 = pulse(t, 4);
+    const hit = lastBefore(hits, t - HOLD0);
+    const hitAge = since(hits, t);
+    // the screen shakes from the frame a hit lands: hardest for a flash
+    const SHAKE = { special: [3, 0.16], punch: [1.6, 0.1], stomp: [1, 0.06] }[hit?.move] ?? [0, 1];
+    const shake = hitAge < SHAKE[1] ? (1 - hitAge / SHAKE[1]) * SHAKE[0] * (0.6 + 0.4 * (hit?.v ?? 1)) : 0;
+    const sx = hit?.move === "stomp" ? 0 : Math.round(Math.sin(t * 91) * shake), sy = Math.round(Math.cos(t * 77) * shake);
+    const hatGlow = Math.exp(-since(hats, t) * 18);
     const pan = Math.round(20 + Math.sin(t * 0.21) * 16);
     g.setTransform(1, 0, 0, 1, sx, sy);
     g.drawImage(set, -pan, 0);
@@ -280,7 +345,7 @@ export function prepareArcade(A, opts = {}) {
     for (const c of crowd) {
       const x = c.x - pan;
       if (x < -20 || x > W + 20) continue;
-      const hop = Math.max(0, Math.sin(beatAt(t) * Math.PI + c.ph)) * (1.5 + 3 * L) * (0.4 + p2);
+      const hop = (0.5 + 0.5 * Math.sin(c.ph * 3 + t * 0.7)) * (1.5 + 3 * L) * (0.25 + p1);
       const top = FLOOR_Y - c.h - hop;
       g.fillStyle = c.shirt; g.fillRect(x - c.w / 2, top + 6, c.w, c.h);
       g.fillStyle = "#140c14"; g.beginPath(); g.arc(x, top + 3, 3.6, 0, 6.29); g.fill();
@@ -300,7 +365,7 @@ export function prepareArcade(A, opts = {}) {
       const ox = i ? W * 0.85 : W * 0.15;
       const gr = g.createLinearGradient(ox, 0, ox + Math.sin(ang) * H, H);
       const col = i ? "rgba(5,217,232," : "rgba(255,42,109,";
-      gr.addColorStop(0, col + (0.18 + 0.2 * p2) + ")"); gr.addColorStop(1, col + "0)");
+      gr.addColorStop(0, col + (0.16 + 0.18 * p2 + 0.22 * hatGlow) + ")"); gr.addColorStop(1, col + "0)");
       g.fillStyle = gr;
       g.beginPath(); g.moveTo(ox - 4, 0); g.lineTo(ox + 4, 0); g.lineTo(ox + Math.sin(ang) * H + 50, H); g.lineTo(ox + Math.sin(ang) * H - 50, H); g.closePath(); g.fill();
     }
@@ -309,25 +374,23 @@ export function prepareArcade(A, opts = {}) {
     const fy = TALL ? Math.round(H * 0.8) : Math.round(H * 0.9);
     const sc = TALL ? 1.6 : 1.45;
     const gap = TALL ? 35 : 39;
-    const pu = lastBefore(punches, t);
-    const pAge = pu ? t - pu.t : 9;
-    const strike = pAge < 0.32 ? Math.sin(Math.min(1, pAge / 0.3) * Math.PI) : 0;
+    const { pu, pAge, strike } = strikeAt(t);
     const fists = [];
     for (let s = 0; s < 2; s++) {
       const f = FIGHTERS[s];
       const attacking = pu && pu.side === s && strike > 0;
-      const reacting = pu && pu.side !== s && pAge > 0.08 && pAge < 0.45;
+      const reacting = pu && pu.side !== s && pAge >= HOLD0 && pAge < 0.32;
       f.kick = attacking && pu.kind === "kick" ? strike : 0;
       const act = attacking && pu.kind === "punch" ? strike : 0;
       const drift = Math.sin(t * 0.9 + s * 3) * 4;
       const x = W / 2 + (s ? gap : -gap) / 2 * 1 + (s ? 1 : -1) * (gap / 2) + drift * (s ? -1 : 1);
-      fists[s] = drawFighter(g, f, x, fy, sc, t, act, reacting ? Math.sin(((pAge - 0.08) / 0.37) * Math.PI) : 0);
+      fists[s] = drawFighter(g, f, x, fy, sc, t, act, reacting ? Math.sin(Math.min(1, (pAge - HOLD0) / 0.32) * Math.PI) * (0.6 + 0.4 * pu.v) : 0);
     }
     // hit spark
-    if (pu && pAge > 0.1 && pAge < 0.3) {
+    if (pu && pAge >= HOLD0 && pAge < 0.17) {
       const fx = pu.kind === "kick" ? W / 2 + (pu.side ? -8 : 8) : fists[pu.side].x;
       const fyy = pu.kind === "kick" ? fy - 34 * sc : fists[pu.side].y;
-      const k = (pAge - 0.1) / 0.2;
+      const k = (pAge - HOLD0) / (0.17 - HOLD0);
       g.save(); g.globalCompositeOperation = "lighter";
       for (let i = 0; i < 10; i++) {
         const ang = i * 0.628 + pu.t;
@@ -418,7 +481,10 @@ export function prepareArcade(A, opts = {}) {
     // footer
     if (Math.floor(t * 1.6) % 2 === 0 && t < END - 9.5) pix(g, "INSERT COIN", W / 2, H - 14, 8, "#ffffff", "center");
     // hit flash, kept gentle
-    if (hitAge < 0.08) { g.fillStyle = `rgba(255,240,220,${0.12 * (1 - hitAge / 0.08)})`; g.fillRect(0, 0, W, H); }
+    // flashes: white for a flash cue, a faint one for a punch landing
+    const fAge = since(flashes, t);
+    if (fAge < 0.14) { g.fillStyle = `rgba(255,250,235,${0.55 * (1 - fAge / 0.14)})`; g.fillRect(0, 0, W, H); }
+    else if (pu && pAge >= HOLD0 && pAge < 0.06) { g.fillStyle = `rgba(255,240,220,${0.14 * pu.v * (1 - (pAge - HOLD0) / (0.06 - HOLD0))})`; g.fillRect(0, 0, W, H); }
   }
   function titleCard(k, len, s) {
     const fade = k > len - 0.6 ? 1 - (k - (len - 0.6)) / 0.6 : 1;
@@ -435,7 +501,8 @@ export function prepareArcade(A, opts = {}) {
 
 
   return {
-    w: W, h: H, end: END, hits, punches,
+    w: W, h: H, end: END, hits, punches, cues, grid: GRID,
+    reach: (t) => strikeAt(t).strike,
     draw(ctx, t) { g = ctx; g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); frame(t); },
   };
 }

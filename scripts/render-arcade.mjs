@@ -89,7 +89,8 @@ const ff = spawn("ffmpeg", [
   "-c:a", "aac", "-b:a", "192k", "-shortest", a.out,
 ], { stdio: ["pipe", "inherit", "inherit"] });
 const frames = Math.round(len * fps);
-console.error(`bpm ${analysis.bpm} · ${arc.hits.length} hits · ${arc.punches.length} strikes · ${frames} frames`);
+const heard = analysis.hits ? ["kick", "snare", "hat", "flash"].map((k) => `${analysis.hits[k].length} ${k}`).join(", ") : "no drum hits";
+console.error(`grid ${arc.grid.bpm} BPM · heard ${heard} · ${arc.punches.length} strikes · ${frames} frames`);
 for (let i = 0; i < frames; i++) {
   arc.draw(g, from + i / fps);
   const data = g.getImageData(0, 0, W, H).data;

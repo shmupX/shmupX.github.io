@@ -33,6 +33,7 @@
     analyse, chunksToClips, newTrigger, parseLRC, partyAt, PICTURE_PRESETS, tempoAt, TRIGGER_KINDS, TRIGGER_LABEL, triggerEvents,
     triggerImagesAt, triggerPicture,
   } from "./triggers.js";
+  import { HIT_LABEL, HIT_TYPES, hitsToClips, stageCues } from "./hits.js";
 
   // Automatic subtitles: Whisper in a worker. BETTER hears sung words more
   // often; FAST downloads about half as much.
@@ -134,6 +135,9 @@
   const resolveSrc = (s) => resolved[s] ?? (s?.startsWith?.("idb:") || s?.startsWith?.("sprite:") ? "" : s);
   // Trigger rules worked out into events (and pictures) on every change.
   const autoEvents = $derived(triggerEvents(project, analysis, duration));
+  // What the ARCADE fighters play: every KICK / SNARE / FLASH (and the rest
+  // of hits.js MOVES) on an EVENTS lane or fired by a trigger.
+  const arcadeCues = $derived(project.arcade?.on ? stageCues(project, autoEvents) : null);
   const production = $derived(toProduction(project, { duration, resolve: resolveSrc, extra: autoEvents }));
   const beatPx = $derived(beatLen(project) * pps);
   const barPx = $derived(barLen(project) * pps);
@@ -843,6 +847,36 @@
 
   const firesOf = (r) => autoFires.filter((e) => e.trigger === r.id);
 
+  // SYNC HITS: the drums the track was heard to play (hits.js), written onto
+  // an EVENTS lane named HITS as markers you can move, mute or delete. Each
+  // fires em:kick / em:snare / em:hat / em:flash, and the ARCADE fighters
+  // stomp, punch, light up and flash on them.
+  let hitKinds = $state({ kick: true, snare: true, hat: false, flash: true });
+
+  function syncHits({ quiet = false } = {}) {
+    const hits = analysis?.hits;
+    if (!hits) return quiet || say("Load a track first, then this listens for its drums.");
+    const kinds = HIT_TYPES.filter((k) => hitKinds[k]);
+    if (!kinds.length) return quiet || say("Pick at least one of KICK, SNARE, HATS or FLASH.");
+    let lane = project.lanes.find((l) => l.kind === "event" && l.name === "HITS");
+    if (!lane) project.lanes.push((lane = newLane("event", "HITS")));
+    lane.clips = hitsToClips(hits, kinds, () => uid());
+    const grid = analysis.grid;
+    if (grid?.bpm) {
+      project.bpm = Math.round(grid.bpm * 10) / 10;
+      project.offset = round(grid.offset);
+    }
+    commit();
+    if (!quiet) say(`HITS lane: ${kinds.map((k) => `${hits[k].length} ${HIT_LABEL[k]}`).join(", ")}. BPM ${project.bpm}.`);
+  }
+
+  // The C2 demo fills its HITS lane once the track has been heard.
+  $effect(() => {
+    if (!analysis?.hits || project.id !== C2_ID) return;
+    if (untrack(() => project.lanes.some((l) => l.kind === "event" && l.name === "HITS"))) return;
+    untrack(() => syncHits({ quiet: true }));
+  });
+
   function useDetectedTempo() {
     if (!analysis?.bpm) return say("Load a track first, then this sets the BPM from it.");
     project.bpm = Math.round(analysis.bpm * 10) / 10;
@@ -1486,10 +1520,29 @@ tl.play();
         <button class:on={project.party} onclick={() => setParty(true)}>ALWAYS</button>
       </div>
 
+      <div class="panel-head">HITS</div>
+      <p class="dim">
+        Listens for the track's drums: KICK in the lows, SNARE in the mids, HATS in the highs and FLASH on the biggest hits.
+        SYNC writes them to an EVENTS lane named HITS (markers you can drag, mute or delete) and sets the BPM from them.
+        Each fires <code>em:kick</code>, <code>em:snare</code>, <code>em:hat</code> or <code>em:flash</code>; on the ARCADE stage
+        snares are punches, kicks are stomps, hats light the spots and flashes are specials. A TRIGGERS word rule that FIRES
+        <code>snare</code>, <code>kick</code> or <code>flash</code> drives the fighters the same way.
+        {#if analysis?.hits}Heard {HIT_TYPES.map((k) => `${analysis.hits[k].length} ${HIT_LABEL[k]}`).join(", ")}.{/if}
+      </p>
+      <div class="row wrap">
+        {#each HIT_TYPES as k (k)}
+          <button class:on={hitKinds[k]} onclick={() => (hitKinds[k] = !hitKinds[k])}>{HIT_LABEL[k]}</button>
+        {/each}
+        <button class="hot" onclick={() => syncHits()} disabled={!analysis?.hits}>SYNC HITS ▸ EVENTS</button>
+        {#if !analysis}<span class="dim">{project.audio ? "Listening…" : "Load a track first."}</span>{/if}
+      </div>
+
       <div class="panel-head">ARCADE</div>
       <p class="dim">
-        An early-90s arcade street fight that moves to the track: two brawlers trade hits on its loudest beats, the crowd jumps on the beat,
-        ROUND banners land on bar lines and the bars up top follow the loudness. 9:16 gets the tall stage. Watch it in <a href="?demo=c2">the C2 demo</a>.
+        An early-90s arcade street fight that moves to the track: two brawlers trade punches on its snares, stomp on its kicks and land
+        specials on its biggest hits, each fist all the way out on the hit. The crowd jumps on the kicks, ROUND banners land on bar lines
+        and the bars up top follow the loudness. With a HITS lane (or KICK / SNARE / FLASH events of your own) it plays those instead,
+        so moving a marker moves the punch. 9:16 gets the tall stage. Watch it in <a href="?demo=c2">the C2 demo</a>.
       </p>
       <div class="row wrap">
         <button class:on={!project.arcade?.on} onclick={() => { project.arcade = { ...(project.arcade || {}), on: false }; commit(); }}>OFF</button>
@@ -1535,7 +1588,7 @@ tl.play();
         {#if project.kinetic}<Kinetic {t} {project} {analysis} {duration} hot={tempoHot} />{/if}
         {#if project.cloud?.on}<WordCloud {t} {project} {analysis} {duration} />{/if}
         <Party analyser={rendering ? renderAnalyser : analyser} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on && !project.arcade?.on} active={partyOn} hot={tempoHot} bpm={analysis && partyOn ? bpmNow : 0} {playing} />
-        {#if project.arcade?.on}<Arcade {t} {project} {analysis} />{/if}
+        {#if project.arcade?.on}<Arcade {t} {project} {analysis} cues={arcadeCues} />{/if}
         {#each onStage as c (c.id)}
           {@const url = resolveSrc(c.src)}
           {#if url && c.crop}
