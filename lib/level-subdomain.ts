@@ -27,7 +27,8 @@
 //                                   MV Creator; ga and genius-avenue open
 //                                   Genius Avenue; third-party-licenses and
 //                                   opensource open the Third Party Notices;
-//                                   link and go open Short links)
+//                                   link and go open Short links; live
+//                                   opens 2028.Ai with online play on)
 //
 // Only the root is redirected. Every other path on a subdomain serves as the
 // apex does, which is what lets the redirect be relative: the game page and
@@ -187,6 +188,13 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   // did), so link is the one in use.
   link: "/links/",
   go: "/links/",
+  // Online live runs: live.codemonkey.games opens 2028.Ai (the level foo, as
+  // 2028. and psiop. do) with online two-player on (?online=1), so a visitor's
+  // run streams live and the title screen lists everyone else's runs to watch
+  // or join (static/phaser-plugins/netplay-lobby.js, README-Technical.md
+  // "Online"). The path's own query is a default: a visitor's ?level= opens
+  // another game online, and ?online=0 turns it off (pageTarget).
+  live: "/games/2028-ai?level=foo&online=1",
 };
 
 /**
@@ -359,6 +367,22 @@ function withQuery(
 }
 
 /**
+ * A tool page's address with the visitor's query on it. A page path may carry
+ * a query of its own (live's ?level=foo&online=1): those are defaults, and a
+ * name the visitor also gives takes the visitor's value.
+ */
+export function pageTarget(page: string, search: string): string {
+  const at = page.indexOf("?");
+  if (at === -1) return withQuery(page, [], search);
+  const params = new URLSearchParams(page.slice(at + 1));
+  const visitor = new URLSearchParams(search);
+  for (const k of new Set(visitor.keys())) params.delete(k);
+  for (const [k, v] of visitor) params.append(k, v);
+  const query = params.toString();
+  return query ? `${page.slice(0, at)}?${query}` : page.slice(0, at);
+}
+
+/**
  * The shelf slug a label names, or null. Slugs are lowercase by construction
  * (see the header) and a hostname label is lowercased before it gets here, so
  * the match is exact.
@@ -397,7 +421,7 @@ export function subdomainTarget(
     return withQuery(NEW_GAME_URL, EDITOR_SUBDOMAINS[label], search);
   }
   if (Object.hasOwn(PAGE_SUBDOMAINS, label)) {
-    return withQuery(PAGE_SUBDOMAINS[label], [], search);
+    return pageTarget(PAGE_SUBDOMAINS[label], search);
   }
   if (keys === null) {
     const aliased = Object.hasOwn(aliases, label) ? aliases[label] : label;

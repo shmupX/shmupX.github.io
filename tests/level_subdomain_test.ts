@@ -762,3 +762,38 @@ Deno.test("psiop and 2028 are built-in aliases of foo, the 2028.Ai game; the clo
     "2019-PS2",
   );
 });
+
+Deno.test("live.codemonkey.games opens 2028.Ai with online play on", () => {
+  const live = "/games/2028-ai?level=foo&online=1";
+  assertEquals(subdomainTarget("live", KEYS), live);
+  assertEquals(subdomainTarget("live", null), live);
+  // A level or alias called live never takes the name.
+  assertEquals(
+    subdomainTarget("live", [...KEYS, "live"], { live: "2019-PS2" }),
+    live,
+  );
+  // The visitor's query rides along, and wins a name the page also sets.
+  assertEquals(
+    subdomainTarget("live", KEYS, {}, "?stage=2"),
+    "/games/2028-ai?level=foo&online=1&stage=2",
+  );
+  assertEquals(
+    subdomainTarget("live", KEYS, {}, "?level=2019-PS2"),
+    "/games/2028-ai?online=1&level=2019-PS2",
+  );
+  assertEquals(
+    subdomainTarget("live", KEYS, {}, "?online=0"),
+    "/games/2028-ai?level=foo&online=0",
+  );
+  assertEquals(
+    subdomainRedirect(
+      new Request("http://x/", { headers: { host: "live.codemonkey.games" } }),
+      KEYS,
+    )!.headers.get("location"),
+    live,
+  );
+  assertEquals(
+    planAliases("2019-PS2", ["live"], KEYS, {}).errors,
+    [`"live" opens a tool page (PAGE_SUBDOMAINS)`],
+  );
+});
