@@ -82,7 +82,9 @@ fail=0
 # 1. A file of the app's own.
 adb push "$RUNNER_TEMP/sprite.png" /data/local/tmp/sprite.png >/dev/null
 adb shell chmod 644 /data/local/tmp/sprite.png
+adb shell "run-as $PKG mkdir -p files"
 adb shell "cat /data/local/tmp/sprite.png | run-as $PKG sh -c 'cat > files/sprite.png'"
+adb shell "run-as $PKG ls -l files/sprite.png" || { echo "::error::could not stage the picture"; exit 1; }
 adb logcat -c
 adb shell am start -W -n "$ACT" -a android.intent.action.SEND -t image/png \
   --eu android.intent.extra.STREAM "file:///data/user/0/$PKG/files/sprite.png"
@@ -99,8 +101,13 @@ adb push "$RUNNER_TEMP/sprite.png" /sdcard/Download/sprite-share-test.png >/dev/
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
   -d file:///sdcard/Download/sprite-share-test.png >/dev/null
 sleep 3
-id=$(adb shell content query --uri content://media/external/downloads --projection _id \
-  --where "_display_name=\'sprite-share-test.png\'" | grep -oE '_id=[0-9]+' | head -1 | cut -d= -f2)
+id=""
+for i in 1 2 3 4 5; do
+  id=$(adb shell content query --uri content://media/external/downloads --projection _id:_display_name \
+    | grep 'sprite-share-test.png' | grep -oE '_id=[0-9]+' | head -1 | cut -d= -f2)
+  [ -n "$id" ] && break
+  sleep 2
+done
 if [ -z "$id" ]; then
   echo "::warning title=Sprite Share (Downloads)::the test picture never reached MediaStore; skipped"
 else
