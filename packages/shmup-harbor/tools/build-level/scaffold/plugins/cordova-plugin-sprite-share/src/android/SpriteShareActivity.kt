@@ -84,6 +84,20 @@ class SpriteShareActivity : Activity() {
                 return
             }
 
+            // Every APK through RC0.121526 shipped without the picker page
+            // (see plugin.xml), and the WebView then reported only "failed
+            // to load". Say what is actually wrong, so an old install is told
+            // apart from a new fault.
+            if (!pickerInApk()) {
+                appendShareDiag("SHARE_PICKER_MISSING")
+                showFatalError(
+                    "This copy of the app was built without the Sprite Share screen. " +
+                        "Install a newer build of the app.",
+                    null
+                )
+                return
+            }
+
             val imagePath = "file://${sharedImageFile!!.absolutePath}"
                 .replace("\\", "\\\\")
                 .replace("'", "\\'")
@@ -141,7 +155,12 @@ class SpriteShareActivity : Activity() {
                     if (request?.isForMainFrame == true) {
                         val description = error?.description?.toString() ?: "unknown error"
                         Log.e(TAG, "WebView failed to load: $description")
-                        showFatalError("Failed to load the Sprite Share UI.", null)
+                        appendShareDiag("SHARE_LOAD_ERROR ${error?.errorCode} $description ${request?.url}")
+                        showFatalError(
+                            "Failed to load the Sprite Share UI.",
+                            null,
+                            "WebView error ${error?.errorCode ?: "?"}: $description\n${request?.url}"
+                        )
                     }
                 }
 
@@ -159,7 +178,7 @@ class SpriteShareActivity : Activity() {
 
             setContentView(wv)
             appendShareDiag("SHARE_PRE_LOADURL")
-            wv.loadUrl("file:///android_asset/www/sprite-share/sprite-picker.html")
+            wv.loadUrl("file:///android_asset/$PICKER_ASSET")
             appendShareDiag("SHARE_POST_LOADURL")
         } catch (e: Exception) {
             Log.e(TAG, "onCreate failed", e)
@@ -311,9 +330,22 @@ class SpriteShareActivity : Activity() {
         setContentView(root)
     }
 
-    private fun showFatalError(message: String, error: Throwable?) {
+    private fun pickerInApk(): Boolean {
+        return try {
+            assets.open(PICKER_ASSET).close()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun showFatalError(message: String, error: Throwable?, detail: String? = null) {
         val details = buildString {
             append(message)
+            if (detail != null) {
+                append("\n\n")
+                append(detail)
+            }
             append("\n\n")
             append("Action: ")
             append(intent?.action ?: "(none)")
@@ -587,6 +619,7 @@ class SpriteShareActivity : Activity() {
 
     companion object {
         private const val TAG = "SpriteShare"
+        private const val PICKER_ASSET = "www/sprite-share/sprite-picker.html"
         private const val MAX_IMAGE_DIMENSION = 1536
         private const val MAX_IMAGE_PIXELS = 1_250_000L
         private const val SHARE_LOG_DOWNLOAD_NAME = "evilinvaders-spriteshare-log.txt"
