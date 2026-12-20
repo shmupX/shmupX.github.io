@@ -1,0 +1,32 @@
+{
+  "id": "/pic/",
+  "name": "Picture to link · codemonkey.games",
+  "short_name": "Link it",
+  "description": "Share a picture here and get a link.codemonkey.games link to it, copied and ready to paste.",
+  "start_url": "/pic/",
+  "scope": "/pic/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "/app-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app-icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/app-icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "/pic/receive",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "files": [
+        {
+          "name": "pic",
+          "accept": ["image/*", "image/png", "image/jpeg", "image/webp", "image/gif", "image/avif", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"]
+        }
+      ]
+    }
+  }
+}

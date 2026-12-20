@@ -7652,6 +7652,15 @@ The same tables publish the lists, so they can't drift from the routing:
 To add a link, add an entry to `PROJECT_LINKS`; `tests/project_links_test.ts`
 fails when its name collides with a folder, a page or a page's other name.
 
+Picture links: `link.codemonkey.games/pic/` (Svelte 5, `svelte-src/pic`,
+`deno task pic:build`) takes a picture, from Android's share sheet once the
+page is added to the home screen ("Link it", `static/pic/manifest.webmanifest`
+and `sw.js`), a file pick or a paste. It is shrunk on the phone (longest side
+2048 px, WebP; GIFs as they are), posted to `POST /api/link-image` and kept
+sealed under `shmupX/linkImages/<key>` beside its link, and the page copies
+`link.codemonkey.games/<name>`, which shows the picture itself (up to 4 MB;
+PNG, JPEG, WebP, GIF, AVIF; never SVG).
+
 ## The new-player flipbook
 
 `codemonkey.games/start` is shmupX for someone who has never seen it: eight

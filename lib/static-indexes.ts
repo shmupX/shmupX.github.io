@@ -75,6 +75,9 @@ export const STATIC_INDEXES = [
   "/license",
   // Short links: paste a URL, get codemonkey.games/<name> (lib/short-links.ts).
   "/links",
+  // Picture to link: share a picture, get a short link that shows it
+  // (link.codemonkey.games/pic/, lib/short-links.ts).
+  "/pic",
   // Evil Invaders' full-page '90s magazine ad, with its print PDF. /ad is the
   // same page (PATH_ALIASES); its files sit under /magazine/ because ad
   // blockers drop requests to /ad/ paths.

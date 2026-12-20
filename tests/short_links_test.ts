@@ -1,18 +1,21 @@
 import { assert, assertEquals } from "@std/assert";
 import {
+  createImageLink,
   createLink,
+  getImage,
   getLink,
+  IMAGE_PREFIX,
   isBot,
   linkKey,
   nameFromPath,
   normalizeDestination,
   normalizeName,
   openDestination,
+  pointsAtItself,
   randomName,
   RESERVED_NAMES,
   sealDestination,
   shortLinkResponse,
-  pointsAtItself,
 } from "../lib/short-links.ts";
 
 const DB = "https://db.test";
@@ -48,6 +51,10 @@ function fakeDb() {
       }
       store.set(path, cur);
       return Response.json(cur);
+    }
+    if (method === "DELETE") {
+      store.delete(path);
+      return Response.json(null);
     }
     return new Response(null, { status: 405 });
   }
@@ -178,7 +185,8 @@ Deno.test("every top-level folder of the site is a reserved name", () => {
 });
 
 Deno.test("a link to its own address is not followed", () => {
-  const req = (u: string, host: string) => new Request(u, { headers: { host } });
+  const req = (u: string, host: string) =>
+    new Request(u, { headers: { host } });
   assert(
     pointsAtItself(
       req("https://x.deno.net/c2-v2", "mv.codemonkey.games"),
@@ -197,5 +205,77 @@ Deno.test("a link to its own address is not followed", () => {
       "https://mv.codemonkey.games/c2-v2",
     ),
   );
-  assert(!pointsAtItself(req("https://codemonkey.games/a", "codemonkey.games"), "not a url"));
+  assert(
+    !pointsAtItself(
+      req("https://codemonkey.games/a", "codemonkey.games"),
+      "not a url",
+    ),
+  );
+});
+
+Deno.test("a picture link shows the picture at the short address, sealed in the database", async () => {
+  const { store, f } = fakeDb();
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4, 5]);
+  assertEquals(
+    await createImageLink("cheat-shot", png, "image/png", f, DB, 1),
+    "created",
+  );
+  assertEquals(
+    await createImageLink("cheat-shot", png, "image/png", f, DB, 2),
+    "taken",
+  );
+  const link = await getLink("cheat-shot", f, DB);
+  assertEquals(link?.url, `${IMAGE_PREFIX}image/png`);
+  assertEquals(await getImage("cheat-shot", f, DB), png);
+  // Nothing in the clear: not the name, not the picture's bytes.
+  const raw = JSON.stringify([...store.entries()]);
+  assert(!raw.includes("cheat-shot"));
+  assert(!raw.includes(btoa(String.fromCharCode(...png))));
+
+  const res = await shortLinkResponse(
+    new Request("https://link.codemonkey.games/cheat-shot", {
+      headers: { "user-agent": PHONE_UA },
+    }),
+    f,
+    DB,
+  );
+  assertEquals(res?.status, 200);
+  assertEquals(res?.headers.get("content-type"), "image/png");
+  assertEquals(new Uint8Array(await res!.arrayBuffer()), png);
+  const head = await shortLinkResponse(
+    new Request("https://link.codemonkey.games/cheat-shot", { method: "HEAD" }),
+    f,
+    DB,
+  );
+  assertEquals(head?.status, 200);
+  assertEquals((await getLink("cheat-shot", f, DB))?.views, 1);
+});
+
+Deno.test("a picture link is taken back when its picture can't be written", async () => {
+  const { store, f: base } = fakeDb();
+  const f =
+    ((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("/linkImages/") && init?.method === "PUT"
+        ? Promise.resolve(new Response(null, { status: 500 }))
+        : base(input, init)) as typeof fetch;
+  let threw = false;
+  try {
+    await createImageLink("lost", Uint8Array.from([1]), "image/webp", f, DB);
+  } catch {
+    threw = true;
+  }
+  assert(threw);
+  assertEquals(store.size, 0);
+  assertEquals(await getLink("lost", f, DB), null);
+});
+
+Deno.test("picture links refuse SVG and other types", async () => {
+  const { f } = fakeDb();
+  let threw = false;
+  try {
+    await createImageLink("x", Uint8Array.from([1]), "image/svg+xml", f, DB);
+  } catch {
+    threw = true;
+  }
+  assert(threw);
 });

@@ -11,6 +11,12 @@
 // what opening the link does anyway. There is no list of links anywhere on the
 // site: the /links/ page remembers the ones made on that device.
 //
+// A link can also be a PICTURE (made at /pic/, the share target behind
+// link.codemonkey.games/pic/): its destination is IMAGE_PREFIX and the
+// picture's type, and the picture itself is kept beside it under
+// shmupX/linkImages/<same key>, sealed with the same key. Opening such a link
+// shows the picture at the short address itself instead of redirecting.
+//
 // A short link only answers when nothing else does: main.ts asks for one only
 // after the rest of the app has answered 404, so a link can never shadow a
 // page, a route or an alias, and the create endpoint refuses a name that the
@@ -21,6 +27,24 @@ import { RTDB_ROOT } from "./rtdb-root.ts";
 
 /** shmupX/links in the shared database. */
 export const LINKS_PATH = `${RTDB_ROOT}/links`;
+
+/** shmupX/linkImages: the pictures of picture links, by the same key. */
+export const IMAGES_PATH = `${RTDB_ROOT}/linkImages`;
+
+/** A picture link's destination: this, then the picture's MIME type. */
+export const IMAGE_PREFIX = "cmg-image:";
+
+/** The picture types a link may hold (no SVG: it can carry script). */
+export const IMAGE_TYPES: ReadonlySet<string> = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
+
+/** The biggest picture a link may hold, in bytes. */
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 /** Lowercase letters, digits and inner hyphens, 1 to 40 long. */
 export const NAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
@@ -41,6 +65,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "alien-story",
   "app-icons",
   "backups",
+  "baylee",
   "c2",
   "champion",
   "claim",
@@ -75,8 +100,10 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "pixel-editor",
   "plugins",
   "playlists",
+  "pic",
   "redeem",
   "share",
+  "shout",
   "snes",
   "staffroll",
   "start",
@@ -199,15 +226,15 @@ async function sealKey(name: string): Promise<CryptoKey> {
   ]);
 }
 
-export async function sealDestination(
+async function sealBytes(
   name: string,
-  url: string,
+  data: Uint8Array<ArrayBuffer>,
 ): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
     await sealKey(name),
-    enc.encode(url),
+    data,
   );
   const out = new Uint8Array(12 + ct.byteLength);
   out.set(iv);
@@ -215,10 +242,10 @@ export async function sealDestination(
   return b64url(out);
 }
 
-export async function openDestination(
+async function openBytes(
   name: string,
   sealed: string,
-): Promise<string | null> {
+): Promise<Uint8Array<ArrayBuffer> | null> {
   try {
     const bytes = unb64url(sealed);
     const pt = await crypto.subtle.decrypt(
@@ -226,10 +253,29 @@ export async function openDestination(
       await sealKey(name),
       bytes.slice(12),
     );
-    return dec.decode(pt);
+    return new Uint8Array(pt);
   } catch {
     return null;
   }
+}
+
+export function sealDestination(name: string, url: string): Promise<string> {
+  return sealBytes(name, enc.encode(url));
+}
+
+export async function openDestination(
+  name: string,
+  sealed: string,
+): Promise<string | null> {
+  const bytes = await openBytes(name, sealed);
+  return bytes ? dec.decode(bytes) : null;
+}
+
+/** The picture type a picture link's destination names, or null. */
+export function imageTypeOf(url: string): string | null {
+  if (!url.startsWith(IMAGE_PREFIX)) return null;
+  const type = url.slice(IMAGE_PREFIX.length);
+  return IMAGE_TYPES.has(type) ? type : null;
 }
 
 /** What the database keeps for one link. */
@@ -255,6 +301,10 @@ export type Fetch = typeof fetch;
 
 function entryUrl(key: string, db = LEVELS_DB): string {
   return `${db}/${LINKS_PATH}/${key}.json`;
+}
+
+function imageUrl(key: string, db = LEVELS_DB): string {
+  return `${db}/${IMAGES_PATH}/${key}.json`;
 }
 
 /** The link called `name`, null when there is none. Throws when the database can't be read. */
@@ -329,6 +379,60 @@ export async function createLink(
 }
 
 /**
+ * Keep a new picture link: the link first (create-only, so the name is
+ * claimed), then its picture. If the picture can't be written the link is
+ * taken back, so a name never points at a missing picture. Resolves "taken"
+ * like createLink.
+ */
+export async function createImageLink(
+  name: string,
+  bytes: Uint8Array<ArrayBuffer>,
+  type: string,
+  f: Fetch = fetch,
+  db = LEVELS_DB,
+  now = Date.now(),
+): Promise<"created" | "taken"> {
+  if (!IMAGE_TYPES.has(type)) throw new Error(`not a picture type: ${type}`);
+  if (bytes.byteLength > MAX_IMAGE_BYTES) throw new Error("picture too big");
+  const made = await createLink(name, IMAGE_PREFIX + type, f, db, now);
+  if (made === "taken") return made;
+  const key = await linkKey(name);
+  try {
+    const res = await f(imageUrl(key, db), {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ d: await sealBytes(name, bytes) }),
+      signal: AbortSignal.timeout(30000),
+    });
+    await res.body?.cancel();
+    if (!res.ok) throw new Error(`database answered ${res.status}`);
+  } catch (err) {
+    const undo = await f(entryUrl(key, db), {
+      method: "DELETE",
+      signal: AbortSignal.timeout(8000),
+    }).catch(() => null);
+    await undo?.body?.cancel();
+    throw err;
+  }
+  return "created";
+}
+
+/** A picture link's picture, or null when it has none. Throws when the database can't be read. */
+export async function getImage(
+  name: string,
+  f: Fetch = fetch,
+  db = LEVELS_DB,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  const res = await f(imageUrl(await linkKey(name), db), {
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error(`database answered ${res.status}`);
+  const stored = await res.json() as { d?: unknown } | null;
+  if (!stored || typeof stored.d !== "string") return null;
+  return await openBytes(name, stored.d);
+}
+
+/**
  * The redirect for a GET or HEAD of /<name> that the rest of the app had no
  * answer for, or null when there is no such link (the caller keeps its 404).
  */
@@ -341,8 +445,9 @@ export function pointsAtItself(req: Request, to: string): boolean {
     return false;
   }
   const url = new URL(req.url);
-  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ??
-    url.host).split(",")[0].trim().toLowerCase();
+  const host =
+    (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ??
+      url.host).split(",")[0].trim().toLowerCase();
   const strip = (p: string) => p.replace(/\/+$/, "") || "/";
   return dest.host.toLowerCase() === host &&
     strip(dest.pathname) === strip(url.pathname);
@@ -364,6 +469,8 @@ export async function shortLinkResponse(
     return null;
   }
   if (!link) return null;
+  const type = imageTypeOf(link.url);
+  if (type) return await imageResponse(req, name, type, f, db);
   // A link to its own address would send the browser round in circles
   // (mv.codemonkey.games/c2-v2 kept as a link to itself): let the rest of
   // the site answer instead.
@@ -379,4 +486,55 @@ export async function shortLinkResponse(
       "referrer-policy": "no-referrer",
     },
   });
+}
+
+/** A picture link opened: the picture itself, at the short address. */
+async function imageResponse(
+  req: Request,
+  name: string,
+  type: string,
+  f: Fetch,
+  db: string,
+): Promise<Response | null> {
+  let bytes: Uint8Array<ArrayBuffer> | null;
+  try {
+    bytes = await getImage(name, f, db);
+  } catch (err) {
+    console.warn(`[links] picture ${name}: ${(err as Error).message}`);
+    return null;
+  }
+  if (!bytes) return null;
+  if (req.method === "GET" && !isBot(req.headers.get("user-agent"))) {
+    await countView(name, f, db);
+  }
+  const ext = type.slice("image/".length).replace("jpeg", "jpg");
+  return new Response(req.method === "HEAD" ? null : bytes, {
+    status: 200,
+    headers: {
+      "content-type": type,
+      "content-length": String(bytes.byteLength),
+      "content-disposition": `inline; filename="${name}.${ext}"`,
+      "cache-control": "private, no-cache",
+      "x-content-type-options": "nosniff",
+      "content-security-policy": "default-src 'none'; sandbox",
+      "referrer-policy": "no-referrer",
+      "x-robots-tag": "noindex",
+    },
+  });
+}
+
+/**
+ * Does the site already answer /<name> with something other than a 404? A
+ * short link only answers where the site has nothing (main.ts), so a name
+ * the site uses would never open the link.
+ */
+export async function siteUses(req: Request, name: string): Promise<boolean> {
+  const res = await fetch(new URL(`/${name}`, req.url), {
+    method: "HEAD",
+    redirect: "manual",
+    headers: { "user-agent": "codemonkey-links-check (bot)" },
+    signal: AbortSignal.timeout(8000),
+  });
+  await res.body?.cancel();
+  return res.status !== 404;
 }
