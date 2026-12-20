@@ -113,9 +113,12 @@ if [ -z "$id" ]; then
 else
   uri="content://media/external/downloads/$id"
   echo "Downloads URI $uri"
+  # An app's share sheet copies EXTRA_STREAM into the intent's ClipData, so
+  # the read grant covers it; `am` does not, and grants only the data URI.
+  # The same URI as data stands in for that.
   adb logcat -c
   adb shell am start -W -n "$ACT" -a android.intent.action.SEND -t image/png \
-    --eu android.intent.extra.STREAM "$uri" --grant-read-uri-permission
+    --eu android.intent.extra.STREAM "$uri" -d "$uri" --grant-read-uri-permission
   if out=$(wait_for_result downloads); then
     echo "Downloads: picker up: $out"
   else
