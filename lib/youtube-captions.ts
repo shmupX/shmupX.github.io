@@ -115,6 +115,14 @@ export function parseTimedText(body: string): Cue[] {
       }
     }
   }
+  // Song captions wrap lines in ♪ and mark gaps like [Music] or [♪♪♪]:
+  // keep the words, drop the markers.
+  for (let i = cues.length - 1; i >= 0; i--) {
+    const text = cues[i].text.replace(/[♪♫]+/g, "").replace(/\s+/g, " ").trim();
+    if (!text || /^\[[^\]]*\]$|^\([^)]*\bmusic\b[^)]*\)$/i.test(text)) {
+      cues.splice(i, 1);
+    } else cues[i].text = text;
+  }
   cues.sort((a, b) => a.start - b.start);
   // Automatic captions roll: each line stays up under the next. Cut every
   // cue at the next one's start so the lane has no overlaps.

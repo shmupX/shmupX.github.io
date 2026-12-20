@@ -36,6 +36,15 @@ Deno.test("parseTimedText reads classic XML and cuts rolling overlaps", () => {
   ]);
 });
 
+Deno.test("parseTimedText drops music markers and keeps the words", () => {
+  assertEquals(
+    parseTimedText(
+      `<transcript><text start="1" dur="1">[♪♪♪]</text><text start="2" dur="1">♪ We&#39;re no strangers ♪</text><text start="3" dur="1">[Music]</text></transcript>`,
+    ),
+    [{ start: 2, end: 3, text: "We're no strangers" }],
+  );
+});
+
 Deno.test("parseTimedText reads srv3 and json3", () => {
   assertEquals(
     parseTimedText(
