@@ -26,6 +26,9 @@
 export const STATIC_INDEXES = [
   // The alien story: Digi Daniel's tap-through story of 256x480 pixel frames.
   "/alien-story",
+  // Happy Birthday Baylee: a two-step pixel story (svelte-src/baylee), a
+  // wish on a floating cake, then the stars spell it. Unlisted (no sitemap).
+  "/baylee",
   // Prize Claim Check: the host's half of a contest claim (the game's half is
   // PRIZE CLAIM in static/games/2028-ai/game.bundle.js).
   "/claim",

@@ -363,12 +363,14 @@ export function projectLinkResponse(req: Request): Response | null {
  * Super Mario SP's page is build output git doesn't carry (.gitignore), and
  * two are tools for the host, linked from nowhere on purpose: the tester link
  * maker (/links/, noindex) and the contest's Prize Claim Check (/claim/).
+ * /baylee/ is a birthday story for one family, shared by link only.
  */
 const REDIRECT_ONLY = new Set([
   "/games/gs-ps2",
   "/games/super-mario-sp",
   "/links",
   "/claim",
+  "/baylee",
 ]);
 
 /** Page subdomains left out of /directory.txt: they open those host tools. */
