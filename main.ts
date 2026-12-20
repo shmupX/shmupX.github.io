@@ -5,6 +5,7 @@ import { dirIndexRedirect } from "./lib/static-indexes.ts";
 import { c2PageHtml, c2VariantResponse, isC2Page } from "./lib/c2-page.ts";
 import { handleGamemakers } from "./lib/gamemakers.ts";
 import { apexRoot } from "./lib/apex-root.ts";
+import { youtubeCaptionsResponse } from "./lib/youtube-captions.ts";
 import {
   cloudLevelAliases,
   cloudLevelKeys,
@@ -101,6 +102,11 @@ app.use((ctx) => siteListResponse(ctx.req) ?? ctx.next());
 // saved from /playlists/ when there is one (else staticFiles() serves git's),
 // /<Name>.m3u goes to the lowercase name, and /api/playlists lists and saves.
 app.use(async (ctx) => (await playlistResponse(ctx.req)) ?? ctx.next());
+
+// /api/youtube-captions?url=<YouTube or Shorts link> (lib/youtube-captions.ts):
+// that video's captions as WebVTT for MV Creator, which a page can't read
+// from YouTube itself.
+app.use(async (ctx) => (await youtubeCaptionsResponse(ctx.req)) ?? ctx.next());
 
 // Stamp the launcher-detection marker (lib/launcher-inject.ts) into every
 // game HTML response, wherever it comes from: staticFiles() built-ins or

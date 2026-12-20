@@ -151,6 +151,10 @@
   let outputId = $state("");
   let urlDraft = $state("");
   let dataDraft = $state("");
+  // Captions from a YouTube or Shorts link, read by the site's server
+  // (/api/youtube-captions), since a page can't read them from YouTube.
+  let ytDraft = $state("");
+  let yt = $state({ busy: false, note: "", warn: false });
   let ear = null;
   let liveFrame = 0;
   const liveRules = new Map(); // rule id -> { last, over }
@@ -865,7 +869,51 @@
     return true;
   }
 
+  const YT_LINK = /^(?:https?:\/\/)?(?:[\w-]+\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\//i;
+
+  /** A YouTube or Shorts video's captions, onto a YOUTUBE lane. */
+  async function loadYouTube(raw) {
+    const link = String(raw || "").trim();
+    if (!link) return;
+    yt = { busy: true, note: "Asking YouTube for the captions…", warn: false };
+    try {
+      const res = await fetch("/api/youtube-captions?url=" + encodeURIComponent(link));
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.vtt) throw new Error(body.error || `The server answered ${res.status}.`);
+      const cues = parseVTT(body.vtt);
+      if (!cues.length) throw new Error("That video's captions came back empty.");
+      const lane = newLane("subtitle", "YOUTUBE");
+      lane.clips = cues.map((c) => ({ id: uid(), start: round(c.start), len: round(c.end - c.start), text: c.text, who: "" }));
+      project.lanes.unshift(lane);
+      const ends = cues[cues.length - 1].end;
+      if (!audioDuration) project.duration = Math.max(project.duration || 30, Math.ceil(ends + 2));
+      commit();
+      const kind = body.auto ? "automatic captions" : "captions";
+      const note = `Added ${cues.length} lines of ${kind} (${String(body.label || body.lang).replace(/\s*\(auto-generated\)/i, "")}) from “${body.title || body.id}” on a YOUTUBE lane.`;
+      yt = { busy: false, note, warn: false };
+      ytDraft = "";
+      say(note);
+    } catch (err) {
+      const msg = /fetch|network/i.test(String(err)) ? "Couldn't reach the server. Check the connection and try again." : String(err?.message ?? err);
+      yt = { busy: false, note: msg, warn: true };
+      say(msg);
+    }
+  }
+
+  async function pasteYouTube() {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) return (yt = { busy: false, note: "The clipboard is empty.", warn: true });
+      ytDraft = text;
+      if (YT_LINK.test(text)) loadYouTube(text);
+      else yt = { busy: false, note: "That isn't a YouTube link. Copy the video's Share link and try again.", warn: true };
+    } catch {
+      yt = { busy: false, note: "This browser didn't let the page read the clipboard. Long-press the box and paste instead.", warn: true };
+    }
+  }
+
   async function loadDataURL(raw) {
+    if (YT_LINK.test(String(raw || "").trim())) return loadYouTube(raw);
     const u = fullURL(raw);
     if (!u) return say("That isn't an address.");
     try {
@@ -2053,6 +2101,14 @@ tl.play();
         <progress max={auto.total} value={auto.loaded}></progress>
       {/if}
 
+      <div class="sect">FROM YOUTUBE</div>
+      <form class="row wrap" onsubmit={(e) => (e.preventDefault(), loadYouTube(ytDraft))}>
+        <input class="grow" type="url" inputmode="url" placeholder="Paste a YouTube or Shorts link" bind:value={ytDraft} aria-label="YouTube link" disabled={yt.busy} />
+        <button type="button" onclick={pasteYouTube} disabled={yt.busy}>PASTE</button>
+        <button type="submit" class="hot" disabled={yt.busy || !ytDraft.trim()}>{yt.busy ? "GETTING…" : "GET CAPTIONS"}</button>
+      </form>
+      <p class="dim small" class:warn={yt.warn}>{yt.note || "Copies the video's own captions (or YouTube's automatic ones) onto a YOUTUBE lane. Times follow the video, so load the same song as the track."}</p>
+
       <div class="panel-head">TRIGGERS</div>
       <p class="dim">
         Each rule fires an event by itself: <code>mv.on("name", …)</code> or <code>em:name</code>. It can also show a picture.
@@ -2226,7 +2282,7 @@ tl.play();
       <div class="row wrap">
         <label class="btn">♦ FILE: SRT / VTT / LRC / JSON<input type="file" accept=".json,.vtt,.srt,.lrc,application/json,text/vtt" onchange={importFile} hidden /></label>
         <form class="row grow" onsubmit={(e) => (e.preventDefault(), loadDataURL(dataDraft))}>
-          <input class="grow" type="url" placeholder="https://… .srt" bind:value={dataDraft} aria-label="Data address" />
+          <input class="grow" type="url" placeholder="https://… .srt or a YouTube link" bind:value={dataDraft} aria-label="Data address" />
           <button type="submit" disabled={!dataDraft.trim()}>ADD FROM ADDRESS</button>
         </form>
       </div>
