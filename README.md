@@ -70,12 +70,12 @@ _One level on all seven targets at once — the web, the PS2 build and the five
 emulated originals — recorded by `deno task testdrive:parity`._
 
 <p align="center">
-  <img src="docs/screenshot-foo-cyber-liberty.png" width="300" alt="foo on a phone: Cyber Liberty, the Statue of Liberty ship, firing up the screen at an enemy, with the HP bar, score and combo at the top" />
+  <img src="docs/screenshot-foo-cyber-liberty.png" width="300" alt="PЯΣ$†ϪεИT Σv†Ɫ on a phone: Cyber Liberty, the Statue of Liberty ship, firing up the screen at an enemy, with the HP bar, score and combo at the top" />
   &nbsp;
   <img src="docs/screenshot-arena-mod-game-over.png" width="300" alt="GAME OVER on arena-mod.codemonkey.games on a phone: score, world best, Firebase online, and a note that you'll get a notification if your score is still the day's best at 00:00 UTC" />
 </p>
 
-_On a phone: Cyber Liberty in [foo](https://foo.codemonkey.games), and a GAME
+_On a phone: Cyber Liberty in [PЯΣ$†ϪεИT Σv†Ɫ](https://foo.codemonkey.games), and a GAME
 OVER on arena-mod.codemonkey.games with the world best and the daily-best
 notification._
 
@@ -83,7 +83,7 @@ notification._
 
 - **RC0, January 7, 2027:** the maker (the level editor at
   [codemonkey.games](https://codemonkey.games)) and one demo game, **2028**,
-  loaded in **slot 1**. When the game maker releases on the 7th, **foo**
+  loaded in **slot 1**. When the game maker releases on the 7th, **PЯΣ$†ϪεИT Σv†Ɫ**
   ([foo.codemonkey.games?turbo=1&bfg=1](https://foo.codemonkey.games?turbo=1&bfg=1))
   will be the one available demo game.
 - **Beta, January 23, 2027:** all three demo games: **2028**, **rando** and
@@ -105,11 +105,11 @@ starts **Dec 17, 2026 at midnight** and ends **Dec 31, 2026 at midnight**
 
 - **Where to play:** contest games can be played at
   [foo.codemonkey.games](https://foo.codemonkey.games) or the Android app.
-  Those two are the only places that post to foo's WORLD BEST board, so runs
+  Those two are the only places that post to PЯΣ$†ϪεИT Σv†Ɫ's WORLD BEST board, so runs
   played anywhere else don't count.
 - **Dates on screen:** the title screen at foo.codemonkey.games shows the
   contest dates under the WORLD BEST score.
-- **What counts:** foo's all-time board (WORLD BEST) when the contest ends.
+- **What counts:** PЯΣ$†ϪεИT Σv†Ɫ's all-time board (WORLD BEST) when the contest ends.
   It started at 0 for the contest. On foo.codemonkey.games, a best score saved
   on a device before the contest started stays on that device and doesn't go
   on the board.
