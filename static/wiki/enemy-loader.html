@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enemy Loader · PЯΣ$†ϪεИT Σv†Ɫ Wiki</title>
+<meta name="description" content="PЯΣ$†ϪεИT Σv†Ɫ wiki — Enemy Loader">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="./assets/fonts/orbitron-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="preload" href="./assets/fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<script src="./app.js" defer></script>
+</head>
+<body data-page="enemy-loader">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Open wiki navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+  <a class="brand" href="./index.html"><span class="brand-title">PЯΣ$†ϪεИT Σv†Ɫ</span> <span class="brand-sub">WIKI</span></a>
+  <div class="searchbox" role="search">
+    <input type="search" id="searchInput" placeholder="Search the wiki…" aria-label="Search the wiki" autocomplete="off" spellcheck="false">
+    <div class="results" id="searchResults" hidden></div>
+  </div>
+  <nav class="toplinks" aria-label="External links">
+    <a class="btn play" href="https://foo.codemonkey.games" target="_blank" rel="noopener">▶ Play foo</a>
+    <a class="btn" href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a>
+  </nav>
+</header>
+<div class="backdrop" id="backdrop" hidden></div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Wiki navigation">
+    <div class="side-head">
+      <div class="side-title">PЯΣ$†ϪεИT Σv†Ɫ</div>
+      <div class="side-sub">shmupX · CodeMonkey.Games</div>
+      <div class="side-links"><a href="https://foo.codemonkey.games" target="_blank" rel="noopener">▶ Play the live game (foo)</a><a href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a></div>
+    </div>
+    <nav><div class="navgroup"><div class="navlabel">Home</div><ul>
+<li><a href="./index.html">Overview</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Story &amp; Lore</div><ul>
+<li><a href="./intro.html">Intro</a></li>
+<li><a href="./intro-old.html">Intro (old)</a></li>
+<li><a href="./stage-intro.html">Stage Intro</a></li>
+<li><a href="./story-assets.html">Story Assets</a></li>
+<li><a href="./intro-unsorted.html">Unsorted (Intro notes)</a></li>
+<li><a href="./story-promo.html">Story promo text</a></li>
+<li><a href="./cabinet-promo.html">Promo: Meet the Cabinet</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Gameplay &amp; Design</div><ul>
+<li><a href="./notes-older.html">Notes (older): concept, cast &amp; bosses</a></li>
+<li><a href="./notes-old.html">Notes (old): design notes</a></li>
+<li><a href="./player.html">Player: shooting</a></li>
+<li><a href="./enemy-loader.html" class="active" aria-current="page">Enemy Loader</a></li>
+<li><a href="./enemy-overrides.html">Enemy Overrides</a></li>
+<li><a href="./store-2028.html">2028 by easierbycode (store page &amp; controls)</a></li>
+<li><a href="./timeline.html">Timeline: 7-week plan</a></li>
+<li><a href="./todo.html">TO-DO</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Art &amp; Assets</div><ul>
+<li><a href="./assets.html">Assets</a></li>
+<li><a href="./assets-enemies.html">Assets::Enemies</a></li>
+<li><a href="./gold-pyramid-digital-eye.html">gold pyramid digital eye</a></li>
+<li><a href="./custom-level-assets.html">custom level assets</a></li>
+<li><a href="./atlas-repack.html">Atlas Repack / Game Update</a></li>
+<li><a href="./title-ui.html">title_ui</a></li>
+<li><a href="./inspiration.html">Inspiration</a></li>
+<li><a href="./screenshots.html">Screenshots</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Tech &amp; Builds</div><ul>
+<li><a href="./custom-web-builds.html">Custom Web Builds</a></li>
+<li><a href="./platform-builds.html">Platform builds</a></li>
+<li><a href="./level-editor.html">Level Editor</a></li>
+<li><a href="./deno.html">Deno</a></li>
+<li><a href="./gold-text-filter.html">Gold Text Filter test 1</a></li>
+<li><a href="./sound-test.html">add Sound Test</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">More from the Notion page</div><ul>
+<li><a href="./evil-invaders-phaser4.html">Evil Invaders Phaser4</a></li>
+<li><a href="./level-share.html">level share</a></li>
+<li><a href="./foo-links.html">foo links</a></li>
+<li><a href="./contest.html">[$-2026-contest]</a></li>
+<li><a href="./rando-boss.html">[rando] Smart plug iot boss</a></li>
+<li><a href="./akuma-vs-boss-poop.html">Bonus Stage: Akuma vs Boss Poop</a></li>
+</ul></div></nav>
+  </aside>
+  <main id="main" class="content">
+    <div class="crumbs"><a href="./index.html">Wiki</a> › <span>Gameplay &amp; Design</span> › <span>Enemy Loader</span></div>
+    <article class="article">
+      <h1 class="page-title">Enemy Loader</h1>
+      
+      <div class="body">
+<p>evil-invaders.json</p>
+<div class="codeblock"><div class="codelang">JSON</div><pre><code>{
+	&quot;stage0&quot;: {
+		&quot;enemylist&quot;:[
+			[&quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;],
+			[&quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;],
+			[&quot;R0&quot;, &quot;S0&quot;, &quot;R0&quot;, &quot;A0&quot;, &quot;A0&quot;, &quot;R0&quot;, &quot;S0&quot;, &quot;R0&quot;],
+			[&quot;B1&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;],
+			[&quot;B0&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;B3&quot;],
+			[&quot;B0&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;00&quot;, &quot;B0&quot;],
+			[&quot;A0&quot;, &quot;A0&quot;, &quot;A0&quot;, &quot;00&quot;, &quot;00&quot;, &quot;A0&quot;, &quot;A0&quot;, &quot;A0&quot;]
+		]
+	},
+	&quot;enemyData&quot;: {
+		&quot;enemyA&quot;: {
+			&quot;name&quot;	: &quot;redEyeOcto&quot;,
+			&quot;score&quot;			: 100,
+			&quot;cagage&quot;			: 4,
+			&quot;hp&quot;				: 1,
+			&quot;speed&quot;			: 0.8,
+			&quot;interval&quot;		: 300,
+			&quot;texture&quot;		: [&quot;redEyeOcto0.png&quot;, &quot;redEyeOcto1.png&quot;, &quot;redEyeOcto2.png&quot;, &quot;redEyeOcto3.png&quot;],
+			&quot;shadowReverse&quot;: true,
+			&quot;shadowOffsetY&quot;: 10,
+			&quot;projectileData&quot;		: {
+				&quot;score&quot;			: 100,
+				&quot;cagage&quot;			: 2,
+				&quot;hp&quot;				: 1,
+				&quot;speed&quot;			: 1,
+				&quot;damage&quot;			: 1,
+        &quot;texture&quot;		: [&quot;redEyeOctoProjectile0.png&quot;, &quot;redEyeOctoProjectile1.png&quot;],
+        &quot;sound&quot;    : [&quot;bullet_ultra1&quot;, &quot;bullet_ultra2&quot;, &quot;bullet_ultra3&quot;, &quot;bullet_ultra4&quot;]
+			}
+		}
+	}
+}</code></pre></div>
+<div class="codeblock"><div class="codelang">JavaScript</div><pre><code>export class GameScene extends Phaser.Scene {
+	waveInterval = 80;
+  frameCnt = 0;
+  waveCount = 0;
+  
+  create() {
+	  this.enemyGroup = this.physics.add.group();
+	  this.stageEnemyPositionList = PROPERTIES.resource.recipe.data[
+      &quot;stage&quot; + PROPERTIES.stageId
+    ].enemylist
+      .slice()
+      .reverse();
+  }
+  
+  update() {
+    this.frameCnt++;
+    
+    // launch enemyWave() every 80 frames
+    if (this.frameCnt % this.waveInterval === 0)  this.enemyWave();
+  }
+  
+  enemyWave() {
+    if (this.waveCount &gt;= this.stageEnemyPositionList.length) {
+      console.log(&quot;All waves completed&quot;);
+      return;
+    }
+
+    const wave = this.stageEnemyPositionList[this.waveCount];
+    wave.forEach((enemyCode, positionIndex) =&gt; {
+      if (enemyCode !== &quot;00&quot;) {
+        const enemyType = String(enemyCode).substr(0, 1);
+        const itemType = String(enemyCode).substr(1, 2);
+
+        const enemyData = PROPERTIES.resource.recipe.data.enemyData[
+          `enemy${enemyType}`
+        ];
+        if (!enemyData) {
+          console.warn(`Enemy type ${enemyType} not found.`);
+          return;
+        }
+
+        // const enemy = new Enemy({
+        //   name: enemyData.name,
+        //   interval: enemyData.interval,
+        //   score: enemyData.score,
+        //   hp: enemyData.hp,
+        //   speed: enemyData.speed,
+        //   cagage: enemyData.cagage,
+        //   texture: enemyData.texture,
+        //   explosion: enemyData.explosionTextures,
+        //   projectileData: enemyData.projectileData,
+        //   physics: enemyData.physics,
+        //   autoPlay: enemyData.autoPlay,
+        //   itemName: itemType,
+        //   itemTexture: enemyData.itemTexture || null
+        // });
+
+        // enemy.x = enemy.width / 2 + 32 * positionIndex;
+        // enemy.y = -32;
+
+        // this.enemyGroup.add(enemy);
+        // enemy.on(Enemy.CUSTOM_EVENT_PROJECTILE_ADD, () =&gt; {
+        //   console.log(`Projectile added by ${enemy.name}`);
+        // });
+        // enemy.on(Enemy.CUSTOM_EVENT_DEAD_COMPLETE, () =&gt; {
+        //   console.log(`${enemy.name} is completely destroyed.`);
+        // });
+      }
+    });
+
+    this.waveCount++;
+  }
+}</code></pre></div>
+      </div>
+    </article>
+    <nav class="prevnext" aria-label="Previous and next page"><a class="pn prev" href="./player.html"><span>← Previous</span><strong>Player: shooting</strong></a><a class="pn next" href="./enemy-overrides.html"><span>Next →</span><strong>Enemy Overrides</strong></a></nav>
+    <footer class="foot"><a href="https://mammoth-sea-787.notion.site/23d04b9d4ca9805aad35c6d352084fed" target="_blank" rel="noopener">Source: Notion</a> · <a href="https://foo.codemonkey.games" target="_blank" rel="noopener">foo.codemonkey.games</a> · <a href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a></footer>
+  </main>
+</div>
+</body>
+</html>
