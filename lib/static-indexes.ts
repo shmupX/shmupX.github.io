@@ -123,6 +123,10 @@ export const STATIC_INDEXES = [
   "/style-guide",
   "/tilemap-editor",
   "/virtual-pad",
+  // The PЯΣ$†ϪεИT Σv†Ɫ wiki: a static 36-page site whose CSS, fonts and
+  // media are relative URLs, so the bare /wiki would resolve them one
+  // level too high.
+  "/wiki",
 ];
 
 /**

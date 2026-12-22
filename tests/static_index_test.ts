@@ -158,6 +158,14 @@ Deno.test("the staff roll page's cut markers are in 2028's bundle", async () => 
   );
 });
 
+Deno.test("/wiki is the PЯΣ$†ϪεИT Σv†Ɫ wiki directory index", () => {
+  assertEquals(dirIndexRedirect("/wiki"), "/wiki/");
+  assertEquals(dirIndexRedirect("/wiki?q=akuma"), "/wiki/?q=akuma");
+  assertEquals(dirIndexRedirect("/wiki/"), null);
+  assertEquals(dirIndexRedirect("/wiki/style.css"), null);
+  assertEquals(dirIndexRedirect("/wiki/index.html"), null);
+});
+
 Deno.test("/start is the new-player flipbook; /welcome is the same page; /guide is its video", () => {
   assertEquals(dirIndexRedirect("/start"), "/start/");
   assertEquals(dirIndexRedirect("/start?lang=ja"), "/start/?lang=ja");
