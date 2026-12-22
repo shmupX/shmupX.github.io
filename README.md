@@ -1,4 +1,4 @@
-# shmupX · I seek you. I shout. It spawns.
+# shmupX · Ϫ ჭ ∃ .: I shout. It spawns :.
 
 > *If I had ICQ's powers, I could shout anything into existence.* Now anyone
 > can: shout a sprite, a stage, a boss into your phone, and shmupX brings it
