@@ -7681,7 +7681,7 @@ online two-player), export targets, and the extras with PLAY and MAKE buttons.
 `codemonkey.games/guide` (also `guide.codemonkey.games` and
 `link.codemonkey.games/guide`) is the same eight pages as a 28 s vertical
 video, `/shmupx-guide.mp4`, cut from screenshots of the live flipbook with
-2028's adventure BGM (static/guide, plain HTML). Under it are the flipbook,
+the BGM from easierbycode.com/5.mp3 (static/guide, plain HTML). Under it are the flipbook,
 PLAY, MAKE and the press kit, `/pr.zip`. Both files are served with byte
 ranges (main.ts RANGED_VIDEOS).
 
