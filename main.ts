@@ -530,7 +530,7 @@ const RANGED_VIDEOS: Record<string, string[]> = {
     "shout-into-existence-short.mp4",
   ],
   // The shmupX guide: the /start flipbook's eight pages as a 28 s vertical
-  // video with 2028's adventure BGM, played on /guide (static/guide).
+  // video with the BGM from easierbycode.com/5.mp3, played on /guide (static/guide).
   "/shmupx-guide.mp4": ["shmupx-guide.mp4"],
   // The press kit (link.codemonkey.games/pr.zip): not a video, but served
   // the same way so a large download can resume.
