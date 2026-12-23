@@ -6911,9 +6911,14 @@ document.addEventListener("em:BPM14", () => goTurbo()); // 140–149 BPM
 ```
 
 It fires `time` (every frame), `step` (16ths), `beat`, `bar`, `tempo`, `BPM<n>`
-(10-BPM bands), `cueenter` / `cueexit` / `subtitle`, every production event
+(10-BPM bands: `n` is the band number, so 124 BPM fires `BPM12` and `BPM10`
+is 100–109.99), `cueenter` / `cueexit` / `subtitle`, every production event
 under its own `type`, and `play` / `pause` / `seek` / `end` — on the timeline
-and again on `document` with an `em:` prefix. Playback fires everything it
+and again on `document` with an `em:` prefix. The gist
+[`BpmEventEmitter`](https://gist.github.com/easierbycode/3c7fa21f30b73c943be4c87ba18b5df4)
+uses the same 10-BPM width with different names (`BPM10` is 10–19, 124 BPM
+would be `BPM120`); that class lives in the gist. See
+[BPM events](README.md#bpm-events). Playback fires everything it
 passes, in order; a seek fires `seek` and brings subtitles, tempo and time up to
 date but does not replay one-shots, so on-screen state should be worked out from
 the time (`eventsBefore(t)`), which is how the S0 scene scrubs exactly. CSS can
