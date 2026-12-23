@@ -4,9 +4,9 @@ AZLegendGolden's cassette deck — the "AZ Legend" music player the cmg launcher
 docks beside a game — vendored into shmupX so the launcher serves its own copy
 at `/music-player/` and nothing here reaches out to the artist's deployment.
 The source is [easierbycode/azlegend](https://github.com/easierbycode/azlegend)
-(`static/player.html` and `static/public/app/`), taken 2026-10-27; the
-tracks are not: the deck boots empty and waits for a game, the launcher or the
-URL to hand it an album.
+(`static/player.html` and `static/public/app/`), taken 2026-10-27. The
+default player loads the artist catalog in `artists.json`; a game's hidden
+frame still passes `?albums=none` and waits for that game's BGM.
 
 Every URL in the page is relative, which is why `/music-player` is listed in
 `lib/static-indexes.ts`: served at the bare path, its stylesheets would resolve
@@ -16,12 +16,48 @@ one directory too high.
 
 | File | What |
 | --- | --- |
-| `index.html` | The deck. The same markup as azlegend's `player.html`, minus the artist's bio and the PWA offline button. |
-| `app.js` | The player: albums, transport, the tape, and the `music-player:` postMessage protocol below. |
+| `index.html` | The deck. The same markup as azlegend's `player.html`, minus the artist's bio and the PWA offline button, plus the artist selector and the video surface. |
+| `app.js` | The player: artists, albums, mixed MP3/MP4/YouTube transport, the tape, and the `music-player:` postMessage protocol below. |
+| `artists.json` | The default player's artist catalog. Add an artist or a track here. |
+| `artists.js` | Reads `artists.json` into the selector. |
+| `media-kind.js` | Tells an MP3, an MP4 and a YouTube URL apart. |
+| `youtube-deck.js` | Plays a YouTube track through the IFrame API with the same transport as the media element. |
 | `bgm-params.js` | The album the URL names (`?bgm=`), checked before it is loaded. |
-| `audio-visualizer.js` | The light rig behind the deck, driven by an analyser on the `<audio>`; its bands are streamed to hosts as `music-player:frequency`. |
+| `audio-visualizer.js` | The light rig behind the deck, driven by an analyser on the media element; its bands are streamed to hosts as `music-player:frequency`. |
 | `game-bgm.js` | A game's side: route BGM through the player instead of a sound manager. Ported from cmg's `static/music-player/sound.js`. |
 | `styles/`, `image/`, `font/`, `images/` | The cassette-tape UI, its skins and fonts, the rig's sprites. |
+
+## Artists, and mixed MP3 / MP4 playlists
+
+Open `/music-player/` and pick an artist from the selector. Switching artist
+stops the current track, swaps the album list, and updates now-playing. The
+choice is remembered in `localStorage`.
+
+Edit `artists.json`. Each artist needs `id`, `name`, and either `tracks` or
+`albums`. A track needs `title` and `url`:
+
+```json
+{
+  "id": "new-artist",
+  "name": "New Artist",
+  "tracks": [
+    { "id": "song", "title": "Song", "url": "https://cdn.example/song.mp3" },
+    { "id": "video", "title": "Video", "url": "https://cdn.example/video.mp4" },
+    { "id": "yt", "title": "Video on YouTube", "url": "https://www.youtube.com/watch?v=VIDEO_ID" }
+  ]
+}
+```
+
+The player reads the URL (or an optional `kind`: `mp3`, `mp4`, `youtube`) and
+picks the surface: the cassette for audio, the video pane for MP4, the
+YouTube frame for a watch link. Play, pause, next, previous, seek, duration
+and auto-advance work the same on every kind. MP3 and MP4 share one media
+element, so the visualizer and `music-player:frequency` stay on for both.
+A YouTube frame cannot feed that analyser; the rig keeps running without it.
+
+The shmupX artist keeps the existing library MP3s
+(`https://easierbycode.com/*.mp3`) and adds `/midas.mp4` so a mixed playlist
+is on the default deck.
 
 ## Handing it music
 
@@ -40,9 +76,11 @@ order (optional — a missing one is read off the file name), `album` names the
 album, and `autoplay=1` starts the first track as soon as the browser allows
 it (which is after the page has been tapped; until then the deck says "Tap
 Play to start"). Only `http(s)` and `blob:` URLs are kept, at most 200.
-`?brand=` names the deck; `?albums=none` skips `./albums.json`, the index the
-deck reads on every boot — shipped as an empty list, so an album that should
-always be there is added by editing that file.
+`?brand=` names the deck; `?albums=none` skips `./artists.json` and
+`./albums.json`, which is how a game's hidden frame stays on that game's
+music. `albums.json` is still shipped as an empty list, so an album that
+should always sit beside the catalog is added by editing that file.
+`?bgm=` accepts MP4 URLs the same way it accepts MP3.
 
 **Over postMessage.** A host — the launcher's sidebar, a game that embedded
 the player in an iframe — sends

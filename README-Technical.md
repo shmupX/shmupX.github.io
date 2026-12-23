@@ -1075,8 +1075,9 @@ they are written out in full.
   and cannot be started from a shell at all. The rules that decide whether to
   act on an incoming record are pure and tested in `tests/watch_launch_test.ts`.
 - `static/music-player/` — the **music player**: AZLegendGolden's cassette
-  deck (cmg's docked "AZ Legend" music app), vendored with no artist tracks so
-  the launcher serves its own copy at `/music-player/`. The Guide docks it in a
+  deck (cmg's docked "AZ Legend" music app), vendored so the launcher serves
+  its own copy at `/music-player/`. The default player loads `artists.json`
+  and can mix MP3, MP4 and YouTube tracks; the Guide docks it in a
   sidebar beside a running game, a game hands it its music (`?bgm=` on the URL,
   `music-player:add-albums` over postMessage, or the `cmg-music-album` the
   2028-ai runtime posts once its level resolves), and `game-bgm.js` there is
@@ -3839,7 +3840,8 @@ on the left — and the back gesture (B, Esc) closes the deck before it closes t
 Guide. Closing the sidebar unmounts the frame, which is what stops the music; a
 reopen starts clean.
 
-**A game's music.** The deck boots empty and is handed albums three ways, which
+**A game's music.** The default player loads the artist catalog; a game's
+hidden frame passes `?albums=none` and is handed albums three ways, which
 the player's README spells out: on its URL (`?bgm=<url>` per track, `title=`
 beside, `album=`, `autoplay=1`), over `music-player:add-albums` from a host, or
 — the way this launcher's own game does it — the running game posts
