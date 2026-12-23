@@ -1,0 +1,216 @@
+{
+  "_about": "Default-player artist catalog. Add an artist by appending a row: id, name, and tracks (or albums). Each track needs a title and a url — an .mp3, an .mp4, or a YouTube watch link. The player reads this file; no player code change is required.",
+  "artists": [
+    {
+      "id": "edwin-robinson-ii",
+      "name": "Edwin Robinson II",
+      "tracks": [
+        {
+          "id": "potential",
+          "title": "Potential",
+          "url": "https://www.youtube.com/watch?v=kOmpWT4Fl64"
+        },
+        {
+          "id": "az-legend-golden",
+          "title": "AZ Legend Golden",
+          "url": "https://www.youtube.com/watch?v=7mND7QrLxHQ"
+        },
+        {
+          "id": "mood-4",
+          "title": "Moods \"Mood 4\"",
+          "url": "https://www.youtube.com/watch?v=0Qw9Q_knKZ4"
+        },
+        {
+          "id": "got-you",
+          "title": "Got You",
+          "url": "https://www.youtube.com/watch?v=O2iVQ4q_jhA"
+        },
+        {
+          "id": "beat-5",
+          "title": "Beat 5",
+          "url": "https://www.youtube.com/watch?v=nGIzGCZFShI"
+        }
+      ]
+    },
+    {
+      "id": "mr-mixx",
+      "name": "Mr Mixx",
+      "tracks": [
+        {
+          "id": "chop-it-mixx",
+          "title": "Chop it Mixx",
+          "url": "https://www.youtube.com/watch?v=W9Pl9Pjxqd0"
+        },
+        {
+          "id": "chop-it-mix-visualizer",
+          "title": "Chop it Mix (spriteX visualizer)",
+          "url": "https://www.youtube.com/watch?v=4afDSVapYIs"
+        },
+        {
+          "id": "chop-it-mixx-cut",
+          "title": "Chop it Mixx (cut)",
+          "url": "https://www.youtube.com/watch?v=zReUgYpNJKg"
+        }
+      ]
+    },
+    {
+      "id": "chuck-thirst",
+      "name": "Chuck Thirst",
+      "tracks": [
+        {
+          "id": "motel-6-green-remix",
+          "title": "MOTEL 6 (Green Remix)",
+          "url": "https://www.youtube.com/watch?v=wS2XsWyZWBU"
+        }
+      ]
+    },
+    {
+      "id": "michael-jackson",
+      "name": "Michael Jackson",
+      "tracks": [
+        {
+          "id": "remember-the-time",
+          "title": "Remember The Time",
+          "url": "https://www.youtube.com/watch?v=LeiFF0gvqcc"
+        }
+      ]
+    },
+    {
+      "id": "toni-braxton",
+      "name": "Toni Braxton",
+      "tracks": [
+        {
+          "id": "un-break-my-heart",
+          "title": "Un-Break My Heart",
+          "url": "https://www.youtube.com/watch?v=p2Rch6WvPJE"
+        }
+      ]
+    },
+    {
+      "id": "the-cure",
+      "name": "The Cure",
+      "tracks": [
+        {
+          "id": "lets-go-to-bed",
+          "title": "Let's Go To Bed",
+          "url": "https://www.youtube.com/watch?v=j6vVP91C3Iw"
+        }
+      ]
+    },
+    {
+      "id": "singgeek",
+      "name": "Singgeek",
+      "tracks": [
+        {
+          "id": "soft-palate",
+          "title": "How to Raise Your Soft Palate and Open Your Voice",
+          "url": "https://www.youtube.com/watch?v=z0q1QiMN1-s"
+        }
+      ]
+    },
+    {
+      "id": "million-dollaz-worth-of-game",
+      "name": "Million Dollaz Worth of Game",
+      "tracks": [
+        {
+          "id": "episode-96-russ",
+          "title": "Episode 96: RUSS",
+          "url": "https://www.youtube.com/watch?v=Gdkcz5aDvUk"
+        }
+      ]
+    },
+    {
+      "id": "rum-nitty-vs-cortez",
+      "name": "Rum Nitty vs Cortez",
+      "tracks": [
+        {
+          "id": "um3-battle",
+          "title": "Rum Nitty vs Cortez (UM3)",
+          "url": "https://www.youtube.com/watch?v=L-gUdV4HzS4"
+        },
+        {
+          "id": "the-recap-um3",
+          "title": "The Recap UM3",
+          "url": "https://www.youtube.com/watch?v=ZBBJAaXjsdc"
+        }
+      ]
+    },
+    {
+      "id": "shmupx",
+      "name": "shmupX",
+      "albums": [
+        {
+          "id": "shmupx-library",
+          "title": "shmupX",
+          "tracks": [
+            {
+              "id": "midas-mp3",
+              "title": "Midas",
+              "url": "https://easierbycode.com/midas.mp3"
+            },
+            {
+              "id": "c2",
+              "title": "C2 (Team Sleep)",
+              "url": "https://easierbycode.com/C2.mp3"
+            },
+            {
+              "id": "diamond-eyes",
+              "title": "Diamond Eyes",
+              "url": "https://easierbycode.com/diamond-eyes.mp3"
+            },
+            {
+              "id": "sahara",
+              "title": "Sahara",
+              "url": "https://easierbycode.com/sahara.mp3"
+            },
+            {
+              "id": "never-was",
+              "title": "Never Was",
+              "url": "https://easierbycode.com/never-was.mp3"
+            },
+            {
+              "id": "title",
+              "title": "Title",
+              "url": "https://easierbycode.com/title.mp3"
+            },
+            {
+              "id": "bgm",
+              "title": "BGM",
+              "url": "https://easierbycode.com/bgm.mp3"
+            },
+            {
+              "id": "boss",
+              "title": "Boss",
+              "url": "https://easierbycode.com/boss.mp3"
+            },
+            {
+              "id": "track-1",
+              "title": "Track 1",
+              "url": "https://easierbycode.com/1.mp3"
+            },
+            {
+              "id": "track-2",
+              "title": "Track 2",
+              "url": "https://easierbycode.com/2.mp3"
+            },
+            {
+              "id": "track-4",
+              "title": "Track 4",
+              "url": "https://easierbycode.com/4.mp3"
+            },
+            {
+              "id": "tunotoru-44",
+              "title": "Tunotoru 44",
+              "url": "https://easierbycode.com/assets/sounds/tunotoru44.mp3"
+            },
+            {
+              "id": "midas-mp4",
+              "title": "Midas (video)",
+              "url": "/midas.mp4"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

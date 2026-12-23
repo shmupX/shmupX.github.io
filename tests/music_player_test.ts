@@ -24,7 +24,16 @@ Deno.test("every URL in the player is relative, and the bare path redirects", as
   const html = await read("static/music-player/index.html");
   assert(!/(href|src)="\//.test(html), "index.html has a root-absolute URL");
   assert(!/azlegend\.easierbycode|easierbycode\.com/.test(html));
-  for (const script of ["app.js", "audio-visualizer.js", "bgm-params.js"]) {
+  for (
+    const script of [
+      "app.js",
+      "audio-visualizer.js",
+      "bgm-params.js",
+      "media-kind.js",
+      "artists.js",
+      "youtube-deck.js",
+    ]
+  ) {
     const js = await read(`static/music-player/${script}`);
     assert(!js.includes('"/public/'), `${script} still points at /public/`);
   }
@@ -36,9 +45,14 @@ Deno.test("every URL in the player is relative, and the bare path redirects", as
   assert(STATIC_INDEXES.includes("/music-player"));
   // The three files the page loads, in the order the deck needs them: the
   // visualizer and the URL helper before the player that uses both.
-  const order = ["audio-visualizer.js", "bgm-params.js", "app.js"].map((f) =>
-    html.indexOf(`src="./${f}"`)
-  );
+  const order = [
+    "audio-visualizer.js",
+    "bgm-params.js",
+    "media-kind.js",
+    "artists.js",
+    "youtube-deck.js",
+    "app.js",
+  ].map((f) => html.indexOf(`src="./${f}"`));
   assert(
     order.every((i) => i >= 0) && order[0] < order[1] && order[1] < order[2],
     "scripts out of order",
@@ -47,8 +61,9 @@ Deno.test("every URL in the player is relative, and the bare path redirects", as
   assert(!html.includes("bio-panel") && !html.includes("offlineButton"));
 });
 
-Deno.test("the player speaks the whole music-player: protocol and boots empty", async () => {
+Deno.test("the player speaks the whole music-player: protocol and loads the artist catalog", async () => {
   const js = await read("static/music-player/app.js");
+  const html = await read("static/music-player/index.html");
   for (
     const command of [
       '"add-albums"',
@@ -65,11 +80,17 @@ Deno.test("the player speaks the whole music-player: protocol and boots empty", 
   for (const event of ["ready", "event", "state", "frequency"]) {
     assert(js.includes(`MESSAGE_PREFIX + "${event}"`), `no ${event} message`);
   }
-  // No artist index is shipped: a missing ./albums.json is the ordinary case
-  // and must not be reported as a failure.
+  // albums.json stays optional; a missing index is not a failure. The
+  // default player reads artists.json unless ?albums=none (game-bgm.js).
   assertEquals(js.includes("Could not load albums"), false);
   assert(js.includes('"./albums.json"'));
   assert(js.includes("MusicPlayerBgmParams"), "the URL album is never read");
+  assert(js.includes("loadArtists"), "the artist catalog is never loaded");
+  assert(js.includes('pageParams.get("albums") !== "none"'));
+  assert(html.includes('id="artistSelect"'), "no artist selector");
+  assert(html.includes('id="audioPlayer"'), "no media element");
+  assert(html.includes("playsinline"), "video is not playsinline");
+  assert(html.includes("<video"), "the deck still uses an audio-only element");
 });
 
 // ── The album on the URL ────────────────────────────────────────────────────
@@ -363,4 +384,179 @@ Deno.test("the launcher checks the album, docks the deck and ducks the game", as
     svelte.includes("bgm: (musicDucked || bgmHolding ? 0 : volBgm) / 100"),
   );
   assert(svelte.includes("from '../static/watch-music.js'"));
+});
+
+// ── Mixed MP3 / MP4 / YouTube, and the artist catalog ────────────────────────
+
+type MediaApi = {
+  youtubeId: (raw: unknown) => string | null;
+  trackKind: (track: unknown) => "audio" | "video" | "youtube";
+  trackBadge: (track: unknown) => string;
+  isVideoSurface: (track: unknown) => boolean;
+};
+
+type ArtistsApi = {
+  parseCatalog: (raw: unknown) => {
+    id: string;
+    name: string;
+    albums: {
+      id: string;
+      title: string;
+      tracks: { title?: string; url: string }[];
+    }[];
+  }[];
+  artistById: (
+    artists: { id: string; name: string }[],
+    ref: unknown,
+  ) => { id: string; name: string } | null;
+  albumsForArtist: (artist: { albums: unknown[] }) => unknown[];
+  catalogAlbumIds: (artists: unknown[]) => Record<string, boolean>;
+};
+
+async function mediaApi(): Promise<MediaApi> {
+  await import("../static/music-player/media-kind.js");
+  return (globalThis as unknown as { MusicPlayerMedia: MediaApi })
+    .MusicPlayerMedia;
+}
+
+async function artistsApi(): Promise<ArtistsApi> {
+  await import("../static/music-player/artists.js");
+  return (globalThis as unknown as { MusicPlayerArtists: ArtistsApi })
+    .MusicPlayerArtists;
+}
+
+Deno.test("a mixed playlist tells MP3, MP4 and YouTube entries apart", async () => {
+  const media = await mediaApi();
+  assertEquals(media.trackKind("https://easierbycode.com/midas.mp3"), "audio");
+  assertEquals(media.trackKind({ url: "/midas.mp4" }), "video");
+  assertEquals(
+    media.trackKind({ url: "https://cdn.example/clip.webm?token=1" }),
+    "video",
+  );
+  assertEquals(
+    media.trackKind("https://www.youtube.com/watch?v=W9Pl9Pjxqd0"),
+    "youtube",
+  );
+  assertEquals(
+    media.trackKind("https://music.youtube.com/watch?v=usagK3lK8N8"),
+    "youtube",
+  );
+  assertEquals(
+    media.trackKind({ url: "https://cdn.example/a.mp3", kind: "mp4" }),
+    "video",
+  );
+  assertEquals(
+    media.trackBadge({ url: "https://easierbycode.com/1.mp3" }),
+    "MP3",
+  );
+  assertEquals(media.trackBadge({ url: "/midas.mp4" }), "MP4");
+  assertEquals(
+    media.trackBadge({ url: "https://youtu.be/4afDSVapYIs" }),
+    "YT",
+  );
+  assertEquals(media.isVideoSurface({ url: "/midas.mp4" }), true);
+  assertEquals(
+    media.isVideoSurface({ url: "https://easierbycode.com/midas.mp3" }),
+    false,
+  );
+  assertEquals(media.youtubeId("https://youtu.be/4afDSVapYIs"), "4afDSVapYIs");
+});
+
+Deno.test("the artist catalog is data: swap an artist without touching player code", async () => {
+  const artists = await artistsApi();
+  const parsed = artists.parseCatalog({
+    artists: [
+      {
+        id: "edwin-robinson-ii",
+        name: "Edwin Robinson II",
+        tracks: [
+          {
+            title: "Potential",
+            url: "https://www.youtube.com/watch?v=kOmpWT4Fl64",
+          },
+          { title: "Midas", url: "https://easierbycode.com/midas.mp3" },
+          { title: "Midas video", url: "/midas.mp4" },
+        ],
+      },
+      {
+        name: "Mr Mixx",
+        tracks: [{
+          title: "Chop it Mixx",
+          url: "https://www.youtube.com/watch?v=W9Pl9Pjxqd0",
+        }],
+      },
+      { name: "Empty", tracks: [] },
+    ],
+  });
+  assertEquals(parsed.map((a) => a.id), ["edwin-robinson-ii", "mr-mixx"]);
+  assertEquals(artists.artistById(parsed, "mr-mixx")?.name, "Mr Mixx");
+  assertEquals(artists.albumsForArtist(parsed[0]).length, 1);
+  const ids = artists.catalogAlbumIds(parsed);
+  assertEquals(ids["edwin-robinson-ii"], true);
+  assertEquals(ids["mr-mixx"], true);
+
+  const shipped = artists.parseCatalog(
+    JSON.parse(await read("static/music-player/artists.json")),
+  );
+  const names = shipped.map((a) => a.name);
+  for (
+    const name of [
+      "Edwin Robinson II",
+      "Mr Mixx",
+      "Chuck Thirst",
+      "Michael Jackson",
+      "Toni Braxton",
+      "The Cure",
+      "Singgeek",
+      "Million Dollaz Worth of Game",
+      "Rum Nitty vs Cortez",
+      "shmupX",
+    ]
+  ) {
+    assert(names.includes(name), `catalog missing ${name}`);
+  }
+  const edwin = shipped.find((a) => a.id === "edwin-robinson-ii");
+  assert(edwin);
+  const titles = edwin.albums.flatMap((album) =>
+    album.tracks.map((t) => t.title)
+  );
+  for (
+    const title of [
+      "Potential",
+      "AZ Legend Golden",
+      'Moods "Mood 4"',
+      "Got You",
+    ]
+  ) {
+    assert(titles.includes(title), `Edwin Robinson II missing ${title}`);
+  }
+  const library = shipped.find((a) => a.id === "shmupx");
+  assert(library);
+  const urls = library.albums.flatMap((album) =>
+    album.tracks.map((t) => t.url)
+  );
+  assert(urls.includes("https://easierbycode.com/midas.mp3"));
+  assert(urls.includes("/midas.mp4"));
+  const media = await mediaApi();
+  assertEquals(media.trackKind({ url: "/midas.mp4" }), "video");
+  assertEquals(
+    media.trackKind({ url: "https://easierbycode.com/midas.mp3" }),
+    "audio",
+  );
+});
+
+Deno.test("?bgm= keeps an MP4 URL the same way it keeps an MP3", async () => {
+  const { albumFromParams } = await bgmParams();
+  const album = albumFromParams(
+    new URLSearchParams(
+      "bgm=https://easierbycode.com/midas.mp3&title=Midas" +
+        "&bgm=https://codemonkey.games/midas.mp4&title=Midas%20video",
+    ),
+    PAGE,
+  );
+  assert(album);
+  assertEquals(album.tracks.map((t) => t.url), [
+    "https://easierbycode.com/midas.mp3",
+    "https://codemonkey.games/midas.mp4",
+  ]);
 });

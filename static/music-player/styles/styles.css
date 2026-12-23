@@ -164,6 +164,76 @@ button[disabled] {
   min-height: 520px;
 }
 
+.artist-picker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.artist-picker[hidden] {
+  display: none;
+}
+
+.artist-picker select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(9, 13, 21, 0.82);
+  color: var(--ink);
+}
+
+.video-stage {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto 16px;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  overflow: hidden;
+}
+
+.video-stage[hidden] {
+  display: none;
+}
+
+.video-stage.is-audio-engine {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.video-stage video,
+.video-stage .youtube-host,
+.video-stage .youtube-host > div,
+.video-stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+}
+
+.video-stage video[hidden],
+.video-stage .youtube-host[hidden] {
+  display: none;
+}
+
+.deck-panel.is-audio .video-stage video {
+  /* Audio files still play through the video element so one analyser
+     graph covers MP3 and MP4; the picture stays off for audio-only. */
+  display: none;
+}
+
 .album-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -378,6 +448,10 @@ button[disabled] {
 
   .track-list {
     max-height: 340px;
+  }
+
+  .video-stage {
+    max-width: none;
   }
 }
 
