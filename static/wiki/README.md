@@ -47,3 +47,5 @@ All links are relative, so no path changes are needed.
 - 77 external thumbnail images hosted on spriters-resource.com (mostly on Inspiration and its subpages) returned HTTP 403 and could not be saved locally. They appear as collapsible "open originals" link lists instead of broken images.
 - Large animated GIFs were converted to looping MP4 videos, and large photos were converted to WebP, to keep the site small. Pixel-art sprites keep their original format.
 - Bonus Stage: Akuma vs Boss Poop (akuma-vs-boss-poop.html) is a bonus page added later: the 16-second Akuma vs Boss Poop clip cut from the MIXX SpriteX Edition music video, with sound. It is linked in the sidebar on every page and embedded on the Overview.
+
+- Grok inbox (grok-inbox.html) links the unsorted files that were dropped on easierbycode.com, plus the Firebase `sprites/` library (base64). The bytes stay where they were.

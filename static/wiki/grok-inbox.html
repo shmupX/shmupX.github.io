@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grok inbox · PЯΣ$†ϪεИT Σv†Ɫ Wiki</title>
+<meta name="description" content="Unsorted assets linked into 2028. Files stay on easierbycode.com. Firebase sprites stay base64.">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="./assets/fonts/orbitron-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="preload" href="./assets/fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<script src="./app.js" defer></script>
+<style>
+.inbox-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:12px 0 28px}
+.inbox-card{margin:0;background:#0c0c0c;border:1px solid #243;padding:8px}
+.inbox-card img,.inbox-card video{width:100%;height:160px;object-fit:contain;background:#000;display:block}
+.inbox-card audio{width:100%}
+.inbox-card figcaption{font-size:12px;line-height:1.35;margin-top:6px;word-break:break-word}
+.inbox-card a{color:#d6ff4a}
+#sprites{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+#sprites figure{margin:0;background:#0c0c0c;border:1px solid #243;padding:6px;text-align:center}
+#sprites img{width:100%;height:96px;object-fit:contain;image-rendering:pixelated;background:#000}
+#sprites figcaption{font-size:11px;color:#d6ff4a}
+</style>
+</head>
+<body data-page="grok-inbox">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Open wiki navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+  <a class="brand" href="./index.html"><span class="brand-title">PЯΣ$†ϪεИT Σv†Ɫ</span> <span class="brand-sub">WIKI</span></a>
+  <div class="searchbox" role="search">
+    <input type="search" id="searchInput" placeholder="Search the wiki…" aria-label="Search the wiki" autocomplete="off" spellcheck="false">
+    <div class="results" id="searchResults" hidden></div>
+  </div>
+  <nav class="toplinks" aria-label="External links">
+    <a class="btn play" href="https://foo.codemonkey.games" target="_blank" rel="noopener">▶ Play foo</a>
+    <a class="btn" href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a>
+  </nav>
+</header>
+<div class="backdrop" id="backdrop" hidden></div>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Wiki navigation">
+    <div class="side-head">
+      <div class="side-title">PЯΣ$†ϪεИT Σv†Ɫ</div>
+      <div class="side-sub">shmupX · CodeMonkey.Games</div>
+      <div class="side-links"><a href="https://foo.codemonkey.games" target="_blank" rel="noopener">▶ Play the live game (foo)</a><a href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a></div>
+    </div>
+    <nav><div class="navgroup"><div class="navlabel">Home</div><ul>
+<li><a href="./index.html">Overview</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Story &amp; Lore</div><ul>
+<li><a href="./intro.html">Intro</a></li>
+<li><a href="./intro-old.html">Intro (old)</a></li>
+<li><a href="./stage-intro.html">Stage Intro</a></li>
+<li><a href="./story-assets.html">Story Assets</a></li>
+<li><a href="./intro-unsorted.html">Unsorted (Intro notes)</a></li>
+<li><a href="./story-promo.html">Story promo text</a></li>
+<li><a href="./cabinet-promo.html">Promo: Meet the Cabinet</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Gameplay &amp; Design</div><ul>
+<li><a href="./notes-older.html">Notes (older): concept, cast &amp; bosses</a></li>
+<li><a href="./notes-old.html">Notes (old): design notes</a></li>
+<li><a href="./player.html">Player: shooting</a></li>
+<li><a href="./enemy-loader.html">Enemy Loader</a></li>
+<li><a href="./enemy-overrides.html">Enemy Overrides</a></li>
+<li><a href="./store-2028.html">2028 by easierbycode (store page &amp; controls)</a></li>
+<li><a href="./timeline.html">Timeline: 7-week plan</a></li>
+<li><a href="./todo.html">TO-DO</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Art &amp; Assets</div><ul>
+<li><a href="./assets.html">Assets</a></li>
+<li><a href="./assets-enemies.html">Assets::Enemies</a></li>
+<li><a href="./gold-pyramid-digital-eye.html">gold pyramid digital eye</a></li>
+<li><a href="./custom-level-assets.html">custom level assets</a></li>
+<li><a href="./atlas-repack.html">Atlas Repack / Game Update</a></li>
+<li><a href="./title-ui.html">title_ui</a></li>
+<li><a href="./inspiration.html">Inspiration</a></li>
+<li><a href="./screenshots.html">Screenshots</a></li>
+<li><a href="./grok-inbox.html" class="active" aria-current="page">Grok inbox</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Tech &amp; Builds</div><ul>
+<li><a href="./custom-web-builds.html">Custom Web Builds</a></li>
+<li><a href="./platform-builds.html">Platform builds</a></li>
+<li><a href="./level-editor.html">Level Editor</a></li>
+<li><a href="./deno.html">Deno</a></li>
+<li><a href="./gold-text-filter.html">Gold Text Filter test 1</a></li>
+<li><a href="./sound-test.html">add Sound Test</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">More from the Notion page</div><ul>
+<li><a href="./evil-invaders-phaser4.html">Evil Invaders Phaser4</a></li>
+<li><a href="./level-share.html">level share</a></li>
+<li><a href="./foo-links.html">foo links</a></li>
+<li><a href="./contest.html">[$-2026-contest]</a></li>
+<li><a href="./rando-boss.html">[rando] Smart plug iot boss</a></li>
+<li><a href="./akuma-vs-boss-poop.html">Bonus Stage: Akuma vs Boss Poop</a></li>
+</ul></div></nav>
+  </aside>
+
+  <main id="main" class="content">
+    <div class="crumbs"><a href="./index.html">Wiki</a> › <span>Art & Assets</span> › <span>Grok inbox</span></div>
+    <article class="article">
+      <h1 class="page-title">Grok inbox</h1>
+      <div class="body">
+<p>Assets that were dropped without a slot, linked into 2028. Nothing here was copied into the game atlas. Pictures, audio and video stay on <a href="https://easierbycode.com/" target="_blank" rel="noopener">easierbycode.com</a>. The sprite library stays base64 in Firebase (<a href="https://evil-invaders-default-rtdb.firebaseio.com/sprites.json?shallow=true" target="_blank" rel="noopener">sprites/</a>). The same list is <a href="./grok-inbox.json">grok-inbox.json</a> and <a href="https://codemonkey.games/games/2028-ai/assets/grok-inbox.json">the game copy</a>.</p>
+<h2>Still unsorted on easierbycode.com</h2>
+<p>Root files that are not the soundtrack and not site chrome.</p>
+<div class="inbox-grid">
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/c-block.mp3"></audio><figcaption><a href="https://easierbycode.com/c-block.mp3" target="_blank" rel="noopener">c-block.mp3</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/midas.mp3"></audio><figcaption><a href="https://easierbycode.com/midas.mp3" target="_blank" rel="noopener">midas.mp3</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/mixx.mp3"></audio><figcaption><a href="https://easierbycode.com/mixx.mp3" target="_blank" rel="noopener">mixx.mp3</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/never-was.mp3"></audio><figcaption><a href="https://easierbycode.com/never-was.mp3" target="_blank" rel="noopener">never-was.mp3</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/potential.mp3"></audio><figcaption><a href="https://easierbycode.com/potential.mp3" target="_blank" rel="noopener">potential.mp3</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/Sol%20Invicto%20-%20Diamond%20Eyes%20%28Sol%20Invicto%20Remix%29%20%281%29%20%281%29.mp3"></audio><figcaption><a href="https://easierbycode.com/Sol%20Invicto%20-%20Diamond%20Eyes%20%28Sol%20Invicto%20Remix%29%20%281%29%20%281%29.mp3" target="_blank" rel="noopener">Sol Invicto - Diamond Eyes (Sol Invicto Remix) (1) (1).mp3</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/title.mp3"></audio><figcaption><a href="https://easierbycode.com/title.mp3" target="_blank" rel="noopener">title.mp3</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/1000020144.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/1000020144.png" alt="1000020144.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/1000020144.png" target="_blank" rel="noopener">1000020144.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/1000020146.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/1000020146.png" alt="1000020146.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/1000020146.png" target="_blank" rel="noopener">1000020146.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/2026-retro-remix-cover.jpeg" target="_blank" rel="noopener"><img src="https://easierbycode.com/2026-retro-remix-cover.jpeg" alt="2026-retro-remix-cover.jpeg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/2026-retro-remix-cover.jpeg" target="_blank" rel="noopener">2026-retro-remix-cover.jpeg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/2028-credits.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/2028-credits.png" alt="2028-credits.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/2028-credits.png" target="_blank" rel="noopener">2028-credits.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/artworks-000167501983-vh13bn-t500x500.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/artworks-000167501983-vh13bn-t500x500.jpg" alt="artworks-000167501983-vh13bn-t500x500.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/artworks-000167501983-vh13bn-t500x500.jpg" target="_blank" rel="noopener">artworks-000167501983-vh13bn-t500x500.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/brain-chip.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/brain-chip.png" alt="brain-chip.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/brain-chip.png" target="_blank" rel="noopener">brain-chip.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/brAin-maxing.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/brAin-maxing.png" alt="brAin-maxing.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/brAin-maxing.png" target="_blank" rel="noopener">brAin-maxing.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/daltonious.gif" target="_blank" rel="noopener"><img src="https://easierbycode.com/daltonious.gif" alt="daltonious.gif" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/daltonious.gif" target="_blank" rel="noopener">daltonious.gif</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/daltonius-anims.gif" target="_blank" rel="noopener"><img src="https://easierbycode.com/daltonius-anims.gif" alt="daltonius-anims.gif" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/daltonius-anims.gif" target="_blank" rel="noopener">daltonius-anims.gif</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/daltonius-spritesheet.gif" target="_blank" rel="noopener"><img src="https://easierbycode.com/daltonius-spritesheet.gif" alt="daltonius-spritesheet.gif" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/daltonius-spritesheet.gif" target="_blank" rel="noopener">daltonius-spritesheet.gif</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/daltonius-toots.gif" target="_blank" rel="noopener"><img src="https://easierbycode.com/daltonius-toots.gif" alt="daltonius-toots.gif" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/daltonius-toots.gif" target="_blank" rel="noopener">daltonius-toots.gif</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/deza3_47.gif" target="_blank" rel="noopener"><img src="https://easierbycode.com/deza3_47.gif" alt="deza3_47.gif" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/deza3_47.gif" target="_blank" rel="noopener">deza3_47.gif</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/digi-daniel.gif" target="_blank" rel="noopener"><img src="https://easierbycode.com/digi-daniel.gif" alt="digi-daniel.gif" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/digi-daniel.gif" target="_blank" rel="noopener">digi-daniel.gif</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/download%20%281%29.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/download%20%281%29.png" alt="download (1).png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/download%20%281%29.png" target="_blank" rel="noopener">download (1).png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/dp.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/dp.png" alt="dp.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/dp.png" target="_blank" rel="noopener">dp.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/editor.gif" target="_blank" rel="noopener"><img src="https://easierbycode.com/editor.gif" alt="editor.gif" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/editor.gif" target="_blank" rel="noopener">editor.gif</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/emmaai0.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/emmaai0.png" alt="emmaai0.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/emmaai0.png" target="_blank" rel="noopener">emmaai0.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/evogi.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/evogi.jpg" alt="evogi.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/evogi.jpg" target="_blank" rel="noopener">evogi.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/hire-daniel.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/hire-daniel.png" alt="hire-daniel.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/hire-daniel.png" target="_blank" rel="noopener">hire-daniel.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/IMG_20261106_230852.gif" target="_blank" rel="noopener"><img src="https://easierbycode.com/IMG_20261106_230852.gif" alt="IMG_20261106_230852.gif" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/IMG_20261106_230852.gif" target="_blank" rel="noopener">IMG_20261106_230852.gif</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/IMG_20261107_060257.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/IMG_20261107_060257.jpg" alt="IMG_20261107_060257.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/IMG_20261107_060257.jpg" target="_blank" rel="noopener">IMG_20261107_060257.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/IMG_20261107_100546.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/IMG_20261107_100546.jpg" alt="IMG_20261107_100546.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/IMG_20261107_100546.jpg" target="_blank" rel="noopener">IMG_20261107_100546.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/IMG_20261107_100731.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/IMG_20261107_100731.jpg" alt="IMG_20261107_100731.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/IMG_20261107_100731.jpg" target="_blank" rel="noopener">IMG_20261107_100731.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/IMG_20261107_172635.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/IMG_20261107_172635.jpg" alt="IMG_20261107_172635.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/IMG_20261107_172635.jpg" target="_blank" rel="noopener">IMG_20261107_172635.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/jc.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/jc.png" alt="jc.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/jc.png" target="_blank" rel="noopener">jc.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/lp-breakup.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/lp-breakup.png" alt="lp-breakup.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/lp-breakup.png" target="_blank" rel="noopener">lp-breakup.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/me-o.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/me-o.png" alt="me-o.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/me-o.png" target="_blank" rel="noopener">me-o.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/me-pixelart.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/me-pixelart.png" alt="me-pixelart.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/me-pixelart.png" target="_blank" rel="noopener">me-pixelart.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/me.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/me.png" alt="me.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/me.png" target="_blank" rel="noopener">me.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/mri-95.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/mri-95.jpg" alt="mri-95.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/mri-95.jpg" target="_blank" rel="noopener">mri-95.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/mvd.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/mvd.png" alt="mvd.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/mvd.png" target="_blank" rel="noopener">mvd.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/PXL_20261107_111936856.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/PXL_20261107_111936856.jpg" alt="PXL_20261107_111936856.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/PXL_20261107_111936856.jpg" target="_blank" rel="noopener">PXL_20261107_111936856.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/PXL_20261107_111950460.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/PXL_20261107_111950460.jpg" alt="PXL_20261107_111950460.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/PXL_20261107_111950460.jpg" target="_blank" rel="noopener">PXL_20261107_111950460.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/PXL_20261107_111959879.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/PXL_20261107_111959879.jpg" alt="PXL_20261107_111959879.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/PXL_20261107_111959879.jpg" target="_blank" rel="noopener">PXL_20261107_111959879.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/PXL_20261107_112013860.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/PXL_20261107_112013860.jpg" alt="PXL_20261107_112013860.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/PXL_20261107_112013860.jpg" target="_blank" rel="noopener">PXL_20261107_112013860.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/PXL_20261107_165610820.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/PXL_20261107_165610820.jpg" alt="PXL_20261107_165610820.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/PXL_20261107_165610820.jpg" target="_blank" rel="noopener">PXL_20261107_165610820.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot%202026-12-11%20052914.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot%202026-12-11%20052914.png" alt="Screenshot 2026-12-11 052914.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot%202026-12-11%20052914.png" target="_blank" rel="noopener">Screenshot 2026-12-11 052914.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261106-235505.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261106-235505.png" alt="Screenshot_20261106-235505.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261106-235505.png" target="_blank" rel="noopener">Screenshot_20261106-235505.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-042851.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-042851.png" alt="Screenshot_20261107-042851.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-042851.png" target="_blank" rel="noopener">Screenshot_20261107-042851.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-050848.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-050848.png" alt="Screenshot_20261107-050848.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-050848.png" target="_blank" rel="noopener">Screenshot_20261107-050848.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-054259.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-054259.png" alt="Screenshot_20261107-054259.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-054259.png" target="_blank" rel="noopener">Screenshot_20261107-054259.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-054326.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-054326.png" alt="Screenshot_20261107-054326.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-054326.png" target="_blank" rel="noopener">Screenshot_20261107-054326.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-102556.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-102556.png" alt="Screenshot_20261107-102556.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-102556.png" target="_blank" rel="noopener">Screenshot_20261107-102556.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-102600.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-102600.png" alt="Screenshot_20261107-102600.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-102600.png" target="_blank" rel="noopener">Screenshot_20261107-102600.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-102603.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-102603.png" alt="Screenshot_20261107-102603.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-102603.png" target="_blank" rel="noopener">Screenshot_20261107-102603.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-172412.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-172412.png" alt="Screenshot_20261107-172412.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-172412.png" target="_blank" rel="noopener">Screenshot_20261107-172412.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-172913.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-172913.png" alt="Screenshot_20261107-172913.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-172913.png" target="_blank" rel="noopener">Screenshot_20261107-172913.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-175226.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-175226.png" alt="Screenshot_20261107-175226.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-175226.png" target="_blank" rel="noopener">Screenshot_20261107-175226.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-175622.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-175622.png" alt="Screenshot_20261107-175622.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-175622.png" target="_blank" rel="noopener">Screenshot_20261107-175622.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-175952.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-175952.png" alt="Screenshot_20261107-175952.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-175952.png" target="_blank" rel="noopener">Screenshot_20261107-175952.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-180134.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-180134.png" alt="Screenshot_20261107-180134.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-180134.png" target="_blank" rel="noopener">Screenshot_20261107-180134.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-180145.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-180145.png" alt="Screenshot_20261107-180145.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-180145.png" target="_blank" rel="noopener">Screenshot_20261107-180145.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-180220.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-180220.png" alt="Screenshot_20261107-180220.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-180220.png" target="_blank" rel="noopener">Screenshot_20261107-180220.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-180344.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-180344.png" alt="Screenshot_20261107-180344.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-180344.png" target="_blank" rel="noopener">Screenshot_20261107-180344.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-180359.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-180359.png" alt="Screenshot_20261107-180359.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-180359.png" target="_blank" rel="noopener">Screenshot_20261107-180359.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-180544.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-180544.png" alt="Screenshot_20261107-180544.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-180544.png" target="_blank" rel="noopener">Screenshot_20261107-180544.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261107-180558.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261107-180558.png" alt="Screenshot_20261107-180558.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261107-180558.png" target="_blank" rel="noopener">Screenshot_20261107-180558.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Screenshot_20261222-120226.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/Screenshot_20261222-120226.png" alt="Screenshot_20261222-120226.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Screenshot_20261222-120226.png" target="_blank" rel="noopener">Screenshot_20261222-120226.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/squad-game.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/squad-game.png" alt="squad-game.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/squad-game.png" target="_blank" rel="noopener">squad-game.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/squirrel-nuts.gif" target="_blank" rel="noopener"><img src="https://easierbycode.com/squirrel-nuts.gif" alt="squirrel-nuts.gif" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/squirrel-nuts.gif" target="_blank" rel="noopener">squirrel-nuts.gif</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%201.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%201.png" alt="The Digital President &amp; The Secret Boss - Slide 1.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%201.png" target="_blank" rel="noopener">The Digital President &amp; The Secret Boss - Slide 1.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%202.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%202.png" alt="The Digital President &amp; The Secret Boss - Slide 2.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%202.png" target="_blank" rel="noopener">The Digital President &amp; The Secret Boss - Slide 2.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%203.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%203.png" alt="The Digital President &amp; The Secret Boss - Slide 3.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%203.png" target="_blank" rel="noopener">The Digital President &amp; The Secret Boss - Slide 3.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%204.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%204.png" alt="The Digital President &amp; The Secret Boss - Slide 4.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%204.png" target="_blank" rel="noopener">The Digital President &amp; The Secret Boss - Slide 4.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%205.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%205.png" alt="The Digital President &amp; The Secret Boss - Slide 5.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%205.png" target="_blank" rel="noopener">The Digital President &amp; The Secret Boss - Slide 5.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%206.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%206.png" alt="The Digital President &amp; The Secret Boss - Slide 6.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%206.png" target="_blank" rel="noopener">The Digital President &amp; The Secret Boss - Slide 6.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%207.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%207.png" alt="The Digital President &amp; The Secret Boss - Slide 7.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%207.png" target="_blank" rel="noopener">The Digital President &amp; The Secret Boss - Slide 7.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/Wallpaper1.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/Wallpaper1.jpg" alt="Wallpaper1.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/Wallpaper1.jpg" target="_blank" rel="noopener">Wallpaper1.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/%F0%9F%A7%A0-%F0%9F%A4%96.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/%F0%9F%A7%A0-%F0%9F%A4%96.png" alt="🧠-🤖.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/%F0%9F%A7%A0-%F0%9F%A4%96.png" target="_blank" rel="noopener">🧠-🤖.png</a></figcaption></figure>
+<figure class="inbox-card"><video controls playsinline preload="none" src="https://easierbycode.com/j.mp4"></video><figcaption><a href="https://easierbycode.com/j.mp4" target="_blank" rel="noopener">j.mp4</a></figcaption></figure>
+<figure class="inbox-card"><video controls playsinline preload="none" src="https://easierbycode.com/me-2026-steam.mp4"></video><figcaption><a href="https://easierbycode.com/me-2026-steam.mp4" target="_blank" rel="noopener">me-2026-steam.mp4</a></figcaption></figure>
+<figure class="inbox-card"><video controls playsinline preload="none" src="https://easierbycode.com/me-2026-youtube.mp4"></video><figcaption><a href="https://easierbycode.com/me-2026-youtube.mp4" target="_blank" rel="noopener">me-2026-youtube.mp4</a></figcaption></figure>
+<figure class="inbox-card"><video controls playsinline preload="none" src="https://easierbycode.com/mixx-music-video.mp4"></video><figcaption><a href="https://easierbycode.com/mixx-music-video.mp4" target="_blank" rel="noopener">mixx-music-video.mp4</a></figcaption></figure>
+<figure class="inbox-card"><video controls playsinline preload="none" src="https://easierbycode.com/motel6.mp4"></video><figcaption><a href="https://easierbycode.com/motel6.mp4" target="_blank" rel="noopener">motel6.mp4</a></figcaption></figure>
+<figure class="inbox-card"><video controls playsinline preload="none" src="https://easierbycode.com/potential-mtv-spritex-remix-360x640-reels-safe.mp4"></video><figcaption><a href="https://easierbycode.com/potential-mtv-spritex-remix-360x640-reels-safe.mp4" target="_blank" rel="noopener">potential-mtv-spritex-remix-360x640-reels-safe.mp4</a></figcaption></figure>
+<figure class="inbox-card"><video controls playsinline preload="none" src="https://easierbycode.com/potential.mp4"></video><figcaption><a href="https://easierbycode.com/potential.mp4" target="_blank" rel="noopener">potential.mp4</a></figcaption></figure>
+<figure class="inbox-card"><video controls playsinline preload="none" src="https://easierbycode.com/Recording%202026-12-11%20062523.mp4"></video><figcaption><a href="https://easierbycode.com/Recording%202026-12-11%20062523.mp4" target="_blank" rel="noopener">Recording 2026-12-11 062523.mp4</a></figcaption></figure>
+</div>
+
+<h2>Already used by 2028</h2>
+<p>Linked from the stage music, the guide, or the C2 page. Left where they are.</p>
+<div class="inbox-grid">
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/5.mp3"></audio><figcaption><a href="https://easierbycode.com/5.mp3" target="_blank" rel="noopener">5.mp3 · guide page</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/C2.mp3"></audio><figcaption><a href="https://easierbycode.com/C2.mp3" target="_blank" rel="noopener">C2.mp3 · C2 page</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/1.mp3"></audio><figcaption><a href="https://easierbycode.com/1.mp3" target="_blank" rel="noopener">1.mp3</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/2.mp3"></audio><figcaption><a href="https://easierbycode.com/2.mp3" target="_blank" rel="noopener">2.mp3</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/4.mp3"></audio><figcaption><a href="https://easierbycode.com/4.mp3" target="_blank" rel="noopener">4.mp3</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/bgm.mp3"></audio><figcaption><a href="https://easierbycode.com/bgm.mp3" target="_blank" rel="noopener">bgm.mp3</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/boss.mp3"></audio><figcaption><a href="https://easierbycode.com/boss.mp3" target="_blank" rel="noopener">boss.mp3</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/diamond-eyes.mp3"></audio><figcaption><a href="https://easierbycode.com/diamond-eyes.mp3" target="_blank" rel="noopener">diamond-eyes.mp3</a></figcaption></figure>
+<figure class="inbox-card"><audio controls preload="none" src="https://easierbycode.com/sahara.mp3"></audio><figcaption><a href="https://easierbycode.com/sahara.mp3" target="_blank" rel="noopener">sahara.mp3</a></figcaption></figure>
+</div>
+
+<h2>New sheets, 2028/grok-inbox</h2>
+<p>Canonical URL is easierbycode.com/2028/grok-inbox/. Until that pull request is merged, the picture falls back to the fork.</p>
+<div class="inbox-grid">
+<figure class="inbox-card"><a href="https://easierbycode.com/2028/grok-inbox/spritex-remix-babality-1.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/2028/grok-inbox/spritex-remix-babality-1.jpg" alt="spritex-remix-babality-1.jpg" loading="lazy" decoding="async" data-fallback="https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/spritex-remix-babality-1.jpg" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}"></a><figcaption><a href="https://easierbycode.com/2028/grok-inbox/spritex-remix-babality-1.jpg" target="_blank" rel="noopener">spritex-remix-babality-1.jpg · spriteX REMIX, Babality, full MTV layout</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/2028/grok-inbox/spritex-remix-babality-2.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/2028/grok-inbox/spritex-remix-babality-2.jpg" alt="spritex-remix-babality-2.jpg" loading="lazy" decoding="async" data-fallback="https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/spritex-remix-babality-2.jpg" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}"></a><figcaption><a href="https://easierbycode.com/2028/grok-inbox/spritex-remix-babality-2.jpg" target="_blank" rel="noopener">spritex-remix-babality-2.jpg · spriteX REMIX, Babality, four fighters</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/2028/grok-inbox/spritex-remix-babality-3.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/2028/grok-inbox/spritex-remix-babality-3.jpg" alt="spritex-remix-babality-3.jpg" loading="lazy" decoding="async" data-fallback="https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/spritex-remix-babality-3.jpg" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}"></a><figcaption><a href="https://easierbycode.com/2028/grok-inbox/spritex-remix-babality-3.jpg" target="_blank" rel="noopener">spritex-remix-babality-3.jpg · spriteX REMIX, Babality, circuit Mona Lisa</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/2028/grok-inbox/2028-ai-title.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/2028/grok-inbox/2028-ai-title.jpg" alt="2028-ai-title.jpg" loading="lazy" decoding="async" data-fallback="https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/2028-ai-title.jpg" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}"></a><figcaption><a href="https://easierbycode.com/2028/grok-inbox/2028-ai-title.jpg" target="_blank" rel="noopener">2028-ai-title.jpg · 2028.Ai title, Florida.Ai takes the White House</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/2028/grok-inbox/evil-invaders-95-saturn.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/2028/grok-inbox/evil-invaders-95-saturn.jpg" alt="evil-invaders-95-saturn.jpg" loading="lazy" decoding="async" data-fallback="https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/evil-invaders-95-saturn.jpg" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}"></a><figcaption><a href="https://easierbycode.com/2028/grok-inbox/evil-invaders-95-saturn.jpg" target="_blank" rel="noopener">evil-invaders-95-saturn.jpg · Evil Invaders &#x27;95 Saturn box</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/2028/grok-inbox/evil-invaders-tg16.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/2028/grok-inbox/evil-invaders-tg16.jpg" alt="evil-invaders-tg16.jpg" loading="lazy" decoding="async" data-fallback="https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/evil-invaders-tg16.jpg" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}"></a><figcaption><a href="https://easierbycode.com/2028/grok-inbox/evil-invaders-tg16.jpg" target="_blank" rel="noopener">evil-invaders-tg16.jpg · Evil Invaders TurboGrafx-16 box</a></figcaption></figure>
+<figure class="inbox-card"><video controls playsinline preload="none" src="https://easierbycode.com/2028/grok-inbox/evil-invaders-95-saturn.mp4" data-fallback="https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/evil-invaders-95-saturn.mp4" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}"></video><figcaption><a href="https://easierbycode.com/2028/grok-inbox/evil-invaders-95-saturn.mp4" target="_blank" rel="noopener">evil-invaders-95-saturn.mp4 · Evil Invaders &#x27;95 Saturn box, moving</a></figcaption></figure>
+<figure class="inbox-card"><video controls playsinline preload="none" src="https://easierbycode.com/2028/grok-inbox/spritex-remix-babality.mp4" data-fallback="https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/spritex-remix-babality.mp4" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}"></video><figcaption><a href="https://easierbycode.com/2028/grok-inbox/spritex-remix-babality.mp4" target="_blank" rel="noopener">spritex-remix-babality.mp4 · spriteX REMIX Babality, moving</a></figcaption></figure>
+</div>
+
+<h2>Site files on the same host</h2>
+<p>Logos, the resume and the QR code. Linked so the drop is complete, not used as sprites.</p>
+<div class="inbox-grid">
+<figure class="inbox-card"><a href="https://easierbycode.com/badge.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/badge.jpg" alt="badge.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/badge.jpg" target="_blank" rel="noopener">badge.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/cm-logo.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/cm-logo.png" alt="cm-logo.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/cm-logo.png" target="_blank" rel="noopener">cm-logo.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/cm-logo%40297x26.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/cm-logo%40297x26.png" alt="cm-logo@297x26.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/cm-logo%40297x26.png" target="_blank" rel="noopener">cm-logo@297x26.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/codemonkey-games-logo.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/codemonkey-games-logo.png" alt="codemonkey-games-logo.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/codemonkey-games-logo.png" target="_blank" rel="noopener">codemonkey-games-logo.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/favicon-32x32.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/favicon-32x32.png" alt="favicon-32x32.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/favicon-32x32.png" target="_blank" rel="noopener">favicon-32x32.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/johnson-gameworx-logo.jpg" target="_blank" rel="noopener"><img src="https://easierbycode.com/johnson-gameworx-logo.jpg" alt="johnson-gameworx-logo.jpg" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/johnson-gameworx-logo.jpg" target="_blank" rel="noopener">johnson-gameworx-logo.jpg</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/logo-dark.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/logo-dark.png" alt="logo-dark.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/logo-dark.png" target="_blank" rel="noopener">logo-dark.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/logo.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/logo.png" alt="logo.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/logo.png" target="_blank" rel="noopener">logo.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/qrcode.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/qrcode.png" alt="qrcode.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/qrcode.png" target="_blank" rel="noopener">qrcode.png</a></figcaption></figure>
+<figure class="inbox-card"><a href="https://easierbycode.com/resume-2026.png" target="_blank" rel="noopener"><img src="https://easierbycode.com/resume-2026.png" alt="resume-2026.png" loading="lazy" decoding="async"></a><figcaption><a href="https://easierbycode.com/resume-2026.png" target="_blank" rel="noopener">resume-2026.png</a></figcaption></figure>
+</div>
+
+<h2>Firebase sprites</h2>
+<p>47 sprites. Each frame is a base64 PNG at <code>sprites/<key></code>. Press the button to read the first frame of each one.</p>
+<p><button type="button" id="loadSprites">Load sprite previews</button></p>
+<div id="sprites"></div>
+      </div>
+    </article>
+    <nav class="prevnext" aria-label="Previous and next page"><a class="pn prev" href="./screenshots.html"><span>← Previous</span><strong>Screenshots</strong></a><a class="pn next" href="./custom-web-builds.html"><span>Next →</span><strong>Custom Web Builds</strong></a></nav>
+    <footer class="foot"><a href="https://codemonkey.games/wiki/grok-inbox.html">codemonkey.games/wiki/grok-inbox</a> · <a href="https://foo.codemonkey.games" target="_blank" rel="noopener">foo.codemonkey.games</a></footer>
+  </main>
+</div>
+<script>
+const DB = "https://evil-invaders-default-rtdb.firebaseio.com";
+const groups = [{"name": "RAM", "key": "RAM_0"}, {"name": "anubis", "key": "anubis_0"}, {"name": "bigProjectile", "key": "bigProjectile_0"}, {"name": "birdoBullet", "key": "birdoBullet_0"}, {"name": "bulletBillToward", "key": "bulletBillToward_0"}, {"name": "bunny-pillar", "key": "bunny-pillar_0"}, {"name": "car-skyline", "key": "car-skyline_0"}, {"name": "codeMonkey", "key": "codeMonkey_0"}, {"name": "coinImpact", "key": "coinImpact_0"}, {"name": "colorBallImpact", "key": "colorBallImpact_0"}, {"name": "computer", "key": "computer_0"}, {"name": "cyber-liberty-0-pixelart-neural", "key": "cyber-liberty-0-pixelart-neural_0"}, {"name": "dancer1", "key": "dancer1_0"}, {"name": "dancer3", "key": "dancer3_0"}, {"name": "dancer4", "key": "dancer4_0"}, {"name": "dancer5", "key": "dancer5_0"}, {"name": "dancer6", "key": "dancer6_0"}, {"name": "dancer7", "key": "dancer7_0"}, {"name": "dancer8", "key": "dancer8_0"}, {"name": "dancer9", "key": "dancer9_0"}, {"name": "drone", "key": "drone_0"}, {"name": "fireball", "key": "fireball_0"}, {"name": "geekBadge", "key": "geekBadge_0"}, {"name": "hudBg0", "key": "hudBg0_0"}, {"name": "hudBg1", "key": "hudBg1_0"}, {"name": "laserSnifitBullet", "key": "laserSnifitBullet_0"}, {"name": "logo", "key": "logo"}, {"name": "monkey-face", "key": "monkey-face_0"}, {"name": "mushroom", "key": "mushroom_0"}, {"name": "newscast", "key": "newscast_0"}, {"name": "pinkBear", "key": "pinkBear_0"}, {"name": "pinkBubbleImpact", "key": "pinkBubbleImpact_0"}, {"name": "red_dress_killer", "key": "red_dress_killer_0"}, {"name": "space-monkey", "key": "space-monkey_0"}, {"name": "sparkler", "key": "sparkler_0"}, {"name": "sparkler0", "key": "sparkler0_0"}, {"name": "sparkler1", "key": "sparkler1_0"}, {"name": "sparkler2", "key": "sparkler2_0"}, {"name": "sparkler3", "key": "sparkler3_0"}, {"name": "starsDancing", "key": "starsDancing_0"}, {"name": "statueOfLiberty", "key": "statueOfLiberty_0"}, {"name": "subTitleEn", "key": "subTitleEn"}, {"name": "techPanel", "key": "techPanel_0"}, {"name": "titleStartText", "key": "titleStartText"}, {"name": "truck", "key": "truck_0"}, {"name": "trump-icon", "key": "trump-icon_0"}, {"name": "trumpOverCity", "key": "trumpOverCity_0"}];
+document.getElementById("loadSprites").addEventListener("click", async (ev) => {
+  ev.currentTarget.disabled = true;
+  const box = document.getElementById("sprites");
+  for (const g of groups) {
+    const fig = document.createElement("figure");
+    const cap = document.createElement("figcaption");
+    cap.textContent = g.name;
+    fig.append(cap);
+    box.append(fig);
+    try {
+      const res = await fetch(DB + "/sprites/" + encodeURIComponent(g.key) + ".json");
+      let v = await res.json();
+      if (v && typeof v === "object") v = v.png || v.dataURL || "";
+      if (typeof v === "string" && v) {
+        const img = document.createElement("img");
+        img.alt = g.name;
+        img.src = v.startsWith("data:") ? v : "data:image/png;base64," + v;
+        fig.prepend(img);
+      }
+    } catch (err) {
+      cap.textContent = g.name + " (unreadable)";
+    }
+  }
+});
+</script>
+</body>
+</html>
