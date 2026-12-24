@@ -529,6 +529,9 @@ const RANGED_VIDEOS: Record<string, string[]> = {
     "shout",
     "shout-into-existence-short.mp4",
   ],
+  // The C2 Short at 540x960: the feature on the Digi Story's NOW SHOWING
+  // card, and on the city's screens when C2 is the card's ad.
+  "/digi-story/c2-short.mp4": ["digi-story", "c2-short.mp4"],
   // The shmupX guide: the /start flipbook's eight pages as a 28 s vertical
   // video with the BGM from easierbycode.com/5.mp3, played on /guide (static/guide).
   "/shmupx-guide.mp4": ["shmupx-guide.mp4"],
