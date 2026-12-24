@@ -294,8 +294,28 @@ function entryFromParamValue(value, mode) {
   return { sourceType: "url", mode: m, url: value };
 }
 
+// The shipped 2028.Ai / foo title: Ugly Sister's descent. A plain visit
+// loads foo from Firebase, whose saved title script is the old collage
+// overlay, so the repo script has to win unless the URL or the editor
+// names a title script of its own.
+export const FOO_TITLE_SCRIPT_PATH = "/games/2028-ai/title/ugly-sister.js";
+
+export function shippedFooTitleEntry(opts) {
+  const o = opts || {};
+  const level = String(o.levelName || (o.recipe && o.recipe.name) || "").trim();
+  if (level && level !== "foo") return null;
+  if (!level) return null;
+  const origin = (typeof location !== "undefined" && location.origin) ? location.origin : "";
+  return {
+    mode: "hook",
+    sourceType: "url",
+    url: origin + FOO_TITLE_SCRIPT_PATH,
+  };
+}
+
 // Resolve the configured entry per target. opts.recipe is the merged level
-// recipe (may carry recipe.sceneScripts).
+// recipe (may carry recipe.sceneScripts). opts.levelName is the cloud key
+// the boot resolved (foo on a plain 2028.Ai visit).
 export function resolveSceneScriptEntries(opts) {
   const o = opts || {};
   const out = { title: null, adv: null };
@@ -315,6 +335,11 @@ export function resolveSceneScriptEntries(opts) {
   for (const t of SCENE_SCRIPT_TARGETS) {
     const v = readParam(SCENE_SCRIPT_DEFAULTS.targets[t].param);
     if (v) out[t] = entryFromParamValue(v, readParam(SCENE_SCRIPT_DEFAULTS.targets[t].modeParam));
+  }
+
+  if (!out.title) {
+    const shipped = shippedFooTitleEntry(o);
+    if (shipped) out.title = shipped;
   }
 
   const rs = o.recipe && o.recipe.sceneScripts;
