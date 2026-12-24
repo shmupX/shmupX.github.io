@@ -204,7 +204,9 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       g.destroy();
       scene = this;
       onReady?.(P.VERSION);
-      this.showCard(pending);
+      // onReady usually shows the first card itself; only show it here if not,
+      // because a second showCard would wipe the first one's screens.
+      if (this.gen === 0) this.showCard(pending);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────
@@ -400,6 +402,8 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       const i = closestInCamera(cabs.map((c) => c[5]), playerX);
       if (i < 0) return -1;
       const [cab, x, y, w, h, wx] = cabs[i];
+      // The sighting is used up once a cabinet actually takes the game.
+      sighting.set(null);
       this.tv(cab, x, y, w, h);
       onEvent?.({ type: "ad", id: this.ad.id, where: "LOADED IN THE ARCADE" });
       this.time.delayedCall(900, () => this.pop("LOADED!", wx, cab.y - 80, "#4fffd2"));
@@ -507,7 +511,6 @@ export function startStory(parent, { onReady, onEvent, onError }) {
       else if (seen && hasCabinet(card)) {
         this.ad = adById(seen);
         this.house = true;
-        sighting.set(null);
       } else this.ad = shuffleAd(this.ad?.id);
       const run = ROUTINES[card.scene];
       run.call(this, card, this.gen).catch((e) => console.warn("[digi-story]", e));
