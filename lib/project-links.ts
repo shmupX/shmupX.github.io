@@ -244,6 +244,12 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "easierbycode.com",
     group: "Elsewhere",
   },
+  {
+    name: "resume-cadmium-2026",
+    to: "https://easierbycode.com/resume-cadmium-2026.png",
+    title: "Cadmium 2026 resume (PNG)",
+    group: "Elsewhere",
+  },
 ];
 
 /**
