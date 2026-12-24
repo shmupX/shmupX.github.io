@@ -8582,7 +8582,7 @@
         this.rows.add(bar);
         var color = t.locked ? "#666666" : isPlaying ? "#ffff00" : i === picked ? "#ffffff" : "#cccccc";
         var no = this.scene.add.text(24, y + 4, (t.no < 10 ? "0" : "") + t.no, { ...this.style, fill: i === picked ? "#ffd700" : "#888888" });
-        var name = this.scene.add.text(44, y + 4, (isPlaying ? "\u266a " : "") + t.name, { ...this.style, fill: color });
+        var name = this.scene.add.text(44, y + 4, (isPlaying ? "> " : "") + t.name, { ...this.style, fill: color });
         if (name.width > this.GW - 112) name.setScale((this.GW - 112) / name.width, 1);
         this.rows.add(no);
         this.rows.add(name);
@@ -8610,7 +8610,7 @@
       var slots = t.slots.length > 3 ? t.slots.slice(0, 2).join(" / ") + " +" + (t.slots.length - 2) + " MORE" : t.slots.join(" / ");
       this.deckSlots.setText(slots);
       var busy = !!(this.playing || this.loadingKey);
-      this.playBtn.setText(busy ? "\u25a0 STOP" : "\u25b6 PLAY");
+      this.playBtn.setText(busy ? "STOP" : "PLAY");
       this.playBtn.setColor(busy ? "#ffff00" : "#ffffff");
       this.deckState.setText(this.loadingKey ? "LOADING..." : this.playing ? "NOW PLAYING" : t.locked ? "LOCKED" : "READY");
     }
@@ -13183,14 +13183,15 @@
       this.staffrollBtn.setOrigin(1, 0);
       this.staffrollBtn.setScale(1, 0);
       this.staffrollBtn.on("pointerup", this.showStaffroll, this);
-      // SOUND TEST, under STAFF ROLL: every sound the level has, played on a
-      // tap (SoundTestPanel). Set as text in the game's face, gold on black
-      // like the card's own chips; the atlas has no plate for it.
+      // SOUND TEST, at the right of the score block (the corners above are
+      // the logo's): every sound the level has, played on a tap
+      // (SoundTestPanel). Set as text in the game's face, gold on black like
+      // the cards' own chips; the atlas has no plate for it.
       this.soundtestBtn = this.add.text(
         GAME_DIMENSIONS.WIDTH - 15,
-        this.staffrollBtn.y + this.staffrollBtn.height + 4,
+        this.scoreTitleImg.y - 18,
         "SOUND TEST",
-        { fontFamily: "athenaFont, Arial", fontSize: "8px", fill: "#ffd700", backgroundColor: "#000000", padding: { x: 4, y: 3 }, resolution: 1 }
+        { fontFamily: "athenaFont, Arial", fontSize: "8px", fill: "#ffd700", backgroundColor: "#202020", padding: { x: 5, y: 4 }, resolution: 1 }
       );
       this.soundtestBtn.setOrigin(1, 0);
       this.soundtestBtn.setScale(1, 0);
