@@ -7681,9 +7681,17 @@ online two-player), export targets, and the extras with PLAY and MAKE buttons.
 `codemonkey.games/guide` (also `guide.codemonkey.games` and
 `link.codemonkey.games/guide`) is the same eight pages as a 28 s vertical
 video, `/shmupx-guide.mp4`, cut from screenshots of the live flipbook with
-the BGM from easierbycode.com/5.mp3 (static/guide, plain HTML). Under it are the flipbook,
-PLAY, MAKE and the press kit, `/pr.zip`. Both files are served with byte
-ranges (main.ts RANGED_VIDEOS).
+the BGM from easierbycode.com/5.mp3 (static/guide, plain HTML). The video
+already draws the flipbook's ◀, eight dots and ▶; transparent hit targets
+over that bar, a left/right swipe, and the arrow keys jump to each slide
+(fully-visible starts at 0, 4.1, 7.6, 11.1, 14.6, 18.1, 21.6 and 25.1 s).
+A tap on the picture still toggles sound. Once sound is on, Web Audio
+(`AudioContext` + `MediaElementAudioSourceNode` + `AnalyserNode`) writes
+`--bass`, `--mid`, `--treble`, `--energy` and `--beat` so the frame, sound
+pill, dots and the buttons under the video pulse with the BGM; muted
+playback stays native, and `prefers-reduced-motion` holds the motion still.
+Under it are the flipbook, PLAY, MAKE and the press kit, `/pr.zip`. Both
+files are served with byte ranges (main.ts RANGED_VIDEOS).
 
 - **Languages.** EN, JA, ES, PT, FR, DE, KO and ZH, from `?lang=`, then the
   last pick (localStorage), then the browser. The launcher's and editor's own
