@@ -99,6 +99,34 @@ Deno.test("an outside link goes there whatever the host", () => {
   );
 });
 
+Deno.test("resume-cadmium-2026 redirects to the Cadmium resume PNG", () => {
+  const target = "https://easierbycode.com/resume-cadmium-2026.png";
+  const res = projectLinkResponse(
+    get(
+      "https://link.codemonkey.games/resume-cadmium-2026",
+      "link.codemonkey.games",
+    ),
+  );
+  assertEquals(res?.status, 302);
+  assertEquals(res?.headers.get("location"), target);
+
+  const slash = projectLinkResponse(
+    get(
+      "https://link.codemonkey.games/resume-cadmium-2026/",
+      "link.codemonkey.games",
+    ),
+  );
+  assertEquals(slash?.headers.get("location"), target);
+
+  const mixed = projectLinkResponse(
+    get(
+      "https://link.codemonkey.games/Resume-Cadmium-2026",
+      "link.codemonkey.games",
+    ),
+  );
+  assertEquals(mixed?.headers.get("location"), target);
+});
+
 Deno.test("names are case-blind; anything else is not a project link", () => {
   assert(projectLinkResponse(get("https://codemonkey.games/PsyOps")));
   assertEquals(projectLinkResponse(get("https://codemonkey.games/nope")), null);
