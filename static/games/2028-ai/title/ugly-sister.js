@@ -12,6 +12,14 @@ const ASSET = "/games/2028-ai/assets/img/ugly-sister";
 const STING = "/games/2028-ai/assets/sounds/scene_title/ugly_sister_sting.mp3";
 const FRAME_KEYS = ["uglySister0", "uglySister1", "uglySister2", "uglySister3"];
 const FRAME_FILES = FRAME_KEYS.map((k, i) => `${ASSET}/uglySister${i}.png`);
+// Face centers, so a frame swap keeps her head in the same place even though
+// hearts, beams, and the gold pillar make each texture a different size.
+const FRAME_ORIGIN = [
+  [0.600, 0.439],
+  [0.337, 0.470],
+  [0.301, 0.445],
+  [0.305, 0.655],
+];
 
 const DEPTH_SKY = -2;
 const DEPTH_FX = 20;
@@ -19,15 +27,18 @@ const DEPTH_HER = 30;
 const DEPTH_UI = 100;
 const SCALE = 0.42;
 const REST_Y = 246;
+// Face this high puts the gold stream on screen while the horns are still
+// dropping in from above the logo.
+const ENTER_Y = 28;
 
 const PHASE = {
   ARRIVE: 0,
-  DESCEND: 900,
-  CHARGE: 2800,
-  CLIMAX: 4600,
-  LUNGE: 6400,
-  HOLD: 8200,
-  LOOP: 12000,
+  DESCEND: 280,
+  CHARGE: 2400,
+  CLIMAX: 4200,
+  LUNGE: 6000,
+  HOLD: 7800,
+  LOOP: 11000,
 };
 
 function play(scene, key, volume) {
@@ -177,7 +188,10 @@ function beam(scene, x, y, length, color) {
 }
 
 function setFrame(her, key) {
-  if (her && her.active && her.texture.key !== key) her.setTexture(key);
+  if (!her || !her.active) return;
+  const index = FRAME_KEYS.indexOf(key);
+  if (her.texture.key !== key) her.setTexture(key);
+  if (index >= 0) her.setOrigin(FRAME_ORIGIN[index][0], FRAME_ORIGIN[index][1]);
 }
 
 function raiseChrome(scene) {
@@ -213,7 +227,8 @@ function buildShow(scene) {
 
   const sky = makeSky(scene, w, h);
   const stars = makeStars(scene, w, h);
-  const her = scene.add.sprite(w / 2, -90, FRAME_KEYS[0])
+  const her = scene.add.sprite(w / 2, ENTER_Y, FRAME_KEYS[0])
+    .setOrigin(FRAME_ORIGIN[0][0], FRAME_ORIGIN[0][1])
     .setScale(SCALE)
     .setDepth(DEPTH_HER)
     .setName("uglySister");
@@ -258,7 +273,7 @@ function enterPhase(scene, state, phase) {
     scene.tweens.add({
       targets: her,
       y: REST_Y,
-      duration: 1500,
+      duration: 1700,
       ease: "Cubic.easeIn",
     });
   } else if (phase === 2) {
@@ -374,9 +389,9 @@ export default {
     if (elapsed < 40 && state.phase === 5) {
       // Restart the descent after the hold, without stacking tweens forever.
       scene.tweens.killTweensOf(state.her);
-      state.her.setTexture(FRAME_KEYS[0]);
+      setFrame(state.her, FRAME_KEYS[0]);
       state.her.setScale(SCALE);
-      state.her.setPosition(scene.scale.width / 2, -90);
+      state.her.setPosition(scene.scale.width / 2, ENTER_Y);
       state.her.setAlpha(1);
       state.phase = -1;
       state.t0 = scene.time.now;
