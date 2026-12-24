@@ -3299,7 +3299,7 @@
                 : null;
         }
         function writeLoadout(next) {
-            if (!gameData) gameData = {};
+            if (!gameData) return;
             if (!playerData || typeof playerData !== 'object') playerData = {};
             if (next) {
                 playerData.loadouts = next.loadouts;
@@ -3319,6 +3319,8 @@
         }
         async function showLoadoutEditor() {
             closeMenu();
+            // Like PLAY, the loadout needs an open game to belong to.
+            if (!gameData) { flash('LOAD OR START A GAME FIRST'); return; }
             const host = document.getElementById('loadout-host');
             document.getElementById('loadout-modal').classList.remove('hidden');
             try {
