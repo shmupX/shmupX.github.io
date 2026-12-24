@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#050014">
+    <title>MONA LISA · SECOND BOSS</title>
+    <meta name="description" content="Mona Lisa holds Shang Tsung's chair as 2028.Ai's second boss: mini guards, Oni heads, and a Phaser 4.3.0 head-volleyball rally set to U R at 144 BPM.">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/mona-lisa/mona-lisa.css">
+    <!-- The site's one Phaser build (4.3.0). -->
+    <script src="/games/2028-ai/lib/phaser.min.js"></script>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <p class="hint" id="hint">← → move · SPACE bump · the rally runs until the next course</p>
+    <script>
+      if (new URLSearchParams(location.search).get("attract") === "1" ||
+          new URLSearchParams(location.search).get("bridge") === "1") {
+        document.body.classList.add("bridge");
+      }
+    </script>
+    <script type="module" src="/mona-lisa/mona-lisa.js"></script>
+  </body>
+</html>

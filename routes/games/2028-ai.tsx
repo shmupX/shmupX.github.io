@@ -141,6 +141,12 @@ export default define.page(function Game2028() {
           with ?builder=CODE. Inert otherwise. */
       }
       <script src="/phaser-plugins/engine-compare.js" defer></script>
+
+      {
+        /* MONA LISA SECOND BOSS: after the first course clears, her chair
+          sequence holds the run until the next course. ?monaLisa=0 skips it. */
+      }
+      <script src="/phaser-plugins/mona-lisa-boss.js" defer></script>
     </>
   );
 });
