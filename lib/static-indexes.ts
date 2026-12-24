@@ -89,6 +89,9 @@ export const STATIC_INDEXES = [
   // MORTAL MONDAY's attract mode: Agent Hazey's looping Digi Story
   // (svelte-src/mortal-monday), the screen of her cabinet on Genius Avenue.
   "/mortal-monday",
+  // Mona Lisa's second-boss course: Shang Tsung's chair, mini guards, and
+  // the Phaser 4.3.0 head-volleyball rally that lasts until the next course.
+  "/mona-lisa",
   // The music player (AZLegendGolden's deck, vendored): every URL in it is
   // relative too, so the launcher's sidebar and a game's hidden frame both
   // load the one copy.
