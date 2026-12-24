@@ -141,6 +141,7 @@ export function validateGameJson(g) {
         if (!isObj(p.barrier) || !isTextureArray(p.barrier.texture)) {
             err("playerData.barrier must be an object with a non-empty texture array");
         }
+        checkLoadouts(p, err);
     }
 
     // --- playerData2 (optional) ---
@@ -177,4 +178,36 @@ export function validateGameJson(g) {
     if (!isObj(g.meta) || typeof g.meta.version !== "string") err("meta.version must be a string");
 
     return { ok: errors.length === 0, errors, warnings };
+}
+
+// The editor's LOADOUT panel (optional): up to four presets in the Dezaemon 2
+// cart's numbering (MAIN 0-7, SUB 0-7, CHARGE 0-3, BOMB 0-7 + a variant flag)
+// and the preset the ship starts on. The runtime reads them in authoredDezaKit.
+const LOADOUT_CAPS = { main: 7, sub: 7, charge: 3, bomb: 7 };
+function checkLoadouts(p, err) {
+    if (p.loadouts === undefined) {
+        if (p.startLoadout !== undefined) err("playerData.startLoadout needs playerData.loadouts");
+        return;
+    }
+    if (!Array.isArray(p.loadouts) || p.loadouts.length < 1 || p.loadouts.length > 4) {
+        err("playerData.loadouts must be an array of 1-4 presets");
+        return;
+    }
+    p.loadouts.forEach((lo, i) => {
+        if (!isObj(lo)) {
+            err(`playerData.loadouts[${i}] must be an object`);
+            return;
+        }
+        for (const [k, cap] of Object.entries(LOADOUT_CAPS)) {
+            const v = lo[k];
+            if (!Number.isInteger(v) || v < 0 || v > cap) err(`playerData.loadouts[${i}].${k} must be an integer 0-${cap}`);
+        }
+        if (lo.bombVariant !== undefined && typeof lo.bombVariant !== "boolean") {
+            err(`playerData.loadouts[${i}].bombVariant must be a boolean`);
+        }
+    });
+    const s = p.startLoadout;
+    if (s !== undefined && (!Number.isInteger(s) || s < 0 || s >= p.loadouts.length)) {
+        err(`playerData.startLoadout must be an integer 0-${p.loadouts.length - 1}`);
+    }
 }

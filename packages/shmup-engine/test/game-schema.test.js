@@ -134,3 +134,42 @@ Deno.test("rejects ragged rows, dangling multi-letter keys and mismatched waveRo
   });
   assert(badRows.errors.some((e) => e.includes("waveRows")));
 });
+
+Deno.test("checks the editor's loadout fields when present", () => {
+  const base = () => ({
+    stage0: { enemylist: [["00", "00", "00", "00", "00", "00", "00", "00"]] },
+    playerData: {
+      maxHp: 1,
+      texture: ["p.gif"],
+      shootNormal: { texture: ["s.gif"] },
+      shootBig: { texture: ["s.gif"] },
+      shoot3way: { texture: ["s.gif"] },
+      barrier: { texture: ["b.gif"] },
+    },
+    enemyData: {},
+    bossData: {},
+    meta: { version: "1.0" },
+  });
+  const loadoutErrors = (g) => validateGameJson(g).errors.filter((e) => e.includes("oadout"));
+
+  const good = base();
+  good.playerData.loadouts = [
+    { main: 1, sub: 5, charge: 1, bomb: 0, bombVariant: false },
+    { main: 7, sub: 7, charge: 3, bomb: 7, bombVariant: true },
+  ];
+  good.playerData.startLoadout = 1;
+  assertEquals(loadoutErrors(good), []);
+  assertEquals(loadoutErrors(base()), []);
+
+  const bad = base();
+  bad.playerData.loadouts = [{ main: 8, sub: 0, charge: 4, bomb: 0 }];
+  bad.playerData.startLoadout = 1;
+  const errs = loadoutErrors(bad);
+  assert(errs.some((e) => e.includes("loadouts[0].main")));
+  assert(errs.some((e) => e.includes("loadouts[0].charge")));
+  assert(errs.some((e) => e.includes("startLoadout")));
+
+  const orphan = base();
+  orphan.playerData.startLoadout = 0;
+  assert(loadoutErrors(orphan).some((e) => e.includes("needs playerData.loadouts")));
+});

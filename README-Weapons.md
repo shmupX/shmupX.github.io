@@ -99,6 +99,15 @@ re-exported Ramsie goes out with `DEFAULT_SHIP_BLOCK` (preset 0, power
 H-MISSILE / CANNON / RED and three more) and a 10,000-point score item in
 place of its own 100,000.
 
+**Since 2026-12-24 a web game can carry its own loadout.** The editor's
+LOADOUT panel (`svelte-src/loadout`, built to `static/editor/loadout.js`)
+writes four presets and a start preset into `playerData.loadouts` /
+`playerData.startLoadout`; the runtime's `authoredDezaKit` flies the start
+preset on the crossover kit's ship block, in OG and MOD alike
+(`?dezaWeapons=0` turns it off), and `game-schema.js` checks the fields.
+Weapon-change pickups still do not switch presets (6.5.1), and the Saturn
+writer does not pass the presets to `encodeSettings` yet (6.9 step 1).
+
 ## 2. The PS2 port today
 
 `jsr:@easierbycode/svelte-ps2` 1.1.1 (`ps2-sp`), bundled by
