@@ -29,9 +29,16 @@ export const STATIC_INDEXES = [
   // 2028 for Android: the public APK download (foo.apk on the foo-builds
   // release). /apk is the same page (PATH_ALIASES).
   "/android",
+  // Happy Birthday Baylee: a two-step pixel story (svelte-src/baylee), a
+  // wish on a floating cake, then the stars spell it. Unlisted (no sitemap).
+  "/baylee",
   // Prize Claim Check: the host's half of a contest claim (the game's half is
   // PRIZE CLAIM in static/games/2028-ai/game.bundle.js).
   "/claim",
+  // C2 by Team Sleep, the arcade music video, with ?text= drawn into it
+  // (svelte-src/c2, lib/c2-page.ts). /C2 is the same page (PATH_ALIASES);
+  // mv.codemonkey.games/c2 is it too, as every subdomain path is.
+  "/c2",
   // 2028's commercial (svelte-src/commercial): the 27 s vertical spot, a
   // tap for sound, and the print ad under it.
   "/commercial",
@@ -53,6 +60,10 @@ export const STATIC_INDEXES = [
   // Genius Avenue: the CSS-3D street (Dreamweaver Studio, Codemonkey Games).
   // /ga and /genius-avenue are the same page (PATH_ALIASES).
   "/genius",
+  // The shmupX guide: the flipbook's eight pages as a 28 s video
+  // (/shmupx-guide.mp4), with the flipbook, PLAY, MAKE and the press kit
+  // (/pr.zip) under it. link.codemonkey.games/guide opens it.
+  "/guide",
   // MP4 to GIF (svelte-src/gif): one button over /plugins/mp4togif.js, the
   // browser version of the mp4togif.sh Termux script.
   "/gif",
@@ -67,6 +78,9 @@ export const STATIC_INDEXES = [
   "/license",
   // Short links: paste a URL, get codemonkey.games/<name> (lib/short-links.ts).
   "/links",
+  // Picture to link: share a picture, get a short link that shows it
+  // (link.codemonkey.games/pic/, lib/short-links.ts).
+  "/pic",
   // Evil Invaders' full-page '90s magazine ad, with its print PDF. /ad is the
   // same page (PATH_ALIASES); its files sit under /magazine/ because ad
   // blockers drop requests to /ad/ paths.
@@ -78,6 +92,9 @@ export const STATIC_INDEXES = [
   // MORTAL MONDAY's attract mode: Agent Hazey's looping Digi Story
   // (svelte-src/mortal-monday), the screen of her cabinet on Genius Avenue.
   "/mortal-monday",
+  // Mona Lisa's second-boss course: Shang Tsung's chair, mini guards, and
+  // the Phaser 4.3.0 head-volleyball rally that lasts until the next course.
+  "/mona-lisa",
   // The music player (AZLegendGolden's deck, vendored): every URL in it is
   // relative too, so the launcher's sidebar and a game's hidden frame both
   // load the one copy.
@@ -97,17 +114,25 @@ export const STATIC_INDEXES = [
   // The 2028 contest prize: who wins, the CLAIM PRIZE steps and how the $100
   // Discord gift card is redeemed (no real code on it).
   "/redeem",
+  // Playlists (svelte-src/playlists): open, change, play and share the
+  // site's .m3u playlists (lib/playlists.ts). link.codemonkey.games/dj-fox
+  // opens DJ Fox in it.
+  "/playlists",
   // Screenshot to Termux (svelte-src/share): an installable Android share
   // target for PNGs; sw.js keeps what is shared and the page posts each
   // Screenshot PNG to the Termux receiver on 127.0.0.1.
   "/share",
   // The new-player flipbook: shmupX in eight pictures (svelte-src/start).
-  // /welcome and /guide are the same page (PATH_ALIASES).
+  // /welcome is the same page (PATH_ALIASES); /guide is its video.
   "/start",
   // The house style guide: a reference page for the launcher and editor tokens.
   "/style-guide",
   "/tilemap-editor",
   "/virtual-pad",
+  // The PЯΣ$†ϪεИT Σv†Ɫ wiki: a static 36-page site whose CSS, fonts and
+  // media are relative URLs, so the bare /wiki would resolve them one
+  // level too high.
+  "/wiki",
 ];
 
 /**
@@ -116,7 +141,7 @@ export const STATIC_INDEXES = [
  * /digi-dj and /daniel-digi are the Digi Story, /ga and /genius-avenue are Genius Avenue, and
  * /third-party-licenses and /opensource are the Third Party Notices (/license),
  * /staff-roll and /credits are 2028's STAFF ROLL (/staffroll), and /welcome
- * and /guide are the new-player flipbook (/start), /ad is Evil Invaders'
+ * is the new-player flipbook (/start), /ad is Evil Invaders'
  * magazine ad (/magazine), /tournament, /2026-contest, /2026-tournament,
  * /$100, /100, /buck, /$ and /challenge are the 2026 contest (/contest), the
  * way their subdomains
@@ -124,6 +149,8 @@ export const STATIC_INDEXES = [
  * Bare and trailing-slash forms both, and the query rides along.
  */
 export const PATH_ALIASES: Readonly<Record<string, string>> = {
+  "/C2": "/c2/",
+  "/C2/": "/c2/",
   "/digi-daniel": "/digi-story/",
   "/digi-daniel/": "/digi-story/",
   "/digi-dan": "/digi-story/",
@@ -152,8 +179,6 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/credits/": "/staffroll/",
   "/welcome": "/start/",
   "/welcome/": "/start/",
-  "/guide": "/start/",
-  "/guide/": "/start/",
   "/ad": "/magazine/",
   "/ad/": "/magazine/",
   // The 2026 contest (/contest) under its other names. A client that

@@ -1,10 +1,28 @@
+# shmupX · Ϫ ჭ ∃ .: I shout. It spawns :.
+
+> *If I had ICQ's powers, I could shout anything into existence.* Now anyone
+> can: shout a sprite, a stage, a boss into your phone, and shmupX brings it
+> online. Uh-oh. Your game just logged on.
+
+**Shout It Into Existence**, the tagline as a music video: a robot voice shouts
+every word and each one spawns a spriteX sprite.
+[Full video (1:24)](https://codemonkey.games/shout/shout-into-existence.mp4) ·
+[Short (0:52)](https://codemonkey.games/shout/shout-into-existence-short.mp4) ·
+[script](https://codemonkey.games/shout/shout-into-existence-script.txt). To
+open it in [MV Creator](https://mv.codemonkey.games), load
+[the track](https://codemonkey.games/shout/shout-into-existence.mp3), import
+[its subtitles](https://codemonkey.games/shout/shout-into-existence.vtt) and
+turn on SPRITEX WORDS.
+
 **$100 Discord gift card high score contest, Dec 17 to Dec 31, 2026:** play at
 [foo.codemonkey.games](https://foo.codemonkey.games) or the Android app. See
 the [contest details](#100-contest) and
 [how the prize is redeemed](https://2028.codemonkey.games/redeem/).
 
-**BPM events:** how a page reacts to a song's tempo (`BPM12`, `BPM14`, …) is in
-[BPM events](#bpm-events).
+**BPM events:** how a page reacts to a song's tempo is in
+[BPM events](#bpm-events). every maker's `Timeline` names a 10-BPM band by
+its band number (`BPM12` at 124 BPM). The gist `BpmEventEmitter` names the
+same width of bucket by its starting BPM (`BPM120` at 124 BPM).
 
 **MP4 to GIF:** a video to a looping GIF in the browser, a JavaScript module
 and a Termux script, all with copyable code: [MP4 to GIF](#mp4-to-gif).
@@ -54,12 +72,12 @@ _One level on all seven targets at once — the web, the PS2 build and the five
 emulated originals — recorded by `deno task testdrive:parity`._
 
 <p align="center">
-  <img src="docs/screenshot-foo-cyber-liberty.png" width="300" alt="foo on a phone: Cyber Liberty, the Statue of Liberty ship, firing up the screen at an enemy, with the HP bar, score and combo at the top" />
+  <img src="docs/screenshot-foo-cyber-liberty.png" width="300" alt="PЯΣ$†ϪεИT Σv†Ɫ on a phone: Cyber Liberty, the Statue of Liberty ship, firing up the screen at an enemy, with the HP bar, score and combo at the top" />
   &nbsp;
   <img src="docs/screenshot-arena-mod-game-over.png" width="300" alt="GAME OVER on arena-mod.codemonkey.games on a phone: score, world best, Firebase online, and a note that you'll get a notification if your score is still the day's best at 00:00 UTC" />
 </p>
 
-_On a phone: Cyber Liberty in [foo](https://foo.codemonkey.games), and a GAME
+_On a phone: Cyber Liberty in [PЯΣ$†ϪεИT Σv†Ɫ](https://foo.codemonkey.games), and a GAME
 OVER on arena-mod.codemonkey.games with the world best and the daily-best
 notification._
 
@@ -67,7 +85,7 @@ notification._
 
 - **RC0, January 7, 2027:** the maker (the level editor at
   [codemonkey.games](https://codemonkey.games)) and one demo game, **2028**,
-  loaded in **slot 1**. When the game maker releases on the 7th, **foo**
+  loaded in **slot 1**. When the game maker releases on the 7th, **PЯΣ$†ϪεИT Σv†Ɫ**
   ([foo.codemonkey.games?turbo=1&bfg=1](https://foo.codemonkey.games?turbo=1&bfg=1))
   will be the one available demo game.
 - **Beta, January 23, 2027:** all three demo games: **2028**, **rando** and
@@ -89,11 +107,11 @@ starts **Dec 17, 2026 at midnight** and ends **Dec 31, 2026 at midnight**
 
 - **Where to play:** contest games can be played at
   [foo.codemonkey.games](https://foo.codemonkey.games) or the Android app.
-  Those two are the only places that post to foo's WORLD BEST board, so runs
+  Those two are the only places that post to PЯΣ$†ϪεИT Σv†Ɫ's WORLD BEST board, so runs
   played anywhere else don't count.
 - **Dates on screen:** the title screen at foo.codemonkey.games shows the
   contest dates under the WORLD BEST score.
-- **What counts:** foo's all-time board (WORLD BEST) when the contest ends.
+- **What counts:** PЯΣ$†ϪεИT Σv†Ɫ's all-time board (WORLD BEST) when the contest ends.
   It started at 0 for the contest. On foo.codemonkey.games, a best score saved
   on a device before the contest started stays on that device and doesn't go
   on the board.
@@ -338,6 +356,26 @@ The source is Svelte 5 in `svelte-src/mv/`. `deno task mv:build` writes
 
 ## BPM events
 
+shmupX docs describe two `BPM…` naming schemes. Both split tempo into 10-BPM
+buckets, then name those buckets differently. every maker's `Timeline`
+(`static/every-maker/timeline.js`) is the API this repo ships. The gist
+[`BpmEventEmitter`](https://gist.github.com/easierbycode/3c7fa21f30b73c943be4c87ba18b5df4)
+is a separate trigger API that lives in the gist.
+
+| BPM        | Timeline event | Gist `BpmEventEmitter` event |
+| ---------- | -------------- | ---------------------------- |
+| 0–9.99     | `BPM0`         | `BPM0`                       |
+| 10–19.99   | `BPM1`         | `BPM10`                      |
+| 20–29.99   | `BPM2`         | `BPM20`                      |
+| 100–109.99 | `BPM10`        | `BPM100`                     |
+| 120–129.99 | `BPM12`        | `BPM120`                     |
+| 124        | `BPM12`        | `BPM120`                     |
+
+On the Timeline, `BPM10` is 100–109.99 BPM. On the gist emitter, `BPM10` is
+10–19 BPM. Listen for the name that matches the API you are actually using.
+
+### every maker Timeline
+
 Any page that plays a song on every maker's `Timeline`
 (`static/every-maker/timeline.js`) can react to its tempo. Each time the BPM
 moves into a different **10-BPM band**, the timeline fires a `BPM<n>` event.
@@ -356,9 +394,11 @@ fires `BPM12`.
 | 140–149.99   | `BPM14` |
 | 200–209.99   | `BPM20` |
 
-The number is the band, not the BPM: `BPM10` means 100–109.99 BPM, not 10–19.
+Timeline `BPM10` is band 10, which covers 100–109.99 BPM. The gist emitter
+uses `BPM10` for 10–19 BPM; see
+[BpmEventEmitter](#bpmeventemitter-gist-triggers) below.
 
-### When they fire
+#### When they fire
 
 - **While playing**, when the tempo map changes to a BPM in another band, going
   up or down. In [S0](https://codemonkey.games/every-maker/) the tempo goes
@@ -379,7 +419,7 @@ to `tempo` to hear every band change, or to one `BPM<n>` for just that band.
 | `previousBand` | the band it left (`12` when it came from 120–129.99)    |
 | `time`         | the song time in seconds when it fired                  |
 
-### Listening
+#### Listening
 
 ```js
 import { Timeline } from "/every-maker/timeline.js";
@@ -401,13 +441,75 @@ production's `tempo`: one number for a steady BPM, or a list of `{ at, bpm }`
 points, each holding until the next. CSS can follow the tempo too: the page
 root gets `--em-bpm` every frame.
 
-### In the MV Creator
+#### In the MV Creator
 
 An MV project has one BPM (the measured one, or what you set with **TAP**), so
 `BPM<n>` events don't fire there. To react to a track's tempo along the song,
 use a **BPM OVER** trigger ([Reacts to keywords and BPM](#reacts-to-keywords-and-bpm)):
 it fires its own event, `fast` unless you rename it, when the measured tempo
 goes over your number.
+
+### BpmEventEmitter (gist triggers)
+
+The gist
+[bpm-evt-trigger-pts.tsv / bpm-trig-fu.json](https://gist.github.com/easierbycode/3c7fa21f30b73c943be4c87ba18b5df4)
+defines `BpmEventEmitter`, a small TypeScript trigger that fires a named
+event when `setBpm` moves into a different interval. shmupX ships the
+Timeline API above; `BpmEventEmitter` lives in the gist. Timeline keeps
+firing band-number names such as `BPM12` at 124 BPM.
+
+With the default `intervalSize` of 10, the event name is
+`BPM${interval * intervalSize}`, where `interval` is
+`Math.floor(bpm / intervalSize)`. The number in the name is the **starting
+BPM of the interval**. The gist's table lists the first five buckets:
+
+| BPM range | Event   |
+| --------- | ------- |
+| 0–9       | `BPM0`  |
+| 10–19     | `BPM10` |
+| 20–29     | `BPM20` |
+| 30–39     | `BPM30` |
+| 40–49     | `BPM40` |
+
+The same rule continues past that table: 50–59.99 fires `BPM50`, 120–129.99
+fires `BPM120`, and 124 BPM fires `BPM120`. Fractional BPM stays in the
+bucket `Math.floor` puts it in, so 19.5 fires `BPM10` and 20 fires `BPM20`.
+A custom `intervalSize` changes both the width and the names (`intervalSize`
+5 fires `BPM0`, `BPM5`, `BPM10`, …).
+
+`setBpm(bpm)` throws `RangeError("BPM must be a non-negative number")` when
+`bpm` is not finite or is negative. Zero is allowed. The first valid
+`setBpm` always fires, because the emitter starts with no current interval.
+A later call whose interval matches the current one fires nothing.
+
+The payload is `{ bpm, interval, event }`:
+
+| Field      | What it is                                              |
+| ---------- | ------------------------------------------------------- |
+| `bpm`      | the BPM just set                                        |
+| `interval` | the starting BPM of the interval (`10` for 10–19.99)    |
+| `event`    | the event name (`BPM10` for that same interval)         |
+
+`on(event, listener)` returns an unsubscribe function. `off(event, listener)`
+removes that listener.
+
+```js
+const bpmEvents = new BpmEventEmitter(); // intervalSize 10
+
+const stop = bpmEvents.on("BPM10", ({ bpm, interval, event }) => {
+  console.log(event, bpm, interval); // 10–19.99 BPM
+});
+
+bpmEvents.setBpm(12);  // fires BPM10
+bpmEvents.setBpm(18);  // same interval, nothing fires
+bpmEvents.setBpm(24);  // fires BPM20
+stop();
+```
+
+`BpmEventEmitter` is a push API: you call `setBpm`. Timeline `BPM<n>` events
+come from a production's tempo map while the song plays. MV Creator's
+**BPM OVER** trigger is a third path: it fires a named event such as `fast`
+when the measured tempo crosses a threshold you choose.
 
 ## Share to shmupX
 

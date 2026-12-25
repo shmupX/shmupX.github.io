@@ -1,0 +1,83 @@
+DALTONIUS: CLOSING SHIFT
+A boss battle music video for codemonkey.games/daltonius
+==========================================================
+
+Track: boss.mp3 (easierbycode.com/boss.mp3), the third boss's own theme in
+2028.ai. 148 BPM, felt in half time (74). 4-bar intro, then six 4-bar phrases.
+
+The vibe: an after-hours arcade attract mode inside the Computer Precinct.
+Daltonius is a tech who will not clock out; the tag, a yellow price tag, has
+to check him out. Menacing on the drops, ridiculous on the death. Everything
+on screen is the game's own: Daltonius's frames, the tag, its beam and
+barrier, his RAM sticks and hacked laptops, the precinct's monitors, and the
+scene's own fonts (Orbitron, Share Tech Mono).
+
+Full video: 1920x1080, 1:27.   Short: 1080x1920, 0:51.
+
+----------------------------------------------------------------------------
+FULL VIDEO
+----------------------------------------------------------------------------
+
+0:00  INTRO (4 bars, quiet build)
+      Dark precinct. The COMPUTER PRECINCT sign flickers on, one letter at a
+      time. Daltonius stands behind the counter in the dark, idling.
+      Terminal lines type out, one per bar:
+        > 9:58 PM  COMPUTER PRECINCT
+        > REPAIR QUEUE: 1 TICKET LEFT
+        > TECH ON DUTY: DALTONIUS
+        > STATUS: WON'T CLOCK OUT
+      Last bar: red WARNING bars flash on the snare roll.
+
+0:13  DROP. "DALTONIUS" slams in, the screen shakes, his HP bar fills.
+      Under it: VS THE TAG · COMPUTER PRECINCT. The tag slides up from the
+      bottom and starts firing.
+
+0:16  ATTACK 1: RAM STICKS
+      On every snare he winds up and throws a fan of RAM sticks. The tag
+      weaves between them and beams him on the kicks. Each hit flashes him
+      white; the Repair queue counts the fixes, Diagnostics shows his HP.
+
+0:26  ATTACK 2: HACKED LAPTOPS
+      He glows orange and lobs HACKED laptops in arcs. Virus scan turns red:
+      HACKED! The tag throws up its barrier on the big hits.
+
+0:39  ATTACK 3: CLOCK-OUT WARP
+      He blinks across the counter on every snare, afterimages trailing.
+      Last bar: he turns his back... LOL. White flash.
+
+0:52  PRICE CHECK / HE KNOWS
+      The tag goes all in. His HP drains to the red and he holds up his own
+      balloon: I'm Fired!!! Data backup prints a Pink slip.
+      Last bar: FINAL TICKET.
+
+1:05  CHECKED OUT! on the downbeat (the tag rang him up). HP 0%. The death scene, one bar each:
+        swells up (Pressure!)
+        froths purple
+        toot... TOOT! ... TOOOOT!! ... pfffft (Air quality)
+        flat on the floor
+1:18  YOU'RE FIRED!  DALTONIUS · PRECINCT CLOSED.
+      Every monitor reads FIRED. Score counts up to 008000.
+1:23  End card: PLAY THE DEMO  codemonkey.games/daltonius
+
+----------------------------------------------------------------------------
+SHORT (vertical)
+----------------------------------------------------------------------------
+
+Same story, cut on the phrase lines so the music never jumps off the beat:
+the last intro bar, ATTACK 1 and ATTACK 2 (0:09.7 to 0:38.9 of the track),
+then straight to CHECKED OUT! and the death scene (1:04.8 to the end).
+
+0:00  Hook: WARNING · DALTONIUS WON'T CLOCK OUT, flashing on the snare roll.
+0:03  DROP. DALTONIUS slam, RAM sticks.
+0:16  Hacked laptops; last bar HP CRITICAL / HE KNOWS, his HP drains to the
+      red, I'm Fired!!! balloon.
+0:29  CHECKED OUT!, swell, froth, TOOOOT!!, flat.
+0:42  YOU'RE FIRED!  End card: codemonkey.games/daltonius
+
+----------------------------------------------------------------------------
+How it was made
+----------------------------------------------------------------------------
+
+Rendered frame by frame from the scene's own art and fonts, every throw,
+warp, toot and flash placed on boss.mp3's beat grid (drop at 12.911 s,
+148.01 BPM).

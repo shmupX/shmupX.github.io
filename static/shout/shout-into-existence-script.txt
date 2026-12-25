@@ -1,0 +1,59 @@
+SHOUT IT INTO EXISTENCE
+A shmupX music video, made with MV Creator's SPRITEX WORDS stage (codemonkey.games).
+Tagline: I seek you. I shout. It spawns.
+Idea: "If I had ICQ's powers, I could shout anything into existence."
+120 BPM, A minor. A robot voice shouts each word on the beat, and each word spawns a spriteX sprite.
+Full video: 1920x1080, all of it. Short: 1080x1920, verse 1, hook 1 and the outro.
+
+0:00  INTRO   a modem dials in, an uh-oh chime, the title, the sprites march past
+
+[VERSE]
+0:04  I SEEK YOU. I SEEK YOU.
+      sprites: SEEK=seek-you-bubble, SEEK=seek-you-bubble
+0:08  PHONE IN MY HAND, I'M LOGGED ON.
+      sprites: PHONE=maker-phone, LOGGED=computer, ON=techPanel
+0:12  IF I HAD ICQ'S POWERS,
+      sprites: ICQ'S=seek-you-bubble, POWERS=energy-orb
+0:16  I COULD SHOUT ANYTHING INTO EXISTENCE!
+      sprites: SHOUT=shout-megaphone, ANYTHING=popup-dematerialize, EXISTENCE=rune-portal
+
+[HOOK]
+0:20  SHOUT A MONKEY! SHOUT A BRAIN!
+      sprites: SHOUT=shout-megaphone, MONKEY=codeMonkey, SHOUT=shout-megaphone, BRAIN=brain-orb
+0:24  SHOUT A TOWER! SHOUT THE FIRE!
+      sprites: SHOUT=shout-megaphone, TOWER=td-tower, SHOUT=shout-megaphone, FIRE=fireRing
+0:28  SHOUT THE COINS! SHOUT THE MOON!
+      sprites: SHOUT=shout-megaphone, COINS=coin, SHOUT=shout-megaphone, MOON=moon
+0:32  SHOUT THE BOSS INTO THE GAME!
+      sprites: SHOUT=shout-megaphone, BOSS=goldBot, GAME=digiBoxSinging
+
+[VERSE]
+0:36  EVERY MAKER, EVERY PHONE,
+      sprites: MAKER=monkey-op, PHONE=maker-phone
+0:40  EVERY SPRITE YOU NEVER DREW.
+      sprites: SPRITE=sparkle, DREW=pinkBear
+0:44  SAY THE WORD, IT COMES ONLINE.
+      sprites: WORD=newscast, ONLINE=computer
+0:48  UH-OH! IT SPAWNS FOR YOU.
+      sprites: UH-OH=seek-you-bubble, SPAWNS=electropoof, YOU=heart
+
+[HOOK]
+0:52  SHOUT THE DRONES! SHOUT THE CROWD!
+      sprites: SHOUT=shout-megaphone, DRONES=drone, SHOUT=shout-megaphone, CROWD=confetti
+0:56  SHOUT A TOWER! SHOUT THE FIRE!
+      sprites: SHOUT=shout-megaphone, TOWER=td-tower, SHOUT=shout-megaphone, FIRE=fireGlobe
+1:00  TOWER DEFENSE FROM YOUR PHONE!
+      sprites: TOWER=td-tower, DEFENSE=turret-ball, PHONE=maker-phone
+1:04  SHOUT IT INTO EXISTENCE!
+      sprites: SHOUT=shout-megaphone, EXISTENCE=rune-portal
+
+[OUTRO]
+1:08  SHMUPX. CODEMONKEY DOT GAMES.
+      sprites: SHMUPX=space-monkey, CODEMONKEY=codeMonkey, DOT=twinkle, GAMES=digiBoxIdle
+1:12  I SEEK YOU. I SHOUT. IT SPAWNS.
+      sprites: SEEK=seek-you-bubble, SHOUT=shout-megaphone, SPAWNS=electropoof
+
+1:16  OUTRO   the wall: every sprite in the video fills the screen, then SHOUT IT INTO EXISTENCE / SHMUPX / CODEMONKEY.GAMES
+
+New spriteX sprites made for this video (drawn from scratch): shout-megaphone, maker-phone, seek-you-bubble, td-tower.
+Words with no sprite of their own take the next one from a pool of Daniel's characters and plain shmup things (no outside characters).

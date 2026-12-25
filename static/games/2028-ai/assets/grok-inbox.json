@@ -1,0 +1,1467 @@
+{
+  "hostedOn": "https://easierbycode.com",
+  "firebase": "https://evil-invaders-default-rtdb.firebaseio.com/sprites",
+  "note": "Links only. Binaries stay on easierbycode.com. Sprite frames stay base64 in Firebase.",
+  "hosted": [
+    {
+      "name": "5.mp3",
+      "bytes": 3467206,
+      "kind": "audio",
+      "role": "already-linked",
+      "url": "https://easierbycode.com/5.mp3",
+      "where": "easierbycode.com",
+      "note": "guide page"
+    },
+    {
+      "name": "C2.mp3",
+      "bytes": 2724136,
+      "kind": "audio",
+      "role": "already-linked",
+      "url": "https://easierbycode.com/C2.mp3",
+      "where": "easierbycode.com",
+      "note": "C2 page"
+    },
+    {
+      "name": "c-block.mp3",
+      "bytes": 3167922,
+      "kind": "audio",
+      "role": "inbox",
+      "url": "https://easierbycode.com/c-block.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "midas.mp3",
+      "bytes": 4383825,
+      "kind": "audio",
+      "role": "inbox",
+      "url": "https://easierbycode.com/midas.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "mixx.mp3",
+      "bytes": 6456920,
+      "kind": "audio",
+      "role": "inbox",
+      "url": "https://easierbycode.com/mixx.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "never-was.mp3",
+      "bytes": 8335241,
+      "kind": "audio",
+      "role": "inbox",
+      "url": "https://easierbycode.com/never-was.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "potential.mp3",
+      "bytes": 3277004,
+      "kind": "audio",
+      "role": "inbox",
+      "url": "https://easierbycode.com/potential.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Sol Invicto - Diamond Eyes (Sol Invicto Remix) (1) (1).mp3",
+      "bytes": 8260169,
+      "kind": "audio",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Sol%20Invicto%20-%20Diamond%20Eyes%20%28Sol%20Invicto%20Remix%29%20%281%29%20%281%29.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "title.mp3",
+      "bytes": 4728044,
+      "kind": "audio",
+      "role": "inbox",
+      "url": "https://easierbycode.com/title.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "1000020144.png",
+      "bytes": 135292,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/1000020144.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "1000020146.png",
+      "bytes": 1104744,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/1000020146.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "2026-retro-remix-cover.jpeg",
+      "bytes": 181781,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/2026-retro-remix-cover.jpeg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "2028-credits.png",
+      "bytes": 10162,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/2028-credits.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "artworks-000167501983-vh13bn-t500x500.jpg",
+      "bytes": 39603,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/artworks-000167501983-vh13bn-t500x500.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "brain-chip.png",
+      "bytes": 11898,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/brain-chip.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "brAin-maxing.png",
+      "bytes": 11898,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/brAin-maxing.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "daltonious.gif",
+      "bytes": 2558214,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/daltonious.gif",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "daltonius-anims.gif",
+      "bytes": 8867457,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/daltonius-anims.gif",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "daltonius-spritesheet.gif",
+      "bytes": 77833,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/daltonius-spritesheet.gif",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "daltonius-toots.gif",
+      "bytes": 4061973,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/daltonius-toots.gif",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "deza3_47.gif",
+      "bytes": 8984,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/deza3_47.gif",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "digi-daniel.gif",
+      "bytes": 338282,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/digi-daniel.gif",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "download (1).png",
+      "bytes": 500550,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/download%20%281%29.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "dp.png",
+      "bytes": 738068,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/dp.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "editor.gif",
+      "bytes": 1770997,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/editor.gif",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "emmaai0.png",
+      "bytes": 105135,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/emmaai0.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "evogi.jpg",
+      "bytes": 777254,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/evogi.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "hire-daniel.png",
+      "bytes": 583272,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/hire-daniel.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "IMG_20261106_230852.gif",
+      "bytes": 676621,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/IMG_20261106_230852.gif",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "IMG_20261107_060257.jpg",
+      "bytes": 173094,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/IMG_20261107_060257.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "IMG_20261107_100546.jpg",
+      "bytes": 516891,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/IMG_20261107_100546.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "IMG_20261107_100731.jpg",
+      "bytes": 516891,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/IMG_20261107_100731.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "IMG_20261107_172635.jpg",
+      "bytes": 173094,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/IMG_20261107_172635.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "jc.png",
+      "bytes": 23680,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/jc.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "lp-breakup.png",
+      "bytes": 63772,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/lp-breakup.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "me-o.png",
+      "bytes": 12494,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/me-o.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "me-pixelart.png",
+      "bytes": 22848,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/me-pixelart.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "me.png",
+      "bytes": 727062,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/me.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "mri-95.jpg",
+      "bytes": 758553,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/mri-95.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "mvd.png",
+      "bytes": 51299,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/mvd.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "PXL_20261107_111936856.jpg",
+      "bytes": 1018725,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/PXL_20261107_111936856.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "PXL_20261107_111950460.jpg",
+      "bytes": 1054719,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/PXL_20261107_111950460.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "PXL_20261107_111959879.jpg",
+      "bytes": 1037052,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/PXL_20261107_111959879.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "PXL_20261107_112013860.jpg",
+      "bytes": 3971635,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/PXL_20261107_112013860.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "PXL_20261107_165610820.jpg",
+      "bytes": 2330284,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/PXL_20261107_165610820.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot 2026-12-11 052914.png",
+      "bytes": 69591,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot%202026-12-11%20052914.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261106-235505.png",
+      "bytes": 202154,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261106-235505.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-042851.png",
+      "bytes": 44322,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-042851.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-050848.png",
+      "bytes": 288191,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-050848.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-054259.png",
+      "bytes": 44935,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-054259.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-054326.png",
+      "bytes": 254256,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-054326.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-102556.png",
+      "bytes": 384496,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-102556.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-102600.png",
+      "bytes": 384484,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-102600.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-102603.png",
+      "bytes": 384509,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-102603.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-172412.png",
+      "bytes": 156566,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-172412.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-172913.png",
+      "bytes": 307645,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-172913.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-175226.png",
+      "bytes": 86835,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-175226.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-175622.png",
+      "bytes": 180829,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-175622.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-175952.png",
+      "bytes": 163156,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-175952.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-180134.png",
+      "bytes": 334841,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-180134.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-180145.png",
+      "bytes": 330809,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-180145.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-180220.png",
+      "bytes": 179058,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-180220.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-180344.png",
+      "bytes": 197133,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-180344.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-180359.png",
+      "bytes": 236886,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-180359.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-180544.png",
+      "bytes": 170317,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-180544.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261107-180558.png",
+      "bytes": 74045,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261107-180558.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Screenshot_20261222-120226.png",
+      "bytes": 115618,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Screenshot_20261222-120226.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "squad-game.png",
+      "bytes": 14252,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/squad-game.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "squirrel-nuts.gif",
+      "bytes": 486385,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/squirrel-nuts.gif",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "The Digital President & The Secret Boss - Slide 1.png",
+      "bytes": 738068,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%201.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "The Digital President & The Secret Boss - Slide 2.png",
+      "bytes": 1091198,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%202.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "The Digital President & The Secret Boss - Slide 3.png",
+      "bytes": 227444,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%203.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "The Digital President & The Secret Boss - Slide 4.png",
+      "bytes": 960570,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%204.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "The Digital President & The Secret Boss - Slide 5.png",
+      "bytes": 135292,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%205.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "The Digital President & The Secret Boss - Slide 6.png",
+      "bytes": 942131,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%206.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "The Digital President & The Secret Boss - Slide 7.png",
+      "bytes": 1104744,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/The%20Digital%20President%20%26%20The%20Secret%20Boss%20-%20Slide%207.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Wallpaper1.jpg",
+      "bytes": 579306,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Wallpaper1.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "🧠-🤖.png",
+      "bytes": 11898,
+      "kind": "image",
+      "role": "inbox",
+      "url": "https://easierbycode.com/%F0%9F%A7%A0-%F0%9F%A4%96.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "j.mp4",
+      "bytes": 5947540,
+      "kind": "video",
+      "role": "inbox",
+      "url": "https://easierbycode.com/j.mp4",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "me-2026-steam.mp4",
+      "bytes": 4745269,
+      "kind": "video",
+      "role": "inbox",
+      "url": "https://easierbycode.com/me-2026-steam.mp4",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "me-2026-youtube.mp4",
+      "bytes": 4043816,
+      "kind": "video",
+      "role": "inbox",
+      "url": "https://easierbycode.com/me-2026-youtube.mp4",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "mixx-music-video.mp4",
+      "bytes": 21775430,
+      "kind": "video",
+      "role": "inbox",
+      "url": "https://easierbycode.com/mixx-music-video.mp4",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "motel6.mp4",
+      "bytes": 18964282,
+      "kind": "video",
+      "role": "inbox",
+      "url": "https://easierbycode.com/motel6.mp4",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "potential-mtv-spritex-remix-360x640-reels-safe.mp4",
+      "bytes": 17004654,
+      "kind": "video",
+      "role": "inbox",
+      "url": "https://easierbycode.com/potential-mtv-spritex-remix-360x640-reels-safe.mp4",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "potential.mp4",
+      "bytes": 17004654,
+      "kind": "video",
+      "role": "inbox",
+      "url": "https://easierbycode.com/potential.mp4",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "Recording 2026-12-11 062523.mp4",
+      "bytes": 9594,
+      "kind": "video",
+      "role": "inbox",
+      "url": "https://easierbycode.com/Recording%202026-12-11%20062523.mp4",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "badge.jpg",
+      "bytes": 17085,
+      "kind": "image",
+      "role": "site",
+      "url": "https://easierbycode.com/badge.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "cm-logo.png",
+      "bytes": 4330,
+      "kind": "image",
+      "role": "site",
+      "url": "https://easierbycode.com/cm-logo.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "cm-logo@297x26.png",
+      "bytes": 48443,
+      "kind": "image",
+      "role": "site",
+      "url": "https://easierbycode.com/cm-logo%40297x26.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "codemonkey-games-logo.png",
+      "bytes": 111989,
+      "kind": "image",
+      "role": "site",
+      "url": "https://easierbycode.com/codemonkey-games-logo.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "favicon-32x32.png",
+      "bytes": 2393,
+      "kind": "image",
+      "role": "site",
+      "url": "https://easierbycode.com/favicon-32x32.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "johnson-gameworx-logo.jpg",
+      "bytes": 639285,
+      "kind": "image",
+      "role": "site",
+      "url": "https://easierbycode.com/johnson-gameworx-logo.jpg",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "logo-dark.png",
+      "bytes": 1258,
+      "kind": "image",
+      "role": "site",
+      "url": "https://easierbycode.com/logo-dark.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "logo.png",
+      "bytes": 1617,
+      "kind": "image",
+      "role": "site",
+      "url": "https://easierbycode.com/logo.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "qrcode.png",
+      "bytes": 67590,
+      "kind": "image",
+      "role": "site",
+      "url": "https://easierbycode.com/qrcode.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "resume-2026.png",
+      "bytes": 371841,
+      "kind": "image",
+      "role": "site",
+      "url": "https://easierbycode.com/resume-2026.png",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "1.mp3",
+      "bytes": 1676901,
+      "kind": "audio",
+      "role": "soundtrack",
+      "url": "https://easierbycode.com/1.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "2.mp3",
+      "bytes": 2310446,
+      "kind": "audio",
+      "role": "soundtrack",
+      "url": "https://easierbycode.com/2.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "4.mp3",
+      "bytes": 4148346,
+      "kind": "audio",
+      "role": "soundtrack",
+      "url": "https://easierbycode.com/4.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "bgm.mp3",
+      "bytes": 4321197,
+      "kind": "audio",
+      "role": "soundtrack",
+      "url": "https://easierbycode.com/bgm.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "boss.mp3",
+      "bytes": 2315740,
+      "kind": "audio",
+      "role": "soundtrack",
+      "url": "https://easierbycode.com/boss.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "diamond-eyes.mp3",
+      "bytes": 8260169,
+      "kind": "audio",
+      "role": "soundtrack",
+      "url": "https://easierbycode.com/diamond-eyes.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    },
+    {
+      "name": "sahara.mp3",
+      "bytes": 9822300,
+      "kind": "audio",
+      "role": "soundtrack",
+      "url": "https://easierbycode.com/sahara.mp3",
+      "where": "easierbycode.com",
+      "note": ""
+    }
+  ],
+  "grok": [
+    {
+      "name": "spritex-remix-babality-1.jpg",
+      "bytes": 608426,
+      "kind": "image",
+      "role": "grok-inbox",
+      "url": "https://easierbycode.com/2028/grok-inbox/spritex-remix-babality-1.jpg",
+      "fallback": "https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/spritex-remix-babality-1.jpg",
+      "where": "easierbycode.com/2028/grok-inbox",
+      "note": "spriteX REMIX, Babality, full MTV layout"
+    },
+    {
+      "name": "spritex-remix-babality-2.jpg",
+      "bytes": 637085,
+      "kind": "image",
+      "role": "grok-inbox",
+      "url": "https://easierbycode.com/2028/grok-inbox/spritex-remix-babality-2.jpg",
+      "fallback": "https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/spritex-remix-babality-2.jpg",
+      "where": "easierbycode.com/2028/grok-inbox",
+      "note": "spriteX REMIX, Babality, four fighters"
+    },
+    {
+      "name": "spritex-remix-babality-3.jpg",
+      "bytes": 810552,
+      "kind": "image",
+      "role": "grok-inbox",
+      "url": "https://easierbycode.com/2028/grok-inbox/spritex-remix-babality-3.jpg",
+      "fallback": "https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/spritex-remix-babality-3.jpg",
+      "where": "easierbycode.com/2028/grok-inbox",
+      "note": "spriteX REMIX, Babality, circuit Mona Lisa"
+    },
+    {
+      "name": "2028-ai-title.jpg",
+      "bytes": 979657,
+      "kind": "image",
+      "role": "grok-inbox",
+      "url": "https://easierbycode.com/2028/grok-inbox/2028-ai-title.jpg",
+      "fallback": "https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/2028-ai-title.jpg",
+      "where": "easierbycode.com/2028/grok-inbox",
+      "note": "2028.Ai title, Florida.Ai takes the White House"
+    },
+    {
+      "name": "evil-invaders-95-saturn.jpg",
+      "bytes": 1095177,
+      "kind": "image",
+      "role": "grok-inbox",
+      "url": "https://easierbycode.com/2028/grok-inbox/evil-invaders-95-saturn.jpg",
+      "fallback": "https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/evil-invaders-95-saturn.jpg",
+      "where": "easierbycode.com/2028/grok-inbox",
+      "note": "Evil Invaders '95 Saturn box"
+    },
+    {
+      "name": "evil-invaders-tg16.jpg",
+      "bytes": 989461,
+      "kind": "image",
+      "role": "grok-inbox",
+      "url": "https://easierbycode.com/2028/grok-inbox/evil-invaders-tg16.jpg",
+      "fallback": "https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/evil-invaders-tg16.jpg",
+      "where": "easierbycode.com/2028/grok-inbox",
+      "note": "Evil Invaders TurboGrafx-16 box"
+    },
+    {
+      "name": "evil-invaders-95-saturn.mp4",
+      "bytes": 5180774,
+      "kind": "video",
+      "role": "grok-inbox",
+      "url": "https://easierbycode.com/2028/grok-inbox/evil-invaders-95-saturn.mp4",
+      "fallback": "https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/evil-invaders-95-saturn.mp4",
+      "where": "easierbycode.com/2028/grok-inbox",
+      "note": "Evil Invaders '95 Saturn box, moving"
+    },
+    {
+      "name": "spritex-remix-babality.mp4",
+      "bytes": 2309772,
+      "kind": "video",
+      "role": "grok-inbox",
+      "url": "https://easierbycode.com/2028/grok-inbox/spritex-remix-babality.mp4",
+      "fallback": "https://raw.githubusercontent.com/shmupX/easierbycode.github.io/grok-inbox/2028/grok-inbox/spritex-remix-babality.mp4",
+      "where": "easierbycode.com/2028/grok-inbox",
+      "note": "spriteX REMIX Babality, moving"
+    }
+  ],
+  "firebaseSprites": [
+    {
+      "name": "RAM",
+      "frames": [
+        "RAM_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/RAM_0.json"
+    },
+    {
+      "name": "anubis",
+      "frames": [
+        "anubis_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/anubis_0.json"
+    },
+    {
+      "name": "bigProjectile",
+      "frames": [
+        "bigProjectile_0",
+        "bigProjectile_1",
+        "bigProjectile_2",
+        "bigProjectile_3"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/bigProjectile_0.json"
+    },
+    {
+      "name": "birdoBullet",
+      "frames": [
+        "birdoBullet_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/birdoBullet_0.json"
+    },
+    {
+      "name": "bulletBillToward",
+      "frames": [
+        "bulletBillToward_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/bulletBillToward_0.json"
+    },
+    {
+      "name": "bunny-pillar",
+      "frames": [
+        "bunny-pillar_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/bunny-pillar_0.json"
+    },
+    {
+      "name": "car-skyline",
+      "frames": [
+        "car-skyline_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/car-skyline_0.json"
+    },
+    {
+      "name": "codeMonkey",
+      "frames": [
+        "codeMonkey_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/codeMonkey_0.json"
+    },
+    {
+      "name": "coinImpact",
+      "frames": [
+        "coinImpact_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/coinImpact_0.json"
+    },
+    {
+      "name": "colorBallImpact",
+      "frames": [
+        "colorBallImpact_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/colorBallImpact_0.json"
+    },
+    {
+      "name": "computer",
+      "frames": [
+        "computer_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/computer_0.json"
+    },
+    {
+      "name": "cyber-liberty-0-pixelart-neural",
+      "frames": [
+        "cyber-liberty-0-pixelart-neural_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/cyber-liberty-0-pixelart-neural_0.json"
+    },
+    {
+      "name": "dancer1",
+      "frames": [
+        "dancer1_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/dancer1_0.json"
+    },
+    {
+      "name": "dancer3",
+      "frames": [
+        "dancer3_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/dancer3_0.json"
+    },
+    {
+      "name": "dancer4",
+      "frames": [
+        "dancer4_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/dancer4_0.json"
+    },
+    {
+      "name": "dancer5",
+      "frames": [
+        "dancer5_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/dancer5_0.json"
+    },
+    {
+      "name": "dancer6",
+      "frames": [
+        "dancer6_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/dancer6_0.json"
+    },
+    {
+      "name": "dancer7",
+      "frames": [
+        "dancer7_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/dancer7_0.json"
+    },
+    {
+      "name": "dancer8",
+      "frames": [
+        "dancer8_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/dancer8_0.json"
+    },
+    {
+      "name": "dancer9",
+      "frames": [
+        "dancer9_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/dancer9_0.json"
+    },
+    {
+      "name": "drone",
+      "frames": [
+        "drone_0",
+        "drone_1",
+        "drone_2",
+        "drone_3",
+        "drone_4",
+        "drone_5"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/drone_0.json"
+    },
+    {
+      "name": "fireball",
+      "frames": [
+        "fireball_0",
+        "fireball_1",
+        "fireball_2",
+        "fireball_3",
+        "fireball_4",
+        "fireball_5",
+        "fireball_6",
+        "fireball_7"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/fireball_0.json"
+    },
+    {
+      "name": "geekBadge",
+      "frames": [
+        "geekBadge_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/geekBadge_0.json"
+    },
+    {
+      "name": "hudBg0",
+      "frames": [
+        "hudBg0_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/hudBg0_0.json"
+    },
+    {
+      "name": "hudBg1",
+      "frames": [
+        "hudBg1_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/hudBg1_0.json"
+    },
+    {
+      "name": "laserSnifitBullet",
+      "frames": [
+        "laserSnifitBullet_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/laserSnifitBullet_0.json"
+    },
+    {
+      "name": "logo",
+      "frames": [
+        "logo"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/logo.json"
+    },
+    {
+      "name": "monkey-face",
+      "frames": [
+        "monkey-face_0",
+        "monkey-face_1"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/monkey-face_0.json"
+    },
+    {
+      "name": "mushroom",
+      "frames": [
+        "mushroom_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/mushroom_0.json"
+    },
+    {
+      "name": "newscast",
+      "frames": [
+        "newscast_0",
+        "newscast_1",
+        "newscast_2",
+        "newscast_3"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/newscast_0.json"
+    },
+    {
+      "name": "pinkBear",
+      "frames": [
+        "pinkBear_0",
+        "pinkBear_1",
+        "pinkBear_2",
+        "pinkBear_3"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/pinkBear_0.json"
+    },
+    {
+      "name": "pinkBubbleImpact",
+      "frames": [
+        "pinkBubbleImpact_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/pinkBubbleImpact_0.json"
+    },
+    {
+      "name": "red_dress_killer",
+      "frames": [
+        "red_dress_killer_0",
+        "red_dress_killer_1",
+        "red_dress_killer_10",
+        "red_dress_killer_11",
+        "red_dress_killer_12",
+        "red_dress_killer_13",
+        "red_dress_killer_14",
+        "red_dress_killer_15",
+        "red_dress_killer_16",
+        "red_dress_killer_17",
+        "red_dress_killer_18",
+        "red_dress_killer_19",
+        "red_dress_killer_2",
+        "red_dress_killer_20",
+        "red_dress_killer_21",
+        "red_dress_killer_22",
+        "red_dress_killer_23",
+        "red_dress_killer_24",
+        "red_dress_killer_25",
+        "red_dress_killer_26",
+        "red_dress_killer_27",
+        "red_dress_killer_28",
+        "red_dress_killer_29",
+        "red_dress_killer_3",
+        "red_dress_killer_30",
+        "red_dress_killer_31",
+        "red_dress_killer_32",
+        "red_dress_killer_33",
+        "red_dress_killer_34",
+        "red_dress_killer_35",
+        "red_dress_killer_36",
+        "red_dress_killer_37",
+        "red_dress_killer_38",
+        "red_dress_killer_39",
+        "red_dress_killer_4",
+        "red_dress_killer_40",
+        "red_dress_killer_41",
+        "red_dress_killer_42",
+        "red_dress_killer_43",
+        "red_dress_killer_44",
+        "red_dress_killer_45",
+        "red_dress_killer_46",
+        "red_dress_killer_5",
+        "red_dress_killer_6",
+        "red_dress_killer_7",
+        "red_dress_killer_8",
+        "red_dress_killer_9"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/red_dress_killer_0.json"
+    },
+    {
+      "name": "space-monkey",
+      "frames": [
+        "space-monkey_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/space-monkey_0.json"
+    },
+    {
+      "name": "sparkler",
+      "frames": [
+        "sparkler_0",
+        "sparkler_1",
+        "sparkler_2",
+        "sparkler_3"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/sparkler_0.json"
+    },
+    {
+      "name": "sparkler0",
+      "frames": [
+        "sparkler0_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/sparkler0_0.json"
+    },
+    {
+      "name": "sparkler1",
+      "frames": [
+        "sparkler1_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/sparkler1_0.json"
+    },
+    {
+      "name": "sparkler2",
+      "frames": [
+        "sparkler2_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/sparkler2_0.json"
+    },
+    {
+      "name": "sparkler3",
+      "frames": [
+        "sparkler3_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/sparkler3_0.json"
+    },
+    {
+      "name": "starsDancing",
+      "frames": [
+        "starsDancing_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/starsDancing_0.json"
+    },
+    {
+      "name": "statueOfLiberty",
+      "frames": [
+        "statueOfLiberty_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/statueOfLiberty_0.json"
+    },
+    {
+      "name": "subTitleEn",
+      "frames": [
+        "subTitleEn"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/subTitleEn.json"
+    },
+    {
+      "name": "techPanel",
+      "frames": [
+        "techPanel_0",
+        "techPanel_1",
+        "techPanel_2"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/techPanel_0.json"
+    },
+    {
+      "name": "titleStartText",
+      "frames": [
+        "titleStartText"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/titleStartText.json"
+    },
+    {
+      "name": "truck",
+      "frames": [
+        "truck_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/truck_0.json"
+    },
+    {
+      "name": "trump-icon",
+      "frames": [
+        "trump-icon_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/trump-icon_0.json"
+    },
+    {
+      "name": "trumpOverCity",
+      "frames": [
+        "trumpOverCity_0"
+      ],
+      "where": "firebase",
+      "url": "https://evil-invaders-default-rtdb.firebaseio.com/sprites/trumpOverCity_0.json"
+    }
+  ]
+}

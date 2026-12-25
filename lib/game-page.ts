@@ -388,6 +388,7 @@ export function standaloneGamePageHtml(
 <script src="/phaser-plugins/extract-mode.js" defer></script>
 <script src="/phaser-plugins/netplay-lobby.js" type="module" defer></script>
 <script src="/phaser-plugins/engine-compare.js" defer></script>
+<script src="/phaser-plugins/mona-lisa-boss.js" defer></script>
 </body>
 </html>
 `;

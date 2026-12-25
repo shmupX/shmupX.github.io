@@ -8,7 +8,11 @@ import {
   sitemapXml,
 } from "../lib/project-links.ts";
 import { NAME_RE, RESERVED_NAMES } from "../lib/short-links.ts";
-import { PATH_ALIASES, STATIC_INDEXES } from "../lib/static-indexes.ts";
+import {
+  dirIndexRedirect,
+  PATH_ALIASES,
+  STATIC_INDEXES,
+} from "../lib/static-indexes.ts";
 
 const get = (url: string, host?: string, method = "GET") =>
   new Request(url, { method, headers: host ? { host } : {} });
@@ -82,12 +86,45 @@ Deno.test("the visitor's query rides along and wins", () => {
 
 Deno.test("an outside link goes there whatever the host", () => {
   const res = projectLinkResponse(
+    get("https://link.codemonkey.games/easierbycode", "link.codemonkey.games"),
+  );
+  assertEquals(res?.headers.get("location"), "https://easierbycode.com/");
+  // The Squirrel Nuts design doc has a codemonkey.games copy of its own.
+  const doc = projectLinkResponse(
     get("https://codemonkey.games/squirrel-nuts-doc", "codemonkey.games"),
   );
   assertEquals(
-    res?.headers.get("location"),
-    "https://easierbycode.com/squirrel_nuts_game_design_doc.txt",
+    doc?.headers.get("location"),
+    "/squirrel-nuts-game-design-doc.txt",
   );
+});
+
+Deno.test("resume-cadmium-2026 redirects to the Cadmium resume PNG", () => {
+  const target = "https://easierbycode.com/resume-cadmium-2026.png";
+  const res = projectLinkResponse(
+    get(
+      "https://link.codemonkey.games/resume-cadmium-2026",
+      "link.codemonkey.games",
+    ),
+  );
+  assertEquals(res?.status, 302);
+  assertEquals(res?.headers.get("location"), target);
+
+  const slash = projectLinkResponse(
+    get(
+      "https://link.codemonkey.games/resume-cadmium-2026/",
+      "link.codemonkey.games",
+    ),
+  );
+  assertEquals(slash?.headers.get("location"), target);
+
+  const mixed = projectLinkResponse(
+    get(
+      "https://link.codemonkey.games/Resume-Cadmium-2026",
+      "link.codemonkey.games",
+    ),
+  );
+  assertEquals(mixed?.headers.get("location"), target);
 });
 
 Deno.test("names are case-blind; anything else is not a project link", () => {
@@ -111,6 +148,40 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("mv.codemonkey.games"));
   assert(txt.includes("codemonkey.games/ga "));
   assert(txt.includes("https://codemonkey.games/sitemap.xml"));
+  assert(txt.includes("link.codemonkey.games/pr.zip "));
+  assert(txt.includes("link.codemonkey.games/squirrel-nuts-game-design-doc.txt "));
+  assert(txt.includes("link.codemonkey.games/shmupx-guide.mp4 "));
+  assert(txt.includes("link.codemonkey.games/daltonius-video "));
+  assert(txt.includes("link.codemonkey.games/daltonius/daltonius-boss-short.mp4 "));
+  assert(txt.includes("link.codemonkey.games/shout-video "));
+  assert(txt.includes("link.codemonkey.games/shout/shout-into-existence-short.mp4 "));
+  assert(txt.includes("https://codemonkey.games/c2/"));
+});
+
+Deno.test("codemonkey.games/c2 and /C2 open the C2 page, query kept", () => {
+  assertEquals(dirIndexRedirect("/c2?text=hi"), "/c2/?text=hi");
+  assertEquals(dirIndexRedirect("/C2?text=hi"), "/c2/?text=hi");
+  assertEquals(dirIndexRedirect("/C2/"), "/c2/");
+  assertEquals(
+    projectLinkResponse(
+      new Request("https://codemonkey.games/c2", {
+        headers: { host: "codemonkey.games" },
+      }),
+    ),
+    null,
+  );
+});
+
+Deno.test("the guide page, its video and the press kit are in the sitemap", () => {
+  const urls = sitemapUrls();
+  assert(urls.includes("https://codemonkey.games/guide/"));
+  assert(urls.includes("https://codemonkey.games/shmupx-guide.mp4"));
+  assert(urls.includes("https://codemonkey.games/pr.zip"));
+  assert(urls.includes("https://codemonkey.games/squirrel-nuts-game-design-doc.txt"));
+  assert(urls.includes("https://codemonkey.games/daltonius/daltonius-boss-battle.mp4"));
+  assert(urls.includes("https://codemonkey.games/daltonius/daltonius-boss-short.mp4"));
+  assert(urls.includes("https://codemonkey.games/shout/shout-into-existence.mp4"));
+  assert(urls.includes("https://codemonkey.games/shout/shout-into-existence-short.mp4"));
 });
 
 Deno.test("sitemap.xml lists each page once, on the canonical site", () => {

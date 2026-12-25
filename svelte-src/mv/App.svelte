@@ -31,8 +31,11 @@
   } from "./store.js";
   import {
     analyse, chunksToClips, newTrigger, parseLRC, partyAt, PICTURE_PRESETS, tempoAt, TRIGGER_KINDS, TRIGGER_LABEL, triggerEvents,
-    triggerImagesAt, triggerPicture,
+    triggerImagesAt, triggerPicture, pictureEvent, ruleHold,
   } from "./triggers.js";
+  import { HIT_LABEL, HIT_TYPES, hitsToClips, stageCues } from "./hits.js";
+  import { LiveEar, captureDeviceAudio, captureInput, listDevices, liveSupport, setOutput, stopStream } from "./live.js";
+  import { cleanCode, hostRoom, joinRoom, stateTime } from "./remote.js";
 
   // Automatic subtitles: Whisper in a worker. BETTER hears sung words more
   // often; FAST downloads about half as much.
@@ -129,11 +132,66 @@
   // an AudioContext after one.
   let analyser = $state.raw(null);
 
+  // ------------------------------------------------------------ live + remote
+  // LIVE: play from what the device hears (live.js). The playhead then runs
+  // on the AudioContext's clock from the moment you go live, and the data on
+  // the lanes (subtitles, events, word triggers) plays against it.
+  const support = liveSupport();
+  let live = $state.raw(null); // { stream, kind: "device"|"input", label, deviceId }
+  let liveParty = $state.raw(null); // the live stream's 16-bar analyser
+  let liveLevel = $state(0);
+  let liveBpm = $state(0);
+  let liveEnd = $state(0); // the live timeline grows ahead of the playhead
+  let liveEvents = $state.raw([]); // live trigger fires, for the stage
+  let liveFollow = $state(true); // the beat grid follows the live tempo
+  let liveHits = $state(true); // kick / snare / hat events from live sound
+  let liveHitCount = $state({ kick: 0, snare: 0, hat: 0 });
+  let devices = $state({ inputs: [], outputs: [] });
+  let inputId = $state("");
+  let outputId = $state("");
+  let urlDraft = $state("");
+  let dataDraft = $state("");
+  // Captions from a YouTube or Shorts link, read by the site's server
+  // (/api/youtube-captions), since a page can't read them from YouTube.
+  let ytDraft = $state("");
+  let yt = $state({ busy: false, note: "", warn: false });
+  let ear = null;
+  let liveFrame = 0;
+  const liveRules = new Map(); // rule id -> { last, over }
+  // A track played straight from an address that won't let pages read it:
+  // a second element, never routed through the AudioContext (that would
+  // silence it).
+  const plainAudio = globalThis.Audio ? new Audio() : null;
+  let plainListening = false;
+  let plain = $state(false);
+  // REMOTE: host a room (remote.js) or, with ?remote=CODE, join one.
+  const remoteCode = cleanCode(new URLSearchParams(location.search).get("remote") || new URLSearchParams(location.search).get("join") || "");
+  const guestMode = !!remoteCode;
+  let room = $state.raw(null); // hosting: { code, link, sendState, sendProject, close }
+  let roomGuests = $state(0);
+  let roomBusy = $state(false);
+  let guest = $state.raw(null); // joined: { clock, send, close }
+  let guestState = $state.raw(null);
+  let guestStatus = $state("");
+  let guestSound = $state(false);
+  let guestFire = "";
+  let stateTimer = 0;
+  let stateBeat = 0;
+
   // ---------------------------------------------------------------- derived
-  const duration = $derived(Math.max(1, audioDuration > 0 ? audioDuration : project.duration || 30));
+  const duration = $derived(Math.max(1,
+    guestMode && guestState?.duration > 0 ? guestState.duration
+    : live ? Math.max(project.duration || 30, liveEnd)
+    : audioDuration > 0 ? audioDuration : project.duration || 30));
   const resolveSrc = (s) => resolved[s] ?? (s?.startsWith?.("idb:") || s?.startsWith?.("sprite:") ? "" : s);
   // Trigger rules worked out into events (and pictures) on every change.
-  const autoEvents = $derived(triggerEvents(project, analysis, duration));
+  // Live, the BPM and LOUD rules fire as the sound comes in (liveEvents);
+  // word rules still place themselves from the subtitles.
+  const autoEvents = $derived(triggerEvents(live || guestMode ? { ...project, triggers: project.triggers.filter((r) => r.kind === "word") } : project, analysis, duration));
+  const stageEvents = $derived(liveEvents.length ? [...autoEvents, ...liveEvents] : autoEvents);
+  // What the ARCADE fighters play: every KICK / SNARE / FLASH (and the rest
+  // of hits.js MOVES) on an EVENTS lane or fired by a trigger.
+  const arcadeCues = $derived(project.arcade?.on ? stageCues(project, autoEvents) : null);
   const production = $derived(toProduction(project, { duration, resolve: resolveSrc, extra: autoEvents }));
   const beatPx = $derived(beatLen(project) * pps);
   const barPx = $derived(barLen(project) * pps);
@@ -152,16 +210,49 @@
   const selLane = $derived(sel ? project.lanes.find((l) => l.id === sel.lane) : null);
   const selClip = $derived(selLane ? selLane.clips.find((c) => c.id === sel.clip) : null);
   // Trigger pictures go under the lanes' pictures: the finish background is a background.
-  const onStage = $derived([...triggerImagesAt(autoEvents, t), ...imagesAt(project, t)]);
+  const onStage = $derived([...triggerImagesAt(stageEvents, t), ...imagesAt(project, t)]);
   const lanePictures = $derived(project.lanes.flatMap((l) => (l.kind === "image" ? l.clips.filter((c) => c.src) : [])));
   const autoFires = $derived(autoEvents.filter((e) => e.type !== "image" && !e.show));
   const autoSpans = $derived(autoEvents.filter((e) => e.type === "image" || e.show));
   const bpmNow = $derived(tempoAt(analysis, t));
   // A BPM OVER rule is past its threshold right now: the visualizer runs hot.
-  const tempoHot = $derived(project.triggers.some((r) => r.on && r.kind === "bpm" && bpmNow > (Number(r.over) || 0)));
+  const tempoHot = $derived(project.triggers.some((r) => r.on && r.kind === "bpm" && (live ? liveBpm : bpmNow) > (Number(r.over) || 0)));
+  // How loud it is right now (0..1): live sound, or the loaded track's curve.
+  const levelNow = $derived.by(() => {
+    if (live) return liveLevel;
+    const lv = analysis?.level;
+    if (!lv?.length) return 0;
+    return lv[Math.max(0, Math.min(lv.length - 1, Math.floor(t * (analysis.rate || 100))))] || 0;
+  });
+  // A remote's fire buttons: the project's LOUD / BPM rules, the drum
+  // names the stage knows, and the event names on its lanes.
+  const guestFires = $derived.by(() => {
+    if (!guestMode) return [];
+    const out = project.triggers.filter((r) => r.on && r.kind !== "word").map((r) => ({ id: r.id, label: String(triggerPicture(r)?.name || r.type || TRIGGER_LABEL[r.kind]).toUpperCase() }));
+    const names = new Set(["flash", "kick", "snare"]);
+    for (const l of project.lanes) if (l.kind === "event") for (const c of l.clips) if (names.size < 9) names.add(eventName(c.type));
+    for (const n of names) out.push({ id: n, label: n.toUpperCase() });
+    return out;
+  });
+  // INSTA subtitles: the line's words light up as they're sung (spread over
+  // the line by length, since a subtitle only knows when the line starts and
+  // ends), and the line pumps with the beat and the loudness.
+  const instaWords = $derived.by(() => {
+    if (project.subStyle !== "insta" || !subtitle) return null;
+    const words = String(subtitle.text || "").split(/\s+/).filter(Boolean);
+    const total = words.reduce((n, w) => n + w.length + 1, 0) || 1;
+    const p = (t - subtitle.start) / Math.max(0.01, subtitle.end - subtitle.start);
+    let acc = 0;
+    return words.map((w, i) => {
+      const a = acc / total;
+      acc += w.length + 1;
+      const b = acc / total;
+      return { i, w, sung: p >= a, now: p >= a && p < b };
+    });
+  });
   const partyWanted = $derived(project.party || project.triggers.some((r) => r.on && r.picture === "party"));
   const demoOn = $derived(demo && (project.id === DEMO_ID || project.id === CLOUD_DEMO_ID));
-  const partyOn = $derived(project.party || partyAt(autoEvents, t));
+  const partyOn = $derived(project.party || partyAt(stageEvents, t));
   const tempoRange = $derived.by(() => {
     const bpms = (analysis?.tempo ?? []).map((p) => p.bpm).filter(Boolean);
     return bpms.length ? [Math.min(...bpms), Math.max(...bpms)] : null;
@@ -195,9 +286,10 @@
     tl = new Timeline(untrack(() => production), { root: stageEl });
     offs.push(
       tl.on("time", (d) => (t = d.time)),
-      tl.on("play", () => (playing = true)),
-      tl.on("pause", () => (playing = false)),
-      tl.on("end", () => (playing = false)),
+      tl.on("play", () => ((playing = true), roomState())),
+      tl.on("pause", () => ((playing = false), roomState())),
+      tl.on("end", () => ((playing = false), roomState())),
+      tl.on("seek", () => roomState()),
       tl.on("beat", (d) => {
         if (metronome && tl.playing) click(d.beatInBar === 0);
       }),
@@ -241,7 +333,8 @@
     const id = currentProjectId();
     const stored = id ? loadProject(id) : null;
     let opening;
-    if (["midas", "track-12", "track12"].includes(params.get("demo"))) opening = openMidasDemo();
+    if (guestMode) opening = joinAsGuest(remoteCode);
+    else if (["midas", "track-12", "track12"].includes(params.get("demo"))) opening = openMidasDemo();
     else if (String(params.get("demo")).toLowerCase() === "c2") opening = openC2Demo();
     else if (["2002", "cloud", "wordcloud"].includes(params.get("demo"))) opening = openCloudDemo();
     else if (params.has("demo")) opening = openDemo();
@@ -251,6 +344,14 @@
     // waiting in the share inbox. They go on once the project is open.
     if (params.has("shared")) {
       Promise.race([opening, new Promise((r) => setTimeout(r, 3000))]).catch(() => {}).then(takeShared);
+    }
+    // ?track=ADDRESS plays a track from anywhere; ?data=ADDRESS (as many as
+    // you like) adds subtitles (.srt .vtt .lrc), timings or triggers (.json).
+    if (!guestMode && (params.has("track") || params.has("data"))) {
+      Promise.resolve(opening).catch(() => {}).then(async () => {
+        if (params.get("track")) await loadAudioURL(params.get("track"));
+        for (const d of params.getAll("data")) await loadDataURL(d);
+      });
     }
 
     // The autosave waits half a second; leaving the page doesn't.
@@ -267,6 +368,9 @@
   });
 
   onDestroy(() => {
+    stopLive({ reload: false });
+    room?.close();
+    guest?.close();
     worker?.terminate();
     clearInterval(autoTick);
     offs.forEach((off) => off?.());
@@ -325,6 +429,7 @@
     }
     tl?.seek(0);
     t = 0;
+    if (guestMode) return;
     const loading = loadStoredAudio();
     saveNow();
     return loading;
@@ -346,6 +451,7 @@
   function saveNow() {
     clearTimeout(saveTimer);
     saveTimer = 0;
+    if (guestMode) return; // a remote screen shows the host's project, it doesn't keep it
     const err = saveProject($state.snapshot(project));
     saveState = err ? "NOT SAVED" : "SAVED";
     if (err) say(err + ". Export a JSON copy to keep this.");
@@ -544,8 +650,25 @@
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = "";
     if (!file) return;
-    const text = await file.text();
+    await importText(file.name, await file.text());
+  }
+
+  /** Subtitles, lyrics, timings or triggers from a file or an address. */
+  async function importText(name, text, { merge = false } = {}) {
+    const file = { name };
     try {
+      let json = null;
+      if (/\.json$/i.test(name) || /^\s*[[{]/.test(text)) {
+        try {
+          json = JSON.parse(text);
+        } catch (err) {
+          if (/\.json$/i.test(name)) throw err; // else it's lyrics ([00:12.00] …)
+        }
+      }
+      if (json && (merge || (!json.lanes && !json.mv?.lanes)) && mergeData(json)) {
+        menu = "";
+        return;
+      }
       if (/\.lrc$/i.test(file.name) || /^\s*\[\d+:\d+/.test(text)) {
         const clips = parseLRC(text, duration);
         if (!clips.length) throw new Error("No timed lyrics found in that file.");
@@ -563,8 +686,9 @@
         commit();
         say(`Added ${cues.length} subtitles to ${lane.name}.`);
       } else {
-        const p = fromJSON(JSON.parse(text));
+        const p = fromJSON(json ?? JSON.parse(text));
         p.id = uid("p");
+        stopLive({ reload: false });
         resetAudio();
         setProject(p, { fresh: true });
         say(`Opened ${p.title}. Load its track again if it had one.`);
@@ -625,6 +749,7 @@
     // A demo's track is read in place from where it lives, never copied in.
     if (!blob && project.audio.url) blob = await fetch(project.audio.url).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
     if (blob) await useAudio(blob).catch((err) => (audioState = String(err?.message ?? err)));
+    else if (project.audio.url) await usePlainAudio(project.audio.url).catch((err) => (audioState = String(err?.message ?? err)));
     else audioState = `Load ${project.audio.name} again`;
   }
 
@@ -661,6 +786,12 @@
   function resetAudio(clearProject = true) {
     tl?.pause();
     if (tl) tl._media = null;
+    if (plain && plainAudio) {
+      plainAudio.pause();
+      plainAudio.removeAttribute("src");
+      plainAudio.load();
+    }
+    plain = false;
     if (audio?.src) {
       URL.revokeObjectURL(audio.src);
       audio.removeAttribute("src");
@@ -680,6 +811,516 @@
     resetAudio();
     commit();
   }
+
+  /**
+   * Data for the project you have open, without replacing it: triggers,
+   * timings (events with a time and a name), subtitles as cues. Returns
+   * false when the JSON is none of these (then it opens as a project).
+   */
+  function mergeData(json) {
+    const list = Array.isArray(json) ? json : null;
+    const triggers = Array.isArray(json?.triggers) ? json.triggers : null;
+    const events = list ?? (Array.isArray(json?.events) ? json.events : Array.isArray(json?.timings) ? json.timings : null);
+    const cues = Array.isArray(json?.cues) ? json.cues : null;
+    if (!triggers && !events && !cues) return false;
+    const done = [];
+    if (triggers) {
+      let n = 0;
+      for (const r of triggers) {
+        if (!r || !TRIGGER_KINDS.includes(r.kind)) continue;
+        project.triggers.push({ ...newTrigger(r.kind), ...r, id: uid("r") });
+        n++;
+      }
+      if (n) done.push(`${n} trigger${n === 1 ? "" : "s"}`);
+    }
+    if (cues?.length) {
+      const lane = newLane("subtitle", "DATA");
+      lane.clips = cues
+        .filter((c) => Number.isFinite(Number(c.start)))
+        .map((c) => ({ id: uid(), start: round(c.start), len: round(Math.max(0.1, (Number(c.end) || Number(c.start) + 2) - c.start)), text: String(c.text ?? ""), who: String(c.who ?? "") }));
+      project.lanes.unshift(lane);
+      done.push(`${lane.clips.length} subtitles`);
+    }
+    if (events?.length) {
+      const evLane = newLane("event", "TIMINGS");
+      const picLane = newLane("image", "TIMED PICTURES");
+      for (const e of events) {
+        const at = Number(e.at ?? e.time ?? e.start ?? e.t);
+        if (!Number.isFinite(at)) continue;
+        const { at: _a, time: _t, start: _s, t: _tt, type, name, for: hold, len, id: _id, lane: _l, ...rest } = e;
+        const kind = String(type || name || "hit");
+        if (kind === "image" && rest.src) {
+          picLane.clips.push({ ...newClip("image", round(at), round(hold || len || barLen(project))), ...rest, id: uid() });
+        } else {
+          evLane.clips.push({ id: uid(), start: round(at), len: round(hold || len || 0), type: eventName(kind) || "hit", data: Object.keys(rest).length ? JSON.stringify(rest) : "" });
+        }
+      }
+      if (evLane.clips.length) project.lanes.push(evLane);
+      if (picLane.clips.length) project.lanes.push(picLane);
+      if (evLane.clips.length) done.push(`${evLane.clips.length} timings`);
+      if (picLane.clips.length) done.push(`${picLane.clips.length} pictures`);
+    }
+    if (!done.length) return false;
+    // Room for the data when there's no track setting the length.
+    const ends = project.lanes.flatMap((l) => l.clips.map((c) => (Number(c.start) || 0) + (Number(c.len) || 0)));
+    if (!audioDuration && ends.length) project.duration = Math.max(project.duration || 30, Math.ceil(Math.max(...ends) + 2));
+    commit();
+    say(`Added ${done.join(", ")}.`);
+    return true;
+  }
+
+  const YT_LINK = /^(?:https?:\/\/)?(?:[\w-]+\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\//i;
+
+  /** A YouTube or Shorts video's captions, onto a YOUTUBE lane. */
+  async function loadYouTube(raw) {
+    const link = String(raw || "").trim();
+    if (!link) return;
+    yt = { busy: true, note: "Asking YouTube for the captions…", warn: false };
+    try {
+      const res = await fetch("/api/youtube-captions?url=" + encodeURIComponent(link));
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.vtt) throw new Error(body.error || `The server answered ${res.status}.`);
+      const cues = parseVTT(body.vtt);
+      if (!cues.length) throw new Error("That video's captions came back empty.");
+      const lane = newLane("subtitle", "YOUTUBE");
+      lane.clips = cues.map((c) => ({ id: uid(), start: round(c.start), len: round(c.end - c.start), text: c.text, who: "" }));
+      project.lanes.unshift(lane);
+      const ends = cues[cues.length - 1].end;
+      if (!audioDuration) project.duration = Math.max(project.duration || 30, Math.ceil(ends + 2));
+      commit();
+      const kind = body.auto ? "automatic captions" : "captions";
+      const note = `Added ${cues.length} lines of ${kind} (${String(body.label || body.lang).replace(/\s*\(auto-generated\)/i, "")}) from “${body.title || body.id}” on a YOUTUBE lane.`;
+      yt = { busy: false, note, warn: false };
+      ytDraft = "";
+      say(note);
+    } catch (err) {
+      const msg = /fetch|network/i.test(String(err)) ? "Couldn't reach the server. Check the connection and try again." : String(err?.message ?? err);
+      yt = { busy: false, note: msg, warn: true };
+      say(msg);
+    }
+  }
+
+  async function pasteYouTube() {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) return (yt = { busy: false, note: "The clipboard is empty.", warn: true });
+      ytDraft = text;
+      if (YT_LINK.test(text)) loadYouTube(text);
+      else yt = { busy: false, note: "That isn't a YouTube link. Copy the video's Share link and try again.", warn: true };
+    } catch {
+      yt = { busy: false, note: "This browser didn't let the page read the clipboard. Long-press the box and paste instead.", warn: true };
+    }
+  }
+
+  async function loadDataURL(raw) {
+    if (YT_LINK.test(String(raw || "").trim())) return loadYouTube(raw);
+    const u = fullURL(raw);
+    if (!u) return say("That isn't an address.");
+    try {
+      const res = await fetch(u);
+      if (!res.ok) throw new Error(`That address answered ${res.status}.`);
+      await importText(decodeURIComponent(new URL(u).pathname.split("/").pop() || "data"), await res.text(), { merge: true });
+    } catch (err) {
+      say(/fetch/i.test(String(err)) ? "That site doesn't let other pages read its files." : String(err?.message ?? err));
+    }
+  }
+
+  function fullURL(raw) {
+    try {
+      const u = new URL(String(raw || "").trim(), location.href);
+      return /^https?:$/.test(u.protocol) ? u.href : "";
+    } catch {
+      return "";
+    }
+  }
+
+  /** A track from an address: read in, or played straight from it if the site won't share. */
+  async function loadAudioURL(raw) {
+    const u = fullURL(raw);
+    if (!u) return say("That isn't an address.");
+    stopLive({ reload: false });
+    const name = decodeURIComponent(new URL(u).pathname.split("/").pop() || "track");
+    audioState = "loading";
+    try {
+      const res = await fetch(u);
+      if (!res.ok) throw new Error(`That address answered ${res.status}.`);
+      const blob = await res.blob();
+      deleteMedia("audio:" + project.id).catch(() => {});
+      resetAudio(false);
+      project.audio = { name, url: u, duration: 0 };
+      await useAudio(blob);
+      project.audio.duration = round(audioDuration);
+      commit();
+      menu = "";
+      say(`Playing ${name} from its address.`);
+    } catch (err) {
+      if (!/fetch|network|cors/i.test(String(err))) {
+        audioState = String(err?.message ?? err);
+        return;
+      }
+      deleteMedia("audio:" + project.id).catch(() => {});
+      resetAudio(false);
+      project.audio = { name, url: u, duration: 0, plain: true };
+      try {
+        await usePlainAudio(u);
+        project.audio.duration = round(audioDuration);
+        commit();
+        menu = "";
+        say("That site doesn't let pages read its sound, so it plays without a waveform, AUDIO PARTY or loud and tempo triggers.");
+      } catch (e2) {
+        audioState = String(e2?.message ?? e2);
+      }
+    }
+  }
+
+  async function usePlainAudio(u) {
+    if (!plainAudio) return;
+    plainAudio.src = u;
+    await new Promise((resolve, reject) => {
+      plainAudio.onloadedmetadata = resolve;
+      plainAudio.onerror = () => reject(new Error("That address didn't play."));
+    });
+    audioDuration = plainAudio.duration || 0;
+    if (!plainListening) {
+      tl.attachMedia(plainAudio);
+      plainListening = true;
+    } else tl._media = plainAudio;
+    plain = true;
+    audioState = "";
+  }
+
+  // ------------------------------------------------------------------ live
+  async function refreshDevices() {
+    devices = await listDevices();
+  }
+
+  async function goLive(kind) {
+    let got;
+    try {
+      const ctx = audioCtx(); // on this tap, so the browser lets it run
+      got = kind === "device" ? await captureDeviceAudio() : await captureInput(inputId);
+      stopLive({ reload: false });
+      resetAudio(false); // the file stays on the project, it just stops playing
+      tl.pause();
+      tl.setClock(() => ctx.currentTime);
+      live = got;
+      liveEnd = Math.max(project.duration || 30, 60);
+      liveHitCount = { kick: 0, snare: 0, hat: 0 };
+      ear = new LiveEar(ctx, got.stream, { onHit: liveHit, onTempo: liveTempoFound });
+      liveParty = ear.party;
+      liveRules.clear();
+      got.stream.getAudioTracks()[0]?.addEventListener("ended", () => {
+        if (live === got) {
+          stopLive();
+          say("The shared sound stopped.");
+        }
+      });
+      tl.seek(0);
+      tl.play();
+      cancelAnimationFrame(liveFrame);
+      liveFrame = requestAnimationFrame(liveLoop);
+      if (kind === "input") refreshDevices();
+      say(`LIVE from ${got.label}.`);
+      roomState();
+    } catch (err) {
+      stopStream(got?.stream);
+      const msg = String(err?.message ?? err);
+      if (err?.name === "NotAllowedError") say(kind === "device" ? "Sharing was cancelled." : "The browser wasn't allowed to use that input.");
+      else say(msg);
+    }
+  }
+
+  function stopLive({ reload = true } = {}) {
+    if (!live && !ear) return;
+    cancelAnimationFrame(liveFrame);
+    ear?.close();
+    ear = null;
+    stopStream(live?.stream);
+    live = null;
+    liveParty = null;
+    liveLevel = 0;
+    liveBpm = 0;
+    liveEvents = [];
+    liveEnd = 0;
+    tl?.pause();
+    tl?.setClock(() => (globalThis.performance?.now() ?? Date.now()) / 1000);
+    tl?.seek(0);
+    if (reload && !guestMode && project.audio) loadStoredAudio();
+    roomState();
+  }
+
+  function liveLoop() {
+    if (!live && !(guestMode && ear)) return;
+    const time = tl.time;
+    ear?.tick(time);
+    liveLevel = ear?.level ?? 0;
+    if (live) {
+      if (time > liveEnd - 20) liveEnd = Math.ceil(time + 60);
+      runLiveRules(time);
+    }
+    liveFrame = requestAnimationFrame(liveLoop);
+  }
+
+  function liveHit(type, v) {
+    if (!liveHits || !live) return;
+    liveHitCount[type]++;
+    try {
+      tl.emit(type, { v, hit: true });
+    } catch { /* a reserved name */ }
+  }
+
+  function liveTempoFound({ bpm, offset }) {
+    liveBpm = bpm;
+    if (!liveFollow || !live) return;
+    const beat = 60 / bpm;
+    project.bpm = bpm;
+    project.offset = round(((offset % beat) + beat) % beat);
+  }
+
+  /** BPM OVER and LOUD OVER rules, on the live sound. */
+  function runLiveRules(time) {
+    for (const r of project.triggers) {
+      if (!r.on || (r.kind !== "loud" && r.kind !== "bpm")) continue;
+      const st = liveRules.get(r.id) ?? { last: -Infinity, over: false };
+      const over = Number(r.over) || 0;
+      const now = r.kind === "loud" ? liveLevel * 100 >= over : liveBpm > 0 && liveBpm > over;
+      const rearm = r.kind === "loud" ? liveLevel * 100 < over * 0.85 : !now;
+      const gap = r.kind === "loud" ? Math.max(0.05, Number(r.gap) || 1) : 0;
+      if (now && !st.over && time - st.last >= gap) {
+        st.last = time;
+        st.over = true;
+        fireLive(r, time);
+      } else if (st.over && rearm) st.over = false;
+      // A BPM rule's picture holds while the tempo stays over.
+      if (r.kind === "bpm" && now) {
+        const shown = liveEvents.find((e) => e.trigger === r.id && e.live && time < e.at + e.for);
+        if (shown && shown.at + shown.for - time < 0.5) liveEvents = liveEvents.map((e) => (e === shown ? { ...e, for: round(time - e.at + 1) } : e));
+      }
+      liveRules.set(r.id, st);
+    }
+  }
+
+  function fireLive(r, time, { quiet = false } = {}) {
+    const type = eventName(String(r.type || r.kind).trim() || r.kind);
+    try {
+      tl.emit(type, { trigger: r.id, live: true, level: round(liveLevel), bpm: liveBpm });
+    } catch { /* reserved */ }
+    pushLog(type, `live ${r.kind === "loud" ? `${Math.round(liveLevel * 100)}%` : `${Math.round(liveBpm)} BPM`}`, time);
+    const id = uid("t");
+    toasts = [...toasts.slice(-3), { id, type }];
+    flash++;
+    setTimeout(() => (toasts = toasts.filter((x) => x.id !== id)), 900);
+    const shown = pictureEvent(r, round(time), r.kind === "bpm" ? 1.5 : ruleHold(project, r.id), `${r.id}@live${time}`);
+    const keep = liveEvents.filter((e) => time < e.at + e.for);
+    liveEvents = shown ? [...keep.slice(-20), { ...shown, live: true }] : keep;
+    if (!quiet && room) room.sendFire({ rule: r.id, n: id });
+  }
+
+  async function pickOutput(id) {
+    try {
+      outputId = await setOutput(plain ? plainAudio : audio, actx, id);
+      if (plainAudio?.setSinkId && !plain) await plainAudio.setSinkId(outputId).catch(() => {});
+      const name = devices.outputs.find((d) => d.id === outputId)?.label;
+      say(name ? `Playing to ${name}.` : "Playing to the default output.");
+    } catch (err) {
+      say(err?.name === "NotAllowedError" ? "The browser wasn't allowed to change the output." : String(err?.message ?? err));
+    }
+  }
+
+  // ---------------------------------------------------------------- remote
+  /** What the room's guests need to follow: sent on play, pause, seek and every few seconds. */
+  function roomState() {
+    if (!room || stateTimer) return;
+    stateTimer = setTimeout(() => {
+      stateTimer = 0;
+      if (!room || !tl) return;
+      room.sendState({
+        playing: tl.playing,
+        time: round(tl.time),
+        duration: round(duration),
+        live: live ? live.kind : null,
+        source: live ? { kind: live.kind, name: live.label } : project.audio ? { kind: project.audio.url ? "url" : "file", name: project.audio.name, url: project.audio.url || "" } : null,
+      });
+    }, 120);
+  }
+
+  async function startRoom() {
+    if (room || roomBusy) return;
+    roomBusy = true;
+    try {
+      room = await hostRoom({ onCommand: roomCommand, onGuests: (n) => (roomGuests = n) });
+      room.sendProject($state.snapshot(project));
+      roomState();
+      clearInterval(stateBeat);
+      stateBeat = setInterval(() => tl?.playing && roomState(), 5000);
+      say(`Room ${room.code} is open.`);
+    } catch (err) {
+      say(String(err?.message ?? err));
+    } finally {
+      roomBusy = false;
+    }
+  }
+
+  function closeRoom() {
+    clearInterval(stateBeat);
+    room?.close();
+    room = null;
+    roomGuests = 0;
+  }
+
+  function roomCommand(cmd) {
+    if (!tl) return;
+    if (cmd.type === "play" && !tl.playing) toggle();
+    else if (cmd.type === "pause" && tl.playing) toggle();
+    else if (cmd.type === "seek" && Number.isFinite(cmd.time)) seekTo(cmd.time);
+    else if (cmd.type === "nudge" && Number.isFinite(cmd.by)) seekTo(tl.time + cmd.by);
+    else if (cmd.type === "fire" && cmd.name) {
+      const r = project.triggers.find((x) => x.id === cmd.name);
+      if (r) fireLive(r, tl.time);
+      else {
+        const type = eventName(String(cmd.name)) || "hit";
+        try {
+          tl.emit(type, { remote: true });
+        } catch { /* reserved */ }
+        pushLog(type, "from a remote", tl.time);
+        const id = uid("t");
+        toasts = [...toasts.slice(-3), { id, type }];
+        flash++;
+        setTimeout(() => (toasts = toasts.filter((x) => x.id !== id)), 900);
+        room?.sendFire({ name: type, n: id });
+      }
+    }
+  }
+
+  function shareRoom() {
+    if (!room) return;
+    const data = { title: "MV Creator remote", text: `Join room ${room.code}`, url: room.link };
+    if (navigator.share) navigator.share(data).catch(() => {});
+    else navigator.clipboard?.writeText(room.link).then(() => say("Link copied."));
+  }
+
+  // A remote screen: follows the host's playhead on the server's clock.
+  async function joinAsGuest(code) {
+    guestStatus = "JOINING…";
+    try {
+      guest = await joinRoom(code, { onHost: hostChanged, onStatus: (s) => (guestStatus = s === "ok" ? "" : s === "refused" ? "ROOM CLOSED" : "RECONNECTING…") });
+      tl.setClock(() => guest.clock.now() / 1000);
+      setInterval(guestSync, 1000);
+    } catch (err) {
+      guestStatus = "COULDN'T JOIN";
+      say(String(err?.message ?? err));
+    }
+  }
+
+  function hostChanged(host) {
+    if (host.project) {
+      const json = JSON.stringify(host.project);
+      if (json !== lastSnap) {
+        const p = normalize({ ...host.project, id: "remote-" + remoteCode });
+        const was = tl?.time ?? 0;
+        project = p;
+        lastSnap = json;
+        if (tl) tl.seek(was);
+      }
+    }
+    const f = host.fire;
+    if (f?.n && f.n !== guestFire) {
+      const first = guestFire === "";
+      guestFire = f.n;
+      if (!first) guestFired(f);
+    } else if (!f && guestFire === "") guestFire = "-";
+    if (host.state) {
+      guestState = host.state;
+      if (host.state.closed) guestStatus = "ROOM CLOSED";
+    } else if (!host.project) guestStatus = "NO ROOM " + remoteCode;
+    guestSync();
+  }
+
+  function guestFired(f) {
+    const r = f.rule && project.triggers.find((x) => x.id === f.rule);
+    if (r) fireLive(r, tl.time, { quiet: true });
+    else if (f.name) {
+      try {
+        tl.emit(f.name, { remote: true });
+      } catch { /* reserved */ }
+      flash++;
+    }
+  }
+
+  function guestSync() {
+    if (!guest || !guestState || !tl) return;
+    const want = stateTime(guestState, guest.clock.now());
+    if (guestState.playing) {
+      if (!tl.playing) {
+        tl.seek(want);
+        tl.play();
+      } else if (Math.abs(tl.time - want) > 0.2) tl.seek(want);
+    } else {
+      if (tl.playing) tl.pause();
+      if (Math.abs(tl.time - want) > 0.05) tl.seek(want);
+    }
+    // SOUND HERE: the same track, kept in step (not the clock: the host is).
+    if (guestSound && plainAudio?.src) {
+      if (guestState.playing) {
+        if (plainAudio.paused) plainAudio.play().catch(() => {});
+        if (Math.abs(plainAudio.currentTime - tl.time) > 0.25) plainAudio.currentTime = tl.time;
+      } else if (!plainAudio.paused) plainAudio.pause();
+    }
+  }
+
+  async function guestSoundToggle() {
+    if (guestSound) {
+      guestSound = false;
+      plainAudio?.pause();
+      return;
+    }
+    const src = guestState?.source;
+    if (!src?.url) return say(src?.kind === "device" || src?.kind === "input" ? "The host is playing live sound; it stays on the host." : "The host's track is a file on their device, so it can't play here.");
+    if (plainAudio.src !== src.url) plainAudio.src = src.url;
+    plainAudio.currentTime = tl.time;
+    try {
+      if (guestState.playing) await plainAudio.play();
+      guestSound = true;
+      guestSync();
+    } catch {
+      say("The browser wouldn't play it. Tap again.");
+    }
+  }
+
+  async function guestHear() {
+    if (ear) {
+      cancelAnimationFrame(liveFrame);
+      ear.close();
+      stopStream(ear.stream);
+      ear = null;
+      liveParty = null;
+      liveLevel = 0;
+      return;
+    }
+    try {
+      const ctx = audioCtx();
+      const got = await captureInput(inputId);
+      ear = new LiveEar(ctx, got.stream, {});
+      ear.stream = got.stream;
+      liveParty = ear.party;
+      liveFrame = requestAnimationFrame(liveLoop);
+      say("Listening to the room for the visualizer.");
+    } catch (err) {
+      say(err?.name === "NotAllowedError" ? "The browser wasn't allowed to use the mic." : String(err?.message ?? err));
+    }
+  }
+
+  function guestSend(cmd) {
+    guest?.send(cmd).catch((err) => say(String(err?.message ?? err)));
+  }
+
+  // Guests see every edit (pictures kept only in this browser stay here).
+  $effect(() => {
+    const r = room;
+    const snap = JSON.stringify(project);
+    if (!r) return;
+    untrack(() => r.sendProject(JSON.parse(snap)));
+  });
 
   function computePeaks(buf) {
     const n = Math.max(200, Math.min(6000, Math.ceil(buf.duration * 40)));
@@ -704,7 +1345,7 @@
   }
 
   function ensureAnalyser() {
-    if (analyser || !audio?.src) return;
+    if (analyser || !audio?.src || plain) return;
     try {
       const ctx = audioCtx();
       const a = ctx.createAnalyser();
@@ -842,6 +1483,36 @@
   }
 
   const firesOf = (r) => autoFires.filter((e) => e.trigger === r.id);
+
+  // SYNC HITS: the drums the track was heard to play (hits.js), written onto
+  // an EVENTS lane named HITS as markers you can move, mute or delete. Each
+  // fires em:kick / em:snare / em:hat / em:flash, and the ARCADE fighters
+  // stomp, punch, light up and flash on them.
+  let hitKinds = $state({ kick: true, snare: true, hat: false, flash: true });
+
+  function syncHits({ quiet = false } = {}) {
+    const hits = analysis?.hits;
+    if (!hits) return quiet || say("Load a track first, then this listens for its drums.");
+    const kinds = HIT_TYPES.filter((k) => hitKinds[k]);
+    if (!kinds.length) return quiet || say("Pick at least one of KICK, SNARE, HATS or FLASH.");
+    let lane = project.lanes.find((l) => l.kind === "event" && l.name === "HITS");
+    if (!lane) project.lanes.push((lane = newLane("event", "HITS")));
+    lane.clips = hitsToClips(hits, kinds, () => uid());
+    const grid = analysis.grid;
+    if (grid?.bpm) {
+      project.bpm = Math.round(grid.bpm * 10) / 10;
+      project.offset = round(grid.offset);
+    }
+    commit();
+    if (!quiet) say(`HITS lane: ${kinds.map((k) => `${hits[k].length} ${HIT_LABEL[k]}`).join(", ")}. BPM ${project.bpm}.`);
+  }
+
+  // The C2 demo fills its HITS lane once the track has been heard.
+  $effect(() => {
+    if (!analysis?.hits || project.id !== C2_ID) return;
+    if (untrack(() => project.lanes.some((l) => l.kind === "event" && l.name === "HITS"))) return;
+    untrack(() => syncHits({ quiet: true }));
+  });
 
   function useDetectedTempo() {
     if (!analysis?.bpm) return say("Load a track first, then this sets the BPM from it.");
@@ -1329,7 +2000,7 @@ tl.play();
 <\/script>`;
 </script>
 
-<div class="mv">
+<div class="mv" class:guest={guestMode}>
   <header class="bar">
     <div class="brand"><span class="logo">MV</span><span class="long">CREATOR</span></div>
     <input class="title" aria-label="Project name" bind:value={project.title} onchange={commit} maxlength="60" />
@@ -1340,6 +2011,7 @@ tl.play();
       <button onclick={exportJSON} title="Download the project as JSON">EXPORT</button>
       <button onclick={undo} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
       <button onclick={redo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+      <button onclick={() => (menu = menu === "live" ? "" : "live")} class:on={menu === "live" || live || room} class:rec={live} title="Live sound, a track from an address, data, and remote screens">{live ? "● LIVE" : "LIVE"}</button>
       <button onclick={() => (menu = menu === "listen" ? "" : "listen")} class:on={menu === "listen"} title="Use the events in your own page">&lt;/&gt;</button>
       <button onclick={cycleTheme} title="Theme">{THEME_NAME[theme]}</button>
     </nav>
@@ -1429,6 +2101,14 @@ tl.play();
         <progress max={auto.total} value={auto.loaded}></progress>
       {/if}
 
+      <div class="sect">FROM YOUTUBE</div>
+      <form class="row wrap" onsubmit={(e) => (e.preventDefault(), loadYouTube(ytDraft))}>
+        <input class="grow" type="url" inputmode="url" placeholder="Paste a YouTube or Shorts link" bind:value={ytDraft} aria-label="YouTube link" disabled={yt.busy} />
+        <button type="button" onclick={pasteYouTube} disabled={yt.busy}>PASTE</button>
+        <button type="submit" class="hot" disabled={yt.busy || !ytDraft.trim()}>{yt.busy ? "GETTING…" : "GET CAPTIONS"}</button>
+      </form>
+      <p class="dim small" class:warn={yt.warn}>{yt.note || "Copies the video's own captions (or YouTube's automatic ones) onto a YOUTUBE lane. Times follow the video, so load the same song as the track."}</p>
+
       <div class="panel-head">TRIGGERS</div>
       <p class="dim">
         Each rule fires an event by itself: <code>mv.on("name", …)</code> or <code>em:name</code>. It can also show a picture.
@@ -1486,10 +2166,29 @@ tl.play();
         <button class:on={project.party} onclick={() => setParty(true)}>ALWAYS</button>
       </div>
 
+      <div class="panel-head">HITS</div>
+      <p class="dim">
+        Listens for the track's drums: KICK in the lows, SNARE in the mids, HATS in the highs and FLASH on the biggest hits.
+        SYNC writes them to an EVENTS lane named HITS (markers you can drag, mute or delete) and sets the BPM from them.
+        Each fires <code>em:kick</code>, <code>em:snare</code>, <code>em:hat</code> or <code>em:flash</code>; on the ARCADE stage
+        snares are punches, kicks are stomps, hats light the spots and flashes are specials. A TRIGGERS word rule that FIRES
+        <code>snare</code>, <code>kick</code> or <code>flash</code> drives the fighters the same way.
+        {#if analysis?.hits}Heard {HIT_TYPES.map((k) => `${analysis.hits[k].length} ${HIT_LABEL[k]}`).join(", ")}.{/if}
+      </p>
+      <div class="row wrap">
+        {#each HIT_TYPES as k (k)}
+          <button class:on={hitKinds[k]} onclick={() => (hitKinds[k] = !hitKinds[k])}>{HIT_LABEL[k]}</button>
+        {/each}
+        <button class="hot" onclick={() => syncHits()} disabled={!analysis?.hits}>SYNC HITS ▸ EVENTS</button>
+        {#if !analysis}<span class="dim">{project.audio ? "Listening…" : "Load a track first."}</span>{/if}
+      </div>
+
       <div class="panel-head">ARCADE</div>
       <p class="dim">
-        An early-90s arcade street fight that moves to the track: two brawlers trade hits on its loudest beats, the crowd jumps on the beat,
-        ROUND banners land on bar lines and the bars up top follow the loudness. 9:16 gets the tall stage. Watch it in <a href="?demo=c2">the C2 demo</a>.
+        An early-90s arcade street fight that moves to the track: two brawlers trade punches on its snares, stomp on its kicks and land
+        specials on its biggest hits, each fist all the way out on the hit. The crowd jumps on the kicks, ROUND banners land on bar lines
+        and the bars up top follow the loudness. With a HITS lane (or KICK / SNARE / FLASH events of your own) it plays those instead,
+        so moving a marker moves the punch. 9:16 gets the tall stage. Watch it in <a href="?demo=c2">the C2 demo</a>.
       </p>
       <div class="row wrap">
         <button class:on={!project.arcade?.on} onclick={() => { project.arcade = { ...(project.arcade || {}), on: false }; commit(); }}>OFF</button>
@@ -1522,6 +2221,98 @@ tl.play();
     </section>
   {/if}
 
+  {#if menu === "live" && !guestMode}
+    <section class="panel live-panel">
+      <div class="panel-head">LIVE · REMOTE · DATA <button class="x" onclick={() => (menu = "")} aria-label="Close">✕</button></div>
+
+      <div class="sect">SOUND FROM</div>
+      <div class="row wrap">
+        <label class="btn" title="An audio file on this device">♪ FILE<input type="file" accept="audio/*" onchange={(e) => (stopLive({ reload: false }), loadAudioFile(e))} hidden /></label>
+        <form class="row grow" onsubmit={(e) => (e.preventDefault(), loadAudioURL(urlDraft))}>
+          <input class="grow" type="url" placeholder="https://… .mp3" bind:value={urlDraft} aria-label="Track address" />
+          <button type="submit" disabled={!urlDraft.trim()}>PLAY ADDRESS</button>
+        </form>
+      </div>
+      <div class="row wrap">
+        <button class="hot" onclick={() => goLive("device")} disabled={!support.display} title="Share a tab, window or screen with its sound">● DEVICE AUDIO</button>
+        <select bind:value={inputId} onfocus={refreshDevices} aria-label="Audio input">
+          <option value="">{support.phone ? "Microphone" : "Default input"}</option>
+          {#each devices.inputs.filter((d) => d.id !== "default") as d (d.id)}<option value={d.id}>{d.loopback ? "⟲ " : ""}{d.label}</option>{/each}
+        </select>
+        <button class="hot" onclick={() => goLive("input")} disabled={!support.input}>● GO LIVE FROM INPUT</button>
+        {#if live}<button onclick={() => stopLive()}>■ STOP LIVE</button>{/if}
+      </div>
+      <p class="dim small">
+        {#if support.display}
+          DEVICE AUDIO: pick a tab and turn on "Share tab audio" (Chrome or Edge). Sharing the entire screen shares the whole computer's sound on Windows and ChromeOS.
+        {:else if support.phone}
+          Phones don't let a page hear other apps, so DEVICE AUDIO isn't here. GO LIVE FROM INPUT uses the mic: hold it near the speaker, or open this on a computer.
+        {:else}
+          This browser doesn't share its sound with pages{support.firefox ? " (Firefox shares no audio)" : support.safari ? " (Safari doesn't)" : ""}. Use Chrome or Edge, or an input.
+        {/if}
+        A loopback input (⟲: Stereo Mix, BlackHole, a mixer's USB) is the computer's own output, from any app.
+      </p>
+      {#if live}
+        <div class="live-now">
+          <span class="rec-dot"></span><b>LIVE</b> <span class="dim">{live.label}</span>
+          <span class="meter"><i style:width="{Math.round(liveLevel * 100)}%"></i></span>
+          <span>{liveBpm ? `${Math.round(liveBpm)} BPM` : "BPM…"}</span>
+          <span class="dim">K {liveHitCount.kick} · S {liveHitCount.snare} · H {liveHitCount.hat}</span>
+        </div>
+        <div class="row wrap">
+          <label class="check"><input type="checkbox" bind:checked={liveFollow} /> GRID FOLLOWS THE TEMPO</label>
+          <label class="check"><input type="checkbox" bind:checked={liveHits} /> KICK / SNARE / HAT EVENTS</label>
+        </div>
+        <p class="dim small">The playhead started when you went live; scrub it to line the subtitles up with what you hear. LOUD OVER and BPM OVER triggers fire on the live sound. ARCADE needs a loaded track.</p>
+      {/if}
+
+      {#if support.sink}
+        <div class="sect">PLAY TO</div>
+        <div class="row wrap">
+          <select value={outputId} onfocus={refreshDevices} onchange={(e) => pickOutput(e.currentTarget.value)} aria-label="Audio output">
+            <option value="">Default output</option>
+            {#each devices.outputs.filter((d) => d.id !== "default") as d (d.id)}<option value={d.id}>{d.label}</option>{/each}
+            {#if support.pickSink}<option value="pick">Choose…</option>{/if}
+          </select>
+          <span class="dim small">Where the track and the click play. Output names show after the page has used an input once.</span>
+        </div>
+      {/if}
+
+      <div class="sect">DATA</div>
+      <div class="row wrap">
+        <label class="btn">♦ FILE: SRT / VTT / LRC / JSON<input type="file" accept=".json,.vtt,.srt,.lrc,application/json,text/vtt" onchange={importFile} hidden /></label>
+        <form class="row grow" onsubmit={(e) => (e.preventDefault(), loadDataURL(dataDraft))}>
+          <input class="grow" type="url" placeholder="https://… .srt or a YouTube link" bind:value={dataDraft} aria-label="Data address" />
+          <button type="submit" disabled={!dataDraft.trim()}>ADD FROM ADDRESS</button>
+        </form>
+      </div>
+      <div class="row wrap">
+        <span class="dim small">SUBTITLES</span>
+        <button class:on={project.subStyle !== "insta"} onclick={() => ((project.subStyle = "plain"), commit())}>PLAIN</button>
+        <button class:on={project.subStyle === "insta"} onclick={() => ((project.subStyle = "insta"), commit())}>INSTA</button>
+        <span class="dim small">INSTA lights each word as it's sung and pumps with the beat and the loudness.</span>
+      </div>
+      <p class="dim small">JSON can be a project, or just <code>{"{"}"triggers": […]{"}"}</code>, <code>{"{"}"cues": […]{"}"}</code> or timings <code>[{"{"}"at": 12.5, "type": "drop"{"}"}]</code>; those add to this project. In the address bar: <code>?track=ADDRESS&amp;data=ADDRESS</code>.</p>
+
+      <div class="sect">REMOTE</div>
+      {#if room}
+        <div class="room">
+          <span class="code">{room.code}</span>
+          <a href={room.link} target="_blank" rel="noopener">{room.link.replace(/^https?:\/\//, "")}</a>
+          <button onclick={shareRoom}>SHARE</button>
+          <button onclick={closeRoom}>CLOSE ROOM</button>
+          <span class="dim small">{roomGuests ? `${roomGuests} remote${roomGuests === 1 ? "" : "s"} have pressed something` : "Open the link on a phone or another screen."}</span>
+        </div>
+        <p class="dim small">Remotes show the stage in step and can play, pause, skip and fire. Sound stays here, except a track played from an address, which a remote can play too. Pictures kept only in this browser don't go to remotes.</p>
+      {:else}
+        <div class="row wrap">
+          <button onclick={startRoom} disabled={roomBusy}>{roomBusy ? "OPENING…" : "OPEN A ROOM"}</button>
+          <span class="dim small">Phones and other screens join with a code to follow and drive this player.</span>
+        </div>
+      {/if}
+    </section>
+  {/if}
+
   <main class="top">
     <section class="stage-wrap">
       <div
@@ -1534,8 +2325,8 @@ tl.play();
       >
         {#if project.kinetic}<Kinetic {t} {project} {analysis} {duration} hot={tempoHot} />{/if}
         {#if project.cloud?.on}<WordCloud {t} {project} {analysis} {duration} />{/if}
-        <Party analyser={rendering ? renderAnalyser : analyser} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on && !project.arcade?.on} active={partyOn} hot={tempoHot} bpm={analysis && partyOn ? bpmNow : 0} {playing} />
-        {#if project.arcade?.on}<Arcade {t} {project} {analysis} />{/if}
+        <Party analyser={rendering ? renderAnalyser : (liveParty ?? analyser)} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on && !project.arcade?.on} active={partyOn} hot={tempoHot} bpm={partyOn ? (live ? liveBpm : analysis ? bpmNow : 0) : 0} {playing} />
+        {#if project.arcade?.on}<Arcade {t} {project} {analysis} cues={arcadeCues} />{/if}
         {#each onStage as c (c.id)}
           {@const url = resolveSrc(c.src)}
           {#if url && c.crop}
@@ -1603,7 +2394,15 @@ tl.play();
             <span>Your browser wants one tap before it plays sound.</span>
           </button>
         {/if}
-        {#if subtitle && !project.kinetic}
+        {#if live || (guestMode && guestState?.live)}<div class="live-badge"><span class="rec-dot"></span>LIVE</div>{/if}
+        {#if subtitle && !project.kinetic && instaWords}
+          {#key subtitle.id}
+            <div class="sub insta" style:--lv={levelNow.toFixed(3)} style:--bp={playing ? (1 - beatPhase).toFixed(3) : 0}>
+              {#if subtitle.who}<b>{subtitle.who}</b>{/if}
+              <span class="line">{#each instaWords as w (w.i)}<span class="w" class:sung={w.sung} class:now={w.now}>{w.w}</span>{" "}{/each}</span>
+            </div>
+          {/key}
+        {:else if subtitle && !project.kinetic}
           <div class="sub">
             {#if subtitle.who}<b>{subtitle.who}</b>{/if}
             <span>{subtitle.text}</span>
@@ -1687,6 +2486,26 @@ tl.play();
         </div>
       {/if}
     </section>
+  {/if}
+
+  {#if guestMode}
+    <div class="remote-bar">
+      <div class="remote-head">
+        <span class="code">REMOTE {remoteCode}</span>
+        <span class="dim">{guestStatus || (guestState?.live ? `LIVE · ${guestState.source?.name ?? ""}` : guestState?.source?.name ?? "")}</span>
+        <span class="clock">{fmtTime(t)}</span>
+      </div>
+      <div class="row wrap">
+        <button class="icon" onclick={() => guestSend({ type: "nudge", by: -10 })} aria-label="Back 10 seconds">−10</button>
+        <button class="icon play" onclick={() => guestSend({ type: guestState?.playing ? "pause" : "play" })} aria-label={guestState?.playing ? "Pause" : "Play"}>{guestState?.playing ? "❚❚" : "▶"}</button>
+        <button class="icon" onclick={() => guestSend({ type: "nudge", by: 10 })} aria-label="Forward 10 seconds">+10</button>
+        <button class:on={guestSound} onclick={guestSoundToggle} disabled={!guestState?.source?.url}>♪ SOUND HERE</button>
+        <button class:on={!!liveParty} onclick={guestHear} disabled={!support.input} title="The mic drives the visualizer and the INSTA subtitles">🎤 HEAR THE ROOM</button>
+      </div>
+      <div class="row wrap fires">
+        {#each guestFires as f (f.id)}<button class="hot" onclick={() => guestSend({ type: "fire", name: f.id })}>{f.label}</button>{/each}
+      </div>
+    </div>
   {/if}
 
   <div class="transport">
@@ -2125,6 +2944,38 @@ tl.play();
     .audio-body, .audio-row .lane-head { height: 28px; min-height: 28px; }
   }
 
+
+  /* ---- LIVE panel, INSTA subtitles, remote screens */
+  .live-panel .sect { font-family: var(--font-display); font-size: var(--t-micro-fixed); letter-spacing: .14em; color: var(--select); margin-top: 4px; }
+  .live-panel form.row { display: flex; gap: 6px; align-items: center; }
+  .live-panel .grow { flex: 1 1 12em; min-width: 0; }
+  .live-panel .small, .remote-bar .small { font-size: 11px; }
+  .live-panel code { font-size: 10px; }
+  .live-panel .check { display: inline-flex; gap: 4px; align-items: center; font-size: 11px; }
+  .live-now { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 12px; }
+  .meter { display: inline-block; width: 90px; height: 8px; border: 1px solid var(--line); position: relative; }
+  .meter i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+  .rec-dot { display: inline-block; width: .65em; height: .65em; border-radius: 50%; background: #ff3b3b; animation: rec 1s steps(2) infinite; }
+  @keyframes rec { 50% { opacity: .25; } }
+  button.rec { color: #ff5a5a; }
+  .room { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .room .code, .remote-head .code { font-family: var(--font-display); letter-spacing: .3em; font-size: 20px; color: var(--accent); }
+  .room a { color: var(--ink); word-break: break-all; font-size: 12px; }
+  .live-badge { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); font-family: var(--font-display); font-size: max(8px, 3.4cqh); letter-spacing: .16em; color: #fff; background: rgba(200, 0, 0, .75); padding: 1px 6px; display: flex; gap: 4px; align-items: center; pointer-events: none; }
+  .sub.insta { bottom: 10%; transform: scale(calc(1 + var(--lv, 0) * .14 + var(--bp, 0) * .05)); transform-origin: 50% 100%; animation: insta-in .18s ease-out; }
+  .sub.insta .line { background: none; padding: 0; font-family: var(--font-display); font-size: 1.25em; letter-spacing: .02em; text-transform: uppercase; line-height: 1.15; }
+  .sub.insta .w { display: inline-block; background: none; padding: 0; color: rgba(255, 255, 255, .42); transition: color .08s, transform .12s; }
+  .sub.insta .w.sung { color: #fff; }
+  .sub.insta .w.now { color: var(--accent); transform: translateY(calc(var(--lv, 0) * -.18em)) scale(1.12); }
+  @keyframes insta-in { from { opacity: 0; transform: translateY(12%) scale(.9); } }
+  .remote-bar { order: 3; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line); background: var(--surface); }
+  .remote-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+  .remote-head .clock { margin-left: auto; font-family: var(--font-display); }
+  .remote-bar .icon { min-width: 48px; min-height: 44px; }
+  .remote-bar .fires button { min-height: 44px; flex: 1 1 6em; }
+  /* A remote screen is the stage and its buttons. */
+  .mv.guest .menu, .mv.guest .title, .mv.guest .saved, .mv.guest .transport, .mv.guest .timeline, .mv.guest .inspector { display: none; }
+  .mv.guest { --stage-h: 62vh; }
   /* Narrow screens: one column, in the order a phone wants it — the stage,
      the transport, the lanes, then the clip being edited. */
   @media (max-width: 760px) {

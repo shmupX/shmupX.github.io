@@ -1,0 +1,7 @@
+HERO	: sniff. The scruffy dog with the pine cones
+
+BOSS	: SQUIRREL_NUTS
+--- Furious Squirrel Boss look ---
+red eyes
+little teeth bared
+tail puffed up to twice its size

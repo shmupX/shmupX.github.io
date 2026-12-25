@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level Editor · PЯΣ$†ϪεИT Σv†Ɫ Wiki</title>
+<meta name="description" content="PЯΣ$†ϪεИT Σv†Ɫ wiki — Level Editor">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="./assets/fonts/orbitron-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="preload" href="./assets/fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<script src="./app.js" defer></script>
+</head>
+<body data-page="level-editor">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Open wiki navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+  <a class="brand" href="./index.html"><span class="brand-title">PЯΣ$†ϪεИT Σv†Ɫ</span> <span class="brand-sub">WIKI</span></a>
+  <div class="searchbox" role="search">
+    <input type="search" id="searchInput" placeholder="Search the wiki…" aria-label="Search the wiki" autocomplete="off" spellcheck="false">
+    <div class="results" id="searchResults" hidden></div>
+  </div>
+  <nav class="toplinks" aria-label="External links">
+    <a class="btn play" href="https://foo.codemonkey.games" target="_blank" rel="noopener">▶ Play foo</a>
+    <a class="btn" href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a>
+  </nav>
+</header>
+<div class="backdrop" id="backdrop" hidden></div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Wiki navigation">
+    <div class="side-head">
+      <div class="side-title">PЯΣ$†ϪεИT Σv†Ɫ</div>
+      <div class="side-sub">shmupX · CodeMonkey.Games</div>
+      <div class="side-links"><a href="https://foo.codemonkey.games" target="_blank" rel="noopener">▶ Play the live game (foo)</a><a href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a></div>
+    </div>
+    <nav><div class="navgroup"><div class="navlabel">Home</div><ul>
+<li><a href="./index.html">Overview</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Story &amp; Lore</div><ul>
+<li><a href="./intro.html">Intro</a></li>
+<li><a href="./intro-old.html">Intro (old)</a></li>
+<li><a href="./stage-intro.html">Stage Intro</a></li>
+<li><a href="./story-assets.html">Story Assets</a></li>
+<li><a href="./intro-unsorted.html">Unsorted (Intro notes)</a></li>
+<li><a href="./story-promo.html">Story promo text</a></li>
+<li><a href="./cabinet-promo.html">Promo: Meet the Cabinet</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Gameplay &amp; Design</div><ul>
+<li><a href="./notes-older.html">Notes (older): concept, cast &amp; bosses</a></li>
+<li><a href="./notes-old.html">Notes (old): design notes</a></li>
+<li><a href="./player.html">Player: shooting</a></li>
+<li><a href="./enemy-loader.html">Enemy Loader</a></li>
+<li><a href="./enemy-overrides.html">Enemy Overrides</a></li>
+<li><a href="./store-2028.html">2028 by easierbycode (store page &amp; controls)</a></li>
+<li><a href="./timeline.html">Timeline: 7-week plan</a></li>
+<li><a href="./todo.html">TO-DO</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Art &amp; Assets</div><ul>
+<li><a href="./assets.html">Assets</a></li>
+<li><a href="./assets-enemies.html">Assets::Enemies</a></li>
+<li><a href="./gold-pyramid-digital-eye.html">gold pyramid digital eye</a></li>
+<li><a href="./custom-level-assets.html">custom level assets</a></li>
+<li><a href="./atlas-repack.html">Atlas Repack / Game Update</a></li>
+<li><a href="./title-ui.html">title_ui</a></li>
+<li><a href="./inspiration.html">Inspiration</a></li>
+<li><a href="./screenshots.html">Screenshots</a></li>
+<li><a href="./grok-inbox.html">Grok inbox</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Tech &amp; Builds</div><ul>
+<li><a href="./custom-web-builds.html">Custom Web Builds</a></li>
+<li><a href="./platform-builds.html">Platform builds</a></li>
+<li><a href="./level-editor.html" class="active" aria-current="page">Level Editor</a></li>
+<li><a href="./deno.html">Deno</a></li>
+<li><a href="./gold-text-filter.html">Gold Text Filter test 1</a></li>
+<li><a href="./sound-test.html">add Sound Test</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">More from the Notion page</div><ul>
+<li><a href="./evil-invaders-phaser4.html">Evil Invaders Phaser4</a></li>
+<li><a href="./level-share.html">level share</a></li>
+<li><a href="./foo-links.html">foo links</a></li>
+<li><a href="./contest.html">[$-2026-contest]</a></li>
+<li><a href="./rando-boss.html">[rando] Smart plug iot boss</a></li>
+<li><a href="./akuma-vs-boss-poop.html">Bonus Stage: Akuma vs Boss Poop</a></li>
+</ul></div></nav>
+  </aside>
+  <main id="main" class="content">
+    <div class="crumbs"><a href="./index.html">Wiki</a> › <span>Tech &amp; Builds</span> › <span>Level Editor</span></div>
+    <article class="article">
+      <h1 class="page-title">Level Editor</h1>
+      
+      <div class="body">
+<h3 id="level-edit-test">level edit t<strong>est:</strong><a class="anchor" href="#level-edit-test" aria-label="Link to this section">#</a></h3>
+<ol>
+<li><strong>Load the extension</strong>: <code>chrome://extensions/</code> -&gt; Enable Developer Mode -&gt; Load Unpacked -&gt; select <code>~/CODE/sprite-picker/</code></li>
+<li><strong>Start level editor</strong>: <code>cd ~/CODE/2019-es7 &amp;&amp; npx serve --no-clipboard .</code> then open <code><a href="http://localhost:3000/level-editor.html" target="_blank" rel="noopener">http://localhost:3000/level-editor.html</a></code></li>
+<li><strong>Browse sprites</strong>: Navigate to <code>spriters-resource.com</code>, click the green <strong>+</strong> button (bottom-right) to enter pick mode</li>
+<li><strong>Detect</strong>: Click any sprite sheet image -- red bounding boxes appear around detected sprites</li>
+<li><strong>Select</strong>: Click sprites to toggle selection (green = selected)</li>
+<li><strong>Send</strong>: Choose atlas + mode in the panel, click &quot;Send to Level Editor&quot; -- the Atlas Manager opens with your sprites</li>
+</ol>
+      </div>
+    </article>
+    <nav class="prevnext" aria-label="Previous and next page"><a class="pn prev" href="./platform-builds.html"><span>← Previous</span><strong>Platform builds</strong></a><a class="pn next" href="./deno.html"><span>Next →</span><strong>Deno</strong></a></nav>
+    <footer class="foot"><a href="https://mammoth-sea-787.notion.site/33404b9d4ca9803dbef3dcacf54a6e73" target="_blank" rel="noopener">Source: Notion</a> · <a href="https://foo.codemonkey.games" target="_blank" rel="noopener">foo.codemonkey.games</a> · <a href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a></footer>
+  </main>
+</div>
+</body>
+</html>

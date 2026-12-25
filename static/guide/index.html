@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>shmupX · The Guide</title>
+    <meta name="description" content="shmupX in 28 seconds: play, make, draw, compose, share and export a shoot-'em-up at codemonkey.games.">
+    <meta property="og:title" content="shmupX · The Guide">
+    <meta property="og:description" content="Play · Make · Share. shmupX in 28 seconds.">
+    <meta property="og:image" content="https://codemonkey.games/guide/poster.jpg">
+    <meta property="og:video" content="https://codemonkey.games/shmupx-guide.mp4">
+    <meta property="og:video:type" content="video/mp4">
+    <meta property="og:video:width" content="1080">
+    <meta property="og:video:height" content="1920">
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/icon-32.png">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+    <link rel="preload" href="/guide/poster.jpg" as="image">
+    <style>
+      html, body { margin: 0; background: #000; color: #d8f5c0; overflow-x: hidden; }
+      :root {
+        --bass: 0; --mid: 0; --treble: 0; --energy: 0; --beat: 0;
+        --eq0: 0.08; --eq1: 0.08; --eq2: 0.08; --eq3: 0.08;
+        --eq4: 0.08; --eq5: 0.08; --eq6: 0.08; --eq7: 0.08;
+      }
+      main {
+        display: flex; flex-direction: column; align-items: center; gap: 16px;
+        padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));
+        font-family: var(--font-display, "Arial Black", sans-serif);
+      }
+      .spot {
+        position: relative;
+        width: min(100%, calc(100svh * 9 / 16));
+        aspect-ratio: 9 / 16;
+        background: #000 url("/guide/poster.jpg") center / cover;
+        touch-action: pan-y;
+        user-select: none;
+        box-shadow:
+          0 0 calc(10px + var(--bass) * 28px) rgba(160, 255, 60, calc(0.12 + var(--energy) * 0.45)),
+          0 0 calc(4px + var(--beat) * 18px) rgba(232, 255, 58, calc(var(--beat) * 0.55));
+      }
+      video { display: block; width: 100%; height: 100%; object-fit: cover; cursor: pointer; touch-action: pan-y; }
+      button {
+        font-family: inherit; cursor: pointer; border: 2px solid #e8ff3a;
+        background: rgba(0, 0, 0, 0.72); color: #e8ff3a;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .sound {
+        position: absolute; left: 50%; bottom: 15%; z-index: 3;
+        transform: translateX(-50%);
+        padding: 12px 20px; font-size: 15px; letter-spacing: 0.06em;
+        border-radius: 999px; white-space: nowrap;
+        box-shadow: 0 0 calc(18px + var(--energy) * 22px) rgba(160, 255, 60, calc(0.5 + var(--beat) * 0.4));
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      .sound.on {
+        animation: none; opacity: calc(0.7 + var(--energy) * 0.3);
+        border-color: #888; color: #ccc;
+        box-shadow: 0 0 calc(8px + var(--bass) * 20px) rgba(160, 255, 60, calc(0.15 + var(--beat) * 0.55));
+      }
+      @keyframes pulse { 50% { transform: translateX(-50%) scale(1.06); } }
+      /* Hit targets sit on the video's own ◀ / dots / ▶ (1080×1920 recording). */
+      .pager {
+        position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+        height: 8.6%;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 3.6%;
+        pointer-events: none;
+      }
+      .pager button {
+        pointer-events: auto;
+        border-color: transparent; background: transparent; color: transparent;
+        box-shadow: none;
+      }
+      .pager button:focus-visible {
+        outline: 2px solid #e8ff3a; outline-offset: 2px; color: #e8ff3a;
+        background: rgba(0, 0, 0, 0.35);
+      }
+      .pager .arrow {
+        width: 11.2%; height: 78%;
+        border-radius: 12px;
+        filter: drop-shadow(0 0 calc(var(--beat) * 10px) rgba(232, 255, 58, 0.8));
+      }
+      .dots {
+        display: flex; align-items: center; justify-content: center;
+        width: 28%; height: 78%;
+      }
+      .pip {
+        flex: 1 1 0; height: 100%; padding: 0; border-radius: 50%;
+        min-width: 0;
+      }
+      .pip[aria-current="page"] { outline: none; }
+      .eq {
+        position: absolute; left: 50%; bottom: 9.4%; z-index: 2;
+        transform: translateX(-50%);
+        display: flex; align-items: flex-end; gap: 3px;
+        height: 18px; pointer-events: none;
+        opacity: 0;
+      }
+      .spot.live .eq { opacity: calc(0.35 + var(--energy) * 0.65); }
+      .eq i {
+        display: block; width: 4px; border-radius: 1px;
+        background: #e8ff3a;
+        box-shadow: 0 0 6px rgba(232, 255, 58, 0.6);
+        height: 100%;
+        transform-origin: bottom center;
+      }
+      .eq i:nth-child(1) { transform: scaleY(var(--eq0)); }
+      .eq i:nth-child(2) { transform: scaleY(var(--eq1)); }
+      .eq i:nth-child(3) { transform: scaleY(var(--eq2)); }
+      .eq i:nth-child(4) { transform: scaleY(var(--eq3)); }
+      .eq i:nth-child(5) { transform: scaleY(var(--eq4)); }
+      .eq i:nth-child(6) { transform: scaleY(var(--eq5)); }
+      .eq i:nth-child(7) { transform: scaleY(var(--eq6)); }
+      .eq i:nth-child(8) { transform: scaleY(var(--eq7)); }
+      nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 0 12px; }
+      nav a {
+        font-size: 14px; letter-spacing: 0.04em; text-decoration: none; font-weight: 900;
+        padding: 12px 18px; border-radius: 8px; border: 1px solid #6fae3a;
+        color: #d8f5c0; background: #0b1a06;
+        box-shadow: 0 0 calc(var(--mid) * 16px) rgba(111, 174, 58, calc(var(--energy) * 0.7));
+        transform: translateY(calc(var(--beat) * -2px));
+      }
+      nav a.go {
+        color: #000; background: #e8ff3a; border-color: #e8ff3a;
+        box-shadow: 0 0 calc(6px + var(--bass) * 18px) rgba(232, 255, 58, calc(0.25 + var(--beat) * 0.55));
+      }
+      footer {
+        font-size: 11px; letter-spacing: 0.2em;
+        opacity: calc(0.5 + var(--treble) * 0.4);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spot, .sound, nav a, .eq { box-shadow: none; }
+        .sound { animation: none; transform: translateX(-50%); }
+        .sound.on { opacity: 0.55; }
+        nav a { transform: none; }
+        .eq { opacity: 0.35; }
+        .eq i { transform: scaleY(0.35) !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The shmupX guide: the /start flipbook's eight pages as a 28 s
+         vertical video (1080x1920) with the BGM from easierbycode.com/5.mp3. It plays muted
+         on its own, as phones require; a tap turns the sound on. The video is
+         /shmupx-guide.mp4, served with byte ranges by main.ts (iOS Safari
+         won't play a video from a server that answers ranges whole).
+         ◀ ▶, the eight dots, swipe and the arrow keys jump to each slide.
+         Once sound is on, Web Audio drives --bass/--mid/--treble/--beat so
+         the OSD breathes with the BGM.
+         link.codemonkey.games/guide and guide.codemonkey.games open this
+         page; the flipbook itself stays at /start (and /welcome). -->
+    <main>
+      <section class="spot" id="spot">
+        <video id="v" src="/shmupx-guide.mp4" poster="/guide/poster.jpg"
+          autoplay muted loop playsinline preload="auto"></video>
+        <nav class="pager" aria-label="Guide slides">
+          <button type="button" class="arrow" id="prev" aria-label="Previous slide">◀</button>
+          <div class="dots" id="dots"></div>
+          <button type="button" class="arrow" id="next" aria-label="Next slide">▶</button>
+        </nav>
+        <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <button id="sound" class="sound" aria-label="Turn sound on">▶ TAP TO PLAY</button>
+      </section>
+      <nav>
+        <a class="go" href="https://foo.codemonkey.games">▶ PLAY</a>
+        <a class="go" href="/editor/">✎ MAKE</a>
+        <a href="#" id="replay" aria-label="Play from the start">↺ REPLAY</a>
+        <a href="/start/">📖 FLIP THROUGH IT</a>
+        <a href="/shmupx-guide.mp4" download>⬇ VIDEO</a>
+        <a href="/pr.zip">📦 PRESS KIT</a>
+      </nav>
+      <footer>A CODEMONKEY.GAMES PRODUCTION</footer>
+    </main>
+    <script>
+      const video = document.getElementById("v");
+      const sound = document.getElementById("sound");
+      const spot = document.getElementById("spot");
+      const dotsEl = document.getElementById("dots");
+      const root = document.documentElement;
+      // Fully-visible start of each of the eight slides in the 28 s recording.
+      // Slide 1 opens at 0; later slides land after the flipbook's ~0.5 s turn
+      // (3.5 s holds). Slide 8 stays up through the fade that ends the loop.
+      const SLIDE_AT = [0, 4.1, 7.6, 11.1, 14.6, 18.1, 21.6, 25.1];
+      const PAGES = SLIDE_AT.length;
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let playing = false;
+      let actx = null, analyser = null, gain = null, freq = null;
+      let reactRaf = 0, bassAvg = 0, beatHold = 0, prevBass = 0;
+
+      for (let i = 0; i < PAGES; i++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "pip";
+        b.dataset.slide = String(i);
+        b.setAttribute("aria-label", "Slide " + (i + 1));
+        dotsEl.appendChild(b);
+      }
+      const pips = [...dotsEl.querySelectorAll(".pip")];
+
+      function slideAt(t) {
+        let i = 0;
+        while (i + 1 < PAGES && t >= SLIDE_AT[i + 1]) i++;
+        return i;
+      }
+      function markSlide() {
+        const i = slideAt(video.currentTime || 0);
+        pips.forEach((p, n) => {
+          if (n === i) p.setAttribute("aria-current", "page");
+          else p.removeAttribute("aria-current");
+        });
+      }
+      function go(to) {
+        const i = ((to % PAGES) + PAGES) % PAGES;
+        video.currentTime = SLIDE_AT[i];
+        video.play().catch(() => {});
+        markSlide();
+      }
+      const next = () => go(slideAt(video.currentTime || 0) + 1);
+      const prev = () => go(slideAt(video.currentTime || 0) - 1);
+
+      function label() {
+        sound.textContent = !playing ? "▶ TAP TO PLAY"
+          : video.muted ? "🔇 TAP FOR SOUND" : "🔊 SOUND ON";
+        sound.classList.toggle("on", playing && !video.muted);
+        sound.setAttribute("aria-label", video.muted ? "Turn sound on" : "Mute");
+        spot.classList.toggle("live", playing && !video.muted);
+      }
+
+      function setGain(v) {
+        if (gain) gain.gain.value = v;
+      }
+      function zeroReactive() {
+        for (const k of ["--bass", "--mid", "--treble", "--energy", "--beat"]) {
+          root.style.setProperty(k, "0");
+        }
+        for (let i = 0; i < 8; i++) root.style.setProperty("--eq" + i, "0.08");
+      }
+      function band(data, lo, hi) {
+        let s = 0, n = 0;
+        for (let i = lo; i < hi && i < data.length; i++) { s += data[i]; n++; }
+        return n ? s / n / 255 : 0;
+      }
+      function tickReactive() {
+        reactRaf = requestAnimationFrame(tickReactive);
+        if (!analyser || video.muted || video.paused) {
+          zeroReactive();
+          return;
+        }
+        analyser.getByteFrequencyData(freq);
+        const bass = band(freq, 0, 4);
+        const mid = band(freq, 4, 12);
+        const treble = band(freq, 12, freq.length);
+        bassAvg = bassAvg * 0.82 + bass * 0.18;
+        const onset = bass - prevBass;
+        prevBass = bass;
+        // Analyser smoothing flattens kicks, so a small bass rise still counts.
+        if (onset > 0.018 && bass > 0.12 && bass >= bassAvg * 0.98) beatHold = 1;
+        else beatHold *= 0.8;
+        const energy = Math.min(1, Math.max(bass, mid * 0.86, treble * 0.68));
+        if (still) {
+          root.style.setProperty("--bass", "0");
+          root.style.setProperty("--mid", "0");
+          root.style.setProperty("--treble", "0");
+          root.style.setProperty("--energy", energy.toFixed(3));
+          root.style.setProperty("--beat", "0");
+        } else {
+          root.style.setProperty("--bass", bass.toFixed(3));
+          root.style.setProperty("--mid", mid.toFixed(3));
+          root.style.setProperty("--treble", treble.toFixed(3));
+          root.style.setProperty("--energy", energy.toFixed(3));
+          root.style.setProperty("--beat", beatHold.toFixed(3));
+        }
+        const step = Math.max(1, Math.floor(freq.length / 8));
+        for (let i = 0; i < 8; i++) {
+          const v = Math.max(0.08, band(freq, i * step, (i + 1) * step));
+          root.style.setProperty("--eq" + i, v.toFixed(3));
+        }
+      }
+      function startReactive() {
+        if (!reactRaf) tickReactive();
+      }
+
+      // Created only on the unmute gesture. source → analyser → gain →
+      // destination keeps iOS/Chrome playing; a GainNode is the mute, because
+      // video.muted alone does not silence a captured MediaElementSource.
+      async function ensureGraph() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        try {
+          if (!actx) actx = new AC();
+          if (actx.state === "suspended") await actx.resume();
+          if (!analyser) {
+            analyser = actx.createAnalyser();
+            analyser.fftSize = 64;
+            analyser.smoothingTimeConstant = 0.55;
+            freq = new Uint8Array(analyser.frequencyBinCount);
+            gain = actx.createGain();
+            const source = actx.createMediaElementSource(video);
+            source.connect(analyser);
+            analyser.connect(gain);
+            gain.connect(actx.destination);
+            startReactive();
+          }
+          return actx.state === "running";
+        } catch {
+          analyser = null;
+          return false;
+        }
+      }
+
+      async function tap() {
+        if (video.paused || !playing) {
+          video.muted = false;
+          const graphed = await ensureGraph();
+          setGain(1);
+          try {
+            await video.play();
+          } catch {
+            video.muted = true;
+            setGain(0);
+            await video.play().catch(() => {});
+          }
+        } else {
+          video.muted = !video.muted;
+          if (!video.muted) {
+            await ensureGraph();
+            setGain(1);
+          } else {
+            setGain(0);
+            zeroReactive();
+          }
+        }
+        label();
+      }
+
+      video.addEventListener("play", () => { playing = true; label(); });
+      video.addEventListener("pause", () => { playing = false; label(); });
+      video.addEventListener("timeupdate", markSlide);
+      video.addEventListener("seeked", markSlide);
+
+      document.getElementById("prev").addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation(); prev();
+      });
+      document.getElementById("next").addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation(); next();
+      });
+      pips.forEach((p) => p.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        go(Number(p.dataset.slide));
+      }));
+      sound.addEventListener("click", (e) => { e.stopPropagation(); tap(); });
+
+      // Swipe / tap on the picture. A swipe never becomes a sound toggle;
+      // a mostly-vertical drag is left to the page scroller (touch-action: pan-y).
+      let gesture = null;
+      spot.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".pager, .sound")) { gesture = null; return; }
+        gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, swipe: null };
+      });
+      spot.addEventListener("pointermove", (e) => {
+        if (!gesture || e.pointerId !== gesture.id) return;
+        const dx = e.clientX - gesture.x, dy = e.clientY - gesture.y;
+        if (Math.hypot(dx, dy) > 10) gesture.moved = true;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          gesture.swipe = dx < 0 ? "next" : "prev";
+        }
+      });
+      function endGesture(e) {
+        if (!gesture || (e && e.pointerId !== gesture.id)) return;
+        const g = gesture;
+        gesture = null;
+        if (g.swipe) {
+          g.swipe === "next" ? next() : prev();
+          return;
+        }
+        if (!g.moved) tap();
+      }
+      spot.addEventListener("pointerup", endGesture);
+      spot.addEventListener("pointercancel", () => { gesture = null; });
+
+      addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "PageDown") {
+          e.preventDefault(); next();
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault(); prev();
+        }
+      });
+
+      document.getElementById("replay").addEventListener("click", (e) => {
+        e.preventDefault();
+        video.currentTime = 0;
+        video.play().catch(() => {});
+        markSlide();
+      });
+      markSlide();
+    </script>
+  </body>
+</html>

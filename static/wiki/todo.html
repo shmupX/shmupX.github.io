@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TO-DO · PЯΣ$†ϪεИT Σv†Ɫ Wiki</title>
+<meta name="description" content="PЯΣ$†ϪεИT Σv†Ɫ wiki — TO-DO">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="./assets/fonts/orbitron-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="preload" href="./assets/fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<script src="./app.js" defer></script>
+</head>
+<body data-page="todo">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Open wiki navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+  <a class="brand" href="./index.html"><span class="brand-title">PЯΣ$†ϪεИT Σv†Ɫ</span> <span class="brand-sub">WIKI</span></a>
+  <div class="searchbox" role="search">
+    <input type="search" id="searchInput" placeholder="Search the wiki…" aria-label="Search the wiki" autocomplete="off" spellcheck="false">
+    <div class="results" id="searchResults" hidden></div>
+  </div>
+  <nav class="toplinks" aria-label="External links">
+    <a class="btn play" href="https://foo.codemonkey.games" target="_blank" rel="noopener">▶ Play foo</a>
+    <a class="btn" href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a>
+  </nav>
+</header>
+<div class="backdrop" id="backdrop" hidden></div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Wiki navigation">
+    <div class="side-head">
+      <div class="side-title">PЯΣ$†ϪεИT Σv†Ɫ</div>
+      <div class="side-sub">shmupX · CodeMonkey.Games</div>
+      <div class="side-links"><a href="https://foo.codemonkey.games" target="_blank" rel="noopener">▶ Play the live game (foo)</a><a href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a></div>
+    </div>
+    <nav><div class="navgroup"><div class="navlabel">Home</div><ul>
+<li><a href="./index.html">Overview</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Story &amp; Lore</div><ul>
+<li><a href="./intro.html">Intro</a></li>
+<li><a href="./intro-old.html">Intro (old)</a></li>
+<li><a href="./stage-intro.html">Stage Intro</a></li>
+<li><a href="./story-assets.html">Story Assets</a></li>
+<li><a href="./intro-unsorted.html">Unsorted (Intro notes)</a></li>
+<li><a href="./story-promo.html">Story promo text</a></li>
+<li><a href="./cabinet-promo.html">Promo: Meet the Cabinet</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Gameplay &amp; Design</div><ul>
+<li><a href="./notes-older.html">Notes (older): concept, cast &amp; bosses</a></li>
+<li><a href="./notes-old.html">Notes (old): design notes</a></li>
+<li><a href="./player.html">Player: shooting</a></li>
+<li><a href="./enemy-loader.html">Enemy Loader</a></li>
+<li><a href="./enemy-overrides.html">Enemy Overrides</a></li>
+<li><a href="./store-2028.html">2028 by easierbycode (store page &amp; controls)</a></li>
+<li><a href="./timeline.html">Timeline: 7-week plan</a></li>
+<li><a href="./todo.html" class="active" aria-current="page">TO-DO</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Art &amp; Assets</div><ul>
+<li><a href="./assets.html">Assets</a></li>
+<li><a href="./assets-enemies.html">Assets::Enemies</a></li>
+<li><a href="./gold-pyramid-digital-eye.html">gold pyramid digital eye</a></li>
+<li><a href="./custom-level-assets.html">custom level assets</a></li>
+<li><a href="./atlas-repack.html">Atlas Repack / Game Update</a></li>
+<li><a href="./title-ui.html">title_ui</a></li>
+<li><a href="./inspiration.html">Inspiration</a></li>
+<li><a href="./screenshots.html">Screenshots</a></li>
+<li><a href="./grok-inbox.html">Grok inbox</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Tech &amp; Builds</div><ul>
+<li><a href="./custom-web-builds.html">Custom Web Builds</a></li>
+<li><a href="./platform-builds.html">Platform builds</a></li>
+<li><a href="./level-editor.html">Level Editor</a></li>
+<li><a href="./deno.html">Deno</a></li>
+<li><a href="./gold-text-filter.html">Gold Text Filter test 1</a></li>
+<li><a href="./sound-test.html">add Sound Test</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">More from the Notion page</div><ul>
+<li><a href="./evil-invaders-phaser4.html">Evil Invaders Phaser4</a></li>
+<li><a href="./level-share.html">level share</a></li>
+<li><a href="./foo-links.html">foo links</a></li>
+<li><a href="./contest.html">[$-2026-contest]</a></li>
+<li><a href="./rando-boss.html">[rando] Smart plug iot boss</a></li>
+<li><a href="./akuma-vs-boss-poop.html">Bonus Stage: Akuma vs Boss Poop</a></li>
+</ul></div></nav>
+  </aside>
+  <main id="main" class="content">
+    <div class="crumbs"><a href="./index.html">Wiki</a> › <span>Gameplay &amp; Design</span> › <span>TO-DO</span></div>
+    <article class="article">
+      <h1 class="page-title">TO-DO</h1>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="lvl4"><a href="#new-loadscene">new LoadScene</a></li><li class="lvl4"><a href="#overloadscene">OverloadScene</a></li><li class="lvl4"><a href="#create-spritehub-standalone">create SpriteHub standalone</a></li></ul></nav>
+      <div class="body">
+<ul class="todo">
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>go through image downloads, store game art to notion</span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>create a processed folder, ensure all assets have a final pixel perfect version </span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>cannon bulletSound too loud - reduce ~20%</span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>after player has seen story add one click Play button to title screen</span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>AdvScene with new story text</span></li>
+</ul>
+<h4 id="new-loadscene">new LoadScene<a class="anchor" href="#new-loadscene" aria-label="Link to this section">#</a></h4>
+<p>Elon, “heart ❤️ goes out to you “ anim</p>
+<ul class="todo">
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>only fetch needed assets, minimized atlases (game_asset + game_ui)</span><div class="nested"><ul class="todo">
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>could both load from Firebase? (extend the existing texture packer functionality to create new atlas.  will need to accept file input)</span><div class="nested"><ul class="todo">
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>create new game_ui atlas using editor</span></li>
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>load game.json into Firebase, and direct link to JSON</span></li>
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>Evil Invaders bucket (access via direct link)</span><div class="nested"><ul class="todo">
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>game {}</span></li>
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>game_asset {}</span></li>
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>game_ui {}</span></li>
+</ul></div></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>add listeners/methods in PreloadScene and OverloadScene to update character sprites live on change</span></li>
+</ul></div></li>
+</ul></div></li>
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>can PROPERTIES module import Player / <code>Player.SHOOT_NAME_NORMAL</code></span></li>
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>should PROPERTIES.shootMode be re-enabled? how is it used? define player default weapon?</span></li>
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>update PROPERTIES.akebonocnt → spFinisherCnt</span></li>
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>update PROPERTIES.caDamage → spDamage</span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>add <code>changePlayerData()</code></span><div class="nested"><ul class="todo">
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>should be able to change via game.json <code>playerDataCharacterName</code></span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>subscriber to reload <code>playerData</code> if it changes</span></li>
+</ul></div></li>
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>add <code>AudioManager</code> to phaser4-go</span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>update Enemy.cagage, enemyData.cagage , PROPERTIES.cagage, Bullet.cagage→ .spgage</span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>CUSTOM_EVENT_TAMA_ADD → CUSTOM_EVENT_PROJECTILE_ADD</span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>customEventtamaadd → customEventProjectileadd</span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>PROPERTIES.frame usage?</span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>test atlas overrides</span></li>
+</ul>
+<h4 id="overloadscene">OverloadScene<a class="anchor" href="#overloadscene" aria-label="Link to this section">#</a></h4>
+<ul class="todo">
+<li class=""><span class="box" aria-hidden="true">☐</span> <span></span></li>
+</ul>
+<h4 id="create-spritehub-standalone">create SpriteHub standalone<a class="anchor" href="#create-spritehub-standalone" aria-label="Link to this section">#</a></h4>
+<ul class="todo">
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>support converting background to layer</span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>Android build via Cordova</span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>load sprite sheet from file, clipboard, or URL</span><div class="nested"><ul class="todo">
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>use my Heroku SpriteLab repo as starting point</span></li>
+</ul></div></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>touch controls</span></li>
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>automate background color and sprite detection</span></li>
+</ul>
+<ul class="todo">
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>create new Firebase bucket</span><div class="nested"><ul class="todo">
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>create minimized atlas (evil_invaders_asset.json)</span></li>
+</ul></div></li>
+</ul>
+<ul>
+<li>- OR -</li>
+</ul>
+<ul class="todo">
+<li class=""><span class="box" aria-hidden="true">☐</span> <span>configurable version, select or input Firebase db config</span></li>
+</ul>
+<ul class="todo">
+<li class="done"><span class="box" aria-hidden="true">☑</span> <span>build:linux script in package.json</span></li>
+</ul>
+      </div>
+    </article>
+    <nav class="prevnext" aria-label="Previous and next page"><a class="pn prev" href="./timeline.html"><span>← Previous</span><strong>Timeline: 7-week plan</strong></a><a class="pn next" href="./assets.html"><span>Next →</span><strong>Assets</strong></a></nav>
+    <footer class="foot"><a href="https://mammoth-sea-787.notion.site/23d04b9d4ca9808ca6a3ff5aed79f892" target="_blank" rel="noopener">Source: Notion</a> · <a href="https://foo.codemonkey.games" target="_blank" rel="noopener">foo.codemonkey.games</a> · <a href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a></footer>
+  </main>
+</div>
+</body>
+</html>

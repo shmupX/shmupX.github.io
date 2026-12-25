@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enemy Overrides · PЯΣ$†ϪεИT Σv†Ɫ Wiki</title>
+<meta name="description" content="PЯΣ$†ϪεИT Σv†Ɫ wiki — Enemy Overrides">
+<meta name="theme-color" content="#000000">
+<link rel="preload" href="./assets/fonts/orbitron-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="preload" href="./assets/fonts/share-tech-mono-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<script src="./app.js" defer></script>
+</head>
+<body data-page="enemy-overrides">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Open wiki navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+  <a class="brand" href="./index.html"><span class="brand-title">PЯΣ$†ϪεИT Σv†Ɫ</span> <span class="brand-sub">WIKI</span></a>
+  <div class="searchbox" role="search">
+    <input type="search" id="searchInput" placeholder="Search the wiki…" aria-label="Search the wiki" autocomplete="off" spellcheck="false">
+    <div class="results" id="searchResults" hidden></div>
+  </div>
+  <nav class="toplinks" aria-label="External links">
+    <a class="btn play" href="https://foo.codemonkey.games" target="_blank" rel="noopener">▶ Play foo</a>
+    <a class="btn" href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a>
+  </nav>
+</header>
+<div class="backdrop" id="backdrop" hidden></div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Wiki navigation">
+    <div class="side-head">
+      <div class="side-title">PЯΣ$†ϪεИT Σv†Ɫ</div>
+      <div class="side-sub">shmupX · CodeMonkey.Games</div>
+      <div class="side-links"><a href="https://foo.codemonkey.games" target="_blank" rel="noopener">▶ Play the live game (foo)</a><a href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a></div>
+    </div>
+    <nav><div class="navgroup"><div class="navlabel">Home</div><ul>
+<li><a href="./index.html">Overview</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Story &amp; Lore</div><ul>
+<li><a href="./intro.html">Intro</a></li>
+<li><a href="./intro-old.html">Intro (old)</a></li>
+<li><a href="./stage-intro.html">Stage Intro</a></li>
+<li><a href="./story-assets.html">Story Assets</a></li>
+<li><a href="./intro-unsorted.html">Unsorted (Intro notes)</a></li>
+<li><a href="./story-promo.html">Story promo text</a></li>
+<li><a href="./cabinet-promo.html">Promo: Meet the Cabinet</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Gameplay &amp; Design</div><ul>
+<li><a href="./notes-older.html">Notes (older): concept, cast &amp; bosses</a></li>
+<li><a href="./notes-old.html">Notes (old): design notes</a></li>
+<li><a href="./player.html">Player: shooting</a></li>
+<li><a href="./enemy-loader.html">Enemy Loader</a></li>
+<li><a href="./enemy-overrides.html" class="active" aria-current="page">Enemy Overrides</a></li>
+<li><a href="./store-2028.html">2028 by easierbycode (store page &amp; controls)</a></li>
+<li><a href="./timeline.html">Timeline: 7-week plan</a></li>
+<li><a href="./todo.html">TO-DO</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Art &amp; Assets</div><ul>
+<li><a href="./assets.html">Assets</a></li>
+<li><a href="./assets-enemies.html">Assets::Enemies</a></li>
+<li><a href="./gold-pyramid-digital-eye.html">gold pyramid digital eye</a></li>
+<li><a href="./custom-level-assets.html">custom level assets</a></li>
+<li><a href="./atlas-repack.html">Atlas Repack / Game Update</a></li>
+<li><a href="./title-ui.html">title_ui</a></li>
+<li><a href="./inspiration.html">Inspiration</a></li>
+<li><a href="./screenshots.html">Screenshots</a></li>
+<li><a href="./grok-inbox.html">Grok inbox</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">Tech &amp; Builds</div><ul>
+<li><a href="./custom-web-builds.html">Custom Web Builds</a></li>
+<li><a href="./platform-builds.html">Platform builds</a></li>
+<li><a href="./level-editor.html">Level Editor</a></li>
+<li><a href="./deno.html">Deno</a></li>
+<li><a href="./gold-text-filter.html">Gold Text Filter test 1</a></li>
+<li><a href="./sound-test.html">add Sound Test</a></li>
+</ul></div>
+<div class="navgroup"><div class="navlabel">More from the Notion page</div><ul>
+<li><a href="./evil-invaders-phaser4.html">Evil Invaders Phaser4</a></li>
+<li><a href="./level-share.html">level share</a></li>
+<li><a href="./foo-links.html">foo links</a></li>
+<li><a href="./contest.html">[$-2026-contest]</a></li>
+<li><a href="./rando-boss.html">[rando] Smart plug iot boss</a></li>
+<li><a href="./akuma-vs-boss-poop.html">Bonus Stage: Akuma vs Boss Poop</a></li>
+</ul></div></nav>
+  </aside>
+  <main id="main" class="content">
+    <div class="crumbs"><a href="./index.html">Wiki</a> › <span>Gameplay &amp; Design</span> › <span>Enemy Overrides</span></div>
+    <article class="article">
+      <h1 class="page-title">Enemy Overrides</h1>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="lvl2"><a href="#example-replace-enemyr">example: replace enemyR</a></li><li class="lvl4"><a href="#example-override-player">example: override Player</a></li></ul></nav>
+      <div class="body">
+<h2 id="example-replace-enemyr">example: replace enemyR<a class="anchor" href="#example-replace-enemyr" aria-label="Link to this section">#</a></h2>
+<p>create character</p><div class="nested"><p>(same data as evil-invaders/enemyData/enemyR)</p>
+<p><a href="https://spritehub-c3a33-default-rtdb.firebaseio.com/characters/enemyR.json" target="_blank" rel="noopener">https://spritehub-c3a33-default-rtdb.firebaseio.com/characters/enemyR.json</a></p>
+<div class="codeblock"><div class="codelang">JSON</div><pre><code>{
+  &quot;cagage&quot;: 1,
+  &quot;hp&quot;: 20,
+  &quot;interval&quot;: -1,
+  &quot;name&quot;: &quot;spikeA&quot;,
+  &quot;score&quot;: 400,
+  &quot;shadowOffsetY&quot;: 10,
+  &quot;shadowReverse&quot;: true,
+  &quot;speed&quot;: 0.7,
+  &quot;texture&quot;: [
+    &quot;spikeC0.png&quot;
+  ]
+}</code></pre></div></div>
+<p>create atlas</p><div class="nested"><p><a href="https://spritehub-6b5678a84bc8.herokuapp.com/sprites.html" target="_blank" rel="noopener">https://spritehub-6b5678a84bc8.herokuapp.com/sprites.html</a></p>
+<p>select sprites, then “Pack Selected”</p>
+<p>enter Atlas Key i.e. &quot;enemyr_atlas” and “Save Atlas to Firebase”</p></div>
+<p>update character</p><div class="nested"><p>update texture[] and textureKey</p>
+<div class="codeblock"><div class="codelang">JSON</div><pre><code>{
+  &quot;cagage&quot;: 1,
+  &quot;hp&quot;: 20,
+  &quot;interval&quot;: -1,
+  &quot;name&quot;: &quot;spikeA&quot;,
+  &quot;score&quot;: 400,
+  &quot;shadowOffsetY&quot;: 10,
+  &quot;shadowReverse&quot;: true,
+  &quot;speed&quot;: 0.7,
+  &quot;texture&quot;: [
+    &quot;v2-spikeC_0&quot;,
+    &quot;v2-spikeC_1&quot;,
+    &quot;v2-spikeC_2&quot;,
+    &quot;v2-spikeC_3&quot;
+  ],
+  &quot;textureKey&quot;: &quot;enemyr_atlas&quot;
+}</code></pre></div></div>
+<p>augment enemyData</p><div class="nested"><div class="codeblock"><div class="codelang">TypeScript</div><pre><code>const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+try {
+    // First, fetch the character data
+        const characterRef = ref(db, &quot;characters/enemyR&quot;);
+        const characterSnapshot = await get(characterRef);
+
+        if (characterSnapshot.exists()) {
+            // Assign the character data to enemyR
+            PROPERTIES.resource.recipe.data.enemyData.enemyR = characterSnapshot.val();
+        } else {
+            console.log(&quot;Character data not found&quot;);
+        }
+
+        // Second, fetch the enemy atlas
+        const atlasRef = ref(db, &quot;atlases/enemyr_atlas&quot;);
+        const atlasSnapshot = await get(atlasRef);
+
+        if (atlasSnapshot.exists()) {
+            const atlasData = atlasSnapshot.val();
+
+            try {
+                // Create and load the image properly before using it
+                const jsonData = JSON.parse(atlasData.json);
+                const imageObj = await this.createImageFromBase64(atlasData.png);
+
+                // Now that the image is loaded, add it to the texture manager
+                this.textures.addAtlas(&quot;enemyr_atlas&quot;, imageObj, jsonData);
+                console.log(&quot;enemyr_atlas loaded successfully!&quot;);
+            } catch (imgErr) {
+                console.error(&quot;Error loading enemyr_atlas image:&quot;, imgErr);
+            }
+        } else {
+            console.log(&quot;enemyr_atlas data not found&quot;);
+        }
+}</code></pre></div></div>
+<h4 id="example-override-player">example: override Player<a class="anchor" href="#example-override-player" aria-label="Link to this section">#</a></h4>
+<p>(same data as evil-invaders/playerData)</p>
+<p><a href="https://spritehub-c3a33-default-rtdb.firebaseio.com/characters/dukeNukem.json" target="_blank" rel="noopener">https://spritehub-c3a33-default-rtdb.firebaseio.com/characters/dukeNukem.json</a></p>
+      </div>
+    </article>
+    <nav class="prevnext" aria-label="Previous and next page"><a class="pn prev" href="./enemy-loader.html"><span>← Previous</span><strong>Enemy Loader</strong></a><a class="pn next" href="./store-2028.html"><span>Next →</span><strong>2028 by easierbycode (store page &amp; controls)</strong></a></nav>
+    <footer class="foot"><a href="https://mammoth-sea-787.notion.site/23204b9d4ca980c585f6cacf5793cd6a" target="_blank" rel="noopener">Source: Notion</a> · <a href="https://foo.codemonkey.games" target="_blank" rel="noopener">foo.codemonkey.games</a> · <a href="https://codemonkey.games" target="_blank" rel="noopener">CodeMonkey.Games</a></footer>
+  </main>
+</div>
+</body>
+</html>

@@ -3,10 +3,12 @@ import { crossSiteGuard } from "../../lib/local-guards.ts";
 import {
   createLink,
   getLink,
+  imageTypeOf,
   normalizeDestination,
   normalizeName,
   randomName,
   RESERVED_NAMES,
+  siteUses,
 } from "../../lib/short-links.ts";
 
 // The short links' API (lib/short-links.ts), for the /links/ page.
@@ -29,22 +31,6 @@ function shortUrl(req: Request, name: string): string {
   return `${new URL(req.url).origin}/${name}`;
 }
 
-/**
- * Does the site already answer /<name> with something other than a 404? A
- * short link only answers where the site has nothing (main.ts), so a name
- * the site uses would never open the link.
- */
-async function siteUses(req: Request, name: string): Promise<boolean> {
-  const res = await fetch(new URL(`/${name}`, req.url), {
-    method: "HEAD",
-    redirect: "manual",
-    headers: { "user-agent": "codemonkey-links-check (bot)" },
-    signal: AbortSignal.timeout(8000),
-  });
-  await res.body?.cancel();
-  return res.status !== 404;
-}
-
 export const handler = define.handlers({
   async GET(ctx) {
     const name = normalizeName(
@@ -54,7 +40,16 @@ export const handler = define.handlers({
     try {
       const link = await getLink(name);
       if (!link) return json({ ok: false, error: "no such link" }, 404);
-      return json({ ok: true, ...link, short: shortUrl(ctx.req, name) });
+      const short = shortUrl(ctx.req, name);
+      // A picture link's destination is the picture, at the short address.
+      const image = imageTypeOf(link.url);
+      return json({
+        ok: true,
+        ...link,
+        url: image ? short : link.url,
+        kind: image ? "picture" : "link",
+        short,
+      });
     } catch (err) {
       console.warn(`[links] read ${name}: ${(err as Error).message}`);
       return json({ ok: false, error: "couldn't reach the database" }, 502);

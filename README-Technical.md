@@ -1075,8 +1075,9 @@ they are written out in full.
   and cannot be started from a shell at all. The rules that decide whether to
   act on an incoming record are pure and tested in `tests/watch_launch_test.ts`.
 - `static/music-player/` — the **music player**: AZLegendGolden's cassette
-  deck (cmg's docked "AZ Legend" music app), vendored with no artist tracks so
-  the launcher serves its own copy at `/music-player/`. The Guide docks it in a
+  deck (cmg's docked "AZ Legend" music app), vendored so the launcher serves
+  its own copy at `/music-player/`. The default player loads `artists.json`
+  and can mix MP3, MP4 and YouTube tracks; the Guide docks it in a
   sidebar beside a running game, a game hands it its music (`?bgm=` on the URL,
   `music-player:add-albums` over postMessage, or the `cmg-music-album` the
   2028-ai runtime posts once its level resolves), and `game-bgm.js` there is
@@ -3839,7 +3840,8 @@ on the left — and the back gesture (B, Esc) closes the deck before it closes t
 Guide. Closing the sidebar unmounts the frame, which is what stops the music; a
 reopen starts clean.
 
-**A game's music.** The deck boots empty and is handed albums three ways, which
+**A game's music.** The default player loads the artist catalog; a game's
+hidden frame passes `?albums=none` and is handed albums three ways, which
 the player's README spells out: on its URL (`?bgm=<url>` per track, `title=`
 beside, `album=`, `autoplay=1`), over `music-player:add-albums` from a host, or
 — the way this launcher's own game does it — the running game posts
@@ -6911,9 +6913,14 @@ document.addEventListener("em:BPM14", () => goTurbo()); // 140–149 BPM
 ```
 
 It fires `time` (every frame), `step` (16ths), `beat`, `bar`, `tempo`, `BPM<n>`
-(10-BPM bands), `cueenter` / `cueexit` / `subtitle`, every production event
+(10-BPM bands: `n` is the band number, so 124 BPM fires `BPM12` and `BPM10`
+is 100–109.99), `cueenter` / `cueexit` / `subtitle`, every production event
 under its own `type`, and `play` / `pause` / `seek` / `end` — on the timeline
-and again on `document` with an `em:` prefix. Playback fires everything it
+and again on `document` with an `em:` prefix. The gist
+[`BpmEventEmitter`](https://gist.github.com/easierbycode/3c7fa21f30b73c943be4c87ba18b5df4)
+uses the same 10-BPM width with different names (`BPM10` is 10–19, 124 BPM
+would be `BPM120`); that class lives in the gist. See
+[BPM events](README.md#bpm-events). Playback fires everything it
 passes, in order; a seek fires `seek` and brings subtitles, tempo and time up to
 date but does not replay one-shots, so on-screen state should be worked out from
 the time (`eventsBefore(t)`), which is how the S0 scene scrubs exactly. CSS can
@@ -7652,6 +7659,15 @@ The same tables publish the lists, so they can't drift from the routing:
 To add a link, add an entry to `PROJECT_LINKS`; `tests/project_links_test.ts`
 fails when its name collides with a folder, a page or a page's other name.
 
+Picture links: `link.codemonkey.games/pic/` (Svelte 5, `svelte-src/pic`,
+`deno task pic:build`) takes a picture, from Android's share sheet once the
+page is added to the home screen ("Link it", `static/pic/manifest.webmanifest`
+and `sw.js`), a file pick or a paste. It is shrunk on the phone (longest side
+2048 px, WebP; GIFs as they are), posted to `POST /api/link-image` and kept
+sealed under `shmupX/linkImages/<key>` beside its link, and the page copies
+`link.codemonkey.games/<name>`, which shows the picture itself (up to 4 MB;
+PNG, JPEG, WebP, GIF, AVIF; never SVG).
+
 ## The new-player flipbook
 
 `codemonkey.games/start` is shmupX for someone who has never seen it: eight
@@ -7659,9 +7675,23 @@ pages, one idea each, pictures first and a few words, flipped by swipe, ◀ ▶,
 the arrow keys or a pad's d-pad and bumpers. The pages are the launcher, play,
 make (the wave grid), draw and music, share (a game is an address, WORLD BEST,
 online two-player), export targets, and the extras with PLAY and MAKE buttons.
-`/welcome` and `/guide` are the same page (PATH_ALIASES), and `start.`,
-`welcome.` and `guide.codemonkey.games` open it (PAGE_SUBDOMAINS). `#3` opens
-on page 3.
+`/welcome` is the same page (PATH_ALIASES), and `start.` and
+`welcome.codemonkey.games` open it (PAGE_SUBDOMAINS). `#3` opens on page 3.
+
+`codemonkey.games/guide` (also `guide.codemonkey.games` and
+`link.codemonkey.games/guide`) is the same eight pages as a 28 s vertical
+video, `/shmupx-guide.mp4`, cut from screenshots of the live flipbook with
+the BGM from easierbycode.com/5.mp3 (static/guide, plain HTML). The video
+already draws the flipbook's ◀, eight dots and ▶; transparent hit targets
+over that bar, a left/right swipe, and the arrow keys jump to each slide
+(fully-visible starts at 0, 4.1, 7.6, 11.1, 14.6, 18.1, 21.6 and 25.1 s).
+A tap on the picture still toggles sound. Once sound is on, Web Audio
+(`AudioContext` + `MediaElementAudioSourceNode` + `AnalyserNode`) writes
+`--bass`, `--mid`, `--treble`, `--energy` and `--beat` so the frame, sound
+pill, dots and the buttons under the video pulse with the BGM; muted
+playback stays native, and `prefers-reduced-motion` holds the motion still.
+Under it are the flipbook, PLAY, MAKE and the press kit, `/pr.zip`. Both
+files are served with byte ranges (main.ts RANGED_VIDEOS).
 
 - **Languages.** EN, JA, ES, PT, FR, DE, KO and ZH, from `?lang=`, then the
   last pick (localStorage), then the browser. The launcher's and editor's own

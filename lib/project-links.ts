@@ -185,6 +185,39 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "Digi Daniel, Alien Story",
     group: "Stories & video",
   },
+  // Daltonius's boss battle, filmed to boss.mp3 (static/daltonius).
+  {
+    name: "daltonius-video",
+    to: "/daltonius/daltonius-boss-battle.mp4",
+    title: "Daltonius boss battle, 1:27 video at 1080p (boss.mp3)",
+    group: "Stories & video",
+  },
+  {
+    name: "daltonius-short",
+    to: "/daltonius/daltonius-boss-short.mp4",
+    title: "Daltonius boss battle, 0:51 vertical Short",
+    group: "Stories & video",
+  },
+  // Playlists (lib/playlists.ts): DJ Fox opened on the playlists page.
+  {
+    name: "dj-fox",
+    to: "/playlists/?open=dj-fox",
+    title: "DJ Fox, the playlist (open, change and play it)",
+    group: "Tools",
+  },
+  // Shout It Into Existence, the ICQ tagline's music video (static/shout).
+  {
+    name: "shout-video",
+    to: "/shout/shout-into-existence.mp4",
+    title: "Shout It Into Existence, 1:24 music video at 1080p (spriteX words)",
+    group: "Stories & video",
+  },
+  {
+    name: "shout-short",
+    to: "/shout/shout-into-existence-short.mp4",
+    title: "Shout It Into Existence, 0:52 vertical Short",
+    group: "Stories & video",
+  },
   // Contest.
   {
     name: "prize",
@@ -201,15 +234,72 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
   },
   {
     name: "squirrel-nuts-doc",
-    to: "https://easierbycode.com/squirrel_nuts_game_design_doc.txt",
+    to: "/squirrel-nuts-game-design-doc.txt",
     title: "Squirrel Nuts, the cartridge's design doc (Nora.Ai)",
-    group: "Elsewhere",
+    group: "Games",
   },
   {
     name: "easierbycode",
     to: "https://easierbycode.com/",
     title: "easierbycode.com",
     group: "Elsewhere",
+  },
+  {
+    name: "resume-cadmium-2026",
+    to: "https://easierbycode.com/resume-cadmium-2026.png",
+    title: "Cadmium 2026 resume (PNG)",
+    group: "Elsewhere",
+  },
+];
+
+/**
+ * Files meant to be shared as they are, served from static/ at the site's
+ * root (so link.codemonkey.games/<file> is the same file, as every path on a
+ * subdomain serves as the apex does). Listed in /directory.txt and
+ * /sitemap.xml. main.ts serves both with byte ranges (RANGED_VIDEOS).
+ */
+export const DOWNLOADS: readonly { path: string; title: string }[] = [
+  {
+    path: "/shmupx-guide.mp4",
+    title: "The shmupX guide, 28 s vertical video (its page is /guide/)",
+  },
+  {
+    path: "/pr.zip",
+    title: "Press kit: the guide video, the 2028 commercial, stills, ads, a README",
+  },
+  {
+    // A copy of easierbycode.com/squirrel_nuts_game_design_doc.txt, so the
+    // design doc has a codemonkey.games address of its own.
+    path: "/squirrel-nuts-game-design-doc.txt",
+    title: "Squirrel Nuts, shmupX demo cartridge 2: the game design doc (Nora.Ai)",
+  },
+  {
+    path: "/dj-fox.m3u",
+    title: "DJ Fox, the playlist file (.m3u); change it at /playlists/",
+  },
+  {
+    path: "/daltonius/daltonius-boss-battle.mp4",
+    title: "Daltonius boss battle, 1:27 video at 1080p (its page is /daltonius/)",
+  },
+  {
+    path: "/daltonius/daltonius-boss-short.mp4",
+    title: "Daltonius boss battle, 0:51 vertical Short",
+  },
+  {
+    path: "/daltonius/daltonius-boss-battle-script.txt",
+    title: "Daltonius boss battle: the video's script, timed to boss.mp3",
+  },
+  {
+    path: "/shout/shout-into-existence.mp4",
+    title: "Shout It Into Existence, 1:24 music video at 1080p",
+  },
+  {
+    path: "/shout/shout-into-existence-short.mp4",
+    title: "Shout It Into Existence, 0:52 vertical Short",
+  },
+  {
+    path: "/shout/shout-into-existence-script.txt",
+    title: "Shout It Into Existence: the script, with the sprite each word spawns",
   },
 ];
 
@@ -279,12 +369,14 @@ export function projectLinkResponse(req: Request): Response | null {
  * Super Mario SP's page is build output git doesn't carry (.gitignore), and
  * two are tools for the host, linked from nowhere on purpose: the tester link
  * maker (/links/, noindex) and the contest's Prize Claim Check (/claim/).
+ * /baylee/ is a birthday story for one family, shared by link only.
  */
 const REDIRECT_ONLY = new Set([
   "/games/gs-ps2",
   "/games/super-mario-sp",
   "/links",
   "/claim",
+  "/baylee",
 ]);
 
 /** Page subdomains left out of /directory.txt: they open those host tools. */
@@ -314,6 +406,7 @@ export function sitemapUrls(): string[] {
   for (const link of PROJECT_LINKS) {
     if (!/^https?:\/\//.test(link.to)) add(link.to);
   }
+  for (const file of DOWNLOADS) add(file.path);
   return out;
 }
 
@@ -390,6 +483,13 @@ export function directoryTxt(): string {
         `    ${" ".repeat(44)}-> ${absoluteTarget(link)}`,
       );
     }
+  }
+  lines.push("", `DOWNLOADS  (${LINK_HOST}/<file>)`, "");
+  for (const file of DOWNLOADS) {
+    lines.push(
+      `    ${pad(`${LINK_HOST}${file.path}`, 44)}${file.title}`,
+      `    ${" ".repeat(44)}-> ${SITE}${file.path}`,
+    );
   }
   lines.push("", "SUBDOMAINS  (<name>.codemonkey.games)", "");
   for (const [label, to] of friendlySubdomains()) {

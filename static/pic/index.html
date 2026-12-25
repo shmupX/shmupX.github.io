@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+    <title>Picture to link · codemonkey.games</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/icon-32.png">
+    <link rel="manifest" href="/pic/manifest.webmanifest">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+  </head>
+  <body>
+    <!-- Picture to link: Svelte 5 UI in svelte-src/pic, built by
+         `deno task pic:build`. Installed, it is an Android share target for
+         pictures ("Link it"): /pic/sw.js keeps the shared picture and the
+         page uploads it to /api/link-image, which makes a short link that
+         shows the picture (lib/short-links.ts), then copies the link. -->
+    <div id="app"></div>
+    <script type="module" src="/pic/app.js"></script>
+  </body>
+</html>

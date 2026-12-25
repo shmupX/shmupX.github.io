@@ -1,15 +1,18 @@
 // The player. AZLegendGolden's app.js (easierbycode/azlegend,
-// static/public/app/scripts/app.js) with three changes for shmupX: every
-// path is relative to this directory, the artist's album index is optional
-// (./albums.json, loaded when present), and an album can be named on the URL
-// (?bgm=…, see bgm-params.js) so a game hands the player its music by
-// opening it. The `music-player:` protocol below is unchanged — the launcher,
-// game-bgm.js and the watch remote (static/watch-music.js) all speak it.
+// static/public/app/scripts/app.js) with shmupX changes: every path is
+// relative to this directory, the default player loads the artist catalog
+// (./artists.json), the album index is optional (./albums.json), an album
+// can be named on the URL (?bgm=…, see bgm-params.js), and a playlist may
+// mix MP3, MP4 and YouTube tracks. The `music-player:` protocol below is
+// unchanged — the launcher, game-bgm.js and the watch remote
+// (static/watch-music.js) all speak it.
 (function () {
   "use strict";
 
   var ALBUM_INDEX_URL = "./albums.json";
   var MESSAGE_PREFIX = "music-player:";
+  var mediaApi = window.MusicPlayerMedia;
+  var artistsApi = window.MusicPlayerArtists;
 
   var pageParams = new URLSearchParams(window.location.search);
   // The name on the deck: the host's, if it says (?brand=), else ours.
@@ -24,7 +27,11 @@
     currentAlbumIndex: -1,
     currentTrackIndex: -1,
     seekDragging: false,
-    clients: []
+    clients: [],
+    artists: [],
+    selectedArtistId: null,
+    catalogAlbumIds: {},
+    mediaKind: "audio"
   };
 
   var elements = {
@@ -32,6 +39,11 @@
     albumTabs: document.getElementById("albumTabs"),
     trackList: document.getElementById("trackList"),
     audio: document.getElementById("audioPlayer"),
+    videoStage: document.getElementById("videoStage"),
+    youtubeHost: document.getElementById("youtubeHost"),
+    artistPicker: document.getElementById("artistPicker"),
+    artistSelect: document.getElementById("artistSelect"),
+    deckPanel: document.querySelector(".deck-panel"),
     playerStatus: document.getElementById("playerStatus"),
     albumTitle: document.getElementById("albumTitle"),
     trackTitle: document.getElementById("trackTitle"),
@@ -92,6 +104,9 @@
       file: fileName,
       url: url
     };
+    if (track.kind || track.type || track.media) {
+      normalized.kind = track.kind || track.type || track.media;
+    }
 
     // Optional playback hints (used by games sending BGM albums): a fixed
     // volume and a loop region in seconds. When loopEnd is set, playback
@@ -129,6 +144,124 @@
   /** What the status line says when nothing is on. */
   function idleStatus() {
     return state.albums.length ? "Choose a song" : "Waiting for a game";
+  }
+
+  function kindOf(track) {
+    return mediaApi ? mediaApi.trackKind(track) : "audio";
+  }
+
+  function badgeOf(track) {
+    return mediaApi ? mediaApi.trackBadge(track) : "MP3";
+  }
+
+  function youtubeIdOf(track) {
+    return mediaApi && track ? mediaApi.youtubeId(track.url) : null;
+  }
+
+  var youtubeDeck = null;
+
+  function youtube() {
+    var host = document.getElementById("youtubePlayer") || elements.youtubeHost;
+    if (!youtubeDeck && window.MusicPlayerYoutubeDeck && host) {
+      youtubeDeck = new window.MusicPlayerYoutubeDeck(host, {
+        play: onMediaPlay,
+        pause: onMediaPause,
+        ended: onMediaEnded,
+        timeupdate: function () {
+          enforceLoopRegion();
+          updateProgress();
+        },
+        error: function () {
+          setTapePlaying(false);
+          setStatus("Could not play this video");
+          renderTrackList();
+        }
+      });
+    }
+    return youtubeDeck;
+  }
+
+  function usingYoutube() {
+    return state.mediaKind === "youtube";
+  }
+
+  function mediaPaused() {
+    if (usingYoutube()) {
+      var deck = youtube();
+      return deck ? deck.paused() : true;
+    }
+    return elements.audio.paused;
+  }
+
+  function mediaCurrentTime() {
+    if (usingYoutube()) {
+      var deck = youtube();
+      return deck ? deck.currentTime() : 0;
+    }
+    return elements.audio.currentTime || 0;
+  }
+
+  function mediaDuration() {
+    if (usingYoutube()) {
+      var deck = youtube();
+      return deck ? deck.duration() : 0;
+    }
+    return Number.isFinite(elements.audio.duration) ? elements.audio.duration : 0;
+  }
+
+  function mediaSeek(seconds) {
+    if (usingYoutube()) {
+      var deck = youtube();
+      if (deck) deck.seek(seconds);
+      return;
+    }
+    elements.audio.currentTime = seconds;
+  }
+
+  function mediaPause() {
+    if (usingYoutube()) {
+      var deck = youtube();
+      if (deck) deck.pause();
+      return;
+    }
+    elements.audio.pause();
+  }
+
+  function mediaSetVolume(volume) {
+    elements.audio.volume = volume;
+    var deck = youtube();
+    if (deck) deck.setVolume(volume);
+  }
+
+  function showMediaSurface(kind) {
+    state.mediaKind = kind || "audio";
+    var video = kind === "video" || kind === "youtube";
+    if (elements.deckPanel) {
+      elements.deckPanel.classList.toggle("is-video", video);
+      elements.deckPanel.classList.toggle("is-audio", !video);
+    }
+    if (elements.videoStage) {
+      // Keep the media element in the layout tree for audio-only tracks so
+      // playback is not suspended; the picture itself stays off.
+      elements.videoStage.hidden = false;
+      elements.videoStage.classList.toggle("is-audio-engine", !video);
+    }
+    if (elements.audio) elements.audio.hidden = kind !== "video";
+    if (elements.youtubeHost) elements.youtubeHost.hidden = kind !== "youtube";
+    if (elements.tapeStage) elements.tapeStage.hidden = video;
+  }
+
+  function stopHtmlMedia() {
+    elements.audio.pause();
+    if (elements.audio.getAttribute("src")) {
+      elements.audio.removeAttribute("src");
+      elements.audio.load();
+    }
+  }
+
+  function stopYoutube() {
+    var deck = youtube();
+    if (deck) deck.stop();
   }
 
   function currentAlbum() {
@@ -187,18 +320,42 @@
   }
 
   function updateProgress() {
-    var audio = elements.audio;
-    var duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+    var current = mediaCurrentTime();
+    var duration = mediaDuration();
 
     if (!state.seekDragging) {
-      elements.seekControl.value = duration ? Math.round((audio.currentTime / duration) * 1000) : 0;
+      elements.seekControl.value = duration ? Math.round((current / duration) * 1000) : 0;
     }
 
-    elements.currentTime.textContent = formatTime(audio.currentTime);
+    elements.currentTime.textContent = formatTime(current);
     elements.duration.textContent = formatTime(duration);
   }
 
   function startPlayback(status) {
+    if (usingYoutube()) {
+      var deck = youtube();
+      if (!deck) {
+        setTapePlaying(false);
+        setStatus("Tap Play to start");
+        return Promise.resolve();
+      }
+      return deck.play().then(function () {
+        if (deck.paused()) {
+          setTapePlaying(false);
+          setStatus("Tap Play to start");
+          renderTrackList();
+          return;
+        }
+        setTapePlaying(true);
+        setStatus(status || "Playing");
+        renderTrackList();
+      }).catch(function () {
+        setTapePlaying(false);
+        setStatus("Could not play this video");
+        renderTrackList();
+      });
+    }
+
     var settled = false;
     var playPromise = elements.audio.play();
     var fallback = window.setTimeout(function () {
@@ -283,7 +440,7 @@
       title.className = "track-title";
       title.textContent = track.title;
       badge.className = "track-badge";
-      badge.textContent = isActive && !elements.audio.paused ? "Playing" : "MP3";
+      badge.textContent = isActive && !mediaPaused() ? "Playing" : badgeOf(track);
 
       button.appendChild(title);
       button.appendChild(badge);
@@ -317,7 +474,7 @@
   }
 
   function applyTrackHints(track) {
-    elements.audio.volume = Number.isFinite(track.volume) ? track.volume : 1;
+    mediaSetVolume(Number.isFinite(track.volume) ? track.volume : 1);
   }
 
   function playTrack(albumIndex, trackIndex) {
@@ -327,15 +484,42 @@
       return Promise.resolve();
     }
 
+    var kind = kindOf(track);
+    var switched = state.currentAlbumIndex !== albumIndex || state.currentTrackIndex !== trackIndex ||
+      state.mediaKind !== kind;
+
     state.currentAlbumIndex = albumIndex;
     state.currentTrackIndex = trackIndex;
     state.selectedAlbumIndex = albumIndex;
     renderAlbumTabs();
     updateNowPlaying();
     setStatus("Loading");
-
+    showMediaSurface(kind);
     applyTrackHints(track);
-    if (elements.audio.getAttribute("src") !== track.url) {
+
+    if (kind === "youtube") {
+      stopHtmlMedia();
+      var id = youtubeIdOf(track);
+      var deck = youtube();
+      if (!id || !deck) {
+        setStatus("Could not play this video");
+        return Promise.resolve();
+      }
+      return deck.load(id, true)
+        .then(function () {
+          return startPlayback("Playing");
+        })
+        .then(function () {
+          notifyClients("track-change");
+        })
+        .catch(function () {
+          setTapePlaying(false);
+          setStatus("Could not play this video");
+        });
+    }
+
+    stopYoutube();
+    if (switched || elements.audio.getAttribute("src") !== track.url) {
       elements.audio.src = track.url;
       elements.audio.load();
     }
@@ -360,20 +544,27 @@
       return Promise.resolve();
     }
 
-    if (elements.audio.paused) {
+    if (mediaPaused()) {
+      if (usingYoutube()) {
+        return startPlayback("Playing");
+      }
       return visualizer.connect(elements.audio)
         .then(function () {
           return startPlayback("Playing");
         });
     }
 
-    elements.audio.pause();
+    mediaPause();
     return Promise.resolve();
   }
 
   function stopTrack() {
-    elements.audio.pause();
-    elements.audio.currentTime = 0;
+    mediaPause();
+    mediaSeek(0);
+    if (!usingYoutube()) {
+      elements.audio.pause();
+      elements.audio.currentTime = 0;
+    }
     setTapePlaying(false);
     setStatus(currentTrack() ? "Stopped" : idleStatus());
     updateProgress();
@@ -403,8 +594,8 @@
     if (!track || !Number.isFinite(track.loopEnd)) {
       return;
     }
-    if (elements.audio.currentTime >= track.loopEnd) {
-      elements.audio.currentTime = track.loopStart || 0;
+    if (mediaCurrentTime() >= track.loopEnd) {
+      mediaSeek(track.loopStart || 0);
     }
   }
 
@@ -610,9 +801,9 @@
       currentAlbumId: currentAlbum() ? currentAlbum().id : null,
       currentTrackIndex: state.currentTrackIndex,
       currentTrackId: track ? track.id : null,
-      paused: elements.audio.paused,
-      currentTime: elements.audio.currentTime || 0,
-      duration: Number.isFinite(elements.audio.duration) ? elements.audio.duration : 0
+      paused: mediaPaused(),
+      currentTime: mediaCurrentTime(),
+      duration: mediaDuration()
     };
   }
 
@@ -742,7 +933,7 @@
         break;
       }
       case "pause":
-        elements.audio.pause();
+        mediaPause();
         break;
       case "resume":
         if (currentTrack()) {
@@ -774,8 +965,8 @@
     elements.playButton.addEventListener("click", togglePlayback);
     elements.stopButton.addEventListener("click", stopTrack);
     elements.prevButton.addEventListener("click", function () {
-      if (elements.audio.currentTime > 4) {
-        elements.audio.currentTime = 0;
+      if (mediaCurrentTime() > 4) {
+        mediaSeek(0);
         updateProgress();
         return;
       }
@@ -800,58 +991,169 @@
 
     elements.seekControl.addEventListener("input", function () {
       state.seekDragging = true;
-      var duration = Number.isFinite(elements.audio.duration) ? elements.audio.duration : 0;
+      var duration = mediaDuration();
       if (duration) {
         elements.currentTime.textContent = formatTime((Number(elements.seekControl.value) / 1000) * duration);
       }
     });
 
     elements.seekControl.addEventListener("change", function () {
-      var duration = Number.isFinite(elements.audio.duration) ? elements.audio.duration : 0;
+      var duration = mediaDuration();
       if (duration) {
-        elements.audio.currentTime = (Number(elements.seekControl.value) / 1000) * duration;
+        mediaSeek((Number(elements.seekControl.value) / 1000) * duration);
       }
       state.seekDragging = false;
       updateProgress();
     });
 
-    elements.audio.addEventListener("play", function () {
-      setTapePlaying(true);
-      setStatus("Playing");
-      renderTrackList();
-      notifyClients("play");
-    });
-    elements.audio.addEventListener("pause", function () {
-      setTapePlaying(false);
-      if (currentTrack()) {
-        setStatus("Paused");
-      }
-      renderTrackList();
-      notifyClients("pause");
-    });
-    elements.audio.addEventListener("ended", function () {
-      var track = currentTrack();
-      if (track && (Number.isFinite(track.loopEnd) || Number.isFinite(track.loopStart))) {
-        elements.audio.currentTime = track.loopStart || 0;
-        startPlayback("Playing");
-        return;
-      }
-      notifyClients("ended");
-      playNeighbor(1);
-    });
+    elements.audio.addEventListener("play", onMediaPlay);
+    elements.audio.addEventListener("pause", onMediaPause);
+    elements.audio.addEventListener("ended", onMediaEnded);
     elements.audio.addEventListener("timeupdate", function () {
+      if (usingYoutube()) return;
       enforceLoopRegion();
       updateProgress();
     });
-    elements.audio.addEventListener("durationchange", updateProgress);
+    elements.audio.addEventListener("durationchange", function () {
+      if (!usingYoutube()) updateProgress();
+    });
+
+    if (elements.artistSelect) {
+      elements.artistSelect.addEventListener("change", function () {
+        selectArtist(elements.artistSelect.value);
+      });
+    }
 
     window.addEventListener("message", handleMessage);
     window.addEventListener("resize", fitTape);
   }
 
-  // The optional local index. shmupX ships none — the player waits for a
-  // game, the launcher or the URL to hand it an album — so a 404 here is the
-  // ordinary case and says nothing.
+  function onMediaPlay() {
+    if (usingYoutube() && mediaPaused()) return;
+    setTapePlaying(true);
+    setStatus("Playing");
+    renderTrackList();
+    notifyClients("play");
+  }
+
+  function onMediaPause() {
+    if (usingYoutube()) {
+      var deck = youtube();
+      if (deck && !deck.paused()) return;
+    } else if (!elements.audio.paused) {
+      return;
+    }
+    setTapePlaying(false);
+    if (currentTrack()) {
+      setStatus("Paused");
+    }
+    renderTrackList();
+    notifyClients("pause");
+  }
+
+  function onMediaEnded() {
+    var track = currentTrack();
+    if (track && (Number.isFinite(track.loopEnd) || Number.isFinite(track.loopStart))) {
+      mediaSeek(track.loopStart || 0);
+      startPlayback("Playing");
+      return;
+    }
+    notifyClients("ended");
+    playNeighbor(1);
+  }
+
+  function rememberedArtistId() {
+    try {
+      return window.localStorage.getItem(artistsApi.STORAGE_KEY) || "";
+    } catch (_e) {
+      return "";
+    }
+  }
+
+  function rememberArtistId(id) {
+    try {
+      if (id) window.localStorage.setItem(artistsApi.STORAGE_KEY, id);
+    } catch (_e) {
+      /* private mode */
+    }
+  }
+
+  function renderArtistSelect() {
+    if (!elements.artistSelect || !elements.artistPicker) return;
+    elements.artistSelect.replaceChildren();
+    state.artists.forEach(function (artist) {
+      var option = document.createElement("option");
+      option.value = artist.id;
+      option.textContent = artist.name;
+      elements.artistSelect.appendChild(option);
+    });
+    if (state.selectedArtistId) {
+      elements.artistSelect.value = state.selectedArtistId;
+    }
+    elements.artistPicker.hidden = !state.artists.length;
+  }
+
+  function dropCatalogAlbums() {
+    var ids = state.catalogAlbumIds || {};
+    var kept = [];
+    var selectedId = selectedAlbum() ? selectedAlbum().id : null;
+    var currentId = currentAlbum() ? currentAlbum().id : null;
+    state.albums.forEach(function (album) {
+      if (!ids[album.id]) kept.push(album);
+    });
+    state.albums = kept;
+    state.selectedAlbumIndex = selectedId ? albumIndexById(selectedId) : 0;
+    if (state.selectedAlbumIndex < 0) state.selectedAlbumIndex = 0;
+    state.currentAlbumIndex = currentId ? albumIndexById(currentId) : -1;
+    if (state.currentAlbumIndex < 0) state.currentTrackIndex = -1;
+  }
+
+  function selectArtist(ref) {
+    if (!artistsApi) return Promise.resolve();
+    var artist = artistsApi.artistById(state.artists, ref);
+    if (!artist) return Promise.resolve();
+
+    stopTrack();
+    showMediaSurface("audio");
+    stopHtmlMedia();
+    stopYoutube();
+    dropCatalogAlbums();
+    state.selectedArtistId = artist.id;
+    rememberArtistId(artist.id);
+    renderArtistSelect();
+
+    var albums = artistsApi.albumsForArtist(artist);
+    albums.forEach(function (album) {
+      state.catalogAlbumIds[album.id] = true;
+    });
+    return addAlbums(albums, { select: albums[0] && albums[0].id }).then(function () {
+      setStatus(idleStatus());
+      updateNowPlaying();
+      return artist;
+    });
+  }
+
+  function loadArtists() {
+    if (!artistsApi) return Promise.resolve();
+    return fetch(artistsApi.ARTISTS_URL)
+      .then(function (response) {
+        if (!response.ok) throw new Error("Artist catalog failed");
+        return response.json();
+      })
+      .then(function (raw) {
+        state.artists = artistsApi.parseCatalog(raw);
+        state.catalogAlbumIds = artistsApi.catalogAlbumIds(state.artists);
+        renderArtistSelect();
+        if (!state.artists.length) return;
+        var pick = artistsApi.artistById(state.artists, rememberedArtistId()) || state.artists[0];
+        return selectArtist(pick.id);
+      })
+      .catch(function () {
+        /* no catalog — fine */
+      });
+  }
+
+  // The optional local index. A 404 here is the ordinary case and says nothing.
   function loadAlbums() {
     return fetch(ALBUM_INDEX_URL)
       .then(function (response) {
@@ -895,7 +1197,9 @@
 
     var loadDefaults = pageParams.get("albums") !== "none";
 
-    var boot = loadDefaults ? loadAlbums() : Promise.resolve();
+    var boot = loadDefaults
+      ? loadArtists().then(loadAlbums)
+      : Promise.resolve();
     boot.then(loadUrlAlbum).finally(function () {
       announceReady();
     });
@@ -916,7 +1220,7 @@
       return playTrack(albumIndex, trackIndexByRef(state.albums[albumIndex], trackRef !== undefined ? trackRef : 0));
     },
     pause: function () {
-      elements.audio.pause();
+      mediaPause();
     },
     resume: function () {
       if (currentTrack()) {
@@ -933,7 +1237,11 @@
     },
     getState: playerState,
     openAlbumModal: openAlbumModal,
-    closeAlbumModal: closeAlbumModal
+    closeAlbumModal: closeAlbumModal,
+    selectArtist: selectArtist,
+    getArtists: function () {
+      return state.artists.slice();
+    }
   };
 
   init();

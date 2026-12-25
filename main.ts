@@ -2,12 +2,15 @@ import { App, HttpError, staticFiles } from "fresh";
 import { define, type State } from "./utils.ts";
 import { injectLauncherMarker } from "./lib/launcher-inject.ts";
 import { dirIndexRedirect } from "./lib/static-indexes.ts";
+import { c2PageHtml, c2VariantResponse, isC2Page } from "./lib/c2-page.ts";
 import { handleGamemakers } from "./lib/gamemakers.ts";
 import { apexRoot } from "./lib/apex-root.ts";
+import { youtubeCaptionsResponse } from "./lib/youtube-captions.ts";
 import {
   cloudLevelAliases,
   cloudLevelKeys,
   cloudShelfSlugs,
+  subdomainOf,
   subdomainRedirect,
   withBuiltinAliases,
 } from "./lib/level-subdomain.ts";
@@ -39,6 +42,7 @@ import { isStored, serveStored, sweepPartials } from "./lib/offline-store.ts";
 import { serveSpriteX } from "./lib/spritex-proxy.ts";
 import { shortLinkResponse } from "./lib/short-links.ts";
 import { projectLinkResponse, siteListResponse } from "./lib/project-links.ts";
+import { playlistResponse } from "./lib/playlists.ts";
 import {
   arcadeRecipePath,
   isKeptManifest,
@@ -60,6 +64,17 @@ export const app = new App<State>();
 // shadow one. Fresh throws its 404 rather than returning it, so both are
 // caught; anything else passes through untouched. Not in a packaged app,
 // whose 404s stay local and instant.
+// mv.codemonkey.games/<name>: the C2 page making the music video for
+// easierbycode.com/<name>.mp3, when there is one (lib/c2-page.ts). Last of
+// the 404 answers, so it never shadows a page or a link.
+function c2Variant(req: Request): Promise<Response | null> {
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ??
+    new URL(req.url).host;
+  return c2VariantResponse(req, subdomainOf(host), async () => {
+    const file = await findStaticFile("c2", "index.html");
+    return file ? await Deno.readTextFile(file) : null;
+  });
+}
 const LINKS_ON = (Deno.build as { standalone?: boolean }).standalone !== true;
 app.use(async (ctx) => {
   if (!LINKS_ON) return ctx.next();
@@ -69,19 +84,29 @@ app.use(async (ctx) => {
   } catch (err) {
     if ((err as { status?: number })?.status !== 404) throw err;
     const link = projectLinkResponse(ctx.req) ??
-      await shortLinkResponse(ctx.req);
+      await shortLinkResponse(ctx.req) ?? await c2Variant(ctx.req);
     if (link) return link;
     throw err;
   }
   if (res.status !== 404) return res;
   return projectLinkResponse(ctx.req) ?? (await shortLinkResponse(ctx.req)) ??
-    res;
+    (await c2Variant(ctx.req)) ?? res;
 });
 
 // /directory.txt, /sitemap.xml and /robots.txt (lib/project-links.ts): every
 // friendly name on the site and the pages they open, built from the same
 // tables that route them, so the lists can't drift from the site.
 app.use((ctx) => siteListResponse(ctx.req) ?? ctx.next());
+
+// Playlists (lib/playlists.ts): /<name>.m3u answers with the copy an admin
+// saved from /playlists/ when there is one (else staticFiles() serves git's),
+// /<Name>.m3u goes to the lowercase name, and /api/playlists lists and saves.
+app.use(async (ctx) => (await playlistResponse(ctx.req)) ?? ctx.next());
+
+// /api/youtube-captions?url=<YouTube or Shorts link> (lib/youtube-captions.ts):
+// that video's captions as WebVTT for MV Creator, which a page can't read
+// from YouTube itself.
+app.use(async (ctx) => (await youtubeCaptionsResponse(ctx.req)) ?? ctx.next());
 
 // Stamp the launcher-detection marker (lib/launcher-inject.ts) into every
 // game HTML response, wherever it comes from: staticFiles() built-ins or
@@ -473,7 +498,9 @@ app.use(async (ctx) => {
 app.use(async (ctx) => (await serveSpriteX(ctx.req)) ?? ctx.next());
 
 // codemonkey.games/commercial's video, codemonkey.games/midas.mp4 (MV
-// Creator's Midas demo, filmed) and /nora's two Squirrel Nuts ads, served with byte ranges: iOS Safari
+// Creator's Midas demo, filmed), /nora's two Squirrel Nuts ads, /daltonius's
+// boss battle video and Short, the shmupX guide video and the press kit,
+// served with byte ranges: iOS Safari
 // plays a video only from a server that answers Range with 206, and
 // staticFiles() answers every request whole (as the deploy does, see
 // lib/offline-store.ts). serveFile() does ranges, HEAD and ETags. The file
@@ -485,6 +512,32 @@ const RANGED_VIDEOS: Record<string, string[]> = {
   "/midas.mp4": ["midas.mp4"],
   "/nora/squirrel-nuts-ad.mp4": ["nora", "squirrel-nuts-ad.mp4"],
   "/nora/squirrel-nuts-short.mp4": ["nora", "squirrel-nuts-short.mp4"],
+  // Daltonius's boss battle to boss.mp3: 1:27 at 1080p and a 0:51 vertical
+  // Short (static/daltonius, script beside them).
+  "/daltonius/daltonius-boss-battle.mp4": [
+    "daltonius",
+    "daltonius-boss-battle.mp4",
+  ],
+  "/daltonius/daltonius-boss-short.mp4": [
+    "daltonius",
+    "daltonius-boss-short.mp4",
+  ],
+  // Shout It Into Existence, the README tagline's music video: 1:24 at 1080p
+  // and a 0:52 vertical Short (static/shout, script and tracks beside them).
+  "/shout/shout-into-existence.mp4": ["shout", "shout-into-existence.mp4"],
+  "/shout/shout-into-existence-short.mp4": [
+    "shout",
+    "shout-into-existence-short.mp4",
+  ],
+  // The C2 Short at 540x960: the feature on the Digi Story's NOW SHOWING
+  // card, and on the city's screens when C2 is the card's ad.
+  "/digi-story/c2-short.mp4": ["digi-story", "c2-short.mp4"],
+  // The shmupX guide: the /start flipbook's eight pages as a 28 s vertical
+  // video with the BGM from easierbycode.com/5.mp3, played on /guide (static/guide).
+  "/shmupx-guide.mp4": ["shmupx-guide.mp4"],
+  // The press kit (link.codemonkey.games/pr.zip): not a video, but served
+  // the same way so a large download can resume.
+  "/pr.zip": ["pr.zip"],
 };
 const rangedVideos = new Map<string, Promise<string | null>>();
 /** A file under static/ (or the build's client/ copy of it), or null. */
@@ -523,6 +576,24 @@ app.use(async (ctx) => {
   if (!file) return ctx.next();
   const res = await serveFile(ctx.req, file);
   return res.status === 404 ? ctx.next() : res;
+});
+
+// codemonkey.games/c2 (and mv.codemonkey.games/c2): the C2 music video page,
+// with the message from ?text= put in its title and link preview, so a
+// texted link previews with it (lib/c2-page.ts).
+app.use(async (ctx) => {
+  if (ctx.req.method !== "GET") return ctx.next();
+  const url = new URL(ctx.req.url);
+  if (!isC2Page(url.pathname) || !url.search) return ctx.next();
+  const res = await ctx.next();
+  const type = res.headers.get("content-type") ?? "";
+  if (res.status !== 200 || !type.includes("text/html")) return res;
+  const html = c2PageHtml(await res.text(), url.search);
+  const headers = new Headers(res.headers);
+  headers.delete("content-length");
+  headers.delete("etag");
+  headers.delete("last-modified");
+  return new Response(html, { status: 200, headers });
 });
 
 app.use(staticFiles());

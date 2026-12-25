@@ -1,0 +1,125 @@
+{
+  "_about": "The songs the /playlists/ page offers to add. Edit by hand: title, url (http or https), from (the group it's listed under).",
+  "tracks": [
+    {
+      "title": "Midas",
+      "url": "https://easierbycode.com/midas.mp3",
+      "from": "easierbycode.com"
+    },
+    {
+      "title": "C2 (Team Sleep)",
+      "url": "https://easierbycode.com/C2.mp3",
+      "from": "easierbycode.com"
+    },
+    {
+      "title": "Diamond Eyes",
+      "url": "https://easierbycode.com/diamond-eyes.mp3",
+      "from": "easierbycode.com"
+    },
+    {
+      "title": "Sahara",
+      "url": "https://easierbycode.com/sahara.mp3",
+      "from": "easierbycode.com"
+    },
+    {
+      "title": "Never Was",
+      "url": "https://easierbycode.com/never-was.mp3",
+      "from": "easierbycode.com"
+    },
+    {
+      "title": "Title",
+      "url": "https://easierbycode.com/title.mp3",
+      "from": "easierbycode.com"
+    },
+    {
+      "title": "BGM",
+      "url": "https://easierbycode.com/bgm.mp3",
+      "from": "easierbycode.com"
+    },
+    {
+      "title": "Boss",
+      "url": "https://easierbycode.com/boss.mp3",
+      "from": "easierbycode.com"
+    },
+    {
+      "title": "Track 1",
+      "url": "https://easierbycode.com/1.mp3",
+      "from": "easierbycode.com"
+    },
+    {
+      "title": "Track 2",
+      "url": "https://easierbycode.com/2.mp3",
+      "from": "easierbycode.com"
+    },
+    {
+      "title": "Track 4",
+      "url": "https://easierbycode.com/4.mp3",
+      "from": "easierbycode.com"
+    },
+    {
+      "title": "Tunotoru 44",
+      "url": "https://easierbycode.com/assets/sounds/tunotoru44.mp3",
+      "from": "easierbycode.com"
+    },
+    {
+      "title": "2019: Barlog boss",
+      "url": "https://easierbycode.com/games/2019/assets/sounds/boss_barlog_bgm.mp3",
+      "from": "2019"
+    },
+    {
+      "title": "2019: Bison boss",
+      "url": "https://easierbycode.com/games/2019/assets/sounds/boss_bison_bgm.mp3",
+      "from": "2019"
+    },
+    {
+      "title": "2019: Fang boss",
+      "url": "https://easierbycode.com/games/2019/assets/sounds/boss_fang_bgm.mp3",
+      "from": "2019"
+    },
+    {
+      "title": "2019: Goki boss",
+      "url": "https://easierbycode.com/games/2019/assets/sounds/boss_goki_bgm.mp3",
+      "from": "2019"
+    },
+    {
+      "title": "2019: Sagat boss",
+      "url": "https://easierbycode.com/games/2019/assets/sounds/boss_sagat_bgm.mp3",
+      "from": "2019"
+    },
+    {
+      "title": "2019: Vega boss",
+      "url": "https://easierbycode.com/games/2019/assets/sounds/boss_vega_bgm.mp3",
+      "from": "2019"
+    },
+    {
+      "title": "2019: Adventure",
+      "url": "https://easierbycode.com/games/2019/assets/sounds/scene_adventure/adventure_bgm.mp3",
+      "from": "2019"
+    },
+    {
+      "title": "2019: Continue",
+      "url": "https://easierbycode.com/games/2019/assets/sounds/scene_continue/bgm_continue.mp3",
+      "from": "2019"
+    },
+    {
+      "title": "2019: Game over",
+      "url": "https://easierbycode.com/games/2019/assets/sounds/scene_continue/bgm_gameover.mp3",
+      "from": "2019"
+    },
+    {
+      "title": "2028.ai: Adventure",
+      "url": "https://codemonkey.games/games/2028-ai/assets/sounds/scene_adventure/adventure_bgm.mp3",
+      "from": "codemonkey.games"
+    },
+    {
+      "title": "2028.ai: Continue",
+      "url": "https://codemonkey.games/games/2028-ai/assets/sounds/scene_continue/bgm_continue.mp3",
+      "from": "codemonkey.games"
+    },
+    {
+      "title": "2028.ai: Game over",
+      "url": "https://codemonkey.games/games/2028-ai/assets/sounds/scene_continue/bgm_gameover.mp3",
+      "from": "codemonkey.games"
+    }
+  ]
+}

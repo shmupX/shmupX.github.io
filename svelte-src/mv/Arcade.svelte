@@ -7,7 +7,9 @@
   import { onMount } from "svelte";
   import { prepareArcade } from "./arcade.js";
 
-  let { t = 0, project, analysis = null } = $props();
+  // cues: the moves to play ({ t, move, v }) from the EVENTS lanes and
+  // triggers; with none, the track's own hits drive the fighters.
+  let { t = 0, project, analysis = null, cues = null } = $props();
 
   let canvas = $state(null);
   let fontsReady = $state(0);
@@ -21,7 +23,7 @@
     void fontsReady;
     if (!analysis?.level?.length) return null;
     const o = project.arcade || {};
-    return prepareArcade(analysis, { tall, intro: "full", title: o.title, artist: o.artist, subtitle: o.subtitle });
+    return prepareArcade(analysis, { tall, intro: "full", title: o.title, artist: o.artist, subtitle: o.subtitle, cues: cues?.length ? cues : null });
   });
 
   onMount(() => {

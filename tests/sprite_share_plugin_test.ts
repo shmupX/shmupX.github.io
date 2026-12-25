@@ -50,7 +50,10 @@ Deno.test("the activity loads the page where the assets land", () => {
   const kt = Deno.readTextFileSync(
     join(PLUGIN, "src", "android", "SpriteShareActivity.kt"),
   );
-  assert(kt.includes('"file:///android_asset/www/sprite-share/sprite-picker.html"'));
+  assert(kt.includes('PICKER_ASSET = "www/sprite-share/sprite-picker.html"'));
+  assert(kt.includes('loadUrl("file:///android_asset/$PICKER_ASSET")'));
+  // An install without the page says so instead of a bare "failed to load".
+  assert(kt.includes("assets.open(PICKER_ASSET)"));
 });
 
 Deno.test("an android project without the picker does not build", () => {
