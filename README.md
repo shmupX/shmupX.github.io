@@ -138,6 +138,10 @@ Dezaemon 2 cart to the Saturn, and the plan to close the gap, is
 what it takes to drop any Dezaemon weapon as an item is
 [README-Weapons.md](README-Weapons.md).
 
+The player-facing guides posted to the 2028 Discord's DOCS channels (getting
+started, how to play, the level editor, modding, FAQ, changelog) are in
+[docs/discord/](docs/discord/README.md).
+
 ## Legion Go: play on a monitor, use the handheld's screen as the controller
 
 Docked your Legion Go to a monitor but left the controller in the bag, or just

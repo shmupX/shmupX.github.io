@@ -26,6 +26,9 @@
 export const STATIC_INDEXES = [
   // The alien story: Digi Daniel's tap-through story of 256x480 pixel frames.
   "/alien-story",
+  // 2028 for Android: the public APK download (foo.apk on the foo-builds
+  // release). /apk is the same page (PATH_ALIASES).
+  "/android",
   // Happy Birthday Baylee: a two-step pixel story (svelte-src/baylee), a
   // wish on a floating cake, then the stars spell it. Unlisted (no sitemap).
   "/baylee",
@@ -160,6 +163,8 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/digi-dj/": "/digi-story/",
   "/daniel-digi": "/digi-story/",
   "/daniel-digi/": "/digi-story/",
+  "/apk": "/android/",
+  "/apk/": "/android/",
   "/ga": "/genius/",
   "/ga/": "/genius/",
   "/genius-avenue": "/genius/",

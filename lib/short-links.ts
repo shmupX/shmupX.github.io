@@ -63,6 +63,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "games",
   // static/
   "alien-story",
+  "android",
   "app-icons",
   "backups",
   "baylee",
@@ -122,6 +123,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "challenge",
   "tournament",
   "ad",
+  "apk",
   // served from elsewhere or by the build
   "spritex",
   "eshop",
