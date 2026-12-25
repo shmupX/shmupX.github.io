@@ -18087,5 +18087,8 @@ if (!name) { name = prompt('Level name:'); if (!name) return; }
             if (urlParams.get('music') === '1' && !urlNew) startMusicSolo();
         };
     </script>
+    <!-- ?m3u=<playlist>: a subdomain that named no level lands here with the
+         query kept, and this docks the music player on that M3U. -->
+    <script src="/music-player/m3u-host.js" defer></script>
 </body>
 </html>

@@ -6,11 +6,11 @@
      `music-player:` protocol in app.js. Every URL in this page is relative,
      so the same files work wherever the directory is served from.
      The default player loads ./artists.json (swap artists there). Albums
-     also come from the URL (?bgm=<url>, see bgm-params.js), from a host
-     over `music-player:add-albums`, or from an optional ./albums.json.
-     ?albums=none skips the catalog, which is how a game's hidden frame
-     stays on that game's BGM alone. Mixed MP3 / MP4 / YouTube tracks share
-     one playlist. -->
+     also come from the URL (?bgm=<url>, see bgm-params.js; ?m3u=<playlist>,
+     see m3u-params.js), from a host over `music-player:add-albums`, or from
+     an optional ./albums.json. ?albums=none skips the catalog, which is how
+     a game's hidden frame stays on that game's BGM alone. Mixed MP3 / MP4 /
+     YouTube tracks share one playlist. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -154,6 +154,7 @@
 
     <script defer src="./audio-visualizer.js"></script>
     <script defer src="./bgm-params.js"></script>
+    <script defer src="./m3u-params.js"></script>
     <script defer src="./media-kind.js"></script>
     <script defer src="./artists.js"></script>
     <script defer src="./youtube-deck.js"></script>

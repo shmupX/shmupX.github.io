@@ -147,6 +147,14 @@ export default define.page(function Game2028() {
           sequence holds the run until the next course. ?monaLisa=0 skips it. */
       }
       <script src="/phaser-plugins/mona-lisa-boss.js" defer></script>
+
+      {
+        /* ?m3u=<playlist>: dock the music player on that M3U. A level
+          subdomain keeps the query (foo.codemonkey.games/?m3u=…), so this
+          is how that visit reaches the deck. Inert without the param, and
+          inert inside the launcher, which docks the player itself. */
+      }
+      <script src="/music-player/m3u-host.js" defer></script>
     </>
   );
 });

@@ -1978,6 +1978,26 @@
   const MUSIC_PLAYER_URL = '/music-player/';
   const MUSIC_TITLE = 'MUSIC PLAYER';
   const MUSIC_LAST_KEY = 'shmupx-music:last-track';
+  // ?m3u= on the launcher (or a subdomain that kept the query) is handed to
+  // the docked deck, resolved against this page so a relative playlist
+  // address still names the file the visitor meant.
+  function musicPlayerSrc() {
+    try {
+      const page = new URLSearchParams(location.search);
+      const raw = page.get('m3u');
+      if (!raw || !raw.trim()) return MUSIC_PLAYER_URL;
+      const playlist = new URL(raw.trim(), location.href);
+      if (playlist.protocol !== 'http:' && playlist.protocol !== 'https:') {
+        return MUSIC_PLAYER_URL;
+      }
+      const q = new URLSearchParams();
+      q.set('m3u', playlist.href);
+      if (page.get('autoplay') === '1') q.set('autoplay', '1');
+      return MUSIC_PLAYER_URL + '?' + q.toString();
+    } catch (_) {
+      return MUSIC_PLAYER_URL;
+    }
+  }
   function postToMusicPlayer(message) {
     if (!currentMusicPlayer) return;
     // The deck is same-origin, so the target origin can be exact.
@@ -1992,7 +2012,7 @@
       // false, so the frame mounts slid-out. It renders (the sidebar is hidden
       // with a transform, not display:none) which is what keeps its rAF — and
       // so the frequency feed — alive.
-      musicSrc = MUSIC_PLAYER_URL;
+      musicSrc = musicPlayerSrc();
       musicOpen = false;
       musicArmed = true;
     }
@@ -2000,7 +2020,7 @@
   }
   function openMusic() {
     sfx.enter();
-    musicSrc = MUSIC_PLAYER_URL;
+    musicSrc = musicPlayerSrc();
     musicOpen = true;
     // Opening it for real supersedes the armed 2px parking spot. If a game had
     // already auto-mounted the deck the src is unchanged, so the iframe is NOT
@@ -8885,6 +8905,10 @@
     // switched on (static/watch-music.js).
     watchMusicOn = watchMusicEnabled();
     startWatchMusic();
+    // A visit that named a playlist opens the deck on it.
+    try {
+      if (new URLSearchParams(location.search).get('m3u')) openMusic();
+    } catch (_) { /* no URL to read */ }
     refreshEshop();
     refreshDezaShelf();
     // Other writers of the same stores — the editor in our frame, a second
