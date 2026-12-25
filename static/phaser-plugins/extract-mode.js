@@ -1224,17 +1224,35 @@
         var btn = document.createElement('button');
         btn.textContent = 'EXTRACT MODE';
         btn.style.cssText = 'display:block;margin:10px auto 0;' + BTN_CSS;
+        // Extract mode reads the frozen PhaserGameScene, so it has nothing to
+        // pick from on the title, a story scene (PhaserAdvScene) or the
+        // ending. Say so up front each time the panel opens, instead of
+        // offering a live-looking button that only answers NO STAGE RUNNING
+        // after a tap (Daniel hit that pausing foo's online story intro).
+        var hint = document.createElement('div');
+        hint.textContent = 'WORKS DURING A STAGE';
+        hint.style.cssText = 'margin:6px auto 0;font-size:9px;letter-spacing:.18em;'
+            + 'text-indent:.18em;opacity:.7;text-align:center;';
+        var refresh = function () {
+            var live = !!activeGameScene();
+            btn.disabled = !live;
+            btn.setAttribute('aria-disabled', live ? 'false' : 'true');
+            btn.style.opacity = live ? '' : '.4';
+            btn.style.cursor = live ? 'pointer' : 'default';
+            hint.style.display = live ? 'none' : 'block';
+        };
         btn.addEventListener('click', function () {
-            if (!activeGameScene()) {
-                var old = btn.textContent;
-                btn.textContent = 'NO STAGE RUNNING';
-                setTimeout(function () { btn.textContent = old; }, 1400);
-                return;
-            }
+            if (!activeGameScene()) { refresh(); return; }
             panel.style.display = 'none';
             enterExtractMode();
         });
         pcard.appendChild(btn);
+        pcard.appendChild(hint);
+        refresh();
+        // The bundle opens and closes the panel by its inline display.
+        new MutationObserver(function () {
+            if (panel.style.display !== 'none') refresh();
+        }).observe(panel, { attributes: true, attributeFilter: ['style'] });
         return true;
     }
 
