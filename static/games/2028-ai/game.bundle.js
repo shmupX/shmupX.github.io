@@ -15949,7 +15949,7 @@
         // its sixteen, so on the crossover kit it is a shot level like F and
         // S: one more projectile on the spread and one more pod on the ring,
         // while the game's own shot fires faster as it always did.
-        if (dezaKit(scene) === DEZA_CROSSOVER_KIT) {
+        if (dezaWebKit(scene)) {
           p.dezaOptions = Math.min(DEZA_CROSSOVER_KIT.ships[0].maxOptions, (p.dezaOptions || 0) + 1);
           break;
         }
@@ -15995,7 +15995,7 @@
         // The S (3-way shot) drop. On the crossover kit it is a shot level
         // too (dezaKit): the kit's MAIN 1 spread is the 3-way's counterpart,
         // and a level is one more projectile on it.
-        if (dezaKit(scene) === DEZA_CROSSOVER_KIT) {
+        if (dezaWebKit(scene)) {
           p.dezaOptions = Math.min(DEZA_CROSSOVER_KIT.ships[0].maxOptions, (p.dezaOptions || 0) + 1);
         }
         break;
@@ -16730,13 +16730,70 @@
     loadouts: [{ main: 1, sub: 5, charge: 1, bomb: 0, bombVariant: false }],
     startLoadout: [0, 0]
   };
+  // --- A loadout the author picked in the editor -----------------------------
+  //
+  // The editor's LOADOUT panel (svelte-src/loadout) writes a web game's own
+  // presets into its player record, where the cloud save, PLAY and the .sav
+  // record already carry it:
+  //
+  //   playerData.loadouts      up to four { main, sub, charge, bomb, bombVariant }
+  //                            in the cart's numbering (FORMAT.md settings +0x14)
+  //   playerData.startLoadout  the preset the ship starts on, 0-3
+  //
+  // A game that carries one flies it in OG and MOD alike: the author asked for
+  // these weapons, so they do not wait for ?version=mod. ?dezaWeapons=0 still
+  // turns them off, as it does the crossover kit. The ship block stays the
+  // crossover kit's (shot level 1, climbing to 4), and like the kit it is kept
+  // out of meta.dezaemonSettings, which would make the game read as a cart.
+  // A cart's own settings win over it. Weapon-change pickups do not switch
+  // presets yet (README-Weapons §1), so the starting preset is the one that flies.
+  var DEZA_LOADOUT_CAPS = { main: 7, sub: 7, charge: 3, bomb: 7 };
+  function dezaLoadoutField(v, cap) {
+    var n = Math.floor(Number(v));
+    return n >= 0 && n <= cap ? n : 0;
+  }
+  function authoredDezaKit(scene) {
+    var pd = scene.recipe && scene.recipe.playerData;
+    var src = pd && pd.loadouts;
+    if (!Array.isArray(src) || !src.length) return null;
+    if (scene._dezaAuthoredSrc === src && scene._dezaAuthoredStart === pd.startLoadout) {
+      return scene._dezaAuthoredKit;
+    }
+    var loadouts = [];
+    for (var i = 0; i < 4 && i < src.length; i++) {
+      var lo = src[i] || {};
+      loadouts.push({
+        main: dezaLoadoutField(lo.main, DEZA_LOADOUT_CAPS.main),
+        sub: dezaLoadoutField(lo.sub, DEZA_LOADOUT_CAPS.sub),
+        charge: dezaLoadoutField(lo.charge, DEZA_LOADOUT_CAPS.charge),
+        bomb: dezaLoadoutField(lo.bomb, DEZA_LOADOUT_CAPS.bomb),
+        bombVariant: !!lo.bombVariant
+      });
+    }
+    var start = dezaLoadoutField(pd.startLoadout, loadouts.length - 1);
+    var kit = { ships: DEZA_CROSSOVER_KIT.ships, loadouts: loadouts, startLoadout: [start, start] };
+    scene._dezaAuthoredSrc = src;
+    scene._dezaAuthoredStart = pd.startLoadout;
+    scene._dezaAuthoredKit = kit;
+    return kit;
+  }
   // The settings the weapon code reads its ship and loadout from: the cart's
-  // own, the crossover kit for a web game that has been given the weapons, or
-  // null — a web game played OG, where none of the Dezaemon weapons run.
+  // own, the loadout a web game's author picked, the crossover kit for a web
+  // game that has been given the weapons, or null — a web game played OG,
+  // where none of the Dezaemon weapons run.
   function dezaKit(scene) {
     var m = scene.recipe && scene.recipe.meta && scene.recipe.meta.dezaemonSettings;
     if (m) return m;
-    return levelSide() === "web" && componentOn("dezaWeapons") ? DEZA_CROSSOVER_KIT : null;
+    if (levelSide() !== "web") return null;
+    var authored = authoredDezaKit(scene);
+    if (authored) return readBooleanSearchParam("dezaWeapons", true) ? authored : null;
+    return componentOn("dezaWeapons") ? DEZA_CROSSOVER_KIT : null;
+  }
+  // True when the weapons running are a web game's — the crossover kit or the
+  // author's own loadout — so the F, S and R drops each raise the shot level.
+  function dezaWebKit(scene) {
+    var k = dezaKit(scene);
+    return !!k && (k === DEZA_CROSSOVER_KIT || k === scene._dezaAuthoredKit);
   }
   // Seed a ship's power level from its own config block. Every per-level table
   // in the sub and charge weapons is indexed by this, so a level that starts a

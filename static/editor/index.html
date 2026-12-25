@@ -1980,6 +1980,7 @@
         <div class="menu-label">ADVANCED EDITORS</div>
         <div class="adv-grid">
             <button class="menu-row" onclick="showCharacterEditor()"><span class="mono-badge sm">CH</span>CHARACTER</button>
+            <button class="menu-row" onclick="showLoadoutEditor()" title="Loadout — the weapons the ship starts with: MAIN, SUB, CHARGE and BOMB, in four presets"><span class="mono-badge sm">LO</span>LOADOUT</button>
             <button class="menu-row" id="menu-boss-lab" onclick="toggleBossLab()" title="Boss lab — view every boss live and assign attack patterns"><span class="mono-badge sm">BL</span><span id="menu-boss-lab-label">BOSS LAB</span></button>
             <button class="menu-row" id="menu-music" onclick="toggleMusicMaker()" title="Music — compose the soundtrack the way 音まろ does: four parts, the band, 24 tapes"><span class="mono-badge sm">MU</span><span id="menu-music-label">MUSIC</span></button>
             <button class="menu-row" onclick="showStoryEditor()"><span class="mono-badge sm">ST</span>STORY</button>
@@ -2099,6 +2100,19 @@
             <input id="enemy-key" type="text" placeholder="Key (e.g. enemyA)" class="menu-input">
             <textarea id="enemy-json" rows="12" class="menu-input" style="font-family: var(--font-mono);font-size: var(--t-small-fixed);resize:vertical;"></textarea>
             <button onclick="saveCurrentEnemy()" class="menu-btn" style="background:var(--ok);color:var(--shade);font-weight:700;">Save</button>
+        </div>
+    </div>
+
+    <!-- LOADOUT: the weapons the ship starts with. The panel inside is the
+         Svelte 5 app in svelte-src/loadout, built to /editor/loadout.js and
+         imported the first time this opens (showLoadoutEditor). -->
+    <div id="loadout-modal" class="picker-overlay hidden" onclick="if(event.target===this)closeLoadoutEditor()">
+        <div class="picker-panel" style="max-height:84vh">
+            <div class="picker-title">LOADOUT</div>
+            <div id="loadout-host"></div>
+            <div class="deza-actions">
+                <button class="menu-row" onclick="closeLoadoutEditor()"><span class="mono-badge">✓</span>DONE</button>
+            </div>
         </div>
     </div>
 
@@ -3270,6 +3284,62 @@
             closeMenu();
             switchEditorTab(currentEditorTab);
             document.getElementById('enemy-editor-modal').classList.remove('hidden');
+        }
+        // LOADOUT: the weapons a web game's ship starts with, kept in its own
+        // player record (playerData.loadouts, playerData.startLoadout) so the
+        // cloud save, PLAY and the .sav record carry them with the rest of it.
+        // The runtime reads them in authoredDezaKit. The panel is a Svelte 5
+        // app (svelte-src/loadout), imported the first time LOADOUT opens.
+        let loadoutApp = null;
+        let loadoutModule = null;
+        function currentLoadout() {
+            const pd = playerData || {};
+            return Array.isArray(pd.loadouts) && pd.loadouts.length
+                ? { loadouts: pd.loadouts, startLoadout: pd.startLoadout || 0 }
+                : null;
+        }
+        function writeLoadout(next) {
+            if (!gameData) return;
+            if (!playerData || typeof playerData !== 'object') playerData = {};
+            if (next) {
+                playerData.loadouts = next.loadouts;
+                playerData.startLoadout = next.startLoadout;
+            } else {
+                delete playerData.loadouts;
+                delete playerData.startLoadout;
+            }
+            gameData.playerData = playerData;
+            // The CHARACTER editor's JSON box writes the whole player record
+            // back on save (syncEnemyEditorForm), so it is kept in step here:
+            // a stale copy there would put the record back without the loadout.
+            if (currentEditorTab === 'player') {
+                const box = document.getElementById('enemy-json');
+                if (box) box.value = JSON.stringify(playerData, null, 2);
+            }
+        }
+        async function showLoadoutEditor() {
+            closeMenu();
+            // Like PLAY, the loadout needs an open game to belong to.
+            if (!gameData) { flash('LOAD OR START A GAME FIRST'); return; }
+            const host = document.getElementById('loadout-host');
+            document.getElementById('loadout-modal').classList.remove('hidden');
+            try {
+                if (!loadoutModule) loadoutModule = await import('/editor/loadout.js');
+                if (loadoutApp) loadoutModule.unmountLoadoutEditor(loadoutApp);
+                host.textContent = '';
+                loadoutApp = loadoutModule.mountLoadoutEditor(host, { initial: currentLoadout(), onchange: writeLoadout });
+            } catch (e) {
+                host.textContent = 'The loadout panel did not load: ' + (e && e.message || e);
+            }
+        }
+        function closeLoadoutEditor() {
+            document.getElementById('loadout-modal').classList.add('hidden');
+            const lo = currentLoadout();
+            if (lo) {
+                const n = ['OFF', 'VULCAN A', 'VULCAN B', 'MISSILE', 'HOMING', 'SHADOW', 'WAVE', 'BOUND'];
+                const p = lo.loadouts[lo.startLoadout] || lo.loadouts[0] || {};
+                flash('LOADOUT: P' + ((lo.startLoadout || 0) + 1) + ' · ' + (n[p.main] || 'OFF'));
+            }
         }
         function showAtlasManager() {
             closeMenu();
@@ -7949,6 +8019,13 @@
                         + "Make '" + name + "' the " + stage + ' boss instead?')) key = assignStageBoss(key, sid);
                 }
             } else if (kind === 'player') {
+                // A new player character keeps the game's loadout: the weapons
+                // belong to the game, not to the art.
+                const lo = currentLoadout();
+                if (lo && entry && !Array.isArray(entry.loadouts)) {
+                    entry.loadouts = lo.loadouts;
+                    entry.startLoadout = lo.startLoadout;
+                }
                 playerData = entry;
                 gameData.playerData = playerData;
                 key = 'playerData';
