@@ -8259,6 +8259,638 @@
     }
   };
 
+  // ===== SOUND TEST =====
+  // The title's SOUND TEST card (Jan 2027 beta): every sound the running game
+  // can play, in three lists (MUSIC, VOICE, SE), each played on a tap. What it
+  // lists is what this level actually has, never a list of its own: the audio
+  // cache (the stock sounds and the level's customAudioURLs, both loaded at
+  // boot) plus any track the level names in gameState.bgmSourceURLs that the
+  // boot left unloaded (a stage cut longer than the level plays), which loads
+  // the first time it is picked. Keys that share one file (2028.Ai's bosses
+  // share one track) are one row, with the slots it plays in under its name.
+  // A loop-2 track shows locked until the loop is reached. The game's own
+  // music pauses while the card is up and comes back when it closes.
+  // Keys: up/down pick, left/right switch list, ENTER/SPACE play or stop,
+  // X or BACKSPACE close. A pad: up/down, left/right, a face button plays or
+  // stops, START closes.
+  var SOUND_TEST_TABS = [
+    { id: "bgm", label: "MUSIC" },
+    { id: "voice", label: "VOICE" },
+    { id: "se", label: "SE" }
+  ];
+  var SOUND_TEST_ROWS = 11;
+  var SOUND_TEST_ROW_H = 16;
+  function soundTestGroup(key) {
+    var k = String(key);
+    if (/bgm/i.test(k)) return "bgm";
+    if (/voice/i.test(k)) return "voice";
+    return "se";
+  }
+  // A key as a name: se_shoot_b -> SHOOT B, g_stage_voice_0 -> STAGE 0,
+  // boss_bison_bgm -> BOSS BISON.
+  function soundTestKeyName(key) {
+    var k = String(key).replace(/^(se|g)_/i, "").replace(/adbenture/i, "adventure").replace(/(^|_)(bgm|voice)(?=_|\d|$)/gi, "_");
+    k = k.replace(/([a-z])(\d)/gi, "$1 $2").replace(/_+/g, " ").trim();
+    return (k || String(key)).toUpperCase();
+  }
+  // A track's own name from its file, where the file has one worth reading:
+  // .../sahara.mp3 -> SAHARA, diamond-eyes.mp3 -> DIAMOND EYES. A bare number
+  // (2.mp3) or a hashed upload says nothing, so those keep the key's name.
+  function soundTestFileName(url) {
+    if (typeof url !== "string") return "";
+    var m = /([^\/?#]+)\.(mp3|ogg|wav|m4a)(?:[?#]|$)/i.exec(url);
+    if (!m) return "";
+    var base = decodeURIComponent(m[1]).replace(/[-_]+/g, " ").trim();
+    if (base.length < 3 || /^\d+$/.test(base) || /^[0-9a-f]{12,}$/i.test(base)) return "";
+    return base.toUpperCase();
+  }
+  function soundTestTracks(scene) {
+    var cache = scene.cache.audio;
+    var cached = cache.getKeys ? cache.getKeys() : [];
+    var urls = gameState.bgmSourceURLs && typeof gameState.bgmSourceURLs === "object" ? gameState.bgmSourceURLs : {};
+    var order = Object.keys(RESOURCE_PATHS);
+    var keys = [];
+    var seen = {};
+    var push = function(k) {
+      if (seen[k]) return;
+      seen[k] = true;
+      keys.push(k);
+    };
+    order.forEach(function(k) {
+      if (cached.indexOf(k) >= 0 || typeof urls[k] === "string" && urls[k]) push(k);
+    });
+    cached.slice().sort().forEach(push);
+    Object.keys(urls).sort().forEach(function(k) {
+      if (typeof urls[k] === "string" && urls[k]) push(k);
+    });
+    var lists = { bgm: [], voice: [], se: [] };
+    var byShare = {};
+    keys.forEach(function(k) {
+      var group = soundTestGroup(k);
+      var url = typeof urls[k] === "string" && urls[k] ? urls[k] : null;
+      var inCache = cached.indexOf(k) >= 0;
+      // One file, one row: by its URL where the level names one, else by the
+      // decoded buffer itself (the loader files shared tracks under one).
+      var share = url ? "url:" + url : inCache ? cache.get(k) : null;
+      if (!share && !inCache) return;
+      var list = lists[group];
+      var found = null;
+      for (var i = 0; i < list.length; i++) {
+        if (share && list[i].share === share) {
+          found = list[i];
+          break;
+        }
+      }
+      if (found) {
+        found.keys.push(k);
+        if (!found.cached && inCache) {
+          found.cached = true;
+          found.key = k;
+        }
+        return;
+      }
+      list.push({
+        key: k,
+        keys: [k],
+        share: share,
+        url: url,
+        cached: inCache,
+        locked: isLoop2BgmKey(k) && !onLoop2()
+      });
+    });
+    ["bgm", "voice", "se"].forEach(function(g) {
+      lists[g].forEach(function(t, i) {
+        t.no = i + 1;
+        t.name = soundTestFileName(t.url) || soundTestKeyName(t.keys[0]);
+        t.slots = t.keys.map(soundTestKeyName).filter(function(n) {
+          return n !== t.name;
+        });
+        // A locked track keeps every key off the row: it is the loop's to show.
+        if (t.locked) {
+          t.name = "? ? ?";
+          t.slots = ["LOOP 2"];
+        }
+      });
+    });
+    return lists;
+  }
+  function soundTestTime(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    var m = Math.floor(sec / 60);
+    var s = Math.floor(sec % 60);
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  var SoundTestPanel = class extends Phaser.GameObjects.Container {
+    constructor(scene) {
+      super(scene, 0, 0);
+      this.scene = scene;
+      this.GW = GAME_DIMENSIONS.WIDTH;
+      this.GH = GAME_DIMENSIONS.HEIGHT;
+      this.GCX = GAME_DIMENSIONS.CENTER_X;
+      this.closing = false;
+      this.tab = "bgm";
+      this.picked = { bgm: 0, voice: 0, se: 0 };
+      this.top = { bgm: 0, voice: 0, se: 0 };
+      this.playing = null;
+      this.playingTrack = null;
+      this.loadingKey = null;
+      this.pad = {};
+      this.lists = soundTestTracks(scene);
+      var shadow = { offsetX: 1, offsetY: 1, color: "#000000", blur: 0, stroke: false, fill: true };
+      this.style = { fontFamily: "athenaFont, Arial", fontSize: "8px", align: "left", shadow: shadow, resolution: 1 };
+      this.bg = scene.add.rectangle(this.GCX, this.GH / 2, this.GW, this.GH, 0, 0.9);
+      this.add(this.bg);
+      // The STAFF ROLL card's gray panel.
+      this.panelBg = scene.add.graphics();
+      this.panelBg.fillStyle(4605510, 0.8);
+      this.panelBg.fillRoundedRect(12, 72, this.GW - 24, this.GH - 120, 8);
+      this.panelBg.setScale(1, 0);
+      this.add(this.panelBg);
+      this.title = scene.add.text(this.GCX, 50, "SOUND TEST", { ...this.style, fontSize: "16px", fill: "#ffd700", align: "center" });
+      this.title.setOrigin(0.5);
+      this.add(this.title);
+      this.closeBtn = scene.add.sprite(this.GW - 12, 50, "game_ui", "staffrollCloseBtn.gif");
+      this.closeBtn.setOrigin(1, 0.5);
+      this.closeBtn.setInteractive({ useHandCursor: true });
+      this.closeBtn.on("pointerup", this.close, this);
+      this.add(this.closeBtn);
+      this.body = scene.add.container(0, 0);
+      this.add(this.body);
+      this._pauseGameMusic();
+      if (gameState.lowModeFlg) {
+        this._text(this.GCX, 200, "SOUND IS OFF\n\nLOW MODE PLAYS NO SOUND,\nSO THERE IS NOTHING TO TEST.", "#ffffff").setOrigin(0.5, 0).setAlign("center");
+      } else {
+        this._build();
+      }
+      this.setSize(this.GW, this.GH);
+      this.setInteractive(new Phaser.Geom.Rectangle(0, 0, this.GW, this.GH), Phaser.Geom.Rectangle.Contains);
+      this.on("pointerup", function() {
+      });
+      scene.add.existing(this);
+      this.setDepth(1e3);
+      this._update = (time, delta) => this._step(delta);
+      scene.events.on("update", this._update);
+      this._key = (event) => this._keyDown(event);
+      if (scene.input.keyboard) scene.input.keyboard.on("keydown", this._key);
+      this._wheel = (pointer, over, dx, dy) => {
+        if (!this.closing && dy) this._scroll(dy > 0 ? 1 : -1);
+      };
+      scene.input.on("wheel", this._wheel);
+      this.once("destroy", () => {
+        scene.events.off("update", this._update);
+        if (scene.input.keyboard) scene.input.keyboard.off("keydown", this._key);
+        scene.input.off("wheel", this._wheel);
+        this._stopTrack();
+        this._unhookAnalyser();
+        this._resumeGameMusic();
+      });
+      this.show();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (!this.active) return;
+          this.list.forEach(function walk(child) {
+            if (child.updateText) child.updateText();
+            if (child.list) child.list.forEach(walk);
+          });
+        });
+      }
+    }
+    _text(x, y, str, color, size) {
+      var t = this.scene.add.text(x, y, str, { ...this.style, fill: color || "#ffffff", fontSize: size || "8px" });
+      this.body.add(t);
+      return t;
+    }
+    _button(x, y, label, onTap, w) {
+      var scene = this.scene;
+      var t = scene.add.text(x, y, label, { ...this.style, fill: "#ffffff", backgroundColor: "#202020", align: "center", padding: { x: 4, y: 5 }, fixedWidth: w || 0 });
+      t.setOrigin(0.5, 0);
+      t.setInteractive({ useHandCursor: true });
+      t.on("pointerup", () => {
+        if (!this.closing) onTap();
+      });
+      this.body.add(t);
+      return t;
+    }
+    _build() {
+      var scene = this.scene;
+      // The lists along the top.
+      this.tabs = {};
+      var tabW = Math.floor((this.GW - 40) / SOUND_TEST_TABS.length);
+      SOUND_TEST_TABS.forEach((tab, i) => {
+        var n = this.lists[tab.id].length;
+        this.tabs[tab.id] = this._button(20 + tabW * i + tabW / 2, 80, tab.label + " " + n, () => this._setTab(tab.id), tabW - 4);
+      });
+      // The deck: the picked track's number, name and slots, its clock, and
+      // the level meter.
+      this.deckNo = this._text(22, 108, "", "#ffd700", "16px");
+      this.deckName = this._text(70, 108, "", "#ffffff");
+      this.deckSlots = this._text(70, 120, "", "#9be37f");
+      this.deckSlots.setWordWrapWidth(this.GW - 92);
+      this.deckClock = this._text(this.GW - 22, 146, "", "#cccccc");
+      this.deckClock.setOrigin(1, 0);
+      this.deckState = this._text(22, 146, "", "#ffff00");
+      this.progress = scene.add.graphics();
+      this.body.add(this.progress);
+      this.meter = scene.add.graphics();
+      this.body.add(this.meter);
+      // The list.
+      this.listTop = 188;
+      this.rows = scene.add.container(0, 0);
+      this.body.add(this.rows);
+      this.upBtn = this._button(this.GW - 30, this.listTop, "\u25b2", () => this._scroll(-1), 18);
+      this.downBtn = this._button(this.GW - 30, this.listTop + SOUND_TEST_ROWS * SOUND_TEST_ROW_H - 18, "\u25bc", () => this._scroll(1), 18);
+      // The transport.
+      var by = 374;
+      this._button(this.GCX - 76, by, "\u25c0 PREV", () => this._move(-1, true), 64);
+      this.playBtn = this._button(this.GCX, by, "PLAY", () => this._toggle(), 72);
+      this._button(this.GCX + 76, by, "NEXT \u25b6", () => this._move(1, true), 64);
+      this.hint = this._text(this.GCX, 404, "TAP A TRACK TO PLAY IT", "#888888");
+      this.hint.setOrigin(0.5, 0);
+      this._hookAnalyser();
+      this._refresh();
+    }
+    _tracks() {
+      return this.lists[this.tab] || [];
+    }
+    _setTab(id) {
+      if (this.tab === id) return;
+      this.tab = id;
+      this._refresh();
+      this._blip("se_cursor_sub");
+    }
+    _cycleTab(step) {
+      var ids = SOUND_TEST_TABS.map(function(t) {
+        return t.id;
+      });
+      var i = (ids.indexOf(this.tab) + step + ids.length) % ids.length;
+      this._setTab(ids[i]);
+    }
+    _scroll(step) {
+      var n = this._tracks().length;
+      var max = Math.max(0, n - SOUND_TEST_ROWS);
+      var top = Phaser.Math.Clamp(this.top[this.tab] + step * (SOUND_TEST_ROWS - 1), 0, max);
+      if (top === this.top[this.tab]) return;
+      this.top[this.tab] = top;
+      this._refresh();
+    }
+    // Pick the next or previous track; `play` starts it (PREV / NEXT, or a
+    // pick while something is already playing).
+    _move(step, play) {
+      var list = this._tracks();
+      if (!list.length) return;
+      var i = (this.picked[this.tab] + step + list.length) % list.length;
+      this.picked[this.tab] = i;
+      if (i < this.top[this.tab]) this.top[this.tab] = i;
+      if (i >= this.top[this.tab] + SOUND_TEST_ROWS) this.top[this.tab] = i - SOUND_TEST_ROWS + 1;
+      if (play || this.playing) this._play(list[i]);
+      else this._blip("se_cursor");
+      this._refresh();
+    }
+    _pick(i) {
+      this.picked[this.tab] = i;
+      var t = this._tracks()[i];
+      if (this.playingTrack === t && this.playing && this.playing.isPlaying) this._stopTrack();
+      else this._play(t);
+      this._refresh();
+    }
+    _toggle() {
+      if (this.playing || this.loadingKey) {
+        this._stopTrack();
+        this._refresh();
+        return;
+      }
+      var t = this._tracks()[this.picked[this.tab]];
+      if (t) this._play(t);
+      this._refresh();
+    }
+    _refresh() {
+      if (!this.rows) return;
+      var self = this;
+      var list = this._tracks();
+      SOUND_TEST_TABS.forEach((tab) => {
+        var on = tab.id === this.tab;
+        this.tabs[tab.id].setColor(on ? "#ffff00" : "#888888");
+        this.tabs[tab.id].setBackgroundColor(on ? "#000000" : "#202020");
+      });
+      this.rows.removeAll(true);
+      var top = this.top[this.tab];
+      var picked = this.picked[this.tab];
+      if (!list.length) {
+        var none = this.scene.add.text(this.GCX - 8, this.listTop + 40, "THIS GAME HAS NO\n" + (SOUND_TEST_TABS.find(function(t) {
+          return t.id === self.tab;
+        }).label) + " TO PLAY.", { ...this.style, fill: "#888888", align: "center" });
+        none.setOrigin(0.5, 0);
+        this.rows.add(none);
+      }
+      for (var r = 0; r < SOUND_TEST_ROWS; r++) {
+        var i = top + r;
+        if (i >= list.length) break;
+        var t = list[i];
+        var y = this.listTop + r * SOUND_TEST_ROW_H;
+        var isPlaying = this.playingTrack === t && (this.playing || this.loadingKey);
+        var bar = this.scene.add.rectangle(20, y, this.GW - 62, SOUND_TEST_ROW_H - 2, i === picked ? 0 : 2105376, i === picked ? 0.85 : 0.5);
+        bar.setOrigin(0, 0);
+        bar.setInteractive({ useHandCursor: true });
+        (function(index) {
+          bar.on("pointerup", function() {
+            if (!self.closing) self._pick(index);
+          });
+        })(i);
+        this.rows.add(bar);
+        var color = t.locked ? "#666666" : isPlaying ? "#ffff00" : i === picked ? "#ffffff" : "#cccccc";
+        var no = this.scene.add.text(24, y + 4, (t.no < 10 ? "0" : "") + t.no, { ...this.style, fill: i === picked ? "#ffd700" : "#888888" });
+        var name = this.scene.add.text(44, y + 4, (isPlaying ? "> " : "") + t.name, { ...this.style, fill: color });
+        if (name.width > this.GW - 112) name.setScale((this.GW - 112) / name.width, 1);
+        this.rows.add(no);
+        this.rows.add(name);
+      }
+      var canScroll = list.length > SOUND_TEST_ROWS;
+      this.upBtn.setVisible(canScroll).setColor(top > 0 ? "#ffffff" : "#555555");
+      this.downBtn.setVisible(canScroll).setColor(top + SOUND_TEST_ROWS < list.length ? "#ffffff" : "#555555");
+      this._refreshDeck();
+    }
+    _refreshDeck() {
+      var t = this.playingTrack || this._tracks()[this.picked[this.tab]];
+      if (!t) {
+        this.deckNo.setText("--");
+        this.deckName.setText("");
+        this.deckSlots.setText("");
+        this.deckState.setText("");
+        this.deckClock.setText("");
+        this.playBtn.setText("PLAY");
+        return;
+      }
+      this.deckNo.setText((t.no < 10 ? "0" : "") + t.no);
+      this.deckName.setText(t.name);
+      if (this.deckName.width > this.GW - 92) this.deckName.setScale((this.GW - 92) / this.deckName.width, 1);
+      else this.deckName.setScale(1, 1);
+      var slots = t.slots.length > 3 ? t.slots.slice(0, 2).join(" / ") + " +" + (t.slots.length - 2) + " MORE" : t.slots.join(" / ");
+      this.deckSlots.setText(slots);
+      var busy = !!(this.playing || this.loadingKey);
+      this.playBtn.setText(busy ? "STOP" : "PLAY");
+      this.playBtn.setColor(busy ? "#ffff00" : "#ffffff");
+      this.deckState.setText(this.loadingKey ? "LOADING..." : this.playing ? "NOW PLAYING" : t.locked ? "LOCKED" : "READY");
+    }
+    // A short UI sound for moving the cursor, as the title's own menus do.
+    _blip(key) {
+      if (this.playing) return;
+      try {
+        if (this.scene.cache.audio.exists(key)) this.scene.sound.play(key, { volume: cmgSfxVol(0.75) });
+      } catch (e) {
+      }
+    }
+    _play(t) {
+      if (!t) return;
+      this._stopTrack();
+      if (t.locked) {
+        this._blip("se_over");
+        return;
+      }
+      var scene = this.scene;
+      this.playingTrack = t;
+      if (!scene.cache.audio.exists(t.key)) {
+        if (!t.url) return;
+        // A track the boot left unloaded: load it now, play it when it lands.
+        this.loadingKey = t.key;
+        var key = t.key;
+        var done = () => {
+          scene.load.off("filecomplete-audio-" + key, done);
+          scene.load.off("loaderror", failed);
+          if (!this.active || this.loadingKey !== key) return;
+          this.loadingKey = null;
+          t.cached = true;
+          this._start(t);
+          this._refresh();
+        };
+        var failed = (file) => {
+          if (!file || file.key !== key) return;
+          scene.load.off("filecomplete-audio-" + key, done);
+          scene.load.off("loaderror", failed);
+          if (!this.active || this.loadingKey !== key) return;
+          this.loadingKey = null;
+          this.playingTrack = null;
+          this._refresh();
+          this.deckState.setText("COULD NOT LOAD");
+        };
+        scene.load.on("filecomplete-audio-" + key, done);
+        scene.load.on("loaderror", failed);
+        scene.load.audio(key, t.url);
+        scene.load.start();
+        return;
+      }
+      this._start(t);
+    }
+    _start(t) {
+      var scene = this.scene;
+      var music = this.tab === "bgm" || soundTestGroup(t.key) === "bgm";
+      try {
+        var snd = scene.sound.add(t.key);
+        if (music) snd.__cmgBgmBase = 0.4;
+        snd.once("complete", () => {
+          if (this.playing !== snd) return;
+          this.playing = null;
+          this.playingTrack = null;
+          try {
+            snd.destroy();
+          } catch (e) {
+          }
+          if (this.active) this._refresh();
+        });
+        // Music at the stage music's level (playTitleBgm), the rest at the
+        // title's sound level; both follow the PAUSE panel's sliders.
+        snd.play({ volume: music ? cmgBgmVol(0.4) : cmgSfxVol(0.75), loop: false });
+        this.playing = snd;
+      } catch (e) {
+        this.playing = null;
+        this.playingTrack = null;
+      }
+    }
+    _stopTrack() {
+      this.loadingKey = null;
+      var snd = this.playing;
+      this.playing = null;
+      this.playingTrack = null;
+      if (!snd) return;
+      try {
+        snd.stop();
+        snd.destroy();
+      } catch (e) {
+      }
+    }
+    // The title's music, and anything else sounding, rests while the card is
+    // up: the Phaser sounds pause where they are, a save's tone-bank tape stops
+    // and its title tape starts again on close.
+    _pauseGameMusic() {
+      var scene = this.scene;
+      this.pausedSounds = [];
+      try {
+        (scene.sound.sounds || []).forEach((s) => {
+          if (s && s.isPlaying) {
+            s.pause();
+            this.pausedSounds.push(s);
+          }
+        });
+      } catch (e) {
+      }
+      this.dezaWasPlaying = !!scene._dezaBgm;
+      if (this.dezaWasPlaying) stopDezaemonBgm(scene);
+    }
+    _resumeGameMusic() {
+      var scene = this.scene;
+      (this.pausedSounds || []).forEach(function(s) {
+        try {
+          if (s && s.isPaused) {
+            if (typeof s.__cmgBgmBase === "number") s.setVolume(cmgBgmVol(s.__cmgBgmBase));
+            s.resume();
+          }
+        } catch (e) {
+        }
+      });
+      this.pausedSounds = [];
+      if (this.dezaWasPlaying && scene.scene.isActive() && !scene.transitioning) startDezaemonBgm(scene, "title");
+    }
+    // The level meter reads the game's own output: an analyser hung off the
+    // sound manager's master node, beside the speakers, not in front of them.
+    // HTML5 audio (no Web Audio) leaves the meter flat.
+    _hookAnalyser() {
+      var mgr = this.scene.sound;
+      if (!mgr || !mgr.context || !mgr.masterVolumeNode) return;
+      try {
+        this.analyser = mgr.context.createAnalyser();
+        this.analyser.fftSize = 64;
+        this.analyser.smoothingTimeConstant = 0.6;
+        mgr.masterVolumeNode.connect(this.analyser);
+        this.levels = new Uint8Array(this.analyser.frequencyBinCount);
+      } catch (e) {
+        this.analyser = null;
+      }
+    }
+    _unhookAnalyser() {
+      if (!this.analyser) return;
+      try {
+        this.scene.sound.masterVolumeNode.disconnect(this.analyser);
+      } catch (e) {
+      }
+      this.analyser = null;
+    }
+    _step(delta) {
+      if (!this.rows || this.closing) return;
+      var snd = this.playing;
+      var at = 0, len = 0;
+      if (snd) {
+        try {
+          at = snd.seek || 0;
+          len = snd.duration || snd.totalDuration || 0;
+        } catch (e) {
+        }
+      }
+      this.deckClock.setText(snd ? soundTestTime(at) + " / " + soundTestTime(len) : "");
+      var x0 = 22, w = this.GW - 44;
+      this.progress.clear();
+      this.progress.fillStyle(2105376, 1);
+      this.progress.fillRect(x0, 160, w, 3);
+      if (snd && len > 0) {
+        this.progress.fillStyle(16766720, 1);
+        this.progress.fillRect(x0, 160, Math.min(w, Math.round(w * at / len)), 3);
+      }
+      // Sixteen bars of 2 px blocks, arcade-cabinet style.
+      this.meter.clear();
+      var bars = 16, gap = 2, bw = Math.floor((w - gap * (bars - 1)) / bars), top = 166, h = 16;
+      var data = null;
+      if (this.analyser && snd) {
+        try {
+          this.analyser.getByteFrequencyData(this.levels);
+          data = this.levels;
+        } catch (e) {
+        }
+      }
+      for (var b = 0; b < bars; b++) {
+        var v = data ? data[Math.min(data.length - 1, b + 1)] / 255 : 0;
+        var lit = Math.round(v * (h / 2));
+        for (var s = 0; s < h / 2; s++) {
+          var on = s < lit;
+          var color = s >= 6 ? 16729156 : s >= 4 ? 16766720 : 10216319;
+          this.meter.fillStyle(on ? color : 2105376, on ? 1 : 0.8);
+          this.meter.fillRect(x0 + b * (bw + gap), top + h - (s + 1) * 2, bw, 1);
+        }
+      }
+    }
+    _keyDown(event) {
+      if (!this.active || this.closing) return;
+      switch (event.key) {
+        case "ArrowUp":
+          this._move(-1, false);
+          break;
+        case "ArrowDown":
+          this._move(1, false);
+          break;
+        case "ArrowLeft":
+          this._cycleTab(-1);
+          break;
+        case "ArrowRight":
+          this._cycleTab(1);
+          break;
+        case "Enter":
+        case " ":
+          this._toggle();
+          break;
+        case "PageUp":
+          this._scroll(-1);
+          break;
+        case "PageDown":
+          this._scroll(1);
+          break;
+        // Not ESC: the page's own ESC opens the PAUSE panel.
+        case "Backspace":
+        case "x":
+        case "X":
+          this.close();
+          break;
+      }
+    }
+    // The title scene hands over its pad sample while the card is up.
+    padInput(gp) {
+      if (!this.active || this.closing) return;
+      var prev = this.pad;
+      if (this.rows) {
+        if (gp.up && !prev.up) this._move(-1, false);
+        if (gp.down && !prev.down) this._move(1, false);
+        if (gp.left && !prev.left) this._cycleTab(-1);
+        if (gp.right && !prev.right) this._cycleTab(1);
+        if (gp.sp && !prev.sp) this._toggle();
+      }
+      if (gp.enter && !prev.enter) this.close();
+      this.pad = { up: gp.up, down: gp.down, left: gp.left, right: gp.right, sp: gp.sp, enter: gp.enter };
+    }
+    show() {
+      this.bg.setAlpha(0);
+      this.body.setAlpha(0);
+      this.title.setY(-40);
+      this.closeBtn.setAlpha(0);
+      this.closeBtn.setRotation(Math.PI * 2);
+      this.closeBtn.setScale(2);
+      this.scene.tweens.add({ targets: this.bg, alpha: 0.9, duration: 200 });
+      this.scene.tweens.add({ targets: this.panelBg, scaleY: 1, duration: 1e3, ease: "Elastic.easeOut" });
+      this.scene.tweens.add({ targets: this.title, y: 50, duration: 600, ease: "Back.easeOut" });
+      this.scene.tweens.add({ targets: this.body, alpha: 1, duration: 300, delay: 300 });
+      this.scene.tweens.add({ targets: this.closeBtn, alpha: 1, rotation: 0, scaleX: 1, scaleY: 1, duration: 600, delay: 500 });
+    }
+    close() {
+      if (this.closing) return;
+      this.closing = true;
+      this._stopTrack();
+      this.scene.tweens.add({ targets: [this.body, this.title, this.closeBtn], alpha: 0, duration: 200 });
+      this.scene.tweens.add({ targets: this.panelBg, scaleY: 0, duration: 500, ease: "Quint.easeOut", delay: 200 });
+      this.scene.tweens.add({
+        targets: this.bg,
+        alpha: 0,
+        duration: 200,
+        delay: 300,
+        onComplete: () => this.destroy()
+      });
+    }
+  };
+
   // ../2019-es7/src/phaser/GamepadInput.js
   var FACE_BOTTOM = 0;
   var FACE_RIGHT = 1;
@@ -12260,6 +12892,7 @@
     create() {
       this.transitioning = false;
       this.staffRollPanel = null;
+      this.soundTestPanel = null;
       var recipe = gameState._phaserRecipe;
       var atlas = this.textures.get("game_asset");
       var deza = recipe && recipe.dezaemonTitle && atlas ? recipe.dezaemonTitle : null;
@@ -12567,6 +13200,31 @@
       this.staffrollBtn.setOrigin(1, 0);
       this.staffrollBtn.setScale(1, 0);
       this.staffrollBtn.on("pointerup", this.showStaffroll, this);
+      // SOUND TEST, at the right of the score block (the corners above are
+      // the logo's): every sound the level has, played on a tap
+      // (SoundTestPanel). Set as text in the game's face, gold on black like
+      // the cards' own chips; the atlas has no plate for it.
+      this.soundtestBtn = this.add.text(
+        GAME_DIMENSIONS.WIDTH - 15,
+        this.scoreTitleImg.y - 18,
+        "SOUND TEST",
+        { fontFamily: "athenaFont, Arial", fontSize: "8px", fill: "#ffd700", backgroundColor: "#202020", padding: { x: 5, y: 4 }, resolution: 1 }
+      );
+      this.soundtestBtn.setOrigin(1, 0);
+      this.soundtestBtn.setScale(1, 0);
+      this.soundtestBtn.setInteractive({ useHandCursor: true });
+      this.soundtestBtn.on("pointerover", function() {
+        self.soundtestBtn.setColor("#ffffff");
+      });
+      this.soundtestBtn.on("pointerout", function() {
+        self.soundtestBtn.setColor("#ffd700");
+      });
+      this.soundtestBtn.on("pointerup", this.showSoundTest, this);
+      // The Saturn's own 224-line title (?field=saturn) has no corner for it.
+      if (DEZA_FIELD) {
+        this.soundtestBtn.setVisible(false);
+        this.soundtestBtn.disableInteractive();
+      }
       // TWEET is gone from every build. It was already hidden for a cart, for
       // an imported level and inside an exported app — three conditions for a
       // button nothing here wants to offer — and the share it opened names a
@@ -12634,6 +13292,12 @@
       if (readBooleanSearchParam("staffroll", false)) {
         this.time.delayedCall(1600, () => {
           if (this.scene.isActive() && !this.transitioning) this.showStaffroll();
+        });
+      }
+      // ?soundtest=1 opens the SOUND TEST card the same way. Off by default.
+      if (readBooleanSearchParam("soundtest", false)) {
+        this.time.delayedCall(1600, () => {
+          if (this.scene.isActive() && !this.transitioning) this.showSoundTest();
         });
       }
     }
@@ -12714,6 +13378,24 @@
         delay: 2750,
         ease: "Elastic.easeOut"
       });
+      if (this.soundtestBtn) {
+        this.tweens.add({
+          targets: this.soundtestBtn,
+          scaleY: 1,
+          duration: 300,
+          delay: 2900,
+          ease: "Elastic.easeOut"
+        });
+      }
+    }
+    // Whether a card (STAFF ROLL or SOUND TEST) is up over the title: the
+    // title takes no START while one is.
+    _cardUp() {
+      return !!(this.staffRollPanel && this.staffRollPanel.active || this.soundTestPanel && this.soundTestPanel.active);
+    }
+    showSoundTest() {
+      if (this._cardUp() || this.transitioning) return;
+      this.soundTestPanel = new SoundTestPanel(this);
     }
     createFrameButton(x, y, framePrefix) {
       var button = this.add.sprite(x, y, "game_ui", framePrefix + "0.gif");
@@ -12852,7 +13534,7 @@
       }
     }
     showStaffroll() {
-      if (this.staffRollPanel && this.staffRollPanel.active) {
+      if (this._cardUp()) {
         return;
       }
       if ((this.dezaTitle || isImportedLevel()) && !dezaHasStaffRoll(gameState._phaserRecipe)) {
@@ -12958,7 +13640,7 @@
       if (this.transitioning) {
         return;
       }
-      if (this.staffRollPanel && this.staffRollPanel.active) {
+      if (this._cardUp()) {
         return;
       }
       // A press during the entrance snaps the logos to their rest pose, as
@@ -12975,6 +13657,7 @@
       this.howtoBtn.disableInteractive();
       if (this.contestBtn) this.contestBtn.disableInteractive();
       this.staffrollBtn.disableInteractive();
+      if (this.soundtestBtn) this.soundtestBtn.disableInteractive();
       this.tapZone.disableInteractive();
       var self = this;
       this.cameras.main.fade(1e3, 0, 0, 0, false, function(cam, progress) {
@@ -13052,7 +13735,7 @@
         // The Saturn title runs at 60 Hz: one of its frames every other step.
         // It holds while the STAFF ROLL card is up.
         this._dezaHalf = !this._dezaHalf;
-        if (this._dezaHalf && this.dezaTitle && this._dezaPhase && !(this.staffRollPanel && this.staffRollPanel.active)) this._stepDezaTitle();
+        if (this._dezaHalf && this.dezaTitle && this._dezaPhase && !this._cardUp()) this._stepDezaTitle();
       }
       if (steps) refreshSettle(refresh, this);
       refreshApply(refresh, this, this._accumulator);
@@ -13091,6 +13774,7 @@
       }
       var gp = pollGamepads();
       if (this.staffRollPanel && this.staffRollPanel.active && this.staffRollPanel.padInput) this.staffRollPanel.padInput(gp);
+      if (this.soundTestPanel && this.soundTestPanel.active) this.soundTestPanel.padInput(gp);
       if (!this.transitioning && !contestAd) {
         if (gp.editor) {
           this.launchLevelEditor();
@@ -25687,7 +26371,7 @@
       runSceneScriptStart("title", this, this._ssOpts());
     }
     titleStart() {
-      if (!this.transitioning && !(this.staffRollPanel && this.staffRollPanel.active)) {
+      if (!this.transitioning && !this._cardUp()) {
         if (runSceneScriptEnd("title", this, this._ssOpts())) return;
       }
       super.titleStart();
