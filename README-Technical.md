@@ -3843,7 +3843,8 @@ reopen starts clean.
 **A game's music.** The default player loads the artist catalog; a game's
 hidden frame passes `?albums=none` and is handed albums three ways, which
 the player's README spells out: on its URL (`?bgm=<url>` per track, `title=`
-beside, `album=`, `autoplay=1`), over `music-player:add-albums` from a host, or
+beside, `album=`, `autoplay=1`; or `?m3u=<playlist>` for an M3U / Extended
+M3U file), over `music-player:add-albums` from a host, or
 — the way this launcher's own game does it — the running game posts
 `{ type: "cmg-music-album", album }` to the launcher once its level resolves
 (`cmgBroadcastMusicAlbum` in `game.bundle.js`: the stock boss, adventure and

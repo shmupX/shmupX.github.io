@@ -29,6 +29,7 @@ Deno.test("every URL in the player is relative, and the bare path redirects", as
       "app.js",
       "audio-visualizer.js",
       "bgm-params.js",
+      "m3u-params.js",
       "media-kind.js",
       "artists.js",
       "youtube-deck.js",
@@ -48,13 +49,15 @@ Deno.test("every URL in the player is relative, and the bare path redirects", as
   const order = [
     "audio-visualizer.js",
     "bgm-params.js",
+    "m3u-params.js",
     "media-kind.js",
     "artists.js",
     "youtube-deck.js",
     "app.js",
   ].map((f) => html.indexOf(`src="./${f}"`));
   assert(
-    order.every((i) => i >= 0) && order[0] < order[1] && order[1] < order[2],
+    order.every((i) => i >= 0) &&
+      order.every((i, n) => n === 0 || order[n - 1] < i),
     "scripts out of order",
   );
   // No artist bio and no PWA button rode along.
@@ -85,6 +88,7 @@ Deno.test("the player speaks the whole music-player: protocol and loads the arti
   assertEquals(js.includes("Could not load albums"), false);
   assert(js.includes('"./albums.json"'));
   assert(js.includes("MusicPlayerBgmParams"), "the URL album is never read");
+  assert(js.includes("MusicPlayerM3uParams"), "the URL playlist is never read");
   assert(js.includes("loadArtists"), "the artist catalog is never loaded");
   assert(js.includes('pageParams.get("albums") !== "none"'));
   assert(html.includes('id="artistSelect"'), "no artist selector");
@@ -378,6 +382,8 @@ Deno.test("the launcher checks the album, docks the deck and ducks the game", as
     svelte.includes("url.protocol !== 'http:' && url.protocol !== 'https:'"),
   );
   assert(svelte.includes("const MUSIC_PLAYER_URL = '/music-player/';"));
+  assert(svelte.includes("function musicPlayerSrc()"));
+  assert(svelte.includes("page.get('m3u')"));
   // The Guide's own BGM pick holds the game's music the same way
   // (tests/osd_bgm_test.ts).
   assert(

@@ -82,6 +82,23 @@ music. `albums.json` is still shipped as an empty list, so an album that
 should always sit beside the catalog is added by editing that file.
 `?bgm=` accepts MP4 URLs the same way it accepts MP3.
 
+**An M3U playlist on the URL.** Anyone can open the player — or a game,
+the launcher, or a level subdomain, which dock the player when they see
+the same query — with one playlist address:
+
+```
+/music-player/?m3u=https://cdn.example/instrumentals.m3u
+foo.codemonkey.games/?m3u=https://cdn.example/instrumentals.m3u
+```
+
+The player fetches the file, reads plain M3U and Extended M3U (`#EXTM3U`,
+`#EXTINF:duration,Title`, `#PLAYLIST:`, comments, blank lines), resolves
+relative track lines against the playlist URL, and keeps absolute
+`http(s)` tracks. `javascript:`, `data:` and other schemes are dropped.
+A missing file, a CORS refusal, or an empty list leaves the catalog in
+place and says so on the status line. `autoplay=1` starts the first
+track the same way `?bgm=` does.
+
 **Over postMessage.** A host — the launcher's sidebar, a game that embedded
 the player in an iframe — sends
 

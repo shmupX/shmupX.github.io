@@ -2,7 +2,8 @@
 // static/public/app/scripts/app.js) with shmupX changes: every path is
 // relative to this directory, the default player loads the artist catalog
 // (./artists.json), the album index is optional (./albums.json), an album
-// can be named on the URL (?bgm=…, see bgm-params.js), and a playlist may
+// can be named on the URL (?bgm=…, see bgm-params.js), an M3U playlist can
+// be named on the URL (?m3u=…, see m3u-params.js), and a playlist may
 // mix MP3, MP4 and YouTube tracks. The `music-player:` protocol below is
 // unchanged — the launcher, game-bgm.js and the watch remote
 // (static/watch-music.js) all speak it.
@@ -608,9 +609,9 @@
 
   // ---------------------------------------------------------------------
   // Album loading — the player is generic: albums can come from the local
-  // index (albums.json), from the URL (?bgm=), from the MusicPlayer API, or
-  // be posted in by a host page / game via postMessage. Albums with the same
-  // id are replaced.
+  // index (albums.json), from the URL (?bgm=, ?m3u=), from the MusicPlayer
+  // API, or be posted in by a host page / game via postMessage. Albums with
+  // the same id are replaced.
   // ---------------------------------------------------------------------
 
   function resolveAlbumTracks(album) {
@@ -1188,6 +1189,48 @@
       });
   }
 
+  // The playlist the URL names (?m3u=…): fetched, parsed, and added after
+  // the catalog and any ?bgm= album so a failed fetch leaves those in place.
+  function loadM3uAlbum() {
+    var helper = window.MusicPlayerM3uParams;
+    var playlistUrl = helper
+      ? helper.playlistUrlFromParams(pageParams, window.location.href)
+      : null;
+    if (!playlistUrl) {
+      return Promise.resolve();
+    }
+    setStatus("Loading playlist");
+    return fetch(playlistUrl)
+      .then(function (response) {
+        if (!response.ok) {
+          throw new Error("playlist " + response.status);
+        }
+        return response.text();
+      })
+      .then(function (body) {
+        if (helper.MAX_PLAYLIST_BYTES && body.length > helper.MAX_PLAYLIST_BYTES) {
+          throw new Error("playlist too large");
+        }
+        var parsed = helper.parseM3u(body, playlistUrl);
+        var album = helper.albumFromPlaylist(
+          parsed,
+          playlistUrl,
+          pageParams.get("autoplay") === "1",
+        );
+        if (!album) {
+          setStatus("Playlist is empty");
+          return;
+        }
+        return addAlbums([album], {
+          select: album.id,
+          play: album.autoplay ? { album: album.id, track: 0 } : undefined,
+        });
+      })
+      .catch(function () {
+        setStatus("Could not load playlist");
+      });
+  }
+
   function init() {
     buildAlbumModal();
     bindEvents();
@@ -1200,7 +1243,7 @@
     var boot = loadDefaults
       ? loadArtists().then(loadAlbums)
       : Promise.resolve();
-    boot.then(loadUrlAlbum).finally(function () {
+    boot.then(loadUrlAlbum).then(loadM3uAlbum).finally(function () {
       announceReady();
     });
   }
