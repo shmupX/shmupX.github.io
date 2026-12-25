@@ -109,6 +109,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "snes",
   "staffroll",
   "start",
+  "suminpoint",
   "style-guide",
   "switch",
   "tilemap-editor",

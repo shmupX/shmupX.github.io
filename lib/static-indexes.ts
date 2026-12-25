@@ -125,6 +125,9 @@ export const STATIC_INDEXES = [
   // The new-player flipbook: shmupX in eight pictures (svelte-src/start).
   // /welcome is the same page (PATH_ALIASES); /guide is its video.
   "/start",
+  // The foo game story as a readable page: five stages, two cutscenes
+  // each, plus the story JSON (static/suminpoint/story.json).
+  "/suminpoint",
   // The house style guide: a reference page for the launcher and editor tokens.
   "/style-guide",
   "/tilemap-editor",

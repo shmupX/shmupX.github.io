@@ -166,6 +166,14 @@ Deno.test("/wiki is the PЯΣ$†ϪεИT Σv†Ɫ wiki directory index", () => 
   assertEquals(dirIndexRedirect("/wiki/index.html"), null);
 });
 
+Deno.test("/suminpoint is the foo story directory index", () => {
+  assertEquals(dirIndexRedirect("/suminpoint"), "/suminpoint/");
+  assertEquals(dirIndexRedirect("/suminpoint?copy=1"), "/suminpoint/?copy=1");
+  assertEquals(dirIndexRedirect("/suminpoint/"), null);
+  assertEquals(dirIndexRedirect("/suminpoint/story.json"), null);
+  assertEquals(dirIndexRedirect("/suminpoint/index.html"), null);
+});
+
 Deno.test("/start is the new-player flipbook; /welcome is the same page; /guide is its video", () => {
   assertEquals(dirIndexRedirect("/start"), "/start/");
   assertEquals(dirIndexRedirect("/start?lang=ja"), "/start/?lang=ja");
