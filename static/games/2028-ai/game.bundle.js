@@ -2824,6 +2824,19 @@
     }
     return { sourceType: "url", mode: m, url: value };
   }
+  var FOO_TITLE_SCRIPT_PATH = "/games/2028-ai/title/ugly-sister.js";
+  function shippedFooTitleEntry(opts) {
+    const o = opts || {};
+    const level = String(o.levelName || o.recipe && o.recipe.name || "").trim();
+    if (level && level !== "foo") return null;
+    if (!level) return null;
+    const origin = typeof location !== "undefined" && location.origin ? location.origin : "";
+    return {
+      mode: "hook",
+      sourceType: "url",
+      url: origin + FOO_TITLE_SCRIPT_PATH
+    };
+  }
   function resolveSceneScriptEntries(opts) {
     const o = opts || {};
     const out = { title: null, adv: null };
@@ -2842,6 +2855,10 @@
     for (const t of SCENE_SCRIPT_TARGETS) {
       const v = readParam2(SCENE_SCRIPT_DEFAULTS.targets[t].param);
       if (v) out[t] = entryFromParamValue(v, readParam2(SCENE_SCRIPT_DEFAULTS.targets[t].modeParam));
+    }
+    if (!out.title) {
+      const shipped = shippedFooTitleEntry(o);
+      if (shipped) out.title = shipped;
     }
     const rs = o.recipe && o.recipe.sceneScripts;
     if (rs && typeof rs === "object") {
@@ -25624,7 +25641,7 @@
         cmgBroadcastCheats(gameState._phaserRecipe);
         cmgBroadcastLevelEditor(result, gameState._phaserRecipe);
         cmgBroadcastMusicAlbum(result, result.bgmSourceURLs);
-        return initSceneScripts({ recipe: gameState._phaserRecipe }).then(() => {
+        return initSceneScripts({ recipe: gameState._phaserRecipe, levelName: result.levelName }).then(() => {
           let nextScene = result.showTitle ? "PhaserTitleScene" : "PhaserGameScene";
           if (cmgCheatStart(gameState._phaserRecipe)) {
             // cmg: a boot that asks for a stage or a boss opens the level
