@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>foo story · suminpoint · codemonkey.games</title>
+  <meta name="description" content="The foo game story: five stages, two cutscenes each, with the story JSON ready to copy.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:title" content="foo story · suminpoint">
+  <meta property="og:description" content="Five stages of the foo game story, two cutscenes each, plus the story JSON.">
+  <!-- The foo game story as a readable page: five stages, two cutscenes
+       each, the same words as static/suminpoint/story.json. The JSON is
+       the compact form of shmupX/levels/foo storyData (one pair of
+       cutscene lines per stage). No framework. Absolute URLs, so the
+       page still works if it is ever served at the bare /suminpoint. -->
+  <link rel="stylesheet" href="/fonts/launcher.css">
+  <link rel="stylesheet" href="/house-style.css">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); }
+    body { color: var(--ink); font: 15px/1.6 var(--font-mono); -webkit-text-size-adjust: 100%; }
+    a { color: var(--info); }
+    .wrap { max-width: 720px; margin: 0 auto; padding-block: max(28px, env(safe-area-inset-top)) max(64px, env(safe-area-inset-bottom)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+    h1, h2 { font-family: var(--font-display); text-transform: uppercase; margin: 0; text-wrap: balance; }
+    h1 { font-weight: 900; font-size: clamp(26px, 7vw, 44px); letter-spacing: .12em; color: var(--accent); text-shadow: 0 0 18px color-mix(in srgb, var(--accent-glow) 45%, transparent); }
+    h2 { font-weight: 800; font-size: 15px; letter-spacing: .16em; color: var(--ink); }
+    p { margin: 0; }
+    .eyebrow { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink-dim); }
+    .eyebrow a { color: inherit; }
+    .dim { color: var(--ink-dim); }
+    .head { display: grid; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 24px; }
+    nav.toc { display: flex; flex-wrap: wrap; gap: 8px; }
+    nav.toc a { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--ink-dim); border: 1px solid var(--line); padding: 6px 10px; }
+    nav.toc a:hover, nav.toc a:focus-visible { color: var(--select-ink); background: var(--select); border-color: var(--select); }
+    section { display: grid; gap: 12px; scroll-margin-top: 16px; }
+    .stage { border: 1px solid var(--line); background: var(--surface); padding: 16px; display: grid; gap: 12px; }
+    .cut { margin: 0; padding: 12px 14px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--bg) 55%, var(--surface)); }
+    .cut .label { display: block; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-dim); margin-bottom: 6px; }
+    .words { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-hi); }
+    .json-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button { font-family: var(--font-display); font-weight: 800; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--select-ink); background: var(--accent); border: 1px solid var(--accent); padding: 10px 14px; cursor: pointer; touch-action: manipulation; }
+    button:active { transform: translateY(1px); }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+    .copied { color: var(--ok); font-size: 13px; min-height: 1.2em; }
+    pre { margin: 0; padding: 14px; font: 13px/1.5 var(--font-mono); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); background: var(--surface); max-height: 70vh; overflow: auto; }
+    footer { border-top: 1px solid var(--line); padding-top: 20px; display: grid; gap: 8px; font-size: 13px; color: var(--ink-dim); }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <div class="eyebrow"><a href="/launcher">codemonkey.games</a> · foo</div>
+    <h1>suminpoint</h1>
+    <p>The foo game story: five stages, two cutscenes each. The words below are the story text as saved.</p>
+    <p class="dim">Play the game at <a href="https://foo.codemonkey.games">foo.codemonkey.games</a>. Grab the JSON from the block at the bottom, or from <a href="/suminpoint/story.json">/suminpoint/story.json</a>.</p>
+    <nav class="toc" aria-label="Stages">
+      <a href="#stage-1">Stage 1</a>
+      <a href="#stage-2">Stage 2</a>
+      <a href="#stage-3">Stage 3</a>
+      <a href="#stage-4">Stage 4</a>
+      <a href="#stage-5">Stage 5</a>
+      <a href="#json">JSON</a>
+    </nav>
+  </header>
+
+  <section id="stage-1" class="stage">
+    <h2>Stage 1</h2>
+    <div class="cut"><span class="label">Cutscene 1</span><p class="words">AREA 51 SCIENTIST REVEALS WHAT WILL HAPPEN IN 2029</p></div>
+    <div class="cut"><span class="label">Cutscene 2</span><p class="words">I'M GOING TO TELL YOU WHAT THE ALIEN AGENDA IS, AND IT'S GOING TO SOUND VERY...</p></div>
+  </section>
+
+  <section id="stage-2" class="stage">
+    <h2>Stage 2</h2>
+    <div class="cut"><span class="label">Cutscene 1</span><p class="words">Artificial Intelligence turned out 
+to be Ancient Intelligence</p></div>
+    <div class="cut"><span class="label">Cutscene 2</span><p class="words">here to reclaim it’s technology</p></div>
+  </section>
+
+  <section id="stage-3" class="stage">
+    <h2>Stage 3</h2>
+    <div class="cut"><span class="label">Cutscene 1</span><p class="words">AI returned to finish 
+activating it’s worker race</p></div>
+    <div class="cut"><span class="label">Cutscene 2</span><p class="words">using digital manipulation 
+and cloned world leaders</p></div>
+  </section>
+
+  <section id="stage-4" class="stage">
+    <h2>Stage 4</h2>
+    <div class="cut"><span class="label">Cutscene 1</span><p class="words">You are humanity’s last hope</p></div>
+    <div class="cut"><span class="label">Cutscene 2</span><p class="words">defeat Ϫ† and set the people free</p></div>
+  </section>
+
+  <section id="stage-5" class="stage">
+    <h2>Stage 5</h2>
+    <div class="cut"><span class="label">Cutscene 1</span><p class="words">Thank you for playing.</p></div>
+    <div class="cut"><span class="label">Cutscene 2</span><p class="words">This high score belongs
+ to me,
+and it also belongs to you!</p></div>
+  </section>
+
+  <section id="json">
+    <h2>Story JSON</h2>
+    <p class="dim">Five stages, two cutscene lines each. One click copies the block.</p>
+    <div class="json-bar">
+      <button type="button" id="copy-json">Copy JSON</button>
+      <span class="copied" id="copy-status" role="status"></span>
+    </div>
+    <pre id="story-json">[
+  [
+    "AREA 51 SCIENTIST REVEALS WHAT WILL HAPPEN IN 2029",
+    "I'M GOING TO TELL YOU WHAT THE ALIEN AGENDA IS, AND IT'S GOING TO SOUND VERY..."
+  ],
+  [
+    "Artificial Intelligence turned out \nto be Ancient Intelligence",
+    "here to reclaim it’s technology"
+  ],
+  [
+    "AI returned to finish \nactivating it’s worker race",
+    "using digital manipulation \nand cloned world leaders"
+  ],
+  [
+    "You are humanity’s last hope",
+    "defeat Ϫ† and set the people free"
+  ],
+  [
+    "Thank you for playing.",
+    "This high score belongs\n to me,\nand it also belongs to you!"
+  ]
+]
+</pre>
+  </section>
+
+  <footer>
+    <p><a href="/suminpoint/story.json">story.json</a> · <a href="https://foo.codemonkey.games">play foo</a> · <a href="/launcher">launcher</a></p>
+  </footer>
+</main>
+<script>
+  const btn = document.getElementById("copy-json");
+  const pre = document.getElementById("story-json");
+  const status = document.getElementById("copy-status");
+  btn.addEventListener("click", async () => {
+    let text = pre.textContent.replace(/\n$/, "");
+    try {
+      const res = await fetch("/suminpoint/story.json");
+      if (res.ok) text = await res.text();
+    } catch {
+      // Keep the block already on the page.
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = "Copied";
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(pre);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      status.textContent = "Select and copy the JSON";
+    }
+  });
+</script>
+</body>
+</html>
