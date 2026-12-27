@@ -418,9 +418,9 @@ export function sitemapUrls(): string[] {
 }
 
 function xmlEscape(text: string): string {
-  return text.replaceAll("&", "&").replaceAll("<", "<")
-    .replaceAll(">", ">").replaceAll('"', """)
-    .replaceAll("'", "'");
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;").replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
 }
 
 /** /sitemap.xml: the sitemaps.org format, one <url> per page. */
