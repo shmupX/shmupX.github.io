@@ -195,7 +195,7 @@ Deno.test("sitemap.xml lists each page once, on the canonical site", () => {
   assert(!directoryTxt().includes("/links/"));
   const xml = sitemapXml();
   assert(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
-  assert(xml.includes("level=foo&online=1"));
+  assert(xml.includes("level=foo&amp;online=1"));
   assert(!xml.includes("level=foo&online=1"));
 });
 
