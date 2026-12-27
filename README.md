@@ -297,7 +297,9 @@ its `mv.on(…)` box counts each callback as it happens.
   TRACK 12**. Where the browser won't play sound on its own, tap **▶ PLAY
   MIDAS**. Its subtitles are `static/mv/demos/track-12.vtt`, word for word as
   Whisper heard them (explicit lyrics included). `?demo=1` opens a demo built
-  from every maker's sprites.
+  from every maker's sprites. [?demo=on my mind](https://mv.codemonkey.games/?demo=on%20my%20mind)
+  (also `on-my-mind`, `on+my+mind`) opens Edwin Robinson II's On My Mind
+  SpriteX project.
 - **Lanes.** `T` subtitles, `▣` pictures, `◆` events. Tap a clip to edit it,
   tap an empty lane to move the playhead, double-tap to add one. **TAP** sets
   the BPM by hand, **◇ GRID** lines the grid up with the track, **SNAP** picks

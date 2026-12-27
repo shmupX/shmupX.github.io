@@ -5,7 +5,7 @@
   // analysis, so scrubbing, pausing and scripts/render-arcade.mjs (the MP4
   // renderer) all draw the same frame.
   import { onMount } from "svelte";
-  import { prepareArcade } from "./arcade.js";
+  import { gridAnalysis, prepareArcade } from "./arcade.js";
 
   // cues: the moves to play ({ t, move, v }) from the EVENTS lanes and
   // triggers; with none, the track's own hits drive the fighters.
@@ -21,9 +21,9 @@
 
   const arc = $derived.by(() => {
     void fontsReady;
-    if (!analysis?.level?.length) return null;
+    const heard = analysis?.level?.length ? analysis : gridAnalysis(project);
     const o = project.arcade || {};
-    return prepareArcade(analysis, { tall, intro: "full", title: o.title, artist: o.artist, subtitle: o.subtitle, cues: cues?.length ? cues : null });
+    return prepareArcade(heard, { tall, intro: "full", title: o.title, artist: o.artist, subtitle: o.subtitle, cues: cues?.length ? cues : null });
   });
 
   onMount(() => {

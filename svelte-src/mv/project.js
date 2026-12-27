@@ -228,7 +228,15 @@ export function normalize(p) {
       ...newLane(l.kind),
       ...l,
       id: l.id || uid("l"),
-      clips: (l.clips ?? []).map((c) => ({ ...newClip(l.kind, 0, 1), ...c, id: c.id || uid() })),
+      clips: (l.clips ?? []).map((c) => {
+        const clip = { ...newClip(l.kind, 0, 1), ...c, id: c.id || uid() };
+        // Hand-written projects (and VTT-style JSON) often store `end`
+        // instead of `len`. Keep an explicit len; otherwise take end - start.
+        if (c.len == null && Number.isFinite(Number(c.end))) {
+          clip.len = round(Math.max(0, Number(c.end) - (Number(clip.start) || 0)));
+        }
+        return clip;
+      }),
     }));
   out.triggers = (Array.isArray(p.triggers) ? p.triggers : []).filter((r) => r && typeof r === "object");
   out.party = !!p.party;

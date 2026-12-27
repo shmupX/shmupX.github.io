@@ -22,6 +22,31 @@
 
 import { hitCues } from "./hits.js";
 
+/**
+ * A stand-in analysis from the project's own grid, for an ARCADE stage that
+ * has cues (or a BPM) but no decoded track — a YouTube-only project, say.
+ * prepareArcade needs level[] and duration; the fighters still follow cues.
+ */
+export function gridAnalysis(project) {
+  const duration = Math.max(1, Number(project?.duration) || 30);
+  const rate = 100;
+  const n = Math.max(1, Math.ceil(duration * rate));
+  const bpm = Number(project?.bpm) || 120;
+  const offset = Number(project?.offset) || 0;
+  const beat = 60 / bpm;
+  const level = new Array(n);
+  const onset = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    const phase = ((((t - offset) / beat) % 1) + 1) % 1;
+    const pulse = Math.exp(-phase * 5);
+    const fade = t > duration - 8 ? Math.max(0, (duration - t) / 8) : 1;
+    level[i] = (0.28 + 0.35 * pulse) * fade;
+    onset[i] = phase < 0.015 ? 0.9 : 0.02;
+  }
+  return { rate, duration, level, onset, bpm, offset, grid: { bpm, offset } };
+}
+
 export function prepareArcade(A, opts = {}) {
   const createCanvas = opts.createCanvas ?? ((w, h) => {
     const c = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(w, h) : document.createElement("canvas");

@@ -18,6 +18,7 @@
   import WordCloud from "./WordCloud.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { openInbox } from "./inbox.js";
+  import { ON_MY_MIND_ID, ON_MY_MIND_JSON, whichDemo } from "./demos.js";
   import { wordCount, wordsToProject } from "./words.js";
   import { isScreenshot, kindOf, ocr, ocrDone, pdfText } from "./extract.js";
   import { listAssets, spriteURL } from "../every-maker/library.js";
@@ -74,6 +75,8 @@
   const CLOUD_DEMO_ID = "demo-2002";
   const CLOUD_LIST = "/mv/demos/2002-top10.txt";
   const MIDAS = "https://easierbycode.com/midas.mp3";
+  // The On My Mind demo (?demo=on my mind): Edwin Robinson II's SpriteX
+  // project, opened from /mv/on-my-mind.json.
   // ?render=1: a recorder steps the time itself and films the stage (how midas.mp4 was made).
   const rendering = new URLSearchParams(location.search).has("render");
   // While rendering nothing plays, so the party's 16 bars come from the
@@ -332,11 +335,13 @@
     const params = new URLSearchParams(location.search);
     const id = currentProjectId();
     const stored = id ? loadProject(id) : null;
+    const demoName = whichDemo(params.get("demo"), { present: params.has("demo") });
     let opening;
     if (guestMode) opening = joinAsGuest(remoteCode);
-    else if (["midas", "track-12", "track12"].includes(params.get("demo"))) opening = openMidasDemo();
-    else if (String(params.get("demo")).toLowerCase() === "c2") opening = openC2Demo();
-    else if (["2002", "cloud", "wordcloud"].includes(params.get("demo"))) opening = openCloudDemo();
+    else if (demoName === "midas") opening = openMidasDemo();
+    else if (demoName === "c2") opening = openC2Demo();
+    else if (demoName === "2002") opening = openCloudDemo();
+    else if (demoName === "on-my-mind") opening = openOnMyMindDemo();
     else if (params.has("demo")) opening = openDemo();
     else if (stored) opening = setProject(normalize(stored), { fresh: true });
     else opening = setProject(newProject(), { fresh: true });
@@ -585,6 +590,25 @@
     }
   }
 
+  async function openOnMyMindDemo() {
+    demo = true;
+    demoGate = false;
+    calls = {};
+    lastCall = null;
+    try {
+      const res = await fetch(ON_MY_MIND_JSON);
+      if (!res.ok) throw new Error(`demo answered ${res.status}`);
+      const p = fromJSON(await res.json());
+      p.id = ON_MY_MIND_ID;
+      resetAudio();
+      menu = "";
+      await setProject(p, { fresh: true });
+      say("Demo loaded: On My Mind.");
+    } catch (err) {
+      say(String(err?.message ?? err));
+    }
+  }
+
   async function openCloudDemo() {
     demo = true;
     demoGate = false;
@@ -750,7 +774,12 @@
     if (!blob && project.audio.url) blob = await fetch(project.audio.url).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
     if (blob) await useAudio(blob).catch((err) => (audioState = String(err?.message ?? err)));
     else if (project.audio.url) await usePlainAudio(project.audio.url).catch((err) => (audioState = String(err?.message ?? err)));
-    else audioState = `Load ${project.audio.name} again`;
+    else if (project.audio.youtubeId) {
+      // A YouTube id is not a file the page can decode; keep the project's
+      // own duration so the timeline, subtitles and ARCADE stage still run.
+      audioDuration = Number(project.audio.duration) || project.duration || 0;
+      audioState = "";
+    } else audioState = `Load ${project.audio.name} again`;
   }
 
   async function useAudio(blob) {
