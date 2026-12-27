@@ -257,6 +257,12 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "Daniel Johnson resume (2026) — old PNG 404",
     group: "Elsewhere",
   },
+  {
+    name: "on-my-mind",
+    to: "https://easierbycode.com/on-my-mind.html",
+    title: "On My Mind – Edwin Robinson II",
+    group: "Elsewhere",
+  },
 ];
 
 /**

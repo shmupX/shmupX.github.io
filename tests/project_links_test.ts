@@ -99,6 +99,34 @@ Deno.test("an outside link goes there whatever the host", () => {
   );
 });
 
+Deno.test("on-my-mind redirects to the easierbycode.com track page", () => {
+  const target = "https://easierbycode.com/on-my-mind.html";
+  const res = projectLinkResponse(
+    get(
+      "https://link.codemonkey.games/on-my-mind",
+      "link.codemonkey.games",
+    ),
+  );
+  assertEquals(res?.status, 302);
+  assertEquals(res?.headers.get("location"), target);
+
+  const slash = projectLinkResponse(
+    get(
+      "https://link.codemonkey.games/on-my-mind/",
+      "link.codemonkey.games",
+    ),
+  );
+  assertEquals(slash?.headers.get("location"), target);
+
+  const mixed = projectLinkResponse(
+    get(
+      "https://link.codemonkey.games/On-My-Mind",
+      "link.codemonkey.games",
+    ),
+  );
+  assertEquals(mixed?.headers.get("location"), target);
+});
+
 Deno.test("resume-cadmium-2026 redirects to the working resume page", () => {
   const target = "https://easierbycode.com/resume-2026/";
   const res = projectLinkResponse(
@@ -156,6 +184,8 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("link.codemonkey.games/shout-video "));
   assert(txt.includes("link.codemonkey.games/shout/shout-into-existence-short.mp4 "));
   assert(txt.includes("https://codemonkey.games/c2/"));
+  assert(txt.includes("link.codemonkey.games/on-my-mind "));
+  assert(txt.includes("https://easierbycode.com/on-my-mind.html"));
 });
 
 Deno.test("codemonkey.games/c2 and /C2 open the C2 page, query kept", () => {
