@@ -660,6 +660,20 @@ Deno.test("mv.codemonkey.games opens MV Creator", () => {
   assertEquals(subdomainTarget("mv", null), "/mv/");
   assertEquals(subdomainTarget("mv", KEYS, {}, "?demo=1"), "/mv/?demo=1");
   assertEquals(
+    subdomainTarget("mv", KEYS, {}, "?demo=on%20my%20mind"),
+    "/mv/?demo=on+my+mind",
+  );
+  assertEquals(
+    subdomainTarget("mv", KEYS, {}, "?demo=on+my+mind"),
+    "/mv/?demo=on+my+mind",
+  );
+  assertEquals(
+    new URLSearchParams(
+      subdomainTarget("mv", KEYS, {}, "?demo=on%20my%20mind").split("?")[1],
+    ).get("demo"),
+    "on my mind",
+  );
+  assertEquals(
     subdomainRedirect(
       new Request("http://x/", { headers: { host: "mv.codemonkey.games" } }),
       KEYS,
