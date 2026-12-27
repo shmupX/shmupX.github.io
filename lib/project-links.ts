@@ -253,8 +253,8 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
   },
   {
     name: "resume-cadmium-2026",
-    to: "https://easierbycode.com/resume-2026/",
-    title: "Daniel Johnson resume (2026) — old PNG 404",
+    to: "https://easierbycode.com/resume-cadmium-2026.png",
+    title: "Cadmium 2026 resume (PNG)",
     group: "Elsewhere",
   },
 ];

@@ -99,8 +99,8 @@ Deno.test("an outside link goes there whatever the host", () => {
   );
 });
 
-Deno.test("resume-cadmium-2026 redirects to the working resume page", () => {
-  const target = "https://easierbycode.com/resume-2026/";
+Deno.test("resume-cadmium-2026 redirects to the Cadmium resume PNG", () => {
+  const target = "https://easierbycode.com/resume-cadmium-2026.png";
   const res = projectLinkResponse(
     get(
       "https://link.codemonkey.games/resume-cadmium-2026",
