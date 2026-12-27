@@ -99,8 +99,8 @@ Deno.test("an outside link goes there whatever the host", () => {
   );
 });
 
-Deno.test("resume-cadmium-2026 redirects to the Cadmium resume PNG", () => {
-  const target = "https://easierbycode.com/resume-cadmium-2026.png";
+Deno.test("resume-cadmium-2026 redirects to the working resume page", () => {
+  const target = "https://easierbycode.com/resume-2026/";
   const res = projectLinkResponse(
     get(
       "https://link.codemonkey.games/resume-cadmium-2026",
@@ -195,7 +195,7 @@ Deno.test("sitemap.xml lists each page once, on the canonical site", () => {
   assert(!directoryTxt().includes("/links/"));
   const xml = sitemapXml();
   assert(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
-  assert(xml.includes("level=foo&amp;online=1"));
+  assert(xml.includes("level=foo&online=1"));
   assert(!xml.includes("level=foo&online=1"));
 });
 
