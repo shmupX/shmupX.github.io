@@ -160,6 +160,13 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "CMG Desktop, the desktop app",
     group: "Tools",
   },
+  // MV Creator MCP / music video timeline tools.
+  {
+    name: "mv-mcp",
+    to: "/mv/",
+    title: "MV Creator MCP (music video timeline)",
+    group: "Tools",
+  },
   // Stories & video.
   {
     name: "midas",
@@ -246,8 +253,8 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
   },
   {
     name: "resume-cadmium-2026",
-    to: "https://easierbycode.com/resume-cadmium-2026.png",
-    title: "Cadmium 2026 resume (PNG)",
+    to: "https://easierbycode.com/resume-2026/",
+    title: "Daniel Johnson resume (2026) — old PNG 404",
     group: "Elsewhere",
   },
 ];
@@ -411,9 +418,9 @@ export function sitemapUrls(): string[] {
 }
 
 function xmlEscape(text: string): string {
-  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;").replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
+  return text.replaceAll("&", "&").replaceAll("<", "<")
+    .replaceAll(">", ">").replaceAll('"', """)
+    .replaceAll("'", "'");
 }
 
 /** /sitemap.xml: the sitemaps.org format, one <url> per page. */
