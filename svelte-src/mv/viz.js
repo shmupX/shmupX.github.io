@@ -21,7 +21,7 @@
 //
 // With no decoded track (no analysis.hits), the drums come from the beat
 // grid (gridHits): kick on 1 and the "and" of 2, snare on 2 and 4, hats on
-// every eighth, a flash every eight bars.
+// every eighth, a flash every eight bars after the first.
 
 /**
  * Themes: which sprites play which part. Only sprites drawn for codemonkey
@@ -80,7 +80,7 @@ export function gridHits(bpm = 94, offset = 0, duration = 30) {
     if (inBar === 2) kick.push({ t: t + beat / 2, v: 0.6 });
     if (inBar === 1 || inBar === 3) snare.push({ t, v: 0.9 });
     hat.push({ t, v: 0.5 }, { t: t + beat / 2, v: 0.35 });
-    if (b % 32 === 0) flash.push({ t, v: 1 });
+    if (b % 32 === 0 && b > 0) flash.push({ t, v: 1 });
   }
   const order = (a, b) => a.t - b.t;
   return { kick: kick.sort(order), snare, hat, flash };
@@ -346,7 +346,7 @@ export function prepareViz(A, opts = {}) {
       return Math.max(6, Math.floor(px * Math.min(1, maxW / w)));
     };
     if (t < 4) {
-      const a = clamp(Math.min(t / 0.4, (4 - t) / 0.6));
+      const a = clamp((4 - t) / 0.6);
       ctx.save();
       ctx.globalAlpha = a;
       ctx.fillStyle = "rgba(0, 0, 0, 0.55)";

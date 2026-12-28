@@ -6,11 +6,11 @@ import { whichDemo } from "../svelte-src/mv/demos.js";
 import { normalize } from "../svelte-src/mv/project.js";
 
 Deno.test("gridHits lays a boom-bap bar on the grid", () => {
-  const h = gridHits(120, 0, 1.9); // one bar of 4 beats at 0.5 s
-  assertEquals(h.snare.map((x) => x.t), [0.5, 1.5]);
-  assertEquals(h.kick.map((x) => x.t), [0, 0.75, 1.25]);
-  assertEquals(h.hat.length, 8);
-  assertEquals(h.flash.map((x) => x.t), [0]);
+  const h = gridHits(120, 0, 16.1); // 33 beats at 0.5 s
+  assertEquals(h.snare.slice(0, 2).map((x) => x.t), [0.5, 1.5]);
+  assertEquals(h.kick.slice(0, 3).map((x) => x.t), [0, 0.75, 1.25]);
+  assertEquals(h.hat.length, 66);
+  assertEquals(h.flash.map((x) => x.t), [16]); // none on the title card
 });
 
 Deno.test("creditLines splits a featured credit", () => {

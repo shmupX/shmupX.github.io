@@ -2520,7 +2520,7 @@ tl.play();
             {#if subtitle.who}<b>{subtitle.who}</b>{/if}
             <span>{subtitle.text}</span>
           </div>
-        {:else if !project.lanes.some((l) => l.clips.length) && !playing}
+        {:else if !project.lanes.some((l) => l.clips.length) && !playing && !project.viz?.on}
           <div class="hint">{#if project.audio}TAP + ON A LANE<br />OR PRESS M WHILE IT PLAYS{:else}LOAD A TRACK · TAP + ON A LANE<br />OR OPEN THE DEMO{/if}</div>
         {/if}
       </div>
