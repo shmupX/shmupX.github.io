@@ -15,10 +15,12 @@
   import Party from "./Party.svelte";
   import Kinetic from "./Kinetic.svelte";
   import Arcade from "./Arcade.svelte";
+  import Visualizer from "./Visualizer.svelte";
+  import { DOUGH_ARTIST, DOUGH_TITLE } from "./viz.js";
   import WordCloud from "./WordCloud.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { openInbox } from "./inbox.js";
-  import { ON_MY_MIND_ID, ON_MY_MIND_JSON, BARAKA_ID, whichDemo } from "./demos.js";
+  import { ON_MY_MIND_ID, ON_MY_MIND_JSON, BARAKA_ID, DOUGH_ID, whichDemo } from "./demos.js";
   import { wordCount, wordsToProject } from "./words.js";
   import { isScreenshot, kindOf, ocr, ocrDone, pdfText } from "./extract.js";
   import { listAssets, spriteURL } from "../every-maker/library.js";
@@ -343,6 +345,7 @@
     else if (demoName === "2002") opening = openCloudDemo();
     else if (demoName === "on-my-mind") opening = openOnMyMindDemo();
     else if (demoName === "baraka") opening = openBarakaDemo();
+    else if (demoName === "dough") opening = openDoughDemo();
     else if (params.has("demo")) opening = openDemo();
     else if (stored) opening = setProject(normalize(stored), { fresh: true });
     else opening = setProject(newProject(), { fresh: true });
@@ -644,6 +647,31 @@
       menu = "";
       await setProject(p, { fresh: true });
       say("Baraka demo: blood sprites and MK2 4.1 sound effects only.");
+    } catch (err) {
+      say(String(err?.message ?? err));
+    }
+  }
+
+  // The I Love the Dough demo (?demo=dough): the SPRITEX VISUALIZER with the
+  // dough theme. The song isn't hosted anywhere, so it opens on a stand-in
+  // 94 BPM grid as long as the track; ♪ LOAD TRACK with your own copy and the
+  // visualizer follows the song's own kicks, snares, hats and loudness.
+  async function openDoughDemo() {
+    demo = true;
+    demoGate = false;
+    calls = {};
+    lastCall = null;
+    try {
+      const p = newProject("I LOVE THE DOUGH · SPRITEX VISUALIZER (DEMO)");
+      p.id = DOUGH_ID;
+      p.viz = { on: true, theme: "dough", title: DOUGH_TITLE, artist: DOUGH_ARTIST };
+      p.aspect = matchMedia("(max-aspect-ratio: 3/4)").matches ? "9:16" : "16:9";
+      p.bpm = 94;
+      p.duration = 312; // 5:12
+      resetAudio();
+      menu = "";
+      await setProject(p, { fresh: true });
+      say("I Love the Dough visualizer: ♪ LOAD TRACK with your copy of the song and it moves to the song's own drums. Until then it follows a 94 BPM stand-in beat.");
     } catch (err) {
       say(String(err?.message ?? err));
     }
@@ -2264,6 +2292,21 @@ tl.play();
         <button class:on={project.arcade?.on} onclick={() => { project.arcade = { title: project.title, artist: "", subtitle: "", ...(project.arcade || {}), on: true }; commit(); }}>ON</button>
       </div>
 
+      <div class="panel-head">SPRITEX VISUALIZER</div>
+      <p class="dim">
+        A music visualizer made only of spriteX sprites: a hero sprite pumps on every kick, coin stacks rise like a spectrum (lows follow
+        the kicks, mids the snares, highs the hats), sprites orbit once a bar and rain down on the snares, and the biggest hits flash and
+        burst. With no track it follows the BPM grid. 9:16 gets the tall stage. Watch it in <a href="?demo=dough">the I Love the Dough demo</a>.
+      </p>
+      <div class="row wrap">
+        <button class:on={!project.viz?.on} onclick={() => { project.viz = { ...(project.viz || {}), on: false }; commit(); }}>OFF</button>
+        <button class:on={project.viz?.on} onclick={() => { project.viz = { theme: "dough", title: project.title, artist: "", ...(project.viz || {}), on: true }; commit(); }}>ON</button>
+      </div>
+      {#if project.viz?.on}
+        <label class="wide">TITLE <input type="text" bind:value={project.viz.title} onchange={commit} /></label>
+        <label class="wide">ARTIST <input type="text" bind:value={project.viz.artist} onchange={commit} /></label>
+      {/if}
+
       <div class="panel-head">SPRITEX WORDS</div>
       <p class="dim">
         Every subtitle word, one at a time, each with its own sprite from spriteX (a word picks a sprite named after it when there is one).
@@ -2394,8 +2437,9 @@ tl.play();
       >
         {#if project.kinetic}<Kinetic {t} {project} {analysis} {duration} hot={tempoHot} />{/if}
         {#if project.cloud?.on}<WordCloud {t} {project} {analysis} {duration} />{/if}
-        <Party analyser={rendering ? renderAnalyser : (liveParty ?? analyser)} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on && !project.arcade?.on} active={partyOn} hot={tempoHot} bpm={partyOn ? (live ? liveBpm : analysis ? bpmNow : 0) : 0} {playing} />
+        <Party analyser={rendering ? renderAnalyser : (liveParty ?? analyser)} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on && !project.arcade?.on && !project.viz?.on} active={partyOn} hot={tempoHot} bpm={partyOn ? (live ? liveBpm : analysis ? bpmNow : 0) : 0} {playing} />
         {#if project.arcade?.on}<Arcade {t} {project} {analysis} cues={arcadeCues} />{/if}
+        {#if project.viz?.on}<Visualizer {t} {project} {analysis} />{/if}
         {#each onStage as c (c.id)}
           {@const url = resolveSrc(c.src)}
           {#if url && c.crop}
