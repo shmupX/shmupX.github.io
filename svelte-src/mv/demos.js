@@ -15,9 +15,10 @@ export function demoKey(raw) {
 const MIDAS = new Set(["midas", "track 12", "track12"]);
 const CLOUD = new Set(["2002", "cloud", "wordcloud"]);
 const ON_MY_MIND = new Set(["on my mind", "onmymind"]);
+const BARAKA = new Set(["baraka"]);
 
 /**
- * Which demo a ?demo= value names: "midas", "c2", "2002", "on-my-mind",
+ * Which demo a ?demo= value names: "midas", "c2", "2002", "on-my-mind", "baraka",
  * "generic" for any other present value (every maker S0), or null when the
  * parameter is absent.
  */
@@ -28,8 +29,10 @@ export function whichDemo(raw, { present = raw != null } = {}) {
   if (key === "c2") return "c2";
   if (CLOUD.has(key) || CLOUD.has(String(raw ?? ""))) return "2002";
   if (ON_MY_MIND.has(key)) return "on-my-mind";
+  if (BARAKA.has(key)) return "baraka";
   return "generic";
 }
 
 export const ON_MY_MIND_JSON = "/mv/on-my-mind.json";
 export const ON_MY_MIND_ID = "demo-on-my-mind";
+export const BARAKA_ID = "demo-baraka";
