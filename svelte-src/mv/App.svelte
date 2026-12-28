@@ -23,8 +23,8 @@
   import { isScreenshot, kindOf, ocr, ocrDone, pdfText } from "./extract.js";
   import { listAssets, spriteURL } from "../every-maker/library.js";
   import {
-    barBeat, barLen, beatLen, eventName, frameAt, fmtTime, fromJSON, imagesAt, KIND_GLYPH, KIND_LABEL,
-    KINDS, newClip, newLane, newProject, normalize, RESERVED, round, SNAPS, snapStep, snapTime, toProduction, uid,
+    barBeat, barLen, beatLen, clipSrc, eventName, frameAt, fmtTime, fromJSON, imagesAt, KIND_GLYPH, KIND_LABEL,
+    KINDS, newClip, newLane, newProject, normalize, normalizeAudio, RESERVED, round, SNAPS, snapStep, snapTime, toProduction, uid,
   } from "./project.js";
   import {
     currentProjectId, deleteMedia, deleteProject, getMedia, listProjects, loadProject, mediaDataURL,
@@ -186,7 +186,11 @@
     guestMode && guestState?.duration > 0 ? guestState.duration
     : live ? Math.max(project.duration || 30, liveEnd)
     : audioDuration > 0 ? audioDuration : project.duration || 30));
-  const resolveSrc = (s) => resolved[s] ?? (s?.startsWith?.("idb:") || s?.startsWith?.("sprite:") ? "" : s);
+  const resolveSrc = (s) => {
+    const src = clipSrc(s);
+    if (!src) return "";
+    return resolved[src] ?? (src.startsWith("idb:") || src.startsWith("sprite:") ? "" : src);
+  };
   // Trigger rules worked out into events (and pictures) on every change.
   // Live, the BPM and LOUD rules fire as the sound comes in (liveEvents);
   // word rules still place themselves from the subtitles.
@@ -214,7 +218,7 @@
   const selClip = $derived(selLane ? selLane.clips.find((c) => c.id === sel.clip) : null);
   // Trigger pictures go under the lanes' pictures: the finish background is a background.
   const onStage = $derived([...triggerImagesAt(stageEvents, t), ...imagesAt(project, t)]);
-  const lanePictures = $derived(project.lanes.flatMap((l) => (l.kind === "image" ? l.clips.filter((c) => c.src) : [])));
+  const lanePictures = $derived(project.lanes.flatMap((l) => (l.kind === "image" ? l.clips.filter((c) => clipSrc(c.src)) : [])));
   const autoFires = $derived(autoEvents.filter((e) => e.type !== "image" && !e.show));
   const autoSpans = $derived(autoEvents.filter((e) => e.type === "image" || e.show));
   const bpmNow = $derived(tempoAt(analysis, t));
@@ -403,12 +407,14 @@
     for (const lane of project.lanes) {
       if (lane.kind !== "image") continue;
       for (const c of lane.clips) {
-        const src = c.src;
+        const src = clipSrc(c.src);
         if (!src || src in untrack(() => resolved)) continue;
         if (!src.startsWith("idb:") && !src.startsWith("sprite:")) continue;
         resolved = { ...untrack(() => resolved), [src]: "" };
         const url = src.startsWith("sprite:") ? spriteURL(src.slice(7)) : mediaURL(src);
-        url.then((u) => (resolved = { ...resolved, [src]: u || "" }));
+        url.then((u) => (resolved = { ...resolved, [src]: clipSrc(u) })).catch(() => {
+          resolved = { ...resolved, [src]: "" };
+        });
       }
     }
   });
@@ -765,17 +771,19 @@
 
   async function exportJSON() {
     const inline = async (src) => {
-      if (src?.startsWith?.("idb:")) return mediaDataURL(src);
-      if (src?.startsWith?.("sprite:")) return (await spriteURL(src.slice(7))) ?? "";
-      return src;
+      const s = clipSrc(src);
+      if (!s) return "";
+      if (s.startsWith("idb:")) return mediaDataURL(s);
+      if (s.startsWith("sprite:")) return clipSrc(await spriteURL(s.slice(7)));
+      return s;
     };
     const snap = $state.snapshot(project);
     const urls = {};
-    for (const lane of snap.lanes) for (const c of lane.clips) if (lane.kind === "image" && c.src) urls[c.src] = await inline(c.src);
+    for (const lane of snap.lanes) for (const c of lane.clips) if (lane.kind === "image" && clipSrc(c.src)) urls[clipSrc(c.src)] = await inline(c.src);
     // Trigger pictures are the site's own files: give them full addresses so
     // the export plays from anywhere.
     const extra = triggerEvents(snap, analysis, duration).map((e) =>
-      e.src?.startsWith?.("/") ? { ...e, src: new URL(e.src, location.href).href } : e
+      clipSrc(e.src).startsWith("/") ? { ...e, src: new URL(clipSrc(e.src), location.href).href } : e
     );
     const prod = toProduction(snap, { duration, resolve: (s) => urls[s] ?? s, extra });
     const out = { ...prod, audio: snap.audio?.name ?? null, mv: snap };
@@ -807,29 +815,39 @@
 
   async function loadStoredAudio() {
     resetAudio(false);
-    if (!project.audio) return;
+    const track = normalizeAudio(project.audio);
+    if (!track) return;
+    project.audio = track;
     audioState = "loading";
-    let blob = await getMedia("audio:" + project.id).catch(() => null);
-    // A demo's track is read in place from where it lives, never copied in.
-    if (!blob && project.audio.url) blob = await fetch(project.audio.url).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
-    if (blob) await useAudio(blob).catch((err) => (audioState = String(err?.message ?? err)));
-    else if (project.audio.url) await usePlainAudio(project.audio.url).catch((err) => (audioState = String(err?.message ?? err)));
-    else if (project.audio.youtubeId) {
-      // A YouTube id is not a file the page can decode; keep the project's
-      // own duration so the timeline, subtitles and ARCADE stage still run.
-      audioDuration = Number(project.audio.duration) || project.duration || 0;
-      audioState = "";
-    } else audioState = `Load ${project.audio.name} again`;
+    try {
+      let blob = await getMedia("audio:" + project.id).catch(() => null);
+      const url = clipSrc(track.url);
+      // A demo's track is read in place from where it lives, never copied in.
+      if (!blob && url) blob = await fetch(url).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+      if (blob) await useAudio(blob).catch((err) => (audioState = String(err?.message ?? err)));
+      else if (url) await usePlainAudio(url).catch((err) => (audioState = String(err?.message ?? err)));
+      else if (track.youtubeId) {
+        // A YouTube id is not a file the page can decode; keep the project's
+        // own duration so the timeline, subtitles and ARCADE stage still run.
+        audioDuration = Number(track.duration) || project.duration || 0;
+        audioState = "";
+      } else audioState = `Load ${track.name || "the track"} again`;
+    } catch (err) {
+      audioState = String(err?.message ?? err);
+    }
   }
 
   async function useAudio(blob) {
     if (!audio) return;
     if (audio.src) URL.revokeObjectURL(audio.src);
     audio.src = URL.createObjectURL(blob);
-    await new Promise((resolve, reject) => {
-      audio.onloadedmetadata = resolve;
-      audio.onerror = () => reject(new Error("This browser can't play that file."));
-    });
+    await Promise.race([
+      new Promise((resolve, reject) => {
+        audio.onloadedmetadata = resolve;
+        audio.onerror = () => reject(new Error("This browser can't play that file."));
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("The track didn't load.")), 15000)),
+    ]);
     audioDuration = audio.duration || 0;
     // The Timeline's own attachMedia adds listeners each call, so attach
     // once and swap the element back in after a reset.
@@ -918,8 +936,8 @@
         if (!Number.isFinite(at)) continue;
         const { at: _a, time: _t, start: _s, t: _tt, type, name, for: hold, len, id: _id, lane: _l, ...rest } = e;
         const kind = String(type || name || "hit");
-        if (kind === "image" && rest.src) {
-          picLane.clips.push({ ...newClip("image", round(at), round(hold || len || barLen(project))), ...rest, id: uid() });
+        if (kind === "image") {
+          picLane.clips.push({ ...newClip("image", round(at), round(hold || len || barLen(project))), ...rest, src: clipSrc(rest.src), id: uid() });
         } else {
           evLane.clips.push({ id: uid(), start: round(at), len: round(hold || len || 0), type: eventName(kind) || "hit", data: Object.keys(rest).length ? JSON.stringify(rest) : "" });
         }
@@ -1045,10 +1063,13 @@
   async function usePlainAudio(u) {
     if (!plainAudio) return;
     plainAudio.src = u;
-    await new Promise((resolve, reject) => {
-      plainAudio.onloadedmetadata = resolve;
-      plainAudio.onerror = () => reject(new Error("That address didn't play."));
-    });
+    await Promise.race([
+      new Promise((resolve, reject) => {
+        plainAudio.onloadedmetadata = resolve;
+        plainAudio.onerror = () => reject(new Error("That address didn't play."));
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("That address didn't play.")), 15000)),
+    ]);
     audioDuration = plainAudio.duration || 0;
     if (!plainListening) {
       tl.attachMedia(plainAudio);
@@ -1208,7 +1229,7 @@
         time: round(tl.time),
         duration: round(duration),
         live: live ? live.kind : null,
-        source: live ? { kind: live.kind, name: live.label } : project.audio ? { kind: project.audio.url ? "url" : "file", name: project.audio.name, url: project.audio.url || "" } : null,
+        source: live ? { kind: live.kind, name: live.label } : project.audio ? { kind: clipSrc(project.audio.url) ? "url" : "file", name: project.audio.name, url: clipSrc(project.audio.url) } : null,
       });
     }, 120);
   }
@@ -1540,7 +1561,7 @@
     else if (PICTURE_PRESETS[value]) r.picture = value;
     else {
       const c = project.lanes.flatMap((l) => (l.kind === "image" ? l.clips : [])).find((x) => x.id === value);
-      if (c) r.picture = { src: resolveSrc(c.src) || c.src, name: c.name, x: c.x, y: c.y, scale: c.scale, frames: c.frames || 1, fps: c.fps || 8 };
+      if (c) r.picture = { src: resolveSrc(c.src) || clipSrc(c.src), name: c.name, x: c.x, y: c.y, scale: c.scale, frames: c.frames || 1, fps: c.fps || 8 };
     }
     commit();
   }

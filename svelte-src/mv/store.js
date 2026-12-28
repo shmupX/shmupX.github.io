@@ -94,7 +94,8 @@ const urls = new Map();
 
 /** An object URL for `idb:<key>` (cached), or the src itself for any other URL. */
 export async function mediaURL(src) {
-  if (!src?.startsWith?.("idb:")) return src;
+  if (!src || typeof src !== "string") return "";
+  if (!src.startsWith("idb:")) return src;
   if (urls.has(src)) return urls.get(src);
   const blob = await getMedia(src.slice(4)).catch(() => null);
   const url = blob ? URL.createObjectURL(blob) : "";
@@ -104,7 +105,8 @@ export async function mediaURL(src) {
 
 /** A data: URL for `idb:<key>`, for exports that have to carry the picture. */
 export async function mediaDataURL(src) {
-  if (!src?.startsWith?.("idb:")) return src;
+  if (!src || typeof src !== "string") return "";
+  if (!src.startsWith("idb:")) return src;
   const blob = await getMedia(src.slice(4)).catch(() => null);
   if (!blob) return "";
   return new Promise((resolve) => {

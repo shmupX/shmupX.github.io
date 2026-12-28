@@ -160,7 +160,10 @@ export function shareableProject(p) {
       }
     }
   }
-  if (snap.audio) snap.audio = { name: snap.audio.name, url: snap.audio.url || "", duration: snap.audio.duration || 0 };
+  if (snap.audio) {
+    const audio = typeof snap.audio === "string" ? { name: snap.audio, url: "", duration: 0 } : snap.audio;
+    snap.audio = { name: audio?.name || "", url: (typeof audio?.url === "string" && audio.url) || (typeof audio?.src === "string" && audio.src) || "", duration: audio?.duration || 0 };
+  }
   let json = JSON.stringify(snap);
   if (json.length > MAX_PROJECT) {
     // Too big for the room: keep the timing and the words, drop the pictures.

@@ -22,7 +22,7 @@
 // one BPM and grid start for the whole thing, plus the drums (hits.js: each
 // kick, snare, hat and flash) and the beat grid they sit on best.
 
-import { eventName, round, uid } from "./project.js";
+import { clipSrc, eventName, round, uid } from "./project.js";
 import { bestGrid, listenHits } from "./hits.js";
 
 export const TRIGGER_KINDS = ["word", "bpm", "loud"];
@@ -217,7 +217,7 @@ export function triggerPicture(r) {
   const pic = r?.picture;
   if (!pic) return null;
   if (typeof pic === "string") return PICTURE_PRESETS[pic] ?? null;
-  return pic.src ? pic : null;
+  return clipSrc(pic.src) ? pic : null;
 }
 
 /**
@@ -316,7 +316,7 @@ function holdOf(p, id) {
 
 /** Trigger pictures on stage at time t, as clip-like objects for the stage. */
 export function triggerImagesAt(events, t) {
-  return events.filter((e) => e.type === "image" && e.auto && t >= e.at && t < e.at + e.for)
+  return events.filter((e) => e.type === "image" && e.auto && clipSrc(e.src) && t >= e.at && t < e.at + e.for)
     .map((e) => ({ ...e, start: e.at, len: e.for }));
 }
 

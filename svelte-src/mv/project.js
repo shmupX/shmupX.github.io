@@ -73,6 +73,46 @@ export function newClip(kind, start, len) {
   return { ...base, type: "hit", data: "" };
 }
 
+/**
+ * A picture address from a clip or event. Empty, missing, or non-string
+ * values (including `{ url }` / `{ src }` objects) become a usable string
+ * or "" — "" means "no image", so the preview never waits on it.
+ */
+export function clipSrc(src) {
+  if (src == null) return "";
+  if (typeof src === "string") return src.trim();
+  if (typeof src === "object") {
+    const v = src.url ?? src.src ?? src.name ?? "";
+    return typeof v === "string" ? v.trim() : "";
+  }
+  return String(src).trim();
+}
+
+/**
+ * A track from a project, an export (bare filename string), or a hand-written
+ * object with `url` / `name` / `src`. Null when there is no track.
+ */
+export function normalizeAudio(audio) {
+  if (audio == null || audio === "") return null;
+  if (typeof audio === "string") {
+    const name = audio.trim();
+    if (!name) return null;
+    // A bare URL is playable; a bare filename is a reminder to load the file.
+    const url = /^(https?:|blob:|data:|\/)/i.test(name) ? name : "";
+    return { name: name.split("/").pop() || name, url, duration: 0 };
+  }
+  if (typeof audio !== "object") return null;
+  const urlRaw = audio.url ?? audio.src ?? "";
+  const url = typeof urlRaw === "string" ? urlRaw.trim() : "";
+  const name = String(audio.name || (url ? url.split("/").pop() : "") || "").trim();
+  return {
+    ...audio,
+    name,
+    url,
+    duration: Number(audio.duration) || 0,
+  };
+}
+
 // ---------------------------------------------------------------- beat grid
 
 export const beatLen = (p) => 60 / (p.bpm || 120);
@@ -144,7 +184,7 @@ export function toProduction(p, { duration, resolve = (s) => s, extra = [] } = {
       if (lane.kind === "subtitle") {
         cues.push({ id: c.id, start: c.start, end: round(c.start + Math.max(0.05, c.len)), text: c.text, who: c.who || "", lane: lane.name });
       } else if (lane.kind === "image") {
-        events.push({ at: c.start, type: "image", id: c.id, src: resolve(c.src), name: c.name || "", for: c.len, x: c.x, y: c.y, scale: c.scale, frames: c.frames || 1, fps: c.fps || 8, lane: lane.name });
+        events.push({ at: c.start, type: "image", id: c.id, src: clipSrc(resolve(c.src)), name: c.name || "", for: c.len, x: c.x, y: c.y, scale: c.scale, frames: c.frames || 1, fps: c.fps || 8, lane: lane.name });
       } else {
         events.push({ ...eventData(c), at: c.start, type: eventName(c.type), id: c.id, ...(c.len > 0 ? { for: c.len } : {}), lane: lane.name });
       }
@@ -178,7 +218,7 @@ export function imagesAt(p, t) {
   for (let i = p.lanes.length - 1; i >= 0; i--) {
     const lane = p.lanes[i];
     if (lane.kind !== "image" || lane.muted) continue;
-    for (const c of lane.clips) if (c.src && t >= c.start && t < c.start + c.len) out.push(c);
+    for (const c of lane.clips) if (clipSrc(c.src) && t >= c.start && t < c.start + c.len) out.push(c);
   }
   return out;
 }
@@ -201,14 +241,17 @@ export function fromJSON(json) {
   p.bpm = Number(tempo) || 120;
   p.offset = Number(json.offset) || 0;
   p.beatsPerBar = Number(json.beatsPerBar) || 4;
+  p.audio = normalizeAudio(json.audio);
+  if (json.kinetic) p.kinetic = true;
   const [subs, imgs, evs] = p.lanes;
   for (const c of json.cues ?? []) {
     subs.clips.push({ id: uid(), start: round(c.start), len: round(c.end - c.start), text: String(c.text ?? ""), who: String(c.who ?? "") });
   }
   for (const e of json.events ?? []) {
     const { at, type, for: len, id: _id, lane: _lane, ...rest } = e;
-    if (type === "image" && rest.src) {
-      imgs.clips.push({ id: uid(), start: round(at), len: round(len || barLen(p)), src: rest.src, name: rest.name || "", x: rest.x ?? 0.5, y: rest.y ?? 0.5, scale: rest.scale ?? 0.4, frames: rest.frames || 1, fps: rest.fps || 8 });
+    if (type === "image") {
+      // Empty src is still a picture clip ("no image"), not a nameless event.
+      imgs.clips.push({ id: uid(), start: round(at), len: round(len || barLen(p)), src: clipSrc(rest.src), name: rest.name || "", x: rest.x ?? 0.5, y: rest.y ?? 0.5, scale: rest.scale ?? 0.4, frames: rest.frames || 1, fps: rest.fps || 8 });
     } else {
       evs.clips.push({ id: uid(), start: round(at), len: round(len || 0), type: String(type || "hit"), data: Object.keys(rest).length ? JSON.stringify(rest) : "" });
     }
@@ -222,6 +265,7 @@ export function fromJSON(json) {
 export function normalize(p) {
   const d = newProject();
   const out = { ...d, ...p, id: p.id || d.id };
+  out.audio = normalizeAudio(p.audio);
   out.lanes = (Array.isArray(p.lanes) ? p.lanes : d.lanes)
     .filter((l) => KINDS.includes(l.kind))
     .map((l) => ({
@@ -235,6 +279,7 @@ export function normalize(p) {
         if (c.len == null && Number.isFinite(Number(c.end))) {
           clip.len = round(Math.max(0, Number(c.end) - (Number(clip.start) || 0)));
         }
+        if (l.kind === "image") clip.src = clipSrc(clip.src);
         return clip;
       }),
     }));
