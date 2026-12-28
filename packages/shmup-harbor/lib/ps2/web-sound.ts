@@ -79,8 +79,10 @@ export interface WebSound {
   readonly log: readonly SoundEvent[];
   /** The AudioContext's state, or "none" for a silent page. */
   readonly state: AudioContextState | "none";
-  /** Try to leave the browser's autoplay suspension. */
+  /** Try to leave the browser's autoplay suspension, or a `suspend()`. */
   resume(): void;
+  /** Hold every sound where it is until `resume()`. */
+  suspend(): void;
 }
 
 export interface WebSoundOptions {
@@ -370,5 +372,8 @@ export function createWebSound(options: WebSoundOptions): WebSound {
       return context ? context.state : "none";
     },
     resume,
+    suspend: () => {
+      if (context?.state === "running") context.suspend().catch(() => {});
+    },
   };
 }
