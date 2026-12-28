@@ -85,11 +85,19 @@
     closeOverlay();
   });
 
+  // A title's secret boss fight (game.bundle.js eggRun) opens on stage 0 too,
+  // but it is no first course: beating him goes back to the title.
+  function secretFight() {
+    var state = window.__CMG_GAME_STATE__ || window.gameState || window.__GAME_STATE__;
+    return !!(state && state.eggRun);
+  }
+
   setInterval(function () {
     if (played || holding) return;
     var scene = gameScene();
     if (!scene || !scene.stageCleared) return;
     if (stageId() !== 0) return;
+    if (secretFight()) return;
     played = true;
     holdScene(scene);
     openOverlay();
