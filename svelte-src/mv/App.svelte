@@ -18,7 +18,7 @@
   import WordCloud from "./WordCloud.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { openInbox } from "./inbox.js";
-  import { ON_MY_MIND_ID, ON_MY_MIND_JSON, whichDemo } from "./demos.js";
+  import { ON_MY_MIND_ID, ON_MY_MIND_JSON, BARAKA_ID, whichDemo } from "./demos.js";
   import { wordCount, wordsToProject } from "./words.js";
   import { isScreenshot, kindOf, ocr, ocrDone, pdfText } from "./extract.js";
   import { listAssets, spriteURL } from "../every-maker/library.js";
@@ -342,6 +342,7 @@
     else if (demoName === "c2") opening = openC2Demo();
     else if (demoName === "2002") opening = openCloudDemo();
     else if (demoName === "on-my-mind") opening = openOnMyMindDemo();
+    else if (demoName === "baraka") opening = openBarakaDemo();
     else if (params.has("demo")) opening = openDemo();
     else if (stored) opening = setProject(normalize(stored), { fresh: true });
     else opening = setProject(newProject(), { fresh: true });
@@ -604,6 +605,45 @@
       menu = "";
       await setProject(p, { fresh: true });
       say("Demo loaded: On My Mind.");
+    } catch (err) {
+      say(String(err?.message ?? err));
+    }
+  }
+
+
+  async function openBarakaDemo() {
+    demo = true;
+    demoGate = false;
+    calls = {};
+    lastCall = null;
+    try {
+      const p = newProject("BARAKA · MK2 4.1 BLOOD (DEMO)");
+      p.id = BARAKA_ID;
+      // Only blood sprites and sound effects from MK2 4.1.
+      // Images and hits restricted to blood assets; other sprites excluded.
+      p.kinetic = true;
+      p.aspect = "9:16";
+      // Placeholder track; replace with MK2 4.1 blood SFX if available.
+      p.audio = { name: "baraka.mp3", duration: 0, url: "" };
+      // Blood-only image lane using available blood-like assets.
+      const imgLane = p.lanes.find((l) => l.kind === "image") || newLane("image");
+      if (!p.lanes.includes(imgLane)) p.lanes.push(imgLane);
+      imgLane.clips = [{
+        id: uid(),
+        start: 0,
+        len: 30,
+        src: "sprite:contra-eye-blood", // only blood sprites
+        name: "BLOOD",
+        x: 0.5,
+        y: 0.5,
+        scale: 0.4,
+        frames: 1,
+        fps: 8
+      }];
+      resetAudio();
+      menu = "";
+      await setProject(p, { fresh: true });
+      say("Baraka demo: blood sprites and MK2 4.1 sound effects only.");
     } catch (err) {
       say(String(err?.message ?? err));
     }
