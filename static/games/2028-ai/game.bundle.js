@@ -3644,6 +3644,8 @@
     return isImportedLevel() ? false : !!(recipe && recipe.noStory);
   }
   function scoreCountsAsRecord(state = gameState) {
+    // A title's secret boss fight (eggRun) is no record run, app or not.
+    if (state.eggRun) return false;
     // ?bfg=1 (max weapons, bfgArm) is a cheat the way ?god=1 is.
     return !(state.godFlg || state.bfgFlg) || isExportedLevelApp();
   }
@@ -4523,6 +4525,10 @@
   // a best this device kept (readRemoteHighScore), which is no run of
   // today's.
   function submitHighScore(score, options) {
+    // A title's secret boss fight reaches no board (scoreCountsAsRecord).
+    if (gameState.eggRun) {
+      return Promise.resolve(normalizeScore(gameState.highScore));
+    }
     const raiseDaily = !(options && options.daily === false);
     // ?god=1 and ?bfg=1 (max weapons) are cheats: neither run reaches a
     // board (the WORLD BEST a prize contest pays on), on any page. An
@@ -12839,6 +12845,515 @@
     tile.tilePositionX = x < 0 ? x + period : x;
   }
 
+  // cmg: the title's two secret bosses. Any game's title may turn one up:
+  // Mainframe or Firewall, drawn by scripts/eggs/draw_egg_bosses.py, which
+  // writes their frames and their records (`bosses`) to assets/egg_bosses.json
+  // beside assets/img/egg_bosses.png. Each visit to a title rolls whether one
+  // comes at all (EGG_CHANCE), after how long (EGG_DELAY_MS), which of the
+  // two, how he shows himself (EGG_LOOKS) and what, if anything, sets him off
+  // (EGG_TRIGGERS):
+  //
+  //   none   he challenges as soon as he is in sight
+  //   tap    tap or click him while he is out
+  //   start  press START (or tap anywhere) while he is out
+  //   still  touch nothing until his visit ends; any press scares him off
+  //
+  // Set off, he challenges the player: the run starts at stage 0 straight
+  // into a fight with him, his record laid over that stage's boss in a copy
+  // of the recipe (eggTakeOver), and beating him goes back to the title
+  // (eggRunCleared). A secret fight is not a record run: its score reaches no
+  // board (scoreCountsAsRecord, submitHighScore). The title puts the game's
+  // own recipe back (eggRestore), however the fight ended.
+  //
+  // ?egg=mainframe|firewall forces one to come (?egg=1 either, ?egg=0 none),
+  // ?eggLook= and ?eggTrigger= say how, ?eggIn=<seconds> when.
+  // globalThis.__cmgEgg says what this visit rolled and where it is.
+  var EGG_TEXTURE = "egg_bosses";
+  var EGG_IMAGE_URL = "assets/img/egg_bosses.png";
+  var EGG_DATA_URL = "assets/egg_bosses.json";
+  var EGG_CHANCE = 0.6;
+  var EGG_DELAY_MS = [7e3, 4e4];
+  var EGG_IDS = ["mainframe", "firewall"];
+  var EGG_LOOKS = ["peek", "stroll", "drop", "ghost", "flyby"];
+  var EGG_TRIGGERS = ["none", "tap", "start", "still"];
+  // Which of a boss's stances he idles in on the title, moves in, haunts it
+  // in, and squares up in when he challenges.
+  var EGG_POSES = {
+    mainframe: { idle: "idle", move: "wait", ghost: "charge", challenge: "shoot", color: "#6be08a" },
+    firewall: { idle: "idle", move: "idle", ghost: "syngoku", challenge: "shootB", color: "#ff6a4a" }
+  };
+  var eggData = null;
+  function eggParam(p, key) {
+    var v = p ? p.get(key) : null;
+    return v == null || v === "" ? null : v;
+  }
+  function eggPick(list, asked) {
+    return asked && list.indexOf(asked) >= 0 ? asked : list[Math.floor(Math.random() * list.length)];
+  }
+  // This visit's roll, or null when nobody comes.
+  function eggPlan() {
+    var p = null;
+    try {
+      p = new URLSearchParams(window.location.search);
+    } catch (_e) {
+    }
+    var asked = eggParam(p, "egg");
+    if (asked === "0") return null;
+    // The Saturn field's title (?field=saturn) has no room for him.
+    if (DEZA_FIELD) return null;
+    if (asked == null && Math.random() >= EGG_CHANCE) return null;
+    var inSec = Number(eggParam(p, "eggIn"));
+    return {
+      boss: eggPick(EGG_IDS, asked),
+      look: eggPick(EGG_LOOKS, eggParam(p, "eggLook")),
+      trigger: eggPick(EGG_TRIGGERS, eggParam(p, "eggTrigger")),
+      delay: eggParam(p, "eggIn") != null && inSec >= 0
+        ? inSec * 1e3
+        : EGG_DELAY_MS[0] + Math.random() * (EGG_DELAY_MS[1] - EGG_DELAY_MS[0])
+    };
+  }
+  function eggPublish(egg) {
+    try {
+      globalThis.__cmgEgg = egg
+        ? { boss: egg.boss, look: egg.look, trigger: egg.trigger, delay: egg.delay, state: egg.state }
+        : { state: "none" };
+    } catch (_e) {
+    }
+  }
+  // His sheet and records, loaded once and kept: the title draws him from
+  // EGG_TEXTURE, the fight from game_asset once he is merged into it.
+  function eggLoad(scene, done) {
+    var imgKey = EGG_TEXTURE + "_sheet";
+    var dataKey = EGG_TEXTURE + "_data";
+    var finish = function() {
+      var data = scene.cache.json.get(dataKey);
+      if (!data || !data.frames || !data.bosses || !scene.textures.exists(imgKey)) {
+        done(false);
+        return;
+      }
+      eggData = data;
+      if (!scene.textures.exists(EGG_TEXTURE)) {
+        scene.textures.addAtlas(EGG_TEXTURE, scene.textures.get(imgKey).getSourceImage(), data);
+      }
+      done(true);
+    };
+    if (scene.textures.exists(imgKey) && scene.cache.json.exists(dataKey)) {
+      finish();
+      return;
+    }
+    scene.load.image(imgKey, ASSET_BASE + EGG_IMAGE_URL);
+    scene.load.json(dataKey, ASSET_BASE + EGG_DATA_URL);
+    scene.load.once("complete", finish);
+    scene.load.start();
+  }
+  function eggFrames(boss, stance) {
+    var anim = eggData.bosses[boss].anim || {};
+    var list = anim[stance];
+    return Array.isArray(list) && list.length ? list : anim.idle;
+  }
+  function eggAnim(scene, boss, stance, rate) {
+    var key = "egg_" + boss + "_" + stance;
+    if (!scene.anims.exists(key)) {
+      scene.anims.create({
+        key: key,
+        frames: eggFrames(boss, stance).map(function(f) {
+          return { key: EGG_TEXTURE, frame: f };
+        }),
+        frameRate: rate || 4,
+        repeat: -1
+      });
+    }
+    return key;
+  }
+  // The title's create(): roll, and if someone is coming, load him and set
+  // the clock.
+  function eggArm(scene) {
+    var plan = eggPlan();
+    scene._egg = null;
+    if (!plan) {
+      eggPublish(null);
+      return;
+    }
+    var egg = Object.assign({ state: "waiting", disturbed: false, sprite: null, timers: [], leaveNow: null }, plan);
+    scene._egg = egg;
+    eggPublish(egg);
+    eggLoad(scene, function(ok) {
+      if (scene._egg !== egg) return;
+      if (!ok) {
+        egg.state = "none";
+        eggPublish(egg);
+        return;
+      }
+      egg.timers.push(scene.time.delayedCall(egg.delay, function() {
+        eggAppear(scene, egg);
+      }));
+    });
+    // Anything pressed while he is out disturbs him: under "still" he goes.
+    var disturb = function() {
+      if (egg.state !== "visible" || egg.trigger !== "still") return;
+      egg.disturbed = true;
+      if (egg.leaveNow) egg.leaveNow();
+    };
+    scene.input.on("pointerdown", disturb);
+    if (scene.input.keyboard) scene.input.keyboard.on("keydown", disturb);
+  }
+  function eggAfter(scene, egg, ms, fn) {
+    egg.timers.push(scene.time.delayedCall(ms, fn));
+  }
+  function eggAppear(scene, egg) {
+    if (scene._egg !== egg || egg.state !== "waiting") return;
+    // Not over a card (STAFF ROLL, SOUND TEST), and not once START has been
+    // pressed.
+    if (scene.transitioning) return;
+    var cardUp = typeof scene._cardUp === "function"
+      ? scene._cardUp()
+      : !!(scene.staffRollPanel && scene.staffRollPanel.active);
+    if (cardUp) {
+      eggAfter(scene, egg, 3e3, function() {
+        eggAppear(scene, egg);
+      });
+      return;
+    }
+    var pose = EGG_POSES[egg.boss];
+    var stance = egg.look === "ghost" ? pose.ghost : egg.look === "stroll" || egg.look === "flyby" ? pose.move : pose.idle;
+    var s = scene.add.sprite(0, 0, EGG_TEXTURE, eggFrames(egg.boss, stance)[0]);
+    s.play(eggAnim(scene, egg.boss, stance, egg.look === "stroll" ? 6 : 4));
+    egg.sprite = s;
+    egg.state = "entering";
+    eggPublish(egg);
+    if (egg.trigger === "tap") {
+      s.setInteractive({ useHandCursor: true });
+      s.on("pointerup", function() {
+        if (egg.state === "visible" || egg.state === "leaving") eggChallenge(scene, egg);
+      });
+    }
+    eggVisit(scene, egg);
+  }
+  // How he shows himself. Each look brings him on, holds, and takes him off;
+  // "visible" is while he is fairly in sight, when a trigger counts.
+  function eggVisit(scene, egg) {
+    var s = egg.sprite;
+    var W = GAME_DIMENSIONS.WIDTH;
+    var H = GAME_DIMENSIONS.HEIGHT;
+    var hw = s.width / 2;
+    var hh = s.height / 2;
+    var side = Math.random() < 0.5 ? -1 : 1;
+    var offX = side < 0 ? -hw - 4 : W + hw + 4;
+    var shown = function() {
+      if (egg.state !== "entering") return;
+      egg.state = "visible";
+      eggPublish(egg);
+      if (egg.trigger === "none") {
+        eggAfter(scene, egg, 700, function() {
+          if (egg.state === "visible") eggChallenge(scene, egg);
+        });
+      }
+    };
+    var gone = function() {
+      if (egg.state === "challenging") return;
+      egg.state = "gone";
+      eggPublish(egg);
+      s.destroy();
+    };
+    // The end of his visit. Under "still", a player who touched nothing is
+    // challenged here, and under "none" anyone still unchallenged (a flyby
+    // can be over before its first moment in sight is); otherwise he goes,
+    // `run` taking him off.
+    var leave = function(run) {
+      if (egg.state === "challenging" || egg.state === "leaving" || egg.state === "gone") return;
+      if (egg.trigger === "none" || egg.trigger === "still" && !egg.disturbed) {
+        eggChallenge(scene, egg);
+        return;
+      }
+      egg.state = "leaving";
+      eggPublish(egg);
+      run();
+    };
+    if (egg.look === "peek") {
+      s.setPosition(offX, 150 + Math.random() * 140);
+      var peekX = side < 0 ? hw * 0.2 : W - hw * 0.2;
+      var out = function(ms) {
+        scene.tweens.add({ targets: s, x: offX, duration: ms, ease: "Sine.easeIn", onComplete: gone });
+      };
+      egg.leaveNow = function() {
+        leave(function() {
+          out(220);
+        });
+      };
+      scene.tweens.add({ targets: s, x: peekX, duration: 600, ease: "Sine.easeOut", onComplete: shown });
+      eggAfter(scene, egg, 600 + 3200, function() {
+        leave(function() {
+          out(500);
+        });
+      });
+    } else if (egg.look === "stroll") {
+      var floorY = H - 120 - hh + 2;
+      s.setPosition(offX, floorY);
+      scene.tweens.add({ targets: s, y: floorY - 2, duration: 180, yoyo: true, repeat: -1 });
+      var walk = scene.tweens.add({ targets: s, x: side < 0 ? W + hw + 4 : -hw - 4, duration: 7e3, ease: "Linear", onComplete: gone });
+      egg.leaveNow = function() {
+        leave(function() {
+          walk.timeScale = 4;
+        });
+      };
+      eggAfter(scene, egg, 500, shown);
+      eggAfter(scene, egg, 6200, function() {
+        leave(function() {
+        });
+      });
+    } else if (egg.look === "drop") {
+      s.setPosition(hw + Math.random() * Math.max(1, W - 2 * hw), -hh - 4);
+      var up = function(ms) {
+        scene.tweens.add({ targets: s, y: -hh - 10, duration: ms, ease: "Back.easeIn", onComplete: gone });
+      };
+      egg.leaveNow = function() {
+        leave(function() {
+          up(240);
+        });
+      };
+      scene.tweens.add({
+        targets: s,
+        y: 250,
+        duration: 700,
+        ease: "Bounce.easeOut",
+        onComplete: function() {
+          scene.cameras.main.shake(140, 0.006);
+          shown();
+        }
+      });
+      eggAfter(scene, egg, 700 + 3e3, function() {
+        leave(function() {
+          up(450);
+        });
+      });
+    } else if (egg.look === "ghost") {
+      s.setPosition(hw + Math.random() * Math.max(1, W - 2 * hw), 120 + Math.random() * 180);
+      s.setAlpha(0);
+      s.setTint(10135807);
+      // Haunting the title: behind its logo, where he can be missed. Not
+      // when he is to be tapped: down there the title's tap zone is over
+      // him, and a tap on him would start the game instead.
+      if (egg.trigger !== "tap" && scene.logo && scene.children && typeof scene.children.moveBelow === "function") {
+        try {
+          scene.children.moveBelow(s, scene.logo);
+        } catch (_e) {
+        }
+      }
+      var fade = function(ms) {
+        scene.tweens.killTweensOf(s);
+        scene.tweens.add({ targets: s, alpha: 0, duration: ms, onComplete: gone });
+      };
+      egg.leaveNow = function() {
+        leave(function() {
+          fade(160);
+        });
+      };
+      scene.tweens.add({
+        targets: s,
+        alpha: 0.5,
+        duration: 400,
+        onComplete: function() {
+          shown();
+          scene.tweens.add({ targets: s, alpha: 0.22, duration: 180, yoyo: true, repeat: 5 });
+        }
+      });
+      eggAfter(scene, egg, 400 + 2600, function() {
+        leave(function() {
+          fade(400);
+        });
+      });
+    } else {
+      // flyby: across in a second, in afterimages
+      s.setPosition(offX, 140 + Math.random() * 160);
+      var trail = scene.time.addEvent({
+        delay: 60,
+        loop: true,
+        callback: function() {
+          if (!s.active || egg.state === "challenging") return;
+          var g = scene.add.sprite(s.x, s.y, EGG_TEXTURE, s.frame.name);
+          g.setAlpha(0.4);
+          g.setTint(10135807);
+          scene.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: function() {
+            g.destroy();
+          } });
+        }
+      });
+      egg.timers.push(trail);
+      var dash = scene.tweens.add({
+        targets: s,
+        x: side < 0 ? W + hw + 4 : -hw - 4,
+        duration: 1e3,
+        ease: "Sine.easeInOut",
+        onComplete: function() {
+          trail.remove(false);
+          gone();
+        }
+      });
+      egg.leaveNow = function() {
+        leave(function() {
+          dash.timeScale = 2;
+        });
+      };
+      eggAfter(scene, egg, 150, shown);
+      eggAfter(scene, egg, 850, function() {
+        leave(function() {
+        });
+      });
+    }
+  }
+  // He has been set off: he squares up, names himself, and the fight opens.
+  function eggChallenge(scene, egg) {
+    if (egg.state === "challenging" || scene.transitioning) return;
+    egg.state = "challenging";
+    eggPublish(egg);
+    scene.transitioning = true;
+    egg.timers.forEach(function(t) {
+      if (t && t.remove) t.remove(false);
+    });
+    egg.timers = [];
+    [scene.startText, scene.tapZone, scene.twitterBtn, scene.howtoBtn, scene.contestBtn, scene.staffrollBtn, scene.soundtestBtn].forEach(function(o) {
+      if (o && o.disableInteractive) o.disableInteractive();
+    });
+    if (scene.startText) scene.startText.setVisible(false);
+    var s = egg.sprite;
+    var pose = EGG_POSES[egg.boss];
+    var rec = eggData.bosses[egg.boss];
+    scene.tweens.killTweensOf(s);
+    s.setAlpha(1);
+    s.clearTint();
+    s.setDepth(999);
+    if (scene.children && typeof scene.children.bringToTop === "function") {
+      try {
+        scene.children.bringToTop(s);
+      } catch (_e) {
+      }
+    }
+    s.play(eggAnim(scene, egg.boss, pose.challenge, 8));
+    scene.cameras.main.flash(250, 255, 255, 255);
+    scene.cameras.main.shake(320, 0.01);
+    scene.playSound("se_decision", 0.9);
+    scene.tweens.add({
+      targets: s,
+      x: GAME_DIMENSIONS.CENTER_X,
+      y: 220,
+      duration: 420,
+      ease: "Back.easeOut"
+    });
+    var cx = GAME_DIMENSIONS.CENTER_X;
+    var head = scene.add.text(cx, 318, "SECRET BOSS!", {
+      fontFamily: "Arial",
+      fontSize: "14px",
+      fontStyle: "bold",
+      color: "#ffffff",
+      stroke: "#000000",
+      strokeThickness: 3
+    });
+    head.setOrigin(0.5);
+    head.setDepth(1e3);
+    var name = scene.add.text(cx, 344, rec.title || rec.name || egg.boss, {
+      fontFamily: "Arial",
+      fontSize: "30px",
+      fontStyle: "bold",
+      color: pose.color,
+      stroke: "#000000",
+      strokeThickness: 4
+    });
+    name.setOrigin(0.5);
+    name.setDepth(1e3);
+    name.setScale(0.2);
+    scene.tweens.add({ targets: name, scale: 1, duration: 360, ease: "Back.easeOut" });
+    scene.time.delayedCall(1700, function() {
+      scene.cameras.main.fade(800, 0, 0, 0, false, function(_cam, progress) {
+        if (progress >= 1) {
+          gameState._eggPending = egg.boss;
+          scene.goToAdvScene();
+        }
+      });
+    });
+  }
+  // The title's START, through titleStart: true when he takes it.
+  function eggClaim(scene) {
+    var egg = scene._egg;
+    if (!egg) return false;
+    if (egg.state === "challenging") return true;
+    if (egg.state !== "visible") return false;
+    if (egg.trigger === "start") {
+      eggChallenge(scene, egg);
+      return true;
+    }
+    if (egg.trigger === "still") {
+      egg.disturbed = true;
+      if (egg.leaveNow) egg.leaveNow();
+    }
+    return false;
+  }
+  // Put him into game_asset, where the fight draws every boss from.
+  function eggMerge(scene) {
+    var rec = eggData && eggData.bosses ? eggData.bosses[EGG_IDS[0]] : null;
+    var first = rec && rec.anim && rec.anim.idle ? rec.anim.idle[0] : null;
+    var atlas = scene.textures.get("game_asset");
+    if (!first || !atlas) return false;
+    if (atlas.has(first)) return true;
+    if (!scene.textures.exists(EGG_TEXTURE)) return false;
+    return !!mergeAtlasIntoGameAsset(scene, scene.textures.get(EGG_TEXTURE).getSourceImage(), eggData.frames);
+  }
+  // goToAdvScene, once the run's state is fresh: a pending challenge opens
+  // stage 0 on the boss rush with him as its boss, in a copy of the recipe
+  // the title will hand back. True when it took the run.
+  function eggTakeOver(scene) {
+    var id = gameState._eggPending;
+    gameState._eggPending = null;
+    var rec = id && eggData && eggData.bosses ? eggData.bosses[id] : null;
+    var recipe = gameState._phaserRecipe;
+    if (!rec || !recipe || !eggMerge(scene)) return false;
+    var copy = Object.assign({}, recipe);
+    copy.bossData = Object.assign({}, recipe.bossData || {});
+    copy.bossData.boss0 = JSON.parse(JSON.stringify(rec));
+    gameState._eggSavedRecipe = recipe;
+    gameState._phaserRecipe = copy;
+    gameState.eggRun = id;
+    gameState.stageId = 0;
+    gameState.shortFlg = true;
+    gameState.forceBossName = null;
+    var game = scene.game;
+    setTimeout(function() {
+      game.scene.stop("PhaserTitleScene");
+      game.scene.start("PhaserGameScene");
+    }, 50);
+    return true;
+  }
+  // The game's own recipe back, however the fight ended. The title does
+  // this first thing, before it reads the recipe for its own art.
+  function eggRestore() {
+    if (gameState._eggSavedRecipe) gameState._phaserRecipe = gameState._eggSavedRecipe;
+    gameState._eggSavedRecipe = null;
+    gameState.eggRun = null;
+    gameState._eggPending = null;
+  }
+  // stageClear, a secret boss beaten: back to the title, which he leaves
+  // marked as beaten on this device. True when it was a secret fight.
+  function eggRunCleared(scene) {
+    var id = gameState.eggRun;
+    if (!id) return false;
+    try {
+      var key = "cmg-egg-bosses-beaten";
+      var beaten = JSON.parse(localStorage.getItem(key) || "[]");
+      if (beaten.indexOf(id) < 0) beaten.push(id);
+      localStorage.setItem(key, JSON.stringify(beaten));
+    } catch (_e) {
+    }
+    scene.stopAllSounds();
+    gameState.bgmContinuityActive = false;
+    gameState.currentBgmKey = null;
+    eggRestore();
+    var game = scene.game;
+    setTimeout(function() {
+      game.scene.stop("PhaserGameScene");
+      game.scene.start("PhaserTitleScene");
+    }, 50);
+    return true;
+  }
+
   // ../2019-es7/src/phaser/TitleScene.js
   var BOARD_CYCLE_MS = 3e3;
   // The title's music, where the level's custom audio names one (title_bgm):
@@ -12890,6 +13405,8 @@
       }
     }
     create() {
+      // cmg: a secret fight hands the game's own recipe back here.
+      eggRestore();
       this.transitioning = false;
       this.staffRollPanel = null;
       this.soundTestPanel = null;
@@ -13300,6 +13817,8 @@
           if (this.scene.isActive() && !this.transitioning) this.showSoundTest();
         });
       }
+      // cmg: maybe a secret boss, some time from now (eggArm).
+      eggArm(this);
     }
     startIntroAnimation() {
       var self = this;
@@ -13649,6 +14168,8 @@
         this._dezaSnap();
         return;
       }
+      // cmg: START while a secret boss is out may be his (eggClaim).
+      if (eggClaim(this)) return;
       this.transitioning = true;
       this.playSound("se_decision", 0.75);
       this.tweens.killTweensOf(this.startText);
@@ -13707,6 +14228,8 @@
       // ?bossRush=1, ?boss=goki, ?finalBoss=1) holds for a run started over
       // from this title too — GO TO TITLE, then START — not only for the boot.
       cmgApplyCheatStart(recipe);
+      // cmg: a secret boss's challenge takes the run straight to his fight.
+      if (eggTakeOver(this)) return;
       var game = this.game;
       setTimeout(function() {
         game.scene.stop("PhaserTitleScene");
@@ -22860,6 +23383,8 @@
       });
       var game = this.game;
       this.time.delayedCall(2500, function() {
+        // cmg: a secret boss beaten goes back to the title (eggRunCleared).
+        if (eggRunCleared(self)) return;
         var currentKey = self.stageBgmName;
         var nextStageId = playableStageId(gameState._phaserRecipe, gameState.stageId + 1);
         var bossNames = ["bison", "barlog", "sagat", "vega", "fang"];

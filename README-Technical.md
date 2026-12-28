@@ -1046,6 +1046,16 @@ they are written out in full.
     `tests/game_scores_test.ts` the score. Upstream homes are
     `2019-es7/src/firebaseScores.js`, `highScoreUi.js`, `TitleScene.js`,
     `GameScene.js` and `EndingScene.js`. A person may carry an optional `link` (https only); the roll then draws the 2019 link button beside the name and in the person card, and O opens the picked person's link. A person's `made` keys that this game's atlas can't draw (Daltonius flies in gs, not foo) are skipped, and their face falls back to the cameo. An optional `face` key picks a person's icon first; a face the running game lacks is read in place from another game's sheet the site already serves (`STAFF_FACE_SHEETS`: gs's for Clevin, and the roll's own `static/games/2028-ai/assets/staff/faces` for a face no game has, like Agent Benaquista's red crewmate), loaded once when the card opens. A `STAFF_FACE_SHEETS` entry can also name an atlas in spriteX's library by its Firebase path (`rtdb: "atlases/shadow"`), fetched when the card opens and added as a texture; its `cuts` name part of one of that atlas's own frames (`shadowDash` is Shadow's half of `atlas_s7`, Agent Alber's face under SPECIAL THANKS), so nothing is copied. Offline, that face falls back to the cameo.
+  - **Two secret bosses on every title.** Any game's title may turn up
+    Mainframe or Firewall, at a random time, in a random way, set off by a
+    random trigger or none, and a challenge opens a fight with him (`EGG_*`
+    and the `egg*` functions before `TitleScene.js`, hooked into the title's
+    `create`, `titleStart` and `goToAdvScene`, into `stageClear`, and into
+    `scoreCountsAsRecord` and `submitHighScore`). See
+    [Secret bosses on the title](#secret-bosses-on-the-title).
+    `tests/egg_bosses_test.ts` pins it. Upstream homes are
+    `2019-es7/src/phaser/TitleScene.js`, `GameScene.js` and
+    `firebaseScores.js`.
 - `lib/rtdb-root.ts` — where shmupX's own games sit in the Realtime Database it
   shares with cmg: `levels`, `levelAliases`, `atlases` and `characters` under
   `shmupX/`, beside cmg's root copies (see **shmupX's corner of the shared
@@ -6958,6 +6968,63 @@ into the shot and fires a live `drop`.
 
 `tests/every_maker_timeline_test.ts` pins the tempo math, the firing order, what
 a seek does, `parseVTT`, and S0's cues, events and art sizes.
+
+## Secret bosses on the title
+
+Every game's title — 2028.Ai's, a cloud game's, an import's — may turn up one
+of two secret bosses: **Mainframe**, a hunched green brute with a mainframe
+for a belly, or **Firewall**, a martial artist in red trousers with a brick
+wall across his chest and flames for hair. They are originals drawn in
+Daltonius's whiteboard-marker style, started from the two fighters in the
+clip his death scene was matched to, by `scripts/eggs/draw_egg_bosses.py`,
+which writes the packed sheet to `static/games/2028-ai/assets/img/egg_bosses.png`
+and its frame map, with both bosses' records under `bosses`, to
+`assets/egg_bosses.json` (`python3 scripts/eggs/draw_egg_bosses.py`;
+deterministic; an out_dir argument writes there, every frame as its own PNG
+too). An export copies them with the rest of `assets/`.
+
+**Each visit to a title rolls** (`eggPlan`): whether one comes at all
+(`EGG_CHANCE`, 60%), after how long (`EGG_DELAY_MS`, 7–40 seconds), which of
+the two, how he shows himself (`EGG_LOOKS`) and what, if anything, sets him
+off (`EGG_TRIGGERS`):
+
+| Look | | Trigger | |
+| --- | --- | --- | --- |
+| `peek` | leans in from a side, looks, goes | `none` | he challenges as soon as he is in sight |
+| `stroll` | walks the floor above the score band | `tap` | tap or click him while he is out |
+| `drop` | falls in, lands with a shake, leaps out | `start` | press START, or tap anywhere, while he is out |
+| `ghost` | haunts the title, faint, behind its logo | `still` | touch nothing until his visit ends; any press scares him off |
+| `flyby` | dashes across in a second, in afterimages | | |
+
+The sheet loads once the roll says someone is coming (`eggLoad`, into the
+title's own `egg_bosses` texture). A tapped ghost stays over the title's
+tap zone rather than behind the logo, or the tap would start the game.
+
+**Set off, he challenges** (`eggChallenge`): a flash, his name under SECRET
+BOSS!, and the run opens straight into a fight with him. `goToAdvScene`
+resets the run as for START, then `eggTakeOver` merges his frames into
+`game_asset` (`mergeAtlasIntoGameAsset`, which repacks a sheet past the GPU's
+side limit), lays his record over `boss0` in a **copy** of the recipe, and
+starts stage 0 on the boss rush (`shortFlg`): no waves, no story, him at once.
+Everything the fight reads — the routine (`bossShootStart`), the grab
+(`bossGrabs`), the boss music — then sees him as that stage's boss. Mainframe
+flies the boss-4 routine (charge, three data beams, a ring of binary, aimed
+purple globs; danger balloon ERROR!!), Firewall Akuma's (`bossExtra`:
+fireballs, burning bricks, the warp and the grab; danger balloon DENIED!; 403
+across his back). Beating him goes back to the title (`eggRunCleared`, ahead
+of `stageClear`'s move to the next stage) and marks him beaten on this device
+(`cmg-egg-bosses-beaten` in localStorage). However the fight ends — a win, a
+GAME OVER, the continue screen, GO TO TITLE — the title's `create` hands the
+game's own recipe back first thing (`eggRestore`). A secret fight is no
+record run: `scoreCountsAsRecord` and `submitHighScore` keep its score off
+every board, in an exported app too.
+
+**To see one on demand:** `?egg=mainframe` or `?egg=firewall` (`?egg=1`
+either, `?egg=0` none), with `?eggLook=`, `?eggTrigger=` and `?eggIn=<seconds>`
+to pick the rest. `globalThis.__cmgEgg` reports what the visit rolled and
+where it is (`waiting`, `entering`, `visible`, `leaving`, `gone`,
+`challenging`). The Saturn field's title (`?field=saturn`) has no room for
+him and never rolls one.
 
 ## EVIL INVADERS '95 as a cloud game
 
