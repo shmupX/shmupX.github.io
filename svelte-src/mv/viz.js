@@ -359,7 +359,7 @@ export function prepareViz(A, opts = {}) {
       credit.forEach((line, i) => shadowText(line, cx, y0 + 40 + i * 13, fitPx(line, W - 16, 9), th.ink));
       ctx.restore();
     } else {
-      const top = TALL ? 22 : 13;
+      const top = TALL ? 36 : 13; // below the editor's bar.beat counter
       shadowText(title, cx, top, fitPx(title, W - 16, TALL ? 14 : 12), th.gold);
       if (TALL) credit.forEach((line, i) => shadowText(line, cx, top + 15 + i * 10, fitPx(line, W - 16, 7), th.ink));
     }
