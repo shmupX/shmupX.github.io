@@ -1,6 +1,7 @@
 import { assert, assertEquals } from "@std/assert";
 import {
   directoryTxt,
+  DOWNLOADS,
   PROJECT_LINKS,
   projectLinkResponse,
   siteListResponse,
@@ -127,8 +128,21 @@ Deno.test("on-my-mind redirects to the easierbycode.com track page", () => {
   assertEquals(mixed?.headers.get("location"), target);
 });
 
-Deno.test("resume-cadmium-2026 redirects to the working resume page", () => {
-  const target = "https://easierbycode.com/resume-2026/";
+Deno.test("mv-mcp redirects to MV Creator", () => {
+  const res = projectLinkResponse(
+    get("https://link.codemonkey.games/mv-mcp", "link.codemonkey.games"),
+  );
+  assertEquals(res?.status, 302);
+  assertEquals(res?.headers.get("location"), "https://codemonkey.games/mv/");
+
+  const apex = projectLinkResponse(
+    get("https://codemonkey.games/mv-mcp", "codemonkey.games"),
+  );
+  assertEquals(apex?.headers.get("location"), "/mv/");
+});
+
+Deno.test("resume-cadmium-2026 redirects to the Cadmium resume page", () => {
+  const target = "https://easierbycode.com/resume-cadmium-2026/";
   const res = projectLinkResponse(
     get(
       "https://link.codemonkey.games/resume-cadmium-2026",
@@ -155,6 +169,38 @@ Deno.test("resume-cadmium-2026 redirects to the working resume page", () => {
   assertEquals(mixed?.headers.get("location"), target);
 });
 
+Deno.test("resume-2026 redirects to the 2026 Frontend Engineer resume", () => {
+  const target = "https://easierbycode.com/resume-2026/";
+  const res = projectLinkResponse(
+    get("https://link.codemonkey.games/resume-2026", "link.codemonkey.games"),
+  );
+  assertEquals(res?.status, 302);
+  assertEquals(res?.headers.get("location"), target);
+
+  const slash = projectLinkResponse(
+    get("https://link.codemonkey.games/resume-2026/", "link.codemonkey.games"),
+  );
+  assertEquals(slash?.headers.get("location"), target);
+});
+
+Deno.test("midas-video and 2002 open the filmed Midas video and the 2002 demo", () => {
+  const video = projectLinkResponse(
+    get("https://link.codemonkey.games/midas-video", "link.codemonkey.games"),
+  );
+  assertEquals(
+    video?.headers.get("location"),
+    "https://codemonkey.games/midas.mp4",
+  );
+
+  const cloud = projectLinkResponse(
+    get("https://link.codemonkey.games/2002", "link.codemonkey.games"),
+  );
+  assertEquals(
+    cloud?.headers.get("location"),
+    "https://codemonkey.games/mv/?demo=2002",
+  );
+});
+
 Deno.test("names are case-blind; anything else is not a project link", () => {
   assert(projectLinkResponse(get("https://codemonkey.games/PsyOps")));
   assertEquals(projectLinkResponse(get("https://codemonkey.games/nope")), null);
@@ -177,15 +223,31 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("codemonkey.games/ga "));
   assert(txt.includes("https://codemonkey.games/sitemap.xml"));
   assert(txt.includes("link.codemonkey.games/pr.zip "));
-  assert(txt.includes("link.codemonkey.games/squirrel-nuts-game-design-doc.txt "));
+  assert(
+    txt.includes("link.codemonkey.games/squirrel-nuts-game-design-doc.txt "),
+  );
   assert(txt.includes("link.codemonkey.games/shmupx-guide.mp4 "));
   assert(txt.includes("link.codemonkey.games/daltonius-video "));
-  assert(txt.includes("link.codemonkey.games/daltonius/daltonius-boss-short.mp4 "));
+  assert(
+    txt.includes("link.codemonkey.games/daltonius/daltonius-boss-short.mp4 "),
+  );
   assert(txt.includes("link.codemonkey.games/shout-video "));
-  assert(txt.includes("link.codemonkey.games/shout/shout-into-existence-short.mp4 "));
+  assert(
+    txt.includes("link.codemonkey.games/shout/shout-into-existence-short.mp4 "),
+  );
   assert(txt.includes("https://codemonkey.games/c2/"));
   assert(txt.includes("link.codemonkey.games/on-my-mind "));
   assert(txt.includes("https://easierbycode.com/on-my-mind.html"));
+  assert(txt.includes("link.codemonkey.games/mv-mcp "));
+  assert(txt.includes("https://codemonkey.games/mv/"));
+  assert(txt.includes("link.codemonkey.games/resume-cadmium-2026 "));
+  assert(txt.includes("https://easierbycode.com/resume-cadmium-2026/"));
+  assert(txt.includes("link.codemonkey.games/resume-2026 "));
+  assert(txt.includes("https://easierbycode.com/resume-2026/"));
+  assert(txt.includes("link.codemonkey.games/midas-video "));
+  assert(txt.includes("link.codemonkey.games/midas.mp4 "));
+  assert(txt.includes("link.codemonkey.games/2002 "));
+  assert(DOWNLOADS.some((f) => f.path === "/midas.mp4"));
 });
 
 Deno.test("codemonkey.games/c2 and /C2 open the C2 page, query kept", () => {
@@ -206,12 +268,29 @@ Deno.test("the guide page, its video and the press kit are in the sitemap", () =
   const urls = sitemapUrls();
   assert(urls.includes("https://codemonkey.games/guide/"));
   assert(urls.includes("https://codemonkey.games/shmupx-guide.mp4"));
+  assert(urls.includes("https://codemonkey.games/midas.mp4"));
   assert(urls.includes("https://codemonkey.games/pr.zip"));
-  assert(urls.includes("https://codemonkey.games/squirrel-nuts-game-design-doc.txt"));
-  assert(urls.includes("https://codemonkey.games/daltonius/daltonius-boss-battle.mp4"));
-  assert(urls.includes("https://codemonkey.games/daltonius/daltonius-boss-short.mp4"));
-  assert(urls.includes("https://codemonkey.games/shout/shout-into-existence.mp4"));
-  assert(urls.includes("https://codemonkey.games/shout/shout-into-existence-short.mp4"));
+  assert(
+    urls.includes("https://codemonkey.games/squirrel-nuts-game-design-doc.txt"),
+  );
+  assert(
+    urls.includes(
+      "https://codemonkey.games/daltonius/daltonius-boss-battle.mp4",
+    ),
+  );
+  assert(
+    urls.includes(
+      "https://codemonkey.games/daltonius/daltonius-boss-short.mp4",
+    ),
+  );
+  assert(
+    urls.includes("https://codemonkey.games/shout/shout-into-existence.mp4"),
+  );
+  assert(
+    urls.includes(
+      "https://codemonkey.games/shout/shout-into-existence-short.mp4",
+    ),
+  );
 });
 
 Deno.test("sitemap.xml lists each page once, on the canonical site", () => {

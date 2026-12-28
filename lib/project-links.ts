@@ -78,7 +78,8 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
   {
     name: "squirrel-nuts",
     to: "/nora/",
-    title: "Squirrel Nuts, shmupX demo cartridge 2 (Nora.Ai, courtesy of Nuance Labs)",
+    title:
+      "Squirrel Nuts, shmupX demo cartridge 2 (Nora.Ai, courtesy of Nuance Labs)",
     group: "Games",
   },
   {
@@ -174,10 +175,23 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "MV Creator with the Midas music video loaded",
     group: "Stories & video",
   },
+  // The Midas demo, filmed (static/midas.mp4, served with byte ranges).
+  {
+    name: "midas-video",
+    to: "/midas.mp4",
+    title: "Midas (Track 12), the MV Creator demo filmed",
+    group: "Stories & video",
+  },
   {
     name: "baraka",
     to: "/mv/?demo=baraka",
     title: "MV Creator with the Baraka music video loaded",
+    group: "Stories & video",
+  },
+  {
+    name: "2002",
+    to: "/mv/?demo=2002",
+    title: "MV Creator with 2002's top 10 songs and games as a word cloud",
     group: "Stories & video",
   },
   {
@@ -259,8 +273,14 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
   },
   {
     name: "resume-cadmium-2026",
+    to: "https://easierbycode.com/resume-cadmium-2026/",
+    title: "Daniel Johnson resume, Cadmium 2026 (Full Stack Developer)",
+    group: "Elsewhere",
+  },
+  {
+    name: "resume-2026",
     to: "https://easierbycode.com/resume-2026/",
-    title: "Daniel Johnson resume (2026) — old PNG 404",
+    title: "Daniel Johnson resume, 2026 (Frontend Engineer)",
     group: "Elsewhere",
   },
   {
@@ -283,14 +303,21 @@ export const DOWNLOADS: readonly { path: string; title: string }[] = [
     title: "The shmupX guide, 28 s vertical video (its page is /guide/)",
   },
   {
+    path: "/midas.mp4",
+    title:
+      "Midas (Track 12), the MV Creator demo filmed (short link: /midas-video)",
+  },
+  {
     path: "/pr.zip",
-    title: "Press kit: the guide video, the 2028 commercial, stills, ads, a README",
+    title:
+      "Press kit: the guide video, the 2028 commercial, stills, ads, a README",
   },
   {
     // A copy of easierbycode.com/squirrel_nuts_game_design_doc.txt, so the
     // design doc has a codemonkey.games address of its own.
     path: "/squirrel-nuts-game-design-doc.txt",
-    title: "Squirrel Nuts, shmupX demo cartridge 2: the game design doc (Nora.Ai)",
+    title:
+      "Squirrel Nuts, shmupX demo cartridge 2: the game design doc (Nora.Ai)",
   },
   {
     path: "/dj-fox.m3u",
@@ -298,7 +325,8 @@ export const DOWNLOADS: readonly { path: string; title: string }[] = [
   },
   {
     path: "/daltonius/daltonius-boss-battle.mp4",
-    title: "Daltonius boss battle, 1:27 video at 1080p (its page is /daltonius/)",
+    title:
+      "Daltonius boss battle, 1:27 video at 1080p (its page is /daltonius/)",
   },
   {
     path: "/daltonius/daltonius-boss-short.mp4",
@@ -318,7 +346,8 @@ export const DOWNLOADS: readonly { path: string; title: string }[] = [
   },
   {
     path: "/shout/shout-into-existence-script.txt",
-    title: "Shout It Into Existence: the script, with the sprite each word spawns",
+    title:
+      "Shout It Into Existence: the script, with the sprite each word spawns",
   },
 ];
 
