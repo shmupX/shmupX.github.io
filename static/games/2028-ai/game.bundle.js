@@ -12846,26 +12846,32 @@
   }
 
   // cmg: the title's two secret bosses. Any game's title may turn one up:
-  // Mainframe or Firewall, drawn by scripts/eggs/draw_egg_bosses.py, which
-  // writes their frames and their records (`bosses`) to assets/egg_bosses.json
-  // beside assets/img/egg_bosses.png. Each visit to a title rolls whether one
-  // comes at all (EGG_CHANCE), after how long (EGG_DELAY_MS), which of the
-  // two, how he shows himself (EGG_LOOKS) and what, if anything, sets him off
+  // Burnout, the crying flame over a man in a green suit, or Ugly Sister,
+  // the horned grinner of 2028.Ai's title descent. scripts/eggs/
+  // build_egg_bosses.py cuts both from their art and writes their frames and
+  // their records (`bosses`) to assets/egg_bosses.json beside
+  // assets/img/egg_bosses.png. Each visit to a title rolls whether one comes
+  // at all (EGG_CHANCE), after how long (EGG_DELAY_MS), which of the two, how
+  // the boss shows itself (EGG_LOOKS) and what, if anything, sets it off
   // (EGG_TRIGGERS):
   //
-  //   none   he challenges as soon as he is in sight
-  //   tap    tap or click him while he is out
-  //   start  press START (or tap anywhere) while he is out
-  //   still  touch nothing until his visit ends; any press scares him off
+  //   none   it challenges as soon as it is in sight
+  //   tap    tap or click it while it is out
+  //   start  press START (or tap anywhere) while it is out
+  //   still  touch nothing until its visit ends; any press scares it off
   //
-  // Set off, he challenges the player: the run starts at stage 0 straight
-  // into a fight with him, his record laid over that stage's boss in a copy
-  // of the recipe (eggTakeOver), and beating him goes back to the title
+  // On a title that already plays Ugly Sister's descent (title/ugly-sister.js)
+  // her visit is that show: her own sprite flickers pink for as long as a
+  // cameo would last, and the trigger is the same (eggShowVisit).
+  //
+  // Set off, the boss challenges the player: the run starts at stage 0
+  // straight into the fight, its record laid over that stage's boss in a
+  // copy of the recipe (eggTakeOver), and a win goes back to the title
   // (eggRunCleared). A secret fight is not a record run: its score reaches no
   // board (scoreCountsAsRecord, submitHighScore). The title puts the game's
   // own recipe back (eggRestore), however the fight ended.
   //
-  // ?egg=mainframe|firewall forces one to come (?egg=1 either, ?egg=0 none),
+  // ?egg=burnout|uglySister forces one to come (?egg=1 either, ?egg=0 none),
   // ?eggLook= and ?eggTrigger= say how, ?eggIn=<seconds> when.
   // globalThis.__cmgEgg says what this visit rolled and where it is.
   var EGG_TEXTURE = "egg_bosses";
@@ -12873,15 +12879,18 @@
   var EGG_DATA_URL = "assets/egg_bosses.json";
   var EGG_CHANCE = 0.6;
   var EGG_DELAY_MS = [7e3, 4e4];
-  var EGG_IDS = ["mainframe", "firewall"];
+  var EGG_IDS = ["burnout", "uglySister"];
   var EGG_LOOKS = ["peek", "stroll", "drop", "ghost", "flyby"];
   var EGG_TRIGGERS = ["none", "tap", "start", "still"];
-  // Which of a boss's stances he idles in on the title, moves in, haunts it
-  // in, and squares up in when he challenges.
+  // Which of a boss's stances it idles in on the title, moves in, haunts it
+  // in, and squares up in when it challenges.
   var EGG_POSES = {
-    mainframe: { idle: "idle", move: "wait", ghost: "charge", challenge: "shoot", color: "#6be08a" },
-    firewall: { idle: "idle", move: "idle", ghost: "syngoku", challenge: "shootB", color: "#ff6a4a" }
+    burnout: { idle: "idle", move: "idle", ghost: "warp", challenge: "attack", color: "#ffd23a" },
+    uglySister: { idle: "idle", move: "wait", ghost: "charge", challenge: "shoot", color: "#ff5f9e" }
   };
+  // A cameo is drawn over the title's own art (Ugly Sister's descent is at
+  // 30) and under its chrome (raised to 100 there).
+  var EGG_DEPTH = 40;
   var eggData = null;
   function eggParam(p, key) {
     var v = p ? p.get(key) : null;
@@ -12899,13 +12908,16 @@
     }
     var asked = eggParam(p, "egg");
     if (asked === "0") return null;
-    // The Saturn field's title (?field=saturn) has no room for him.
+    // The Saturn field's title (?field=saturn) has no room for one.
     if (DEZA_FIELD) return null;
     if (asked == null && Math.random() >= EGG_CHANCE) return null;
     var inSec = Number(eggParam(p, "eggIn"));
+    var lookAsked = eggParam(p, "eggLook");
     return {
       boss: eggPick(EGG_IDS, asked),
-      look: eggPick(EGG_LOOKS, eggParam(p, "eggLook")),
+      look: eggPick(EGG_LOOKS, lookAsked),
+      // A look named outright wins over Ugly Sister's own show.
+      lookAsked: EGG_LOOKS.indexOf(lookAsked) >= 0,
       trigger: eggPick(EGG_TRIGGERS, eggParam(p, "eggTrigger")),
       delay: eggParam(p, "eggIn") != null && inSec >= 0
         ? inSec * 1e3
@@ -12920,8 +12932,8 @@
     } catch (_e) {
     }
   }
-  // His sheet and records, loaded once and kept: the title draws him from
-  // EGG_TEXTURE, the fight from game_asset once he is merged into it.
+  // The sheet and records, loaded once and kept: the title draws a boss from
+  // EGG_TEXTURE, the fight from game_asset once the sheet is merged into it.
   function eggLoad(scene, done) {
     var imgKey = EGG_TEXTURE + "_sheet";
     var dataKey = EGG_TEXTURE + "_data";
@@ -12965,7 +12977,7 @@
     }
     return key;
   }
-  // The title's create(): roll, and if someone is coming, load him and set
+  // The title's create(): roll, and if someone is coming, load the boss and set
   // the clock.
   function eggArm(scene) {
     var plan = eggPlan();
@@ -12988,8 +13000,10 @@
         eggAppear(scene, egg);
       }));
     });
-    // Anything pressed while he is out disturbs him: under "still" he goes.
-    var disturb = function() {
+    // Anything pressed while a boss is out disturbs it: under "still" it goes.
+    // Where a press landed is kept for eggTappedOn.
+    var disturb = function(pointer) {
+      if (pointer && pointer.worldX != null) egg.lastDown = { x: pointer.worldX, y: pointer.worldY, at: Date.now() };
       if (egg.state !== "visible" || egg.trigger !== "still") return;
       egg.disturbed = true;
       if (egg.leaveNow) egg.leaveNow();
@@ -13014,10 +13028,17 @@
       });
       return;
     }
+    var her = egg.boss === "uglySister" && !egg.lookAsked ? eggHerShow(scene) : null;
+    if (her) {
+      egg.look = "show";
+      eggShowVisit(scene, egg, her);
+      return;
+    }
     var pose = EGG_POSES[egg.boss];
     var stance = egg.look === "ghost" ? pose.ghost : egg.look === "stroll" || egg.look === "flyby" ? pose.move : pose.idle;
     var s = scene.add.sprite(0, 0, EGG_TEXTURE, eggFrames(egg.boss, stance)[0]);
     s.play(eggAnim(scene, egg.boss, stance, egg.look === "stroll" ? 6 : 4));
+    if (egg.look !== "ghost") s.setDepth(EGG_DEPTH);
     egg.sprite = s;
     egg.state = "entering";
     eggPublish(egg);
@@ -13029,8 +13050,8 @@
     }
     eggVisit(scene, egg);
   }
-  // How he shows himself. Each look brings him on, holds, and takes him off;
-  // "visible" is while he is fairly in sight, when a trigger counts.
+  // How the boss shows itself. Each look brings it on, holds, and takes it
+  // off; "visible" is while it is fairly in sight, when a trigger counts.
   function eggVisit(scene, egg) {
     var s = egg.sprite;
     var W = GAME_DIMENSIONS.WIDTH;
@@ -13055,10 +13076,10 @@
       eggPublish(egg);
       s.destroy();
     };
-    // The end of his visit. Under "still", a player who touched nothing is
+    // The end of the visit. Under "still", a player who touched nothing is
     // challenged here, and under "none" anyone still unchallenged (a flyby
-    // can be over before its first moment in sight is); otherwise he goes,
-    // `run` taking him off.
+    // can be over before its first moment in sight is); otherwise it goes,
+    // `run` taking it off.
     var leave = function(run) {
       if (egg.state === "challenging" || egg.state === "leaving" || egg.state === "gone") return;
       if (egg.trigger === "none" || egg.trigger === "still" && !egg.disturbed) {
@@ -13130,9 +13151,9 @@
       s.setPosition(hw + Math.random() * Math.max(1, W - 2 * hw), 120 + Math.random() * 180);
       s.setAlpha(0);
       s.setTint(10135807);
-      // Haunting the title: behind its logo, where he can be missed. Not
-      // when he is to be tapped: down there the title's tap zone is over
-      // him, and a tap on him would start the game instead.
+      // Haunting the title: behind its logo, where it can be missed. Not
+      // when it is to be tapped: down there the title's tap zone is over
+      // it, and a tap on it would start the game instead.
       if (egg.trigger !== "tap" && scene.logo && scene.children && typeof scene.children.moveBelow === "function") {
         try {
           scene.children.moveBelow(s, scene.logo);
@@ -13201,7 +13222,68 @@
       });
     }
   }
-  // He has been set off: he squares up, names himself, and the fight opens.
+  // Ugly Sister's descent, where this title plays it: her sprite, while it
+  // is in sight.
+  function eggHerShow(scene) {
+    var show = scene.__uglySisterTitle;
+    var her = show && show.her;
+    return her && her.active && her.visible !== false && her.alpha > 0 ? her : null;
+  }
+  // Her visit on such a title: no cameo, her own show. For as long as a cameo
+  // is out she flickers pink, and the trigger counts as it does for one; her
+  // sprite is the title script's, so the visit ends by leaving it as it was.
+  function eggShowVisit(scene, egg, her) {
+    egg.her = her;
+    egg.state = "visible";
+    eggPublish(egg);
+    var lit = false;
+    var blink = scene.time.addEvent({
+      delay: 180,
+      loop: true,
+      callback: function() {
+        if (!her.active) return;
+        lit = !lit;
+        if (lit) her.setTint(16756952);
+        else her.clearTint();
+      }
+    });
+    egg.timers.push(blink);
+    var tapped = function() {
+      if (egg.state === "visible") eggChallenge(scene, egg);
+    };
+    // Her sprite is over the title's tap zone, so a tap on her is hers.
+    if (egg.trigger === "tap") {
+      her.setInteractive({ useHandCursor: true });
+      her.on("pointerup", tapped);
+    }
+    egg.endShow = function() {
+      blink.remove(false);
+      if (her.active) her.clearTint();
+      if (egg.trigger === "tap") {
+        her.off("pointerup", tapped);
+        if (her.removeInteractive) her.removeInteractive();
+        else if (her.disableInteractive) her.disableInteractive();
+      }
+    };
+    if (egg.trigger === "none") {
+      eggAfter(scene, egg, 700, function() {
+        if (egg.state === "visible") eggChallenge(scene, egg);
+      });
+    }
+    var leave = function() {
+      if (egg.state !== "visible") return;
+      if (egg.trigger === "none" || egg.trigger === "still" && !egg.disturbed) {
+        eggChallenge(scene, egg);
+        return;
+      }
+      egg.state = "gone";
+      eggPublish(egg);
+      egg.endShow();
+    };
+    egg.leaveNow = leave;
+    eggAfter(scene, egg, 3800, leave);
+  }
+  // The boss has been set off: it squares up, is named, and the fight opens.
   function eggChallenge(scene, egg) {
     if (egg.state === "challenging" || scene.transitioning) return;
     egg.state = "challenging";
@@ -13215,8 +13297,16 @@
       if (o && o.disableInteractive) o.disableInteractive();
     });
     if (scene.startText) scene.startText.setVisible(false);
-    var s = egg.sprite;
     var pose = EGG_POSES[egg.boss];
+    if (egg.her) {
+      // Her show stops where she is, and the boss steps out of it.
+      egg.endShow();
+      var b = egg.her.getBounds();
+      egg.sprite = scene.add.sprite(b.centerX, b.centerY, EGG_TEXTURE, eggFrames(egg.boss, pose.challenge)[0]);
+      egg.her.setVisible(false);
+      egg.her.setActive(false);
+    }
+    var s = egg.sprite;
     var rec = eggData.bosses[egg.boss];
     scene.tweens.killTweensOf(s);
     s.setAlpha(1);
@@ -13271,13 +13361,21 @@
       });
     });
   }
-  // The title's START, through titleStart: true when he takes it.
+  // A tap that came down on the boss, though the title's own START text or
+  // tap zone took it: under "tap" that is a tap on the boss.
+  function eggTappedOn(egg) {
+    var target = egg.her || egg.sprite;
+    var down = egg.lastDown;
+    if (!target || !target.active || !down || Date.now() - down.at > 1500) return false;
+    return target.getBounds().contains(down.x, down.y);
+  }
+  // The title's START, through titleStart: true when the boss takes it.
   function eggClaim(scene) {
     var egg = scene._egg;
     if (!egg) return false;
     if (egg.state === "challenging") return true;
     if (egg.state !== "visible") return false;
-    if (egg.trigger === "start") {
+    if (egg.trigger === "start" || egg.trigger === "tap" && eggTappedOn(egg)) {
       eggChallenge(scene, egg);
       return true;
     }
@@ -13287,7 +13385,7 @@
     }
     return false;
   }
-  // Put him into game_asset, where the fight draws every boss from.
+  // The sheet into game_asset, where the fight draws every boss from.
   function eggMerge(scene) {
     var rec = eggData && eggData.bosses ? eggData.bosses[EGG_IDS[0]] : null;
     var first = rec && rec.anim && rec.anim.idle ? rec.anim.idle[0] : null;
@@ -13298,8 +13396,8 @@
     return !!mergeAtlasIntoGameAsset(scene, scene.textures.get(EGG_TEXTURE).getSourceImage(), eggData.frames);
   }
   // goToAdvScene, once the run's state is fresh: a pending challenge opens
-  // stage 0 on the boss rush with him as its boss, in a copy of the recipe
-  // the title will hand back. True when it took the run.
+  // stage 0 on the boss rush with that boss as its own, in a copy of the
+  // recipe the title will hand back. True when it took the run.
   function eggTakeOver(scene) {
     var id = gameState._eggPending;
     gameState._eggPending = null;
@@ -13330,8 +13428,8 @@
     gameState.eggRun = null;
     gameState._eggPending = null;
   }
-  // stageClear, a secret boss beaten: back to the title, which he leaves
-  // marked as beaten on this device. True when it was a secret fight.
+  // stageClear, a secret boss beaten: back to the title, the boss marked as
+  // beaten on this device. True when it was a secret fight.
   function eggRunCleared(scene) {
     var id = gameState.eggRun;
     if (!id) return false;
@@ -14228,9 +14326,9 @@
       // ?bossRush=1, ?boss=goki, ?finalBoss=1) holds for a run started over
       // from this title too — GO TO TITLE, then START — not only for the boot.
       cmgApplyCheatStart(recipe);
+      var game = this.game;
       // cmg: a secret boss's challenge takes the run straight to his fight.
       if (eggTakeOver(this)) return;
-      var game = this.game;
       setTimeout(function() {
         game.scene.stop("PhaserTitleScene");
         game.scene.start("PhaserAdvScene");

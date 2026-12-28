@@ -1047,11 +1047,11 @@ they are written out in full.
     `2019-es7/src/firebaseScores.js`, `highScoreUi.js`, `TitleScene.js`,
     `GameScene.js` and `EndingScene.js`. A person may carry an optional `link` (https only); the roll then draws the 2019 link button beside the name and in the person card, and O opens the picked person's link. A person's `made` keys that this game's atlas can't draw (Daltonius flies in gs, not foo) are skipped, and their face falls back to the cameo. An optional `face` key picks a person's icon first; a face the running game lacks is read in place from another game's sheet the site already serves (`STAFF_FACE_SHEETS`: gs's for Clevin, and the roll's own `static/games/2028-ai/assets/staff/faces` for a face no game has, like Agent Benaquista's red crewmate), loaded once when the card opens. A `STAFF_FACE_SHEETS` entry can also name an atlas in spriteX's library by its Firebase path (`rtdb: "atlases/shadow"`), fetched when the card opens and added as a texture; its `cuts` name part of one of that atlas's own frames (`shadowDash` is Shadow's half of `atlas_s7`, Agent Alber's face under SPECIAL THANKS), so nothing is copied. Offline, that face falls back to the cameo.
   - **Two secret bosses on every title.** Any game's title may turn up
-    Mainframe or Firewall, at a random time, in a random way, set off by a
-    random trigger or none, and a challenge opens a fight with him (`EGG_*`
-    and the `egg*` functions before `TitleScene.js`, hooked into the title's
-    `create`, `titleStart` and `goToAdvScene`, into `stageClear`, and into
-    `scoreCountsAsRecord` and `submitHighScore`). See
+    Burnout or Ugly Sister, at a random time, in a random way, set off by a
+    random trigger or none, and a challenge opens a fight with that boss
+    (`EGG_*` and the `egg*` functions before `TitleScene.js`, hooked into the
+    title's `create`, `titleStart` and `goToAdvScene`, into `stageClear`, and
+    into `scoreCountsAsRecord` and `submitHighScore`). See
     [Secret bosses on the title](#secret-bosses-on-the-title).
     `tests/egg_bosses_test.ts` pins it. Upstream homes are
     `2019-es7/src/phaser/TitleScene.js`, `GameScene.js` and
@@ -6972,59 +6972,84 @@ a seek does, `parseVTT`, and S0's cues, events and art sizes.
 ## Secret bosses on the title
 
 Every game's title — 2028.Ai's, a cloud game's, an import's — may turn up one
-of two secret bosses: **Mainframe**, a hunched green brute with a mainframe
-for a belly, or **Firewall**, a martial artist in red trousers with a brick
-wall across his chest and flames for hair. They are originals drawn in
-Daltonius's whiteboard-marker style, started from the two fighters in the
-clip his death scene was matched to, by `scripts/eggs/draw_egg_bosses.py`,
-which writes the packed sheet to `static/games/2028-ai/assets/img/egg_bosses.png`
-and its frame map, with both bosses' records under `bosses`, to
-`assets/egg_bosses.json` (`python3 scripts/eggs/draw_egg_bosses.py`;
-deterministic; an out_dir argument writes there, every frame as its own PNG
-too). An export copies them with the rest of `assets/`.
+of two secret bosses, both cut from the player's own art by
+`scripts/eggs/build_egg_bosses.py`:
+
+- **Burnout**, a crying flame hovering over a man in a green suit, from
+  `scripts/eggs/art/burnout.png`. That sprite was keyed out of the picture
+  it came as (`--key picture.jpg` rebuilds it: the script finds the art's
+  pixel grid, reads one colour per pixel and keys out the flat grey behind
+  him). The flame is drawn at twice the body's resolution, so his body's
+  pixels are 2×2 blocks of it, and the frames are that art doubled.
+- **Ugly Sister**, the horned grinner of 2028.Ai's title descent
+  (`title/ugly-sister.js`), from her four frames in
+  `assets/img/ugly-sister`, cut at her feet (the gold stream below becomes a
+  bullet), laid on one canvas with her feet at the same place in every pose,
+  and scaled to her title's 0.42.
+
+The script writes the packed sheet to
+`static/games/2028-ai/assets/img/egg_bosses.png` and its frame map, with both
+bosses' records under `bosses`, to `assets/egg_bosses.json`
+(`python3 scripts/eggs/build_egg_bosses.py`; deterministic; an out_dir
+argument writes there, every frame as its own PNG too). An export copies them
+with the rest of `assets/`.
 
 **Each visit to a title rolls** (`eggPlan`): whether one comes at all
 (`EGG_CHANCE`, 60%), after how long (`EGG_DELAY_MS`, 7–40 seconds), which of
-the two, how he shows himself (`EGG_LOOKS`) and what, if anything, sets him
-off (`EGG_TRIGGERS`):
+the two, how the boss shows itself (`EGG_LOOKS`) and what, if anything, sets
+it off (`EGG_TRIGGERS`):
 
 | Look | | Trigger | |
 | --- | --- | --- | --- |
-| `peek` | leans in from a side, looks, goes | `none` | he challenges as soon as he is in sight |
-| `stroll` | walks the floor above the score band | `tap` | tap or click him while he is out |
-| `drop` | falls in, lands with a shake, leaps out | `start` | press START, or tap anywhere, while he is out |
-| `ghost` | haunts the title, faint, behind its logo | `still` | touch nothing until his visit ends; any press scares him off |
+| `peek` | leans in from a side, looks, goes | `none` | it challenges as soon as it is in sight |
+| `stroll` | walks the floor above the score band | `tap` | tap or click it while it is out |
+| `drop` | falls in, lands with a shake, leaps out | `start` | press START, or tap anywhere, while it is out |
+| `ghost` | haunts the title, faint, behind its logo | `still` | touch nothing until its visit ends; any press scares it off |
 | `flyby` | dashes across in a second, in afterimages | | |
 
+**On a title that already plays Ugly Sister's descent** (2028.Ai's own), her
+visit is that show rather than a second her (`eggShowVisit`): her own sprite
+flickers pink for as long as a cameo would be out, and the trigger counts as
+it does for one. A tap on her is hers (she is drawn over the title's tap
+zone); when nothing is set off, her show goes on as it was. A look named in
+the URL (`?eggLook=`) brings an ordinary cameo instead.
+
 The sheet loads once the roll says someone is coming (`eggLoad`, into the
-title's own `egg_bosses` texture). A tapped ghost stays over the title's
-tap zone rather than behind the logo, or the tap would start the game.
+title's own `egg_bosses` texture). A cameo is drawn over the title's own art
+and under its chrome (`EGG_DEPTH`), except a ghost, which is behind the logo,
+and not when it is to be tapped, or the title's tap zone would be over it.
+A tap that comes down on the boss counts under `tap` even where the title's
+START text or tap zone takes it (`eggTappedOn`, read by `eggClaim`).
 
-**Set off, he challenges** (`eggChallenge`): a flash, his name under SECRET
-BOSS!, and the run opens straight into a fight with him. `goToAdvScene`
-resets the run as for START, then `eggTakeOver` merges his frames into
+**Set off, the boss challenges** (`eggChallenge`): a flash, its name under
+SECRET BOSS!, and the run opens straight into the fight. `goToAdvScene`
+resets the run as for START, then `eggTakeOver` merges the sheet into
 `game_asset` (`mergeAtlasIntoGameAsset`, which repacks a sheet past the GPU's
-side limit), lays his record over `boss0` in a **copy** of the recipe, and
-starts stage 0 on the boss rush (`shortFlg`): no waves, no story, him at once.
-Everything the fight reads — the routine (`bossShootStart`), the grab
-(`bossGrabs`), the boss music — then sees him as that stage's boss. Mainframe
-flies the boss-4 routine (charge, three data beams, a ring of binary, aimed
-purple globs; danger balloon ERROR!!), Firewall Akuma's (`bossExtra`:
-fireballs, burning bricks, the warp and the grab; danger balloon DENIED!; 403
-across his back). Beating him goes back to the title (`eggRunCleared`, ahead
-of `stageClear`'s move to the next stage) and marks him beaten on this device
-(`cmg-egg-bosses-beaten` in localStorage). However the fight ends — a win, a
-GAME OVER, the continue screen, GO TO TITLE — the title's `create` hands the
-game's own recipe back first thing (`eggRestore`). A secret fight is no
-record run: `scoreCountsAsRecord` and `submitHighScore` keep its score off
-every board, in an exported app too.
+side limit), lays the boss's record over `boss0` in a **copy** of the recipe,
+and starts stage 0 on the boss rush (`shortFlg`): no waves, no story, the
+boss at once. Everything the fight reads — the routine (`bossShootStart`),
+the boss music — then sees it as that stage's boss. Burnout flies the
+boss-0 routine, the Pyramid's: his flame flickers when idle, flares to
+attack, cries to shoot and gutters out to warp; he weeps tears straight down
+and throws rings of embers; danger balloon I QUIT!!. Ugly Sister flies the
+boss-4 routine, Fang's: the grin, the eye beam into a heart to charge, the
+heart blast and the lunge to shoot; her gold stream is her beam, and she
+fires hearts at the ship and rings of gold; danger balloon RUDE!!. A win goes
+back to the title (`eggRunCleared`, ahead of `stageClear`'s move to the next
+stage) and marks the boss beaten on this device (`cmg-egg-bosses-beaten` in
+localStorage). However the fight ends — a win, a GAME OVER, the continue
+screen, GO TO TITLE — the title's `create` hands the game's own recipe back
+first thing (`eggRestore`). A secret fight is no record run:
+`scoreCountsAsRecord` and `submitHighScore` keep its score off every board,
+in an exported app too, and Mona Lisa's stage-0 bridge
+(`static/phaser-plugins/mona-lisa-boss.js`) leaves it alone.
 
-**To see one on demand:** `?egg=mainframe` or `?egg=firewall` (`?egg=1`
+**To see one on demand:** `?egg=burnout` or `?egg=uglySister` (`?egg=1`
 either, `?egg=0` none), with `?eggLook=`, `?eggTrigger=` and `?eggIn=<seconds>`
 to pick the rest. `globalThis.__cmgEgg` reports what the visit rolled and
 where it is (`waiting`, `entering`, `visible`, `leaving`, `gone`,
 `challenging`). The Saturn field's title (`?field=saturn`) has no room for
-him and never rolls one.
+one and never rolls one.
 
 ## EVIL INVADERS '95 as a cloud game
 
