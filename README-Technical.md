@@ -2011,6 +2011,8 @@ going dark. `tests/boss_death_frames_test.ts`.
 
 **A stage can stay hidden until the URL asks for it.** A level record's `hiddenStages` names stages (`"stageN"`) and the URL parameter that brings each out: rando's is `{ "stage4": "emma" }`, so SquirrelNuts plays only with `?emma=1`, and a plain run goes from stage 3 straight to the smart plug. Without the parameter a run steps over the stage however it got there (a clear, `?stage=`, the Guide's Start Stage), and its story with it; with it the stage plays and no story comes before it, the way a secret level's boss cuts in. A game's last stage is never stepped over. `playableStageId` in game.bundle.js does it, called from `PhaserGameScene.create` and `PhaserAdvScene`; both copies of the level loader carry the field onto the recipe. `tests/hidden_stage_test.ts` pins it.
 
+**A game can keep secret bosses of its own.** A level record's `secretBosses` (id → boss record, its frames in the level's atlas) replaces the runtime's pair on that game's title: the Easter egg turns up one of those instead, drawn from `game_asset`, and its fight flies that record. rando's are Burnout and Ugly Sister, put there by `scripts/eggs/publish_egg_bosses.py --level rando`. Both copies of the level loader carry the field onto the recipe. See [Secret bosses on the title](#secret-bosses-on-the-title).
+
 **A boss can wear parts that come off as shots.** An `overlay` block on a boss
 record lays art over the boss's own, in a container that rides on the boss
 (position, zoom, spin, fade and the death shake, synced after each frame's
@@ -6992,7 +6994,24 @@ The script writes the packed sheet to
 bosses' records under `bosses`, to `assets/egg_bosses.json`
 (`python3 scripts/eggs/build_egg_bosses.py`; deterministic; an out_dir
 argument writes there, every frame as its own PNG too). An export copies them
-with the rest of `assets/`.
+with the rest of `assets/`. Each record's `egg` block says what the boss shows
+on a title: the stance it idles in, moves in, haunts the title in and squares
+up in to challenge, and the colour of its name (`eggPose`).
+
+**In the catalog, and in a game of its own.**
+`scripts/eggs/publish_egg_bosses.py` puts both into the shared catalog, so
+spriteX and the level editor's library see them: each boss's own atlas at
+`shmupX/atlases/<name>` and its record at `shmupX/characters/<name>`, as
+`burnout` and `uglySister2028` (the catalog's `uglySister` is another
+character). With `--level <key>` it makes them that game's own secret bosses:
+their frames are stacked under the level's sheet, as `mcp/lib/place.ts` stacks
+a placed character, unless the level already holds those pixels, and their
+records go to the level's `secretBosses`, beside its boss slots, none of which
+is touched. On that game's title the egg turns up those instead of the
+runtime's pair (`eggOwnBosses`), drawn from `game_asset`, where the level's
+atlas already is, so nothing is loaded or merged for them. rando's are these
+two (`--level rando`). It is a dry run without `--apply`, and `--apply` first
+saves what it replaces to `--backup`.
 
 **Each visit to a title rolls** (`eggPlan`): whether one comes at all
 (`EGG_CHANCE`, 60%), after how long (`EGG_DELAY_MS`, 7–40 seconds), which of

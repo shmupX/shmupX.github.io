@@ -51,6 +51,13 @@
     "x": 62,
     "y": 34
    },
+   "egg": {
+    "challenge": "attack",
+    "color": "#ffd23a",
+    "ghost": "warp",
+    "idle": "idle",
+    "move": "idle"
+   },
    "hp": 3000,
    "interval": 160,
    "name": "Burnout",
@@ -121,6 +128,13 @@
     ],
     "x": 92,
     "y": 30
+   },
+   "egg": {
+    "challenge": "shoot",
+    "color": "#ff5f9e",
+    "ghost": "charge",
+    "idle": "idle",
+    "move": "wait"
    },
    "hp": 3200,
    "interval": 200,

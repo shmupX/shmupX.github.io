@@ -128,24 +128,18 @@ Deno.test("the bundle loads the egg sheet and records from where the generator w
   assert(js.includes(`var EGG_DATA_URL = "assets/egg_bosses.json";`));
   const ids = new Function(varSource(js, "EGG_IDS") + "return EGG_IDS;")();
   assertEquals([...ids].sort(), Object.keys(data.bosses).sort());
-  // EGG_POSES spans lines; read it whole.
-  const at = js.indexOf("\n  var EGG_POSES = {");
-  assert(at >= 0, "no EGG_POSES");
-  const posesSrc = js.slice(at, js.indexOf("\n  };\n", at) + 5);
-  const table = new Function(posesSrc + "return EGG_POSES;")();
-  for (
-    const [id, pose] of Object.entries(table) as [
-      string,
-      { [k: string]: string },
-    ][]
-  ) {
-    const rec = data.bosses[id];
+  // What each shows on a title is its record's own `egg` block: stances it
+  // has, and a colour for its name.
+  for (const [id, rec] of Object.entries(data.bosses)) {
+    const pose = rec.egg as { [k: string]: string };
+    assert(pose, `${id} has no egg block`);
     for (const role of ["idle", "move", "ghost", "challenge"]) {
       assert(
         rec.anim[pose[role]],
         `${id}'s ${role} pose, ${pose[role]}, is not one of its stances`,
       );
     }
+    assert(/^#[0-9a-f]{6}$/i.test(pose.color), `${id}'s colour`);
   }
 });
 
@@ -165,7 +159,7 @@ async function planner() {
       "window",
       "Math",
       "DEZA_FIELD",
-      src + "\nreturn eggPlan();",
+      src + "\nreturn eggPlan(EGG_IDS);",
     )(
       { location: { search } },
       math,
@@ -391,16 +385,19 @@ Deno.test("a tap that came down on the boss is a tap on it, though the title's S
 async function fightHarness() {
   const js = await read(BUNDLE);
   const src = varSource(js, "EGG_IDS") + varSource(js, "EGG_TEXTURE") +
-    ["eggMerge", "eggTakeOver", "eggRestore", "eggRunCleared"].map((n) =>
-      functionSource(js, n)
-    ).join("");
+    ["eggOwnBosses", "eggMerge", "eggTakeOver", "eggRestore", "eggRunCleared"]
+      .map((n) => functionSource(js, n)).join("");
   const data = await eggData();
-  return () => {
+  return (secretBosses?: { [id: string]: unknown }) => {
     const started: string[] = [];
     const merged: unknown[] = [];
     const store = new Map<string, string>();
     const gameState: { [k: string]: unknown } = {};
-    const recipe = {
+    const recipe: {
+      bossData: { [slot: string]: { name: string } };
+      stage0: unknown;
+      secretBosses?: { [id: string]: unknown };
+    } = {
       bossData: {
         boss0: { name: "pyramid" },
         boss1: { name: "barlog" },
@@ -408,6 +405,7 @@ async function fightHarness() {
       },
       stage0: {},
     };
+    if (secretBosses) recipe.secretBosses = secretBosses;
     gameState._phaserRecipe = recipe;
     let hasFrame = false;
     const textures = {
@@ -469,6 +467,59 @@ Deno.test("a challenge opens stage 0 on the boss rush with the secret boss as it
   assertEquals(h.started, ["PhaserGameScene"]);
   // Nothing pending, nothing taken: the title's START goes on as ever.
   assertEquals(h.api.eggTakeOver(h.scene), false);
+});
+
+Deno.test("a game whose level names its own secret bosses fights those, from its own atlas", async () => {
+  const own = {
+    burnout: {
+      name: "Burnout",
+      attackPattern: "boss0",
+      anim: { idle: ["egg_burnout_idle0"] },
+    },
+  };
+  const h = (await fightHarness())(own);
+  h.gameState._eggPending = "burnout";
+  assert(h.api.eggTakeOver(h.scene));
+  assertEquals(h.merged, [], "its art is the level's: nothing is merged");
+  const fight = h.gameState._phaserRecipe as typeof h.recipe;
+  assertEquals(fight.bossData.boss0, own.burnout);
+  assert(fight.bossData.boss0 !== own.burnout, "a copy of the level's record");
+  assertEquals(h.started, ["PhaserGameScene"]);
+  // An id the level does not name is the runtime pair's, merged as ever.
+  const h2 = (await fightHarness())(own);
+  h2.gameState._eggPending = "uglySister";
+  assert(h2.api.eggTakeOver(h2.scene));
+  assertEquals(h2.merged.length, 1);
+  assertEquals(
+    (h2.gameState._phaserRecipe as typeof h.recipe).bossData.boss0.name,
+    "Ugly Sister",
+  );
+});
+
+Deno.test("a level's secret bosses reach the recipe through both copies of the loader", async () => {
+  const lines = [
+    'if (levelData.secretBosses && typeof levelData.secretBosses === "object") {',
+    "recipe.secretBosses = levelData.secretBosses;",
+  ];
+  for (
+    const path of ["static/phaser-plugins/level-loader.js", BUNDLE]
+  ) {
+    const js = await read(path);
+    for (const l of lines) assert(js.includes(l), `${path}: ${l}`);
+  }
+  // The title takes them up only when one has an idle stance to show.
+  const js = await read(BUNDLE);
+  const own = (secretBosses: unknown) =>
+    new Function(
+      "gameState",
+      functionSource(js, "eggOwnBosses") + "\nreturn eggOwnBosses();",
+    )({ _phaserRecipe: { secretBosses } });
+  assertEquals(own(undefined), null);
+  assertEquals(own({ x: { anim: {} } }), null);
+  assertEquals(
+    Object.keys(own({ x: { anim: {} }, y: { anim: { idle: ["a"] } } })),
+    ["y"],
+  );
 });
 
 Deno.test("beating it goes back to the title with the game's own recipe, marked beaten", async () => {
