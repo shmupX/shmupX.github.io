@@ -31,6 +31,8 @@ export interface WebIndexOptions {
   title: string;
   /** The build folder relative to the page. Default `./`. */
   build?: string;
+  /** The page's module, relative to it. Default `host.js`. */
+  script?: string;
 }
 
 const escapeHtml = (text: string) =>
@@ -46,6 +48,7 @@ const escapeHtml = (text: string) =>
 export function webIndexHtml(options: WebIndexOptions): string {
   const title = escapeHtml(options.title);
   const build = escapeHtml(options.build ?? "./");
+  const script = escapeHtml(options.script ?? "host.js");
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -132,7 +135,7 @@ export function webIndexHtml(options: WebIndexOptions): string {
   </head>
   <body>
     <main id="ps2" data-build="${build}"></main>
-    <script type="module" src="host.js"></script>
+    <script type="module" src="${script}"></script>
   </body>
 </html>
 `;

@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "files": [
+  {
+   "path": "athena.ini",
+   "size": 42
+  },
+  {
+   "path": "main.js",
+   "size": 3891
+  }
+ ]
+}

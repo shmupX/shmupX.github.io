@@ -114,6 +114,9 @@ export const STATIC_INDEXES = [
   // The 2028 contest prize: who wins, the CLAIM PRIZE steps and how the $100
   // Discord gift card is redeemed (no real code on it).
   "/redeem",
+  // The QuickJS launcher: PS2 game scripts in QuickJS compiled to WebAssembly,
+  // each in a frame (packages/shmup-harbor/lib/quickjs).
+  "/quickjs",
   // Playlists (svelte-src/playlists): open, change, play and share the
   // site's .m3u playlists (lib/playlists.ts). link.codemonkey.games/dj-fox
   // opens DJ Fox in it.

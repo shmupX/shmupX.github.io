@@ -1190,6 +1190,8 @@ deno task testdrive:parity # one level's boss on every target side by side — w
                           # and the two surveys set against each other as report-survey.md (exit 1 on its FAIL); -- --survey-report <out-dir>
                           # rebuilds that report from a run on disk, --survey-lead <px> the web's gate lead it takes out first (240)
 deno task testdrive:pad   # (Windows + ViGEmBus) a virtual DualShock 4 drives the launcher's main menu in Chrome, every press asserted to move one row (see Controllers)
+deno task quickjs:run static/games/squad/play  # run a game folder in QuickJS under Deno, no browser: frame times, heap, sounds (--press START@600, --log, --json)
+deno task quickjs:bundle  # rebuild the QuickJS launcher's player, page and engine in static/quickjs/
 deno task ps2:page        # a game's PS2 download / PLAY page in static/games/<its alias, else level-ps2>/ (gs: /games/squad/): ISO, USB zip, the web build, README, the GIF
 deno task powerups:atlas  # cut dev-fixtures/powerups/*.gif into the runtime's animated pickup atlas
 deno task ships:atlas     # cut dev-fixtures/ship-sheet/ships.png into the editor's NEW GAME character roster
@@ -6126,6 +6128,46 @@ game's logic deterministically.
 `packages/shmup-harbor/tests/ps2_web_host_test.ts` boots a compiled main.js
 through the same adapter with a recording host in Phaser's place, and plays
 both title secrets through the bot's pad.
+
+The page is [`lib/ps2/web-boot.ts`](packages/shmup-harbor/lib/ps2/web-boot.ts),
+and `web-host.ts` is only how host.js runs main.js on it: imported into the
+page's own engine. The QuickJS launcher runs the same page on the other one.
+
+**The QuickJS launcher.** `/quickjs/` ([`static/quickjs/`](static/quickjs/))
+plays the same main.js in the engine it was written for. Each game of
+`games.json` opens in an iframe, `player.html?build=<folder>`, whose
+`player.js` ([`lib/quickjs/player.ts`](packages/shmup-harbor/lib/quickjs/player.ts))
+is the page above with QuickJS compiled to WebAssembly in place of the import.
+`/quickjs/?game=drift` goes straight into a game.
+
+- **The sandbox** is
+  [`lib/quickjs/sandbox.ts`](packages/shmup-harbor/lib/quickjs/sandbox.ts),
+  over the pinned `quickjs-emscripten` package. The game's globals are
+  AthenaEnv's, defined inside the guest by `guest-prelude.ts`, and the host half
+  of them is the web build's own `createNativeGlobals`. A frame's draws cross
+  into the page once, as one array. The game has no DOM, no fetch and no timers;
+  it gets 64 MB, 15 seconds to start and 2 seconds a frame, and past any of
+  those it stops with its own stack trace on the screen. That covers a main.js
+  too old to know `__PS2_HOST_LOOP__`, which host.js has to refuse. The player
+  only plays builds on its own origin.
+- **The frame's messages** are the dashboard's: `cmg-pause` in,
+  `tg16-toggle-controls` out for Escape and the backquote, and twice a second a
+  `quickjs-status` with the frame rate, the time QuickJS took and the heap.
+  A pause stops the game's clock and its sound along with its frames.
+- **Under Deno** the same sandbox runs with no browser.
+  [`lib/quickjs/headless.ts`](packages/shmup-harbor/lib/quickjs/headless.ts)
+  (`@shmupx/shmup-harbor/quickjs`) opens a game folder, and a script steps
+  frames, holds buttons and reads what was drawn, on a clock of its own.
+  `deno task quickjs:run <folder>` is the command, and exits 1 when the game
+  throws. Its font is an estimate: `getTextSize` answers 7 x 12 a glyph.
+- **Adding a game**: a folder with `athena.ini`, `main.js`, its `assets/` and
+  the `files.json` that `writeWebBuild` writes, and a row in `games.json`. Any
+  game's PS2 `play/` folder is one already.
+  [`static/quickjs/games/drift/main.js`](static/quickjs/games/drift/main.js) is
+  a whole game in one file, to copy from.
+
+`player.js`, `player.html` and `quickjs.wasm` are committed. After a change to
+`lib/quickjs/` or `lib/ps2/web-*.ts`, run `deno task quickjs:bundle`.
 
 **Audio.** audsrv splits sound in two, and so does the export.
 [`lib/ps2/sound-pack.ts`](packages/shmup-harbor/lib/ps2/sound-pack.ts) builds
