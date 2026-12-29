@@ -1,4 +1,5 @@
-// Renders MV Creator's SPRITEX VISUALIZER stage (svelte-src/mv/viz.js) to an
+// Renders MV Creator's SPRITEX VISUALIZER stage (svelte-src/mv/viz.js), or
+// with --stage swarm the PYRAMID SWARM stage (svelte-src/mv/swarm.js), to an
 // MP4, frame by frame, with the track heard the way MV Creator hears it
 // (svelte-src/mv/triggers.js analyse). Sprites are read in place from
 // spriteX's atlases in the Realtime Database, like the stage does. Frames are
@@ -11,14 +12,20 @@
 // With no --audio it draws a silent look preview on a stand-in beat grid:
 //   node scripts/render-viz.mjs --out preview.mp4 --bpm 94 --to 24
 //
+// The pyramid hero's swarm, with 6.mp3:
+//   node scripts/render-viz.mjs --stage swarm --audio 6.mp3 --out swarm.mp4 [--layout tall]
+// --sheets DIR reads sheets from DIR/<name>.png + DIR/<name>.json first (a
+// look at new art before it goes to spriteX).
+//
 // Needs ffmpeg on PATH and @napi-rs/canvas importable (not one of the repo's
 // dependencies: `npm i @napi-rs/canvas` somewhere and point NODE_PATH at it).
 import { spawn, spawnSync } from "node:child_process";
-import { rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { gridHits, prepareViz } from "../svelte-src/mv/viz.js";
+import { prepareSwarm, swarmGrid } from "../svelte-src/mv/swarm.js";
 import { analyse } from "../svelte-src/mv/triggers.js";
 
 const { values: a } = parseArgs({
@@ -28,6 +35,7 @@ const { values: a } = parseArgs({
     from: { type: "string" }, to: { type: "string" }, still: { type: "string" }, crf: { type: "string", default: "20" },
     theme: { type: "string", default: "dough" }, title: { type: "string" }, artist: { type: "string" },
     bpm: { type: "string", default: "94" },
+    stage: { type: "string", default: "viz" }, sheets: { type: "string" },
     db: { type: "string", default: process.env.SHMUPX_DB || "https://evil-invaders-default-rtdb.firebaseio.com" },
   },
 });
@@ -50,17 +58,24 @@ if (a.audio) {
 } else {
   const duration = Number(a.to || 24);
   const bpm = Number(a.bpm);
-  analysis = { rate: 100, duration, bpm, offset: 0, grid: { bpm, offset: 0 }, hits: gridHits(bpm, 0, duration) };
+  const grid = a.stage === "swarm" ? swarmGrid : gridHits;
+  analysis = { rate: 100, duration, bpm, offset: 0, grid: { bpm, offset: 0 }, hits: grid(bpm, 0, duration) };
 }
 
 const tall = a.layout === "tall";
-const viz = prepareViz(analysis, { tall, theme: a.theme, title: a.title, artist: a.artist });
+const viz = a.stage === "swarm"
+  ? prepareSwarm(analysis, { tall, title: a.title, artist: a.artist })
+  : prepareViz(analysis, { tall, theme: a.theme, title: a.title, artist: a.artist });
+if (viz.stats) console.error(`swarm: ${JSON.stringify(viz.stats)}, finale at ${viz.peak.toFixed(2)} s`);
 
 // --- spriteX sheets, read in place (one image per sheet, frames are rectangles)
 const sheets = new Map();
 await Promise.all(viz.names.map(async (name) => {
   try {
-    const rec = await fetch(`${a.db}/atlases/${encodeURIComponent(name)}.json`).then((r) => (r.ok ? r.json() : null));
+    const local = a.sheets && existsSync(`${a.sheets}/${name}.png`)
+      ? { png: readFileSync(`${a.sheets}/${name}.png`).toString("base64"), json: readFileSync(`${a.sheets}/${name}.json`, "utf8") }
+      : null;
+    const rec = local ?? await fetch(`${a.db}/atlases/${encodeURIComponent(name)}.json`).then((r) => (r.ok ? r.json() : null));
     if (!rec?.png) return sheets.set(name, null);
     const png = String(rec.png);
     const img = await loadImage(Buffer.from(png.startsWith("data:") ? png.split(",", 2)[1] : png, "base64"));
