@@ -1,5 +1,7 @@
 # shmupX · Ϫ ჭ ∃ .: I shout. It spawns :.
 
+cinematic boobies stories and games, with lip syncing
+
 > *If I had ICQ's powers, I could shout anything into existence.* Now anyone
 > can: shout a sprite, a stage, a boss into your phone, and shmupX brings it
 > online. Uh-oh. Your game just logged on.
