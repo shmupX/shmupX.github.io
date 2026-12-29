@@ -60,6 +60,8 @@ export function newProject(title = "UNTITLED MV") {
     party: false,
     // WORD CLOUD (wordcloud.js): { on, text } with text a ranked list.
     cloud: null,
+    // SPRITEX VISUALIZER (viz.js): { on, theme, title, artist }.
+    viz: null,
   };
 }
 
@@ -241,6 +243,9 @@ export function normalize(p) {
   out.triggers = (Array.isArray(p.triggers) ? p.triggers : []).filter((r) => r && typeof r === "object");
   out.party = !!p.party;
   out.cloud = p.cloud && typeof p.cloud === "object" ? { on: !!p.cloud.on, text: String(p.cloud.text || "") } : null;
+  out.viz = p.viz && typeof p.viz === "object"
+    ? { on: !!p.viz.on, theme: String(p.viz.theme || "dough"), title: String(p.viz.title ?? ""), artist: String(p.viz.artist ?? "") }
+    : null;
   return out;
 }
 
