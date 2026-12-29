@@ -100,6 +100,12 @@
   const CALL_TYPES = ["beat", "bar", "subtitle", "word", "fast", "party"];
   let demo = $state(false);
   let demoGate = $state(false); // the browser wants a tap before it plays sound
+  // Pyramid swarm only: picture and clock are running without sound, and the next tap unmutes.
+  let swarmMuted = $state(false);
+  // Pyramid swarm only: even muted play was blocked, so the next tap starts it.
+  let swarmTap = $state(false);
+  // True while the swarm clock is running with the audio element detached.
+  let swarmSilent = false;
   let calls = $state({});
   let lastCall = $state(null);
   let flash = $state(0);
@@ -387,6 +393,7 @@
     worker?.terminate();
     clearInterval(autoTick);
     offs.forEach((off) => off?.());
+    disarmSwarmGesture();
     tl?.pause();
     clearTimeout(saveTimer);
   });
@@ -697,9 +704,12 @@
       resetAudio();
       menu = "";
       await setProject(p, { fresh: true });
-      if (!audio?.src || audioState) throw new Error("6.mp3 didn't load. Check the connection and reload.");
+      const media = swarmMedia();
+      if (!media?.src || audioState) throw new Error("6.mp3 didn't load. Check the connection and reload.");
       if (rendering) return;
-      await demoAutoplay();
+      // Two frames so the swarm canvas is on the stage after the track lands.
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await swarmAutoplay();
     } catch (err) {
       say(String(err?.message ?? err));
     }
@@ -754,6 +764,107 @@
     demoGate = false;
     tl.seek(0);
     toggle();
+  }
+
+  /**
+   * Pyramid swarm: start as soon as the track is in, with sound when the
+   * browser allows it. Sound autoplay needs a gesture, but muted media
+   * autoplay does not, so a blocked page still runs the clock and the
+   * swarm; the first tap, click or key then turns the sound on. Other
+   * demos keep demoAutoplay and its tap-to-play gate.
+   */
+  function swarmMedia() {
+    return plain && plainAudio?.src ? plainAudio : audio;
+  }
+
+  async function swarmAutoplay() {
+    const media = swarmMedia();
+    if (!media) return;
+    swarmMuted = false;
+    swarmTap = false;
+    swarmSilent = false;
+    media.muted = false;
+    tl.seek(0);
+    const heard = await media.play().then(() => true, () => false);
+    if (heard) {
+      tl.play();
+      audioCtx();
+      return;
+    }
+    media.muted = true;
+    const silent = await media.play().then(() => true, () => false);
+    if (silent) {
+      swarmMuted = true;
+      tl.play();
+      armSwarmGesture();
+      return;
+    }
+    // Headless Chrome and some embeds block even muted media. Run the
+    // timeline on the wall clock so the swarm and the timestamp still move.
+    media.muted = false;
+    media.pause();
+    swarmSilent = true;
+    swarmMuted = true;
+    tl._media = null;
+    tl.seek(0);
+    tl.play();
+    armSwarmGesture();
+  }
+
+  function armSwarmGesture() {
+    disarmSwarmGesture();
+    addEventListener("pointerdown", swarmGesture, true);
+    addEventListener("keydown", swarmGesture, true);
+  }
+
+  function disarmSwarmGesture() {
+    removeEventListener("pointerdown", swarmGesture, true);
+    removeEventListener("keydown", swarmGesture, true);
+  }
+
+  function swarmGesture(e) {
+    if (e.type === "keydown") {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Space is handled in onKey so it does not unmute and then pause.
+      if (e.code === "Space") return;
+      if (swarmMuted || swarmTap) swarmUnmute();
+      return;
+    }
+    if (swarmMuted) return swarmUnmute();
+    if (!swarmTap) return disarmSwarmGesture();
+    swarmUnmute();
+    // The play button would otherwise start, then toggle back to pause.
+    if (e.target?.closest?.("button.play")) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+
+  async function swarmUnmute() {
+    disarmSwarmGesture();
+    const start = swarmTap;
+    const silent = swarmSilent;
+    swarmMuted = false;
+    swarmTap = false;
+    swarmSilent = false;
+    const media = swarmMedia();
+    if (media) media.muted = false;
+    audioCtx();
+    if ((start || silent) && media) {
+      const at = silent ? tl.time : 0;
+      if (!silent) tl.seek(0);
+      media.currentTime = at;
+      const ok = await media.play().then(() => true, () => false);
+      if (ok) {
+        tl._media = media;
+        if (!tl.playing) tl.play();
+        else tl.seek(at);
+      } else if (silent) {
+        swarmSilent = true;
+        swarmMuted = true;
+        armSwarmGesture();
+      }
+    }
   }
 
   function callText(type, d) {
@@ -928,6 +1039,12 @@
     analysis = null;
     stopAuto();
     audioState = "";
+    swarmMuted = false;
+    swarmTap = false;
+    swarmSilent = false;
+    disarmSwarmGesture();
+    if (audio) audio.muted = false;
+    if (plainAudio) plainAudio.muted = false;
     if (clearProject && project.audio) project.audio = null;
   }
 
@@ -1830,6 +1947,7 @@
     const mod = e.ctrlKey || e.metaKey;
     if (e.code === "Space") {
       e.preventDefault();
+      if (swarmMuted || swarmTap) return swarmUnmute();
       toggle();
     } else if (mod && e.key.toLowerCase() === "z") {
       e.preventDefault();
@@ -2552,6 +2670,18 @@ tl.play();
             <span>Your browser wants one tap before it plays sound.</span>
           </button>
         {/if}
+        {#if demo && project.id === SWARM_ID && swarmMuted}
+          <button class="demo-gate swarm-sound" onclick={swarmUnmute}>
+            <b>♪ TAP FOR SOUND</b>
+            <span>The swarm is playing. Your browser wants one tap before it plays sound.</span>
+          </button>
+        {/if}
+        {#if demo && project.id === SWARM_ID && swarmTap}
+          <button class="demo-gate" onclick={swarmUnmute}>
+            <b>▶ PLAY PYRAMID SWARM</b>
+            <span>Your browser wants one tap before it plays.</span>
+          </button>
+        {/if}
         {#if live || (guestMode && guestState?.live)}<div class="live-badge"><span class="rec-dot"></span>LIVE</div>{/if}
         {#if subtitle && !project.kinetic && instaWords}
           {#key subtitle.id}
@@ -2965,6 +3095,7 @@ tl.play();
   .demo-gate { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; grid-template-columns: minmax(0, 1fr); white-space: normal; gap: 8px; padding: 0 6%; text-align: center; background: rgba(0, 0, 0, .6); border: 0; color: var(--ink-hi); cursor: pointer; font: inherit; }
   .demo-gate b { font-family: var(--font-display); font-size: max(12px, min(7cqh, 9cqw)); letter-spacing: .14em; color: var(--accent); }
   .demo-gate span { font-size: max(9px, min(3.4cqh, 4.4cqw)); color: var(--ink); }
+  .demo-gate.swarm-sound { inset: auto 0 0 0; height: auto; padding: 8px 6% 10px; background: rgba(0, 0, 0, .55); }
   .hint { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-size: max(8px, 4cqh); letter-spacing: .16em; color: var(--ink-dim); line-height: 1.8; padding: 8px; }
 
   .inspector { flex: 0 0 290px; background: var(--surface); border: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow: auto; }
