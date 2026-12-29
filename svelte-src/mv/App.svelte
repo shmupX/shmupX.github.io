@@ -16,11 +16,13 @@
   import Kinetic from "./Kinetic.svelte";
   import Arcade from "./Arcade.svelte";
   import Visualizer from "./Visualizer.svelte";
+  import Swarm from "./Swarm.svelte";
+  import { SWARM_ARTIST, SWARM_TITLE } from "./swarm.js";
   import { DOUGH_ARTIST, DOUGH_TITLE } from "./viz.js";
   import WordCloud from "./WordCloud.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { openInbox } from "./inbox.js";
-  import { ON_MY_MIND_ID, ON_MY_MIND_JSON, BARAKA_ID, DOUGH_ID, whichDemo } from "./demos.js";
+  import { ON_MY_MIND_ID, ON_MY_MIND_JSON, BARAKA_ID, DOUGH_ID, SWARM_ID, whichDemo } from "./demos.js";
   import { wordCount, wordsToProject } from "./words.js";
   import { isScreenshot, kindOf, ocr, ocrDone, pdfText } from "./extract.js";
   import { listAssets, spriteURL } from "../every-maker/library.js";
@@ -77,6 +79,7 @@
   const CLOUD_DEMO_ID = "demo-2002";
   const CLOUD_LIST = "/mv/demos/2002-top10.txt";
   const MIDAS = "https://easierbycode.com/midas.mp3";
+  const SWARM_TRACK = "https://easierbycode.com/6.mp3";
   // The On My Mind demo (?demo=on my mind): Edwin Robinson II's SpriteX
   // project, opened from /mv/on-my-mind.json.
   // ?render=1: a recorder steps the time itself and films the stage (how midas.mp4 was made).
@@ -346,6 +349,7 @@
     else if (demoName === "on-my-mind") opening = openOnMyMindDemo();
     else if (demoName === "baraka") opening = openBarakaDemo();
     else if (demoName === "dough") opening = openDoughDemo();
+    else if (demoName === "swarm") opening = openSwarmDemo();
     else if (params.has("demo")) opening = openDemo();
     else if (stored) opening = setProject(normalize(stored), { fresh: true });
     else opening = setProject(newProject(), { fresh: true });
@@ -672,6 +676,30 @@
       menu = "";
       await setProject(p, { fresh: true });
       say("I Love the Dough visualizer: ♪ LOAD TRACK with your copy of the song and it moves to the song's own drums. Until then it follows a 94 BPM stand-in beat.");
+    } catch (err) {
+      say(String(err?.message ?? err));
+    }
+  }
+
+  // The pyramid hero's swarm (?demo=pyramid): PYRAMID SWARM with 6.mp3.
+  async function openSwarmDemo() {
+    demo = true;
+    demoGate = false;
+    calls = {};
+    lastCall = null;
+    try {
+      const p = newProject("PYRAMID SWARM · 6 (DEMO)");
+      p.id = SWARM_ID;
+      p.swarm = { on: true, title: SWARM_TITLE, artist: SWARM_ARTIST };
+      // A small screen gets the Short's shape.
+      p.aspect = matchMedia("(max-aspect-ratio: 3/4)").matches ? "9:16" : "16:9";
+      p.audio = { name: "6.mp3", duration: 0, url: SWARM_TRACK };
+      resetAudio();
+      menu = "";
+      await setProject(p, { fresh: true });
+      if (!audio?.src || audioState) throw new Error("6.mp3 didn't load. Check the connection and reload.");
+      if (rendering) return;
+      await demoAutoplay();
     } catch (err) {
       say(String(err?.message ?? err));
     }
@@ -2307,6 +2335,22 @@ tl.play();
         <label class="wide">ARTIST <input type="text" bind:value={project.viz.artist} onchange={commit} /></label>
       {/if}
 
+      <div class="panel-head">PYRAMID SWARM</div>
+      <p class="dim">
+        The pyramid hero on a golden sun disc while mummies, sand ghouls, cursed pyramids, scarabs, cobras and jackal guards swarm him
+        from every side, in step with the track: they lurch on the beats, the pyramids hop on the kicks, he shoots one down on every
+        snare, every big hit sends a gold shockwave, and the song's last big hit blows up the whole swarm, then fireworks on the drums.
+        9:16 gets the tall stage. Watch it in <a href="?demo=pyramid">the pyramid swarm demo</a>.
+      </p>
+      <div class="row wrap">
+        <button class:on={!project.swarm?.on} onclick={() => { project.swarm = { ...(project.swarm || {}), on: false }; commit(); }}>OFF</button>
+        <button class:on={project.swarm?.on} onclick={() => { project.swarm = { title: project.title, artist: "", ...(project.swarm || {}), on: true }; commit(); }}>ON</button>
+      </div>
+      {#if project.swarm?.on}
+        <label class="wide">TITLE <input type="text" bind:value={project.swarm.title} onchange={commit} /></label>
+        <label class="wide">ARTIST <input type="text" bind:value={project.swarm.artist} onchange={commit} /></label>
+      {/if}
+
       <div class="panel-head">SPRITEX WORDS</div>
       <p class="dim">
         Every subtitle word, one at a time, each with its own sprite from spriteX (a word picks a sprite named after it when there is one).
@@ -2437,9 +2481,10 @@ tl.play();
       >
         {#if project.kinetic}<Kinetic {t} {project} {analysis} {duration} hot={tempoHot} />{/if}
         {#if project.cloud?.on}<WordCloud {t} {project} {analysis} {duration} />{/if}
-        <Party analyser={rendering ? renderAnalyser : (liveParty ?? analyser)} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on && !project.arcade?.on && !project.viz?.on} active={partyOn} hot={tempoHot} bpm={partyOn ? (live ? liveBpm : analysis ? bpmNow : 0) : 0} {playing} />
+        <Party analyser={rendering ? renderAnalyser : (liveParty ?? analyser)} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on && !project.arcade?.on && !project.viz?.on && !project.swarm?.on} active={partyOn} hot={tempoHot} bpm={partyOn ? (live ? liveBpm : analysis ? bpmNow : 0) : 0} {playing} />
         {#if project.arcade?.on}<Arcade {t} {project} {analysis} cues={arcadeCues} />{/if}
         {#if project.viz?.on}<Visualizer {t} {project} {analysis} />{/if}
+        {#if project.swarm?.on}<Swarm {t} {project} {analysis} />{/if}
         {#each onStage as c (c.id)}
           {@const url = resolveSrc(c.src)}
           {#if url && c.crop}
@@ -2520,7 +2565,7 @@ tl.play();
             {#if subtitle.who}<b>{subtitle.who}</b>{/if}
             <span>{subtitle.text}</span>
           </div>
-        {:else if !project.lanes.some((l) => l.clips.length) && !playing && !project.viz?.on}
+        {:else if !project.lanes.some((l) => l.clips.length) && !playing && !project.viz?.on && !project.swarm?.on}
           <div class="hint">{#if project.audio}TAP + ON A LANE<br />OR PRESS M WHILE IT PLAYS{:else}LOAD A TRACK · TAP + ON A LANE<br />OR OPEN THE DEMO{/if}</div>
         {/if}
       </div>
