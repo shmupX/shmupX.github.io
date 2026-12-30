@@ -16,9 +16,11 @@
 
   let canvas = $state(null);
   let sprites = $state.raw([]);
+  let listed = $state(false); // sprite catalogue arrived, failed, or timed out
   let tick = $state(0); // bumps when a sheet arrives, so a paused stage redraws
   let size = $state({ w: 0, h: 0 });
   let font = "monospace";
+  const LIST_TIMEOUT_MS = 8000;
 
   // ------------------------------------------------------------ the words
   const words = $derived.by(() => {
@@ -127,22 +129,34 @@
   let alive = true;
   onMount(async () => {
     font = getComputedStyle(canvas).getPropertyValue("--font-display").trim() || "monospace";
-    const list = await listSprites();
+    const ro = new ResizeObserver(() => (size = { w: canvas.clientWidth, h: canvas.clientHeight }));
+    ro.observe(canvas);
+    stopResize = () => ro.disconnect();
+    // The overlay must clear even when the catalogue hangs, fails, or the
+    // project has no subtitle words (plan.pick stays empty in that case).
+    let list = [];
+    try {
+      list = await Promise.race([
+        listSprites(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("sprite list timed out")), LIST_TIMEOUT_MS)),
+      ]);
+    } catch {
+      list = [];
+    }
     if (!alive) return;
-    sprites = list;
-    globalThis.__kinetic = { total: list.length, loaded: 0, words: words.length };
+    sprites = Array.isArray(list) ? list : [];
+    listed = true;
+    tick++;
+    globalThis.__kinetic = { total: sprites.length, loaded: 0, words: words.length };
     // Then everything, in the order the song shows it, so the outro wall is full.
     const seen = new Set();
     const all = [...plan.pick, ...plan.extras, ...plan.order].filter((i) => !seen.has(i) && seen.add(i));
     for (const i of all) {
-      loadSprite(list[i]).then(() => {
+      loadSprite(sprites[i]).then(() => {
         tick++;
-        globalThis.__kinetic.loaded++;
-      });
+        if (globalThis.__kinetic) globalThis.__kinetic.loaded++;
+      }).catch(() => {});
     }
-    const ro = new ResizeObserver(() => (size = { w: canvas.clientWidth, h: canvas.clientHeight }));
-    ro.observe(canvas);
-    stopResize = () => ro.disconnect();
   });
   let stopResize = () => {};
   onDestroy(() => {
@@ -154,6 +168,7 @@
   $effect(() => {
     void tick;
     void size;
+    void listed;
     draw(t);
   });
 
@@ -213,12 +228,12 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
-    if (!plan.pick.length) {
+    if (!listed) {
       label(ctx, "LOADING SPRITEX…", W / 2, H / 2, 5 * u, "#fff");
       return;
     }
 
-    if (time >= outroAt) return outro(ctx, time, W, H, u, phase, lvl);
+    if (time >= outroAt && plan.order.length) return outro(ctx, time, W, H, u, phase, lvl);
 
     if (w) {
       // Wallpaper: the line's first sprite, tiled small and scrolling.
@@ -357,6 +372,7 @@
   // Sprites no word took, marching across in two rows.
   function parade(ctx, time, W, H, u, phase) {
     const list = plan.extras;
+    if (!list.length) return;
     const spacing = 24 * u;
     for (const [row, y, dir, off] of [
       [0, 0.32, 1, 0],
