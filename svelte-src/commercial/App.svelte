@@ -63,7 +63,7 @@
     width="1100"
     height="1424"
     loading="lazy"
-    alt="2028 print ad: No votes. No mercy. The world's best score stands at 574,800. Step up and take it. $100 contest, Dec 17 to Dec 31, on now. Play live at live.codemonkey.games."
+    alt="2028 print ad: No votes. No mercy. The world's best score stands at 574,800. Step up and take it. Free to play in the browser and on Android. Play now. Play live at live.codemonkey.games."
   />
 
   <footer>A CODEMONKEY.GAMES PRODUCTION</footer>

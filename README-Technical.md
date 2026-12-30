@@ -195,13 +195,9 @@ they are written out in full.
     roads in (`mergeAtlas` and `mergeEditorAtlas`), since a `?level=` visit goes
     straight into the stage. `tests/stage_backgrounds_test.ts` checks the two
     copies carry it.
-  - **Prize contests** on the all-time board (`readContest`, `contestOpen`,
-    `boardScoreInContest`, the `afc2019_highScoreAt_<gameId>` stamp in
-    `keepLocalBest`, and the title's `contestText` line): see **A prize
-    contest on the all-time board** below. Not in `2019-es7` yet.
-  - **Prize claim** (`deviceClaim`, `makeClaim`, `claimTitleHook`, the
-    board's `claim` and `static/claim/index.html`): see **Who set it: the
-    prize claim** below. Not in `2019-es7` yet.
+  - **Prize contests and the prize claim** (`readContest`, `contestOpen`,
+    `boardScoreInContest`, `claimTitleHook`, `CONTEST_SHELVED`): the code stays
+    in the bundle, shelved; its docs are in `archive/contest-2026/`.
   - **Boss entrance shimmer.** While a boss rides in, its shadow is swapped
     for a rippling reflection: the boss's own frame, mirrored like the shadow,
     tinted water-blue and moved by a 64x64 `noisecell4d` normal map through a
@@ -1046,6 +1042,16 @@ they are written out in full.
     `tests/game_scores_test.ts` the score. Upstream homes are
     `2019-es7/src/firebaseScores.js`, `highScoreUi.js`, `TitleScene.js`,
     `GameScene.js` and `EndingScene.js`. A person may carry an optional `link` (https only); the roll then draws the 2019 link button beside the name and in the person card, and O opens the picked person's link. A person's `made` keys that this game's atlas can't draw (Daltonius flies in gs, not foo) are skipped, and their face falls back to the cameo. An optional `face` key picks a person's icon first; a face the running game lacks is read in place from another game's sheet the site already serves (`STAFF_FACE_SHEETS`: gs's for Clevin, and the roll's own `static/games/2028-ai/assets/staff/faces` for a face no game has, like Agent Benaquista's red crewmate), loaded once when the card opens. A `STAFF_FACE_SHEETS` entry can also name an atlas in spriteX's library by its Firebase path (`rtdb: "atlases/shadow"`), fetched when the card opens and added as a texture; its `cuts` name part of one of that atlas's own frames (`shadowDash` is Shadow's half of `atlas_s7`, Agent Alber's face under SPECIAL THANKS), so nothing is copied. Offline, that face falls back to the cameo.
+  - **Two secret bosses on every title.** Any game's title may turn up
+    Burnout or Ugly Sister, at a random time, in a random way, set off by a
+    random trigger or none, and a challenge opens a fight with that boss
+    (`EGG_*` and the `egg*` functions before `TitleScene.js`, hooked into the
+    title's `create`, `titleStart` and `goToAdvScene`, into `stageClear`, and
+    into `scoreCountsAsRecord` and `submitHighScore`). See
+    [Secret bosses on the title](#secret-bosses-on-the-title).
+    `tests/egg_bosses_test.ts` pins it. Upstream homes are
+    `2019-es7/src/phaser/TitleScene.js`, `GameScene.js` and
+    `firebaseScores.js`.
 - `lib/rtdb-root.ts` — where shmupX's own games sit in the Realtime Database it
   shares with cmg: `levels`, `levelAliases`, `atlases` and `characters` under
   `shmupX/`, beside cmg's root copies (see **shmupX's corner of the shared
@@ -1180,6 +1186,8 @@ deno task testdrive:parity # one level's boss on every target side by side — w
                           # and the two surveys set against each other as report-survey.md (exit 1 on its FAIL); -- --survey-report <out-dir>
                           # rebuilds that report from a run on disk, --survey-lead <px> the web's gate lead it takes out first (240)
 deno task testdrive:pad   # (Windows + ViGEmBus) a virtual DualShock 4 drives the launcher's main menu in Chrome, every press asserted to move one row (see Controllers)
+deno task quickjs:run static/games/squad/play  # run a game folder in QuickJS under Deno, no browser: frame times, heap, sounds (--press START@600, --log, --json)
+deno task quickjs:bundle  # rebuild the QuickJS launcher's player, page and engine in static/quickjs/
 deno task ps2:page        # a game's PS2 download / PLAY page in static/games/<its alias, else level-ps2>/ (gs: /games/squad/): ISO, USB zip, the web build, README, the GIF
 deno task powerups:atlas  # cut dev-fixtures/powerups/*.gif into the runtime's animated pickup atlas
 deno task ships:atlas     # cut dev-fixtures/ship-sheet/ships.png into the editor's NEW GAME character roster
@@ -3502,64 +3510,12 @@ it. The one push-up left is at boot, for a local best above the board's (a run
 played offline, or while the board was out of reach), and it raises `allTime`
 and `meta` only, never today's board — the cookie keeps no date.
 
-**A prize contest on the all-time board.** `meta.contest` is
-`{startAt, endAt, timeZone, prize}`: `startAt` and `endAt` in epoch ms, the end
-excluded, the time zone the title shows its dates in and the prize it names.
-It sits in `meta` because a raise replaces the `allTime` record whole, while
-every bundle stamps `meta` with `update()`, which keeps it. While a board runs
-one, only runs played inside the window count: before it opens and after it
-closes no run raises `allTime` (today's board still takes them), and an
-`allTime` record last written before it opened reads as 0, so the first run
-inside the window replaces it. Each new local best also writes
-`afc2019_highScoreAt_<gameId>`, when it was played; the boot's push-up sends a
-local best only if that stamp falls inside the window, so a best from before it
-(or from before there were stamps) stays on the device and off WORLD BEST
-(`gameState.localBestOffBoard`), and a smaller run never writes over it. The
-title shows the contest on a line under the sync line while WORLD BEST is on
-show (`getContestText`): `$100 CONTEST OPENS DEC 17, ENDS DEC 31` before it,
-`... DEC 17 - DEC 31 · ON NOW` during it, `· OVER` after. foo's first one, the
-end-of-year prize, runs 2026-12-17 07:00 UTC to 2027-01-01 07:00 UTC (midnight
-to midnight, America/Phoenix); its board was zeroed on 2026-12-17, with the
-old boards backed up at `static/backups/firebase-leaderboards-2026-12-17.json`.
-An exported app built before this keeps the old push-up.
-
-**Who set it: the prize claim.** A contest pays whoever set the board's best,
-and the record held only the number. Now each device keeps an ECDSA P-256 key
-of its own, made with Web Crypto the first time it raises a board and kept in
-`localStorage` (`shmupx_claim_key_v1`, one per origin, shared by every game),
-and a raise of `allTime` writes the key's id beside the score as `claim`: the
-SHA-256 of the raw public key, base64url, 43 characters (`claimForRaise`,
-`createScorePayload`). The key never leaves the device; the id alone proves
-nothing, so it sits on the public board. Its short form, `XXXX-XXXX` (the first
-40 bits in Crockford base32, `claimCode`), is for reading aloud only. A best set
-before claims existed takes this device's id once, at the next online boot, when
-this device's local best (stamped inside the window) is still the board's number
-and the board names no device (`playedBoardBest`, `attachClaimToBoard`). A key
-`localStorage` won't keep (private browsing) is never written to a board.
-
-The title shows a **CLAIM PRIZE** button (DOM, over the canvas) to the device
-that played the contest's best, during the contest and after it
-(`claimTitleHook`); `?claim=1` opens the panel on any device. The winner types
-the code the host sent and where to be paid (Cash App `$tag` or Discord name),
-and the panel signs `shmupx-claim-v1 \n gameId \n code \n score \n payTo`
-(`makeClaim`) and shows it as a QR (Project Nayuki's QR Code generator, MIT,
-minified into the bundle so the apps get it with the channel) and a link to
-`codemonkey.games/claim/` with `g v c p k s` (game, score, code, pay-to, public
-key, signature). The host's page (`static/claim/index.html`, no framework)
-makes the codes (kept in that browser's `localStorage` to recognise them) and
-checks a claim: the signature against the key, the key's id against the board's
-`claim`, and the score against the board's, with a warning while the contest is
-still on and when the code isn't one it made. When all three hold it shows a
-read-back code, `claimCode(SHA-256("shmupx-ack-v1\n" + signature))`, which the
-player's panel showed too: the host sends it back, and the player knows their
-claim reached the person paying and was checked. The pay-to handle is inside
-the signature, so nobody who relays the link can change it.
-
-`database.rules.json` keeps the board's `claim` until a higher score replaces
-it (`allTime/.validate`): an equal score can't swap or drop it. That rule is in
-force only once the rules are published (`npx firebase-tools deploy --only
-database --project evil-invaders`); until then anyone can rewrite the record,
-as anyone could already write a score.
+**Prize contests (shelved).** The 2026 end-of-year contest was shelved on
+2026-12-30, to rerun later. The bundle keeps the contest and claim code, but
+`CONTEST_SHELVED` in `game.bundle.js` keeps the title's contest line, CONTEST
+button, CLAIM PRIZE button and `?claim=1` / `?contest=1` off. The docs, the
+pages (`/contest`, `/redeem`, `/claim`) and how to bring them back are in
+`archive/contest-2026/README.md`.
 
 **TODAY'S BEST is the UTC day's.** The board is `daily/<toISOString date>`, read
 once per game. A page left open past UTC midnight — the title, the desktop app,
@@ -6117,6 +6073,46 @@ game's logic deterministically.
 through the same adapter with a recording host in Phaser's place, and plays
 both title secrets through the bot's pad.
 
+The page is [`lib/ps2/web-boot.ts`](packages/shmup-harbor/lib/ps2/web-boot.ts),
+and `web-host.ts` is only how host.js runs main.js on it: imported into the
+page's own engine. The QuickJS launcher runs the same page on the other one.
+
+**The QuickJS launcher.** `/quickjs/` ([`static/quickjs/`](static/quickjs/))
+plays the same main.js in the engine it was written for. Each game of
+`games.json` opens in an iframe, `player.html?build=<folder>`, whose
+`player.js` ([`lib/quickjs/player.ts`](packages/shmup-harbor/lib/quickjs/player.ts))
+is the page above with QuickJS compiled to WebAssembly in place of the import.
+`/quickjs/?game=drift` goes straight into a game.
+
+- **The sandbox** is
+  [`lib/quickjs/sandbox.ts`](packages/shmup-harbor/lib/quickjs/sandbox.ts),
+  over the pinned `quickjs-emscripten` package. The game's globals are
+  AthenaEnv's, defined inside the guest by `guest-prelude.ts`, and the host half
+  of them is the web build's own `createNativeGlobals`. A frame's draws cross
+  into the page once, as one array. The game has no DOM, no fetch and no timers;
+  it gets 64 MB, 15 seconds to start and 2 seconds a frame, and past any of
+  those it stops with its own stack trace on the screen. That covers a main.js
+  too old to know `__PS2_HOST_LOOP__`, which host.js has to refuse. The player
+  only plays builds on its own origin.
+- **The frame's messages** are the dashboard's: `cmg-pause` in,
+  `tg16-toggle-controls` out for Escape and the backquote, and twice a second a
+  `quickjs-status` with the frame rate, the time QuickJS took and the heap.
+  A pause stops the game's clock and its sound along with its frames.
+- **Under Deno** the same sandbox runs with no browser.
+  [`lib/quickjs/headless.ts`](packages/shmup-harbor/lib/quickjs/headless.ts)
+  (`@shmupx/shmup-harbor/quickjs`) opens a game folder, and a script steps
+  frames, holds buttons and reads what was drawn, on a clock of its own.
+  `deno task quickjs:run <folder>` is the command, and exits 1 when the game
+  throws. Its font is an estimate: `getTextSize` answers 7 x 12 a glyph.
+- **Adding a game**: a folder with `athena.ini`, `main.js`, its `assets/` and
+  the `files.json` that `writeWebBuild` writes, and a row in `games.json`. Any
+  game's PS2 `play/` folder is one already.
+  [`static/quickjs/games/drift/main.js`](static/quickjs/games/drift/main.js) is
+  a whole game in one file, to copy from.
+
+`player.js`, `player.html` and `quickjs.wasm` are committed. After a change to
+`lib/quickjs/` or `lib/ps2/web-*.ts`, run `deno task quickjs:bundle`.
+
 **Audio.** audsrv splits sound in two, and so does the export.
 [`lib/ps2/sound-pack.ts`](packages/shmup-harbor/lib/ps2/sound-pack.ts) builds
 both packs and
@@ -6958,6 +6954,88 @@ into the shot and fires a live `drop`.
 
 `tests/every_maker_timeline_test.ts` pins the tempo math, the firing order, what
 a seek does, `parseVTT`, and S0's cues, events and art sizes.
+
+## Secret bosses on the title
+
+Every game's title — 2028.Ai's, a cloud game's, an import's — may turn up one
+of two secret bosses, both cut from the player's own art by
+`scripts/eggs/build_egg_bosses.py`:
+
+- **Burnout**, a crying flame hovering over a man in a green suit, from
+  `scripts/eggs/art/burnout.png`. That sprite was keyed out of the picture
+  it came as (`--key picture.jpg` rebuilds it: the script finds the art's
+  pixel grid, reads one colour per pixel and keys out the flat grey behind
+  him). The flame is drawn at twice the body's resolution, so his body's
+  pixels are 2×2 blocks of it, and the frames are that art doubled.
+- **Ugly Sister**, the horned grinner of 2028.Ai's title descent
+  (`title/ugly-sister.js`), from her four frames in
+  `assets/img/ugly-sister`, cut at her feet (the gold stream below becomes a
+  bullet), laid on one canvas with her feet at the same place in every pose,
+  and scaled to her title's 0.42.
+
+The script writes the packed sheet to
+`static/games/2028-ai/assets/img/egg_bosses.png` and its frame map, with both
+bosses' records under `bosses`, to `assets/egg_bosses.json`
+(`python3 scripts/eggs/build_egg_bosses.py`; deterministic; an out_dir
+argument writes there, every frame as its own PNG too). An export copies them
+with the rest of `assets/`.
+
+**Each visit to a title rolls** (`eggPlan`): whether one comes at all
+(`EGG_CHANCE`, 60%), after how long (`EGG_DELAY_MS`, 7–40 seconds), which of
+the two, how the boss shows itself (`EGG_LOOKS`) and what, if anything, sets
+it off (`EGG_TRIGGERS`):
+
+| Look | | Trigger | |
+| --- | --- | --- | --- |
+| `peek` | leans in from a side, looks, goes | `none` | it challenges as soon as it is in sight |
+| `stroll` | walks the floor above the score band | `tap` | tap or click it while it is out |
+| `drop` | falls in, lands with a shake, leaps out | `start` | press START, or tap anywhere, while it is out |
+| `ghost` | haunts the title, faint, behind its logo | `still` | touch nothing until its visit ends; any press scares it off |
+| `flyby` | dashes across in a second, in afterimages | | |
+
+**On a title that already plays Ugly Sister's descent** (2028.Ai's own), her
+visit is that show rather than a second her (`eggShowVisit`): her own sprite
+flickers pink for as long as a cameo would be out, and the trigger counts as
+it does for one. A tap on her is hers (she is drawn over the title's tap
+zone); when nothing is set off, her show goes on as it was. A look named in
+the URL (`?eggLook=`) brings an ordinary cameo instead.
+
+The sheet loads once the roll says someone is coming (`eggLoad`, into the
+title's own `egg_bosses` texture). A cameo is drawn over the title's own art
+and under its chrome (`EGG_DEPTH`), except a ghost, which is behind the logo,
+and not when it is to be tapped, or the title's tap zone would be over it.
+A tap that comes down on the boss counts under `tap` even where the title's
+START text or tap zone takes it (`eggTappedOn`, read by `eggClaim`).
+
+**Set off, the boss challenges** (`eggChallenge`): a flash, its name under
+SECRET BOSS!, and the run opens straight into the fight. `goToAdvScene`
+resets the run as for START, then `eggTakeOver` merges the sheet into
+`game_asset` (`mergeAtlasIntoGameAsset`, which repacks a sheet past the GPU's
+side limit), lays the boss's record over `boss0` in a **copy** of the recipe,
+and starts stage 0 on the boss rush (`shortFlg`): no waves, no story, the
+boss at once. Everything the fight reads — the routine (`bossShootStart`),
+the boss music — then sees it as that stage's boss. Burnout flies the
+boss-0 routine, the Pyramid's: his flame flickers when idle, flares to
+attack, cries to shoot and gutters out to warp; he weeps tears straight down
+and throws rings of embers; danger balloon I QUIT!!. Ugly Sister flies the
+boss-4 routine, Fang's: the grin, the eye beam into a heart to charge, the
+heart blast and the lunge to shoot; her gold stream is her beam, and she
+fires hearts at the ship and rings of gold; danger balloon RUDE!!. A win goes
+back to the title (`eggRunCleared`, ahead of `stageClear`'s move to the next
+stage) and marks the boss beaten on this device (`cmg-egg-bosses-beaten` in
+localStorage). However the fight ends — a win, a GAME OVER, the continue
+screen, GO TO TITLE — the title's `create` hands the game's own recipe back
+first thing (`eggRestore`). A secret fight is no record run:
+`scoreCountsAsRecord` and `submitHighScore` keep its score off every board,
+in an exported app too, and Mona Lisa's stage-0 bridge
+(`static/phaser-plugins/mona-lisa-boss.js`) leaves it alone.
+
+**To see one on demand:** `?egg=burnout` or `?egg=uglySister` (`?egg=1`
+either, `?egg=0` none), with `?eggLook=`, `?eggTrigger=` and `?eggIn=<seconds>`
+to pick the rest. `globalThis.__cmgEgg` reports what the visit rolled and
+where it is (`waiting`, `entering`, `visible`, `leaving`, `gone`,
+`challenging`). The Saturn field's title (`?field=saturn`) has no room for
+one and never rolls one.
 
 ## EVIL INVADERS '95 as a cloud game
 

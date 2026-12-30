@@ -15,10 +15,14 @@
   import Party from "./Party.svelte";
   import Kinetic from "./Kinetic.svelte";
   import Arcade from "./Arcade.svelte";
+  import Visualizer from "./Visualizer.svelte";
+  import Swarm from "./Swarm.svelte";
+  import { SWARM_ARTIST, SWARM_TITLE } from "./swarm.js";
+  import { DOUGH_ARTIST, DOUGH_TITLE } from "./viz.js";
   import WordCloud from "./WordCloud.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { openInbox } from "./inbox.js";
-  import { ON_MY_MIND_ID, ON_MY_MIND_JSON, BARAKA_ID, whichDemo } from "./demos.js";
+  import { ON_MY_MIND_ID, ON_MY_MIND_JSON, BARAKA_ID, DOUGH_ID, SWARM_ID, whichDemo } from "./demos.js";
   import { wordCount, wordsToProject } from "./words.js";
   import { isScreenshot, kindOf, ocr, ocrDone, pdfText } from "./extract.js";
   import { listAssets, spriteURL } from "../every-maker/library.js";
@@ -75,6 +79,7 @@
   const CLOUD_DEMO_ID = "demo-2002";
   const CLOUD_LIST = "/mv/demos/2002-top10.txt";
   const MIDAS = "https://easierbycode.com/midas.mp3";
+  const SWARM_TRACK = "https://easierbycode.com/6.mp3";
   // The On My Mind demo (?demo=on my mind): Edwin Robinson II's SpriteX
   // project, opened from /mv/on-my-mind.json.
   // ?render=1: a recorder steps the time itself and films the stage (how midas.mp4 was made).
@@ -95,6 +100,12 @@
   const CALL_TYPES = ["beat", "bar", "subtitle", "word", "fast", "party"];
   let demo = $state(false);
   let demoGate = $state(false); // the browser wants a tap before it plays sound
+  // Pyramid swarm only: picture and clock are running without sound, and the next tap unmutes.
+  let swarmMuted = $state(false);
+  // Pyramid swarm only: even muted play was blocked, so the next tap starts it.
+  let swarmTap = $state(false);
+  // True while the swarm clock is running with the audio element detached.
+  let swarmSilent = false;
   let calls = $state({});
   let lastCall = $state(null);
   let flash = $state(0);
@@ -347,6 +358,8 @@
     else if (demoName === "2002") opening = openCloudDemo();
     else if (demoName === "on-my-mind") opening = openOnMyMindDemo();
     else if (demoName === "baraka") opening = openBarakaDemo();
+    else if (demoName === "dough") opening = openDoughDemo();
+    else if (demoName === "swarm") opening = openSwarmDemo();
     else if (params.has("demo")) opening = openDemo();
     else if (stored) opening = setProject(normalize(stored), { fresh: true });
     else opening = setProject(newProject(), { fresh: true });
@@ -384,6 +397,7 @@
     worker?.terminate();
     clearInterval(autoTick);
     offs.forEach((off) => off?.());
+    disarmSwarmGesture();
     tl?.pause();
     clearTimeout(saveTimer);
   });
@@ -655,6 +669,58 @@
     }
   }
 
+  // The I Love the Dough demo (?demo=dough): the SPRITEX VISUALIZER with the
+  // dough theme. The song isn't hosted anywhere, so it opens on a stand-in
+  // 94 BPM grid as long as the track; ♪ LOAD TRACK with your own copy and the
+  // visualizer follows the song's own kicks, snares, hats and loudness.
+  async function openDoughDemo() {
+    demo = true;
+    demoGate = false;
+    calls = {};
+    lastCall = null;
+    try {
+      const p = newProject("I LOVE THE DOUGH · SPRITEX VISUALIZER (DEMO)");
+      p.id = DOUGH_ID;
+      p.viz = { on: true, theme: "dough", title: DOUGH_TITLE, artist: DOUGH_ARTIST };
+      p.aspect = matchMedia("(max-aspect-ratio: 3/4)").matches ? "9:16" : "16:9";
+      p.bpm = 94;
+      p.duration = 312; // 5:12
+      resetAudio();
+      menu = "";
+      await setProject(p, { fresh: true });
+      say("I Love the Dough visualizer: ♪ LOAD TRACK with your copy of the song and it moves to the song's own drums. Until then it follows a 94 BPM stand-in beat.");
+    } catch (err) {
+      say(String(err?.message ?? err));
+    }
+  }
+
+  // The pyramid hero's swarm (?demo=pyramid): PYRAMID SWARM with 6.mp3.
+  async function openSwarmDemo() {
+    demo = true;
+    demoGate = false;
+    calls = {};
+    lastCall = null;
+    try {
+      const p = newProject("PYRAMID SWARM · 6 (DEMO)");
+      p.id = SWARM_ID;
+      p.swarm = { on: true, title: SWARM_TITLE, artist: SWARM_ARTIST };
+      // A small screen gets the Short's shape.
+      p.aspect = matchMedia("(max-aspect-ratio: 3/4)").matches ? "9:16" : "16:9";
+      p.audio = { name: "6.mp3", duration: 0, url: SWARM_TRACK };
+      resetAudio();
+      menu = "";
+      await setProject(p, { fresh: true });
+      const media = swarmMedia();
+      if (!media?.src || audioState) throw new Error("6.mp3 didn't load. Check the connection and reload.");
+      if (rendering) return;
+      // Two frames so the swarm canvas is on the stage after the track lands.
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await swarmAutoplay();
+    } catch (err) {
+      say(String(err?.message ?? err));
+    }
+  }
+
   async function openCloudDemo() {
     demo = true;
     demoGate = false;
@@ -704,6 +770,107 @@
     demoGate = false;
     tl.seek(0);
     toggle();
+  }
+
+  /**
+   * Pyramid swarm: start as soon as the track is in, with sound when the
+   * browser allows it. Sound autoplay needs a gesture, but muted media
+   * autoplay does not, so a blocked page still runs the clock and the
+   * swarm; the first tap, click or key then turns the sound on. Other
+   * demos keep demoAutoplay and its tap-to-play gate.
+   */
+  function swarmMedia() {
+    return plain && plainAudio?.src ? plainAudio : audio;
+  }
+
+  async function swarmAutoplay() {
+    const media = swarmMedia();
+    if (!media) return;
+    swarmMuted = false;
+    swarmTap = false;
+    swarmSilent = false;
+    media.muted = false;
+    tl.seek(0);
+    const heard = await media.play().then(() => true, () => false);
+    if (heard) {
+      tl.play();
+      audioCtx();
+      return;
+    }
+    media.muted = true;
+    const silent = await media.play().then(() => true, () => false);
+    if (silent) {
+      swarmMuted = true;
+      tl.play();
+      armSwarmGesture();
+      return;
+    }
+    // Headless Chrome and some embeds block even muted media. Run the
+    // timeline on the wall clock so the swarm and the timestamp still move.
+    media.muted = false;
+    media.pause();
+    swarmSilent = true;
+    swarmMuted = true;
+    tl._media = null;
+    tl.seek(0);
+    tl.play();
+    armSwarmGesture();
+  }
+
+  function armSwarmGesture() {
+    disarmSwarmGesture();
+    addEventListener("pointerdown", swarmGesture, true);
+    addEventListener("keydown", swarmGesture, true);
+  }
+
+  function disarmSwarmGesture() {
+    removeEventListener("pointerdown", swarmGesture, true);
+    removeEventListener("keydown", swarmGesture, true);
+  }
+
+  function swarmGesture(e) {
+    if (e.type === "keydown") {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Space is handled in onKey so it does not unmute and then pause.
+      if (e.code === "Space") return;
+      if (swarmMuted || swarmTap) swarmUnmute();
+      return;
+    }
+    if (swarmMuted) return swarmUnmute();
+    if (!swarmTap) return disarmSwarmGesture();
+    swarmUnmute();
+    // The play button would otherwise start, then toggle back to pause.
+    if (e.target?.closest?.("button.play")) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+
+  async function swarmUnmute() {
+    disarmSwarmGesture();
+    const start = swarmTap;
+    const silent = swarmSilent;
+    swarmMuted = false;
+    swarmTap = false;
+    swarmSilent = false;
+    const media = swarmMedia();
+    if (media) media.muted = false;
+    audioCtx();
+    if ((start || silent) && media) {
+      const at = silent ? tl.time : 0;
+      if (!silent) tl.seek(0);
+      media.currentTime = at;
+      const ok = await media.play().then(() => true, () => false);
+      if (ok) {
+        tl._media = media;
+        if (!tl.playing) tl.play();
+        else tl.seek(at);
+      } else if (silent) {
+        swarmSilent = true;
+        swarmMuted = true;
+        armSwarmGesture();
+      }
+    }
   }
 
   function callText(type, d) {
@@ -890,6 +1057,12 @@
     analysis = null;
     stopAuto();
     audioState = "";
+    swarmMuted = false;
+    swarmTap = false;
+    swarmSilent = false;
+    disarmSwarmGesture();
+    if (audio) audio.muted = false;
+    if (plainAudio) plainAudio.muted = false;
     if (clearProject && project.audio) project.audio = null;
   }
 
@@ -1795,6 +1968,7 @@
     const mod = e.ctrlKey || e.metaKey;
     if (e.code === "Space") {
       e.preventDefault();
+      if (swarmMuted || swarmTap) return swarmUnmute();
       toggle();
     } else if (mod && e.key.toLowerCase() === "z") {
       e.preventDefault();
@@ -2285,6 +2459,37 @@ tl.play();
         <button class:on={project.arcade?.on} onclick={() => { project.arcade = { title: project.title, artist: "", subtitle: "", ...(project.arcade || {}), on: true }; commit(); }}>ON</button>
       </div>
 
+      <div class="panel-head">SPRITEX VISUALIZER</div>
+      <p class="dim">
+        A music visualizer made only of spriteX sprites: a hero sprite pumps on every kick, coin stacks rise like a spectrum (lows follow
+        the kicks, mids the snares, highs the hats), sprites orbit once a bar and rain down on the snares, and the biggest hits flash and
+        burst. With no track it follows the BPM grid. 9:16 gets the tall stage. Watch it in <a href="?demo=dough">the I Love the Dough demo</a>.
+      </p>
+      <div class="row wrap">
+        <button class:on={!project.viz?.on} onclick={() => { project.viz = { ...(project.viz || {}), on: false }; commit(); }}>OFF</button>
+        <button class:on={project.viz?.on} onclick={() => { project.viz = { theme: "dough", title: project.title, artist: "", ...(project.viz || {}), on: true }; commit(); }}>ON</button>
+      </div>
+      {#if project.viz?.on}
+        <label class="wide">TITLE <input type="text" bind:value={project.viz.title} onchange={commit} /></label>
+        <label class="wide">ARTIST <input type="text" bind:value={project.viz.artist} onchange={commit} /></label>
+      {/if}
+
+      <div class="panel-head">PYRAMID SWARM</div>
+      <p class="dim">
+        The pyramid hero on a golden sun disc while mummies, sand ghouls, cursed pyramids, scarabs, cobras and jackal guards swarm him
+        from every side, in step with the track: they lurch on the beats, the pyramids hop on the kicks, he shoots one down on every
+        snare, every big hit sends a gold shockwave, and the song's last big hit blows up the whole swarm, then fireworks on the drums.
+        9:16 gets the tall stage. Watch it in <a href="?demo=pyramid">the pyramid swarm demo</a>.
+      </p>
+      <div class="row wrap">
+        <button class:on={!project.swarm?.on} onclick={() => { project.swarm = { ...(project.swarm || {}), on: false }; commit(); }}>OFF</button>
+        <button class:on={project.swarm?.on} onclick={() => { project.swarm = { title: project.title, artist: "", ...(project.swarm || {}), on: true }; commit(); }}>ON</button>
+      </div>
+      {#if project.swarm?.on}
+        <label class="wide">TITLE <input type="text" bind:value={project.swarm.title} onchange={commit} /></label>
+        <label class="wide">ARTIST <input type="text" bind:value={project.swarm.artist} onchange={commit} /></label>
+      {/if}
+
       <div class="panel-head">SPRITEX WORDS</div>
       <p class="dim">
         Every subtitle word, one at a time, each with its own sprite from spriteX (a word picks a sprite named after it when there is one).
@@ -2415,8 +2620,10 @@ tl.play();
       >
         {#if project.kinetic}<Kinetic {t} {project} {analysis} {duration} hot={tempoHot} />{/if}
         {#if project.cloud?.on}<WordCloud {t} {project} {analysis} {duration} />{/if}
-        <Party analyser={rendering ? renderAnalyser : (liveParty ?? analyser)} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on && !project.arcade?.on} active={partyOn} hot={tempoHot} bpm={partyOn ? (live ? liveBpm : analysis ? bpmNow : 0) : 0} {playing} />
+        <Party analyser={rendering ? renderAnalyser : (liveParty ?? analyser)} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on && !project.arcade?.on && !project.viz?.on && !project.swarm?.on} active={partyOn} hot={tempoHot} bpm={partyOn ? (live ? liveBpm : analysis ? bpmNow : 0) : 0} {playing} />
         {#if project.arcade?.on}<Arcade {t} {project} {analysis} cues={arcadeCues} />{/if}
+        {#if project.viz?.on}<Visualizer {t} {project} {analysis} />{/if}
+        {#if project.swarm?.on}<Swarm {t} {project} {analysis} />{/if}
         {#each onStage as c (c.id)}
           {@const url = resolveSrc(c.src)}
           {#if url && c.crop}
@@ -2484,6 +2691,18 @@ tl.play();
             <span>Your browser wants one tap before it plays sound.</span>
           </button>
         {/if}
+        {#if demo && project.id === SWARM_ID && swarmMuted}
+          <button class="demo-gate swarm-sound" onclick={swarmUnmute}>
+            <b>♪ TAP FOR SOUND</b>
+            <span>The swarm is playing. Your browser wants one tap before it plays sound.</span>
+          </button>
+        {/if}
+        {#if demo && project.id === SWARM_ID && swarmTap}
+          <button class="demo-gate" onclick={swarmUnmute}>
+            <b>▶ PLAY PYRAMID SWARM</b>
+            <span>Your browser wants one tap before it plays.</span>
+          </button>
+        {/if}
         {#if live || (guestMode && guestState?.live)}<div class="live-badge"><span class="rec-dot"></span>LIVE</div>{/if}
         {#if subtitle && !project.kinetic && instaWords}
           {#key subtitle.id}
@@ -2497,7 +2716,7 @@ tl.play();
             {#if subtitle.who}<b>{subtitle.who}</b>{/if}
             <span>{subtitle.text}</span>
           </div>
-        {:else if !project.lanes.some((l) => l.clips.length) && !playing}
+        {:else if !project.lanes.some((l) => l.clips.length) && !playing && !project.viz?.on && !project.swarm?.on}
           <div class="hint">{#if project.audio}TAP + ON A LANE<br />OR PRESS M WHILE IT PLAYS{:else}LOAD A TRACK · TAP + ON A LANE<br />OR OPEN THE DEMO{/if}</div>
         {/if}
       </div>
@@ -2897,6 +3116,7 @@ tl.play();
   .demo-gate { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; grid-template-columns: minmax(0, 1fr); white-space: normal; gap: 8px; padding: 0 6%; text-align: center; background: rgba(0, 0, 0, .6); border: 0; color: var(--ink-hi); cursor: pointer; font: inherit; }
   .demo-gate b { font-family: var(--font-display); font-size: max(12px, min(7cqh, 9cqw)); letter-spacing: .14em; color: var(--accent); }
   .demo-gate span { font-size: max(9px, min(3.4cqh, 4.4cqw)); color: var(--ink); }
+  .demo-gate.swarm-sound { inset: auto 0 0 0; height: auto; padding: 8px 6% 10px; background: rgba(0, 0, 0, .55); }
   .hint { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-size: max(8px, 4cqh); letter-spacing: .16em; color: var(--ink-dim); line-height: 1.8; padding: 8px; }
 
   .inspector { flex: 0 0 290px; background: var(--surface); border: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow: auto; }

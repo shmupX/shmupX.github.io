@@ -27,12 +27,9 @@ An on-screen controller appears by itself, and goes away when you plug a pad in.
 Yes, on one machine or online. See #how-to-play.
 
 **Why isn't my score on the board?**
-Runs played with cheats on (God Mode, max weapons) never count. Contest runs only count at foo.codemonkey.games or in the Android app.
+Runs played with cheats on (God Mode, max weapons) never count.
 
 <!-- message -->
-**Is there a contest?**
-Yes: a **$100 Discord gift card** for the top of 2028's **WORLD BEST** board. It runs **Dec 17, 2026 to Dec 31, 2026 at midnight**, Arizona time. Only runs at https://foo.codemonkey.games or in the Android app count. The winning device gets a **🏆 CLAIM PRIZE** button on the title screen. Every step of claiming it: https://2028.codemonkey.games/redeem/
-
 **Where do bugs go?**
 One post per bug in #bug-reports. Say what you did, what happened, your device and browser, and add a clip or screenshot if you can.
 

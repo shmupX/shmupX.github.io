@@ -203,8 +203,16 @@ export const SECTIONS: LicenseSection[] = [
         name: "QuickJS",
         copyright:
           "Copyright (c) 2017-2021 Fabrice Bellard, Copyright (c) 2017-2021 Charlie Gordon",
-        use: "inside AthenaEnv",
+        use: "inside AthenaEnv, and the QuickJS launcher (as WebAssembly)",
         source: "https://bellard.org/quickjs/",
+      },
+      {
+        name: "quickjs-emscripten",
+        version: "0.32.0",
+        copyright:
+          "quickjs-emscripten copyright (c) 2019-2024 Jake Teton-Landis",
+        use: "the QuickJS launcher",
+        source: "https://github.com/justjake/quickjs-emscripten",
       },
       {
         name: "safe-stable-stringify",

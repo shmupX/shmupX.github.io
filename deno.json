@@ -104,6 +104,8 @@
     "testdrive:ps2:textures": "deno run -A scripts/testdrive-ps2-textures.ts",
     "testdrive:parity": "deno run -A scripts/testdrive-parity.ts",
     "testdrive:pad": "deno run -A scripts/testdrive-pad.ts",
+    "quickjs:run": "deno run -A scripts/quickjs-run.ts",
+    "quickjs:bundle": "deno run -A scripts/build-quickjs.ts",
     "ps2:page": "deno run -A scripts/ps2-page.ts",
     "dashboard:build": "deno run -A scripts/build-dashboard.ts",
     "every-maker:build": "deno run -A scripts/build-every-maker.ts",
@@ -147,6 +149,7 @@
   },
   "exclude": [
     "**/._*",
+    "archive/**",
     "dev-fixtures/.cache/**",
     "**/_fresh/*",
     ".claude/**",

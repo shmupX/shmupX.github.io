@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>QuickJS launcher · codemonkey.games</title>
+    <meta name="description" content="Play shmupX's PlayStation 2 game scripts in the browser, each in its own QuickJS engine compiled to WebAssembly.">
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/icon-32.png">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+    <!-- The QuickJS launcher: games.json lists the games, and the one playing
+         is /quickjs/player.html in the frame below, which runs its main.js in
+         QuickJS compiled to WebAssembly (packages/shmup-harbor/lib/quickjs).
+         launcher.js is this page's script. Plain JavaScript, no build step. -->
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: var(--bg); }
+      body { color: var(--ink); font: 15px/1.5 var(--font-mono); -webkit-text-size-adjust: 100%; }
+      [hidden] { display: none !important; }
+
+      .page { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); height: 100dvh; }
+      .side { overflow: auto; border-right: 1px solid var(--line); padding: max(24px, env(safe-area-inset-top)) 20px 24px max(20px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 20px; }
+      h1 { margin: 0; font: 900 24px/1.15 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+      p { margin: 0; }
+      .note { font-size: 13px; color: var(--ink-dim); }
+
+      ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+      .game { width: 100%; text-align: left; display: grid; gap: 2px; padding: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); cursor: pointer; font: inherit; touch-action: manipulation; }
+      .game b { font: 800 16px/1.3 var(--font-display); letter-spacing: .12em; }
+      .game span { font-size: 13px; color: var(--ink-dim); }
+      .game:hover { border-color: var(--line-hi); }
+      .game[aria-current="true"] { border-color: var(--accent); background: var(--surface-hi); }
+      :focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+
+      dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
+      dt { color: var(--ink-dim); }
+      dd { margin: 0; }
+
+      .stage { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; background: var(--shade); }
+      .screen { position: relative; min-height: 0; }
+      iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+      .cover { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; text-align: center; background: color-mix(in srgb, var(--shade) 72%, transparent); }
+      .cover strong { font: 900 22px/1.2 var(--font-display); letter-spacing: .14em; color: var(--ink-hi); }
+      .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+      .bar output { margin-left: auto; font-size: 13px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+      .bar output.error { color: var(--error); }
+      .act { font: 800 12px/1 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); background: var(--surface-hi); border: 1px solid var(--line-hi); padding: 12px 14px; cursor: pointer; touch-action: manipulation; }
+      .act.go { background: var(--accent); border-color: var(--accent); color: var(--select-ink); }
+
+      @media (max-width: 760px) {
+        .page { grid-template-columns: minmax(0, 1fr); }
+        .side { border-right: 0; padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
+        .stage { display: none; }
+        .playing .side { display: none; }
+        .playing .stage { display: grid; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page" id="page">
+      <section class="side">
+        <h1>QuickJS launcher</h1>
+        <p>shmupX's PlayStation 2 games are scripts for QuickJS, the JavaScript engine on the disc. Here the same scripts run in the same engine, compiled to WebAssembly.</p>
+        <ul id="games" aria-label="Games"></ul>
+        <p class="note" id="list-error" role="alert" hidden></p>
+        <dl>
+          <dt>Move</dt><dd>Arrows, or a gamepad</dd>
+          <dt>Fire</dt><dd>Z or Space</dd>
+          <dt>Start</dt><dd>Enter</dd>
+          <dt>Pause</dt><dd>Escape</dd>
+        </dl>
+        <p class="note">You need a keyboard or a gamepad. Each game gets its own engine with a 64 MB memory limit, and can't reach this page or the network.</p>
+      </section>
+      <main class="stage">
+        <div class="screen" id="screen">
+          <div class="cover" id="idle"><p>Pick a game to play it here.</p></div>
+          <div class="cover" id="paused" hidden>
+            <strong>PAUSED</strong>
+            <button class="act go" id="resume" type="button">Resume</button>
+          </div>
+        </div>
+        <div class="bar" id="bar" hidden>
+          <button class="act" id="pause" type="button">Pause</button>
+          <button class="act" id="restart" type="button">Restart</button>
+          <button class="act" id="full" type="button">Full screen</button>
+          <button class="act" id="quit" type="button">Quit</button>
+          <output id="status"></output>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="/quickjs/launcher.js"></script>
+  </body>
+</html>

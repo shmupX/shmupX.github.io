@@ -1,0 +1,16 @@
+{
+  "games": [
+    {
+      "id": "squad",
+      "title": "SQUAD",
+      "sub": "The PlayStation 2 build, script and all",
+      "build": "/games/squad/play/"
+    },
+    {
+      "id": "drift",
+      "title": "DRIFT",
+      "sub": "One file, no art: the example to copy",
+      "build": "/quickjs/games/drift/"
+    }
+  ]
+}

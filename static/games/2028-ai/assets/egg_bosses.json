@@ -1,0 +1,746 @@
+{
+ "bosses": {
+  "burnout": {
+   "anim": {
+    "attack": [
+     "egg_burnout_attack0",
+     "egg_burnout_attack1"
+    ],
+    "idle": [
+     "egg_burnout_idle0",
+     "egg_burnout_idle1"
+    ],
+    "shoot": [
+     "egg_burnout_shoot0",
+     "egg_burnout_shoot1"
+    ],
+    "warp": [
+     "egg_burnout_warp0",
+     "egg_burnout_warp1"
+    ]
+   },
+   "attackPattern": "boss0",
+   "bulletDataA": {
+    "damage": 1,
+    "hp": 5,
+    "score": 100,
+    "speed": 2.2,
+    "spgage": 5,
+    "texture": [
+     "egg_burnout_tear0",
+     "egg_burnout_tear1"
+    ]
+   },
+   "bulletDataB": {
+    "damage": 1,
+    "hp": 5,
+    "score": 100,
+    "speed": 1.4,
+    "spgage": 3,
+    "texture": [
+     "egg_burnout_ember0",
+     "egg_burnout_ember1"
+    ]
+   },
+   "dangerBalloon": {
+    "frames": [
+     "egg_burnout_quit0",
+     "egg_burnout_quit1",
+     "egg_burnout_quit2"
+    ],
+    "x": 62,
+    "y": 34
+   },
+   "hp": 3000,
+   "interval": 160,
+   "name": "Burnout",
+   "score": 9000,
+   "shadowOffsetY": 8,
+   "shadowReverse": true,
+   "spgage": 30,
+   "title": "BURNOUT"
+  },
+  "uglySister": {
+   "anim": {
+    "charge": [
+     "egg_uglySister_charge0",
+     "egg_uglySister_charge1"
+    ],
+    "idle": [
+     "egg_uglySister_idle0",
+     "egg_uglySister_idle1"
+    ],
+    "shoot": [
+     "egg_uglySister_shoot0",
+     "egg_uglySister_shoot1"
+    ],
+    "wait": [
+     "egg_uglySister_idle1",
+     "egg_uglySister_idle0"
+    ]
+   },
+   "attackPattern": "boss4",
+   "bulletDataA": {
+    "damage": 1,
+    "hp": 30,
+    "score": 300,
+    "speed": 2.4,
+    "spgage": 5,
+    "texture": [
+     "egg_uglySister_stream0",
+     "egg_uglySister_stream1"
+    ]
+   },
+   "bulletDataB": {
+    "damage": 1,
+    "hp": 5,
+    "score": 100,
+    "speed": 1.9,
+    "spgage": 5,
+    "texture": [
+     "egg_uglySister_heart0",
+     "egg_uglySister_heart1"
+    ]
+   },
+   "bulletDataC": {
+    "damage": 1,
+    "hp": 5,
+    "score": 100,
+    "speed": 1.6,
+    "spgage": 5,
+    "texture": [
+     "egg_uglySister_gold0",
+     "egg_uglySister_gold1"
+    ]
+   },
+   "dangerBalloon": {
+    "frames": [
+     "egg_uglySister_rude0",
+     "egg_uglySister_rude1",
+     "egg_uglySister_rude2"
+    ],
+    "x": 92,
+    "y": 30
+   },
+   "hp": 3200,
+   "interval": 200,
+   "name": "Ugly Sister",
+   "score": 9500,
+   "shadowOffsetY": 10,
+   "shadowReverse": true,
+   "spgage": 30,
+   "title": "UGLY SISTER"
+  }
+ },
+ "frames": {
+  "egg_burnout_attack0": {
+   "frame": {
+    "h": 194,
+    "w": 102,
+    "x": 0,
+    "y": 0
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 194,
+    "w": 102
+   },
+   "spriteSourceSize": {
+    "h": 194,
+    "w": 102,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_attack1": {
+   "frame": {
+    "h": 194,
+    "w": 102,
+    "x": 103,
+    "y": 0
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 194,
+    "w": 102
+   },
+   "spriteSourceSize": {
+    "h": 194,
+    "w": 102,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_ember0": {
+   "frame": {
+    "h": 8,
+    "w": 8,
+    "x": 374,
+    "y": 346
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 8,
+    "w": 8
+   },
+   "spriteSourceSize": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_ember1": {
+   "frame": {
+    "h": 8,
+    "w": 8,
+    "x": 383,
+    "y": 346
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 8,
+    "w": 8
+   },
+   "spriteSourceSize": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_idle0": {
+   "frame": {
+    "h": 194,
+    "w": 102,
+    "x": 206,
+    "y": 0
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 194,
+    "w": 102
+   },
+   "spriteSourceSize": {
+    "h": 194,
+    "w": 102,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_idle1": {
+   "frame": {
+    "h": 194,
+    "w": 102,
+    "x": 309,
+    "y": 0
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 194,
+    "w": 102
+   },
+   "spriteSourceSize": {
+    "h": 194,
+    "w": 102,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_quit0": {
+   "frame": {
+    "h": 42,
+    "w": 60,
+    "x": 720,
+    "y": 195
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 42,
+    "w": 60
+   },
+   "spriteSourceSize": {
+    "h": 42,
+    "w": 60,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_quit1": {
+   "frame": {
+    "h": 42,
+    "w": 60,
+    "x": 781,
+    "y": 195
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 42,
+    "w": 60
+   },
+   "spriteSourceSize": {
+    "h": 42,
+    "w": 60,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_quit2": {
+   "frame": {
+    "h": 42,
+    "w": 60,
+    "x": 842,
+    "y": 195
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 42,
+    "w": 60
+   },
+   "spriteSourceSize": {
+    "h": 42,
+    "w": 60,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_shoot0": {
+   "frame": {
+    "h": 194,
+    "w": 102,
+    "x": 412,
+    "y": 0
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 194,
+    "w": 102
+   },
+   "spriteSourceSize": {
+    "h": 194,
+    "w": 102,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_shoot1": {
+   "frame": {
+    "h": 194,
+    "w": 102,
+    "x": 515,
+    "y": 0
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 194,
+    "w": 102
+   },
+   "spriteSourceSize": {
+    "h": 194,
+    "w": 102,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_tear0": {
+   "frame": {
+    "h": 12,
+    "w": 10,
+    "x": 352,
+    "y": 346
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 12,
+    "w": 10
+   },
+   "spriteSourceSize": {
+    "h": 12,
+    "w": 10,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_tear1": {
+   "frame": {
+    "h": 12,
+    "w": 10,
+    "x": 363,
+    "y": 346
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 12,
+    "w": 10
+   },
+   "spriteSourceSize": {
+    "h": 12,
+    "w": 10,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_warp0": {
+   "frame": {
+    "h": 194,
+    "w": 102,
+    "x": 618,
+    "y": 0
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 194,
+    "w": 102
+   },
+   "spriteSourceSize": {
+    "h": 194,
+    "w": 102,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_burnout_warp1": {
+   "frame": {
+    "h": 194,
+    "w": 102,
+    "x": 721,
+    "y": 0
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 194,
+    "w": 102
+   },
+   "spriteSourceSize": {
+    "h": 194,
+    "w": 102,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_charge0": {
+   "frame": {
+    "h": 150,
+    "w": 143,
+    "x": 824,
+    "y": 0
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 150,
+    "w": 143
+   },
+   "spriteSourceSize": {
+    "h": 150,
+    "w": 143,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_charge1": {
+   "frame": {
+    "h": 150,
+    "w": 143,
+    "x": 0,
+    "y": 195
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 150,
+    "w": 143
+   },
+   "spriteSourceSize": {
+    "h": 150,
+    "w": 143,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_gold0": {
+   "frame": {
+    "h": 19,
+    "w": 20,
+    "x": 272,
+    "y": 346
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 19,
+    "w": 20
+   },
+   "spriteSourceSize": {
+    "h": 19,
+    "w": 20,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_gold1": {
+   "frame": {
+    "h": 19,
+    "w": 20,
+    "x": 293,
+    "y": 346
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 19,
+    "w": 20
+   },
+   "spriteSourceSize": {
+    "h": 19,
+    "w": 20,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_heart0": {
+   "frame": {
+    "h": 16,
+    "w": 18,
+    "x": 314,
+    "y": 346
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 16,
+    "w": 18
+   },
+   "spriteSourceSize": {
+    "h": 16,
+    "w": 18,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_heart1": {
+   "frame": {
+    "h": 16,
+    "w": 18,
+    "x": 333,
+    "y": 346
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 16,
+    "w": 18
+   },
+   "spriteSourceSize": {
+    "h": 16,
+    "w": 18,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_idle0": {
+   "frame": {
+    "h": 150,
+    "w": 143,
+    "x": 144,
+    "y": 195
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 150,
+    "w": 143
+   },
+   "spriteSourceSize": {
+    "h": 150,
+    "w": 143,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_idle1": {
+   "frame": {
+    "h": 150,
+    "w": 143,
+    "x": 288,
+    "y": 195
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 150,
+    "w": 143
+   },
+   "spriteSourceSize": {
+    "h": 150,
+    "w": 143,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_rude0": {
+   "frame": {
+    "h": 42,
+    "w": 60,
+    "x": 903,
+    "y": 195
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 42,
+    "w": 60
+   },
+   "spriteSourceSize": {
+    "h": 42,
+    "w": 60,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_rude1": {
+   "frame": {
+    "h": 42,
+    "w": 60,
+    "x": 0,
+    "y": 346
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 42,
+    "w": 60
+   },
+   "spriteSourceSize": {
+    "h": 42,
+    "w": 60,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_rude2": {
+   "frame": {
+    "h": 42,
+    "w": 60,
+    "x": 61,
+    "y": 346
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 42,
+    "w": 60
+   },
+   "spriteSourceSize": {
+    "h": 42,
+    "w": 60,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_shoot0": {
+   "frame": {
+    "h": 150,
+    "w": 143,
+    "x": 432,
+    "y": 195
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 150,
+    "w": 143
+   },
+   "spriteSourceSize": {
+    "h": 150,
+    "w": 143,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_shoot1": {
+   "frame": {
+    "h": 150,
+    "w": 143,
+    "x": 576,
+    "y": 195
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 150,
+    "w": 143
+   },
+   "spriteSourceSize": {
+    "h": 150,
+    "w": 143,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_stream0": {
+   "frame": {
+    "h": 35,
+    "w": 74,
+    "x": 122,
+    "y": 346
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 35,
+    "w": 74
+   },
+   "spriteSourceSize": {
+    "h": 35,
+    "w": 74,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  },
+  "egg_uglySister_stream1": {
+   "frame": {
+    "h": 35,
+    "w": 74,
+    "x": 197,
+    "y": 346
+   },
+   "rotated": false,
+   "sourceSize": {
+    "h": 35,
+    "w": 74
+   },
+   "spriteSourceSize": {
+    "h": 35,
+    "w": 74,
+    "x": 0,
+    "y": 0
+   },
+   "trimmed": false
+  }
+ },
+ "meta": {
+  "app": "scripts/eggs/build_egg_bosses.py",
+  "image": "img/egg_bosses.png",
+  "scale": "1",
+  "size": {
+   "h": 388,
+   "w": 1024
+  }
+ }
+}
