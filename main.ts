@@ -237,11 +237,19 @@ app.use(async (ctx) => {
   if (new URL(ctx.req.url).pathname !== "/") return ctx.next();
   const peek = subdomainRedirect(ctx.req, []);
   if (peek === null) return ctx.next();
-  const [keys, aliases, shelf] = await Promise.all([
+  const [listed, aliases, shelf] = await Promise.all([
     cloudLevelKeys(),
     cloudLevelAliases(),
     cloudShelfSlugs(),
   ]);
+  // kyle is committed with the site and may not be in the cloud listing yet.
+  // A failed listing already sends unknown labels to the game; a successful
+  // listing that lacks kyle would otherwise open NEW GAME.
+  const keys = listed === null
+    ? null
+    : listed.includes("kyle")
+    ? listed
+    : [...listed, "kyle"];
   return subdomainRedirect(
     ctx.req,
     keys,

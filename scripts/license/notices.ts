@@ -376,6 +376,13 @@ export const SECTIONS: LicenseSection[] = [
         use: "inside EmulatorJS (its menu icons)",
         source: "https://fontawesome.com/license/free",
       },
+      {
+        name: "Twemoji",
+        version: "14.0.2",
+        copyright: "Copyright 2019 Twitter, Inc and other contributors",
+        use: "the emoji sprites in the cloud game kyle",
+        source: "https://github.com/twitter/twemoji",
+      },
     ],
   },
   {

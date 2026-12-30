@@ -1465,6 +1465,15 @@
             });
           }, () => null);
         }).then((data) => {
+          if (data && data.enemylist) return data;
+          // A level committed with the site can play before it is published.
+          // kyle ships as /games/kyle/game.json; every other missing name still
+          // fails the same way.
+          if (String(levelName).toLowerCase() === "kyle" && typeof fetch === "function") {
+            return fetch("/games/kyle/game.json").then((res) => res.ok ? res.json() : null, () => null);
+          }
+          return null;
+        }).then((data) => {
           if (!data || !data.enemylist) {
             throw new Error('Level "' + levelName + '" not found');
           }
@@ -3412,6 +3421,18 @@
       return null;
     }
   }
+  function kyleCheatsDefault() {
+    try {
+      var q = new URLSearchParams(window.location.search);
+      if (String(q.get("level") || "").toLowerCase() === "kyle") return true;
+      var host = String(window.location.hostname || "").toLowerCase();
+      if (host === "kyle.localhost" || host.indexOf("kyle.") === 0) return true;
+      var offline = typeof globalThis !== "undefined" ? globalThis.__OFFLINE_LEVEL__ : null;
+      if (offline && String(offline.name || "").toLowerCase() === "kyle") return true;
+    } catch (e) {
+    }
+    return false;
+  }
   function readBooleanSearchParam(name, defaultValue) {
     const value = readSearchParam(name);
     if (value == null || value === "") {
@@ -3504,7 +3525,8 @@
     }
     state.godFlg = readBooleanSearchParam("god", typeof state.godFlg === "boolean" ? state.godFlg : false);
     // ?bfg=1: max weapon power (bfgArm), read once like ?god=1.
-    state.bfgFlg = readBooleanSearchParam("bfg", typeof state.bfgFlg === "boolean" ? state.bfgFlg : false);
+    // kyle boots with BFG on; ?bfg=0 turns it off.
+    state.bfgFlg = readBooleanSearchParam("bfg", typeof state.bfgFlg === "boolean" ? state.bfgFlg : kyleCheatsDefault());
     state.playerCount = readPlayerCountParam(state.playerCount === 2 ? 2 : 1);
     state.twoPlayerForced = state.playerCount === 2;
     // Online 2P is opt-in: a title screen should not open a socket to a cloud
@@ -9239,7 +9261,8 @@
     cmgTimeScale = on ? CMG_TURBO_SCALE : 1;
     if (cmgTurboInput) cmgTurboInput.checked = cmgTimeScale !== 1;
   }
-  cmgSetTurbo(readBooleanSearchParam("turbo", false));
+  // kyle boots with Turbo on; ?turbo=0 turns it off.
+  cmgSetTurbo(readBooleanSearchParam("turbo", kyleCheatsDefault()));
   // cmg: Haptics — the Guide's switch for every rumble and vibration the
   // game makes (cmg-haptics-set). gameState.vibrateFlg is the one flag the
   // haptics module reads; the launcher stores the choice under cmg-haptics
