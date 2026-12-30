@@ -15,6 +15,7 @@ the site serves `static/`, `routes/` and the build output only.
 | `static/claim/index.html` | `/claim` | the host's Prize Claim Check |
 | `static/wiki/contest.html` and `static/wiki/assets/` | `/wiki/contest.html` | the wiki's `[$-2026-contest]` page and its two files |
 | `static/wiki/index-overview-removed.html` and `assets/43a04b9d-e8bcbcac7ef7.webp` | `/wiki/` Overview | the contest embed, redemption line and picture cut from the Overview |
+| `static/commercial/print-ad.jpg` | `/commercial/print-ad.jpg` | the print ad with the $100 CONTEST, DEC 17 - DEC 31, ON NOW band; its alt text ended "$100 contest, Dec 17 to Dec 31, on now." |
 | `docs/removed-docs.md` | README.md, README-Technical.md, docs/discord, static/android | every doc passage that was cut, word for word |
 | `lib-static-indexes-removed.ts.txt` | lib/static-indexes.ts, lib/project-links.ts | the route, alias and short-link lines that were taken out |
 
