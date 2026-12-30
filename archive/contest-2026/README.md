@@ -25,11 +25,10 @@ the site serves `static/`, `routes/` and the build output only.
   `claimTitleHook`, `openContestAd`). `CONTEST_SHELVED = true` (beside
   `readContest`) keeps the title's contest line, the CONTEST button and its
   magazine ad, the CLAIM PRIZE button, and `?claim=1` / `?contest=1` off.
-- Scoring still follows Firebase `leaderboards/foo-a9f37ed7/meta.contest`, which
-  was left as it is, and the board's scores were not touched. While
-  `meta.contest` is there, a run only raises WORLD BEST inside its window, so
-  after it ends (Jan 1, 2027 00:00 Phoenix) WORLD BEST takes no new runs until
-  `meta.contest` is removed or set to the rerun's dates.
+- The board's scores were not touched. On 2026-12-30, on Daniel's word,
+  `meta.contest` was removed from Firebase `leaderboards/foo-a9f37ed7/meta`, so
+  WORLD BEST works as a normal all-time board again. Its old value was
+  `{"startAt":1797490800000,"endAt":1798786800000,"timeZone":"America/Phoenix","prize":"$100"}`.
 - `claim`, `contest`, `redeem` and the alias names stay in `RESERVED_NAMES`
   (lib/short-links.ts), so no short link takes them before the rerun.
 - `database.rules.json` still keeps a board's `claim` until a higher score.
