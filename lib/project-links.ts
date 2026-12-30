@@ -245,13 +245,6 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "Shout It Into Existence, 0:52 vertical Short",
     group: "Stories & video",
   },
-  // Contest.
-  {
-    name: "prize",
-    to: "/redeem/",
-    title: "2028 contest: how the $100 prize is redeemed",
-    group: "Contest",
-  },
   // Elsewhere.
   {
     name: "sprints",
@@ -415,15 +408,14 @@ export function projectLinkResponse(req: Request): Response | null {
 /**
  * Paths in STATIC_INDEXES never in the sitemap: one only redirects elsewhere,
  * Super Mario SP's page is build output git doesn't carry (.gitignore), and
- * two are tools for the host, linked from nowhere on purpose: the tester link
- * maker (/links/, noindex) and the contest's Prize Claim Check (/claim/).
+ * one is a tool for the host, linked from nowhere on purpose: the tester link
+ * maker (/links/, noindex).
  * /baylee/ is a birthday story for one family, shared by link only.
  */
 const REDIRECT_ONLY = new Set([
   "/games/gs-ps2",
   "/games/super-mario-sp",
   "/links",
-  "/claim",
   "/baylee",
 ]);
 

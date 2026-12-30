@@ -69,6 +69,8 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "baylee",
   "c2",
   "champion",
+  // claim, contest and redeem: the shelved 2026 contest's pages
+  // (archive/contest-2026/), held so no link takes them before the rerun.
   "claim",
   "commercial",
   "contest",

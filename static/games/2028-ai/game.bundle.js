@@ -3891,6 +3891,11 @@
   // on the device, off WORLD BEST (gameState.localBestOffBoard). It sits in
   // meta because a raise replaces the all-time record whole, and every
   // bundle stamps meta with update(), which keeps it.
+  // The 2026 end-of-year contest is shelved (2026-12-30), to rerun later:
+  // the title shows no contest line, CONTEST button, CLAIM PRIZE button or
+  // ?claim=1 / ?contest=1 panel while this is true. Scoring still follows the
+  // board's meta.contest. Its pages and docs are in archive/contest-2026/.
+  var CONTEST_SHELVED = true;
   function readContest(meta) {
     const c = meta && typeof meta === "object" ? meta.contest : null;
     if (!c || typeof c !== "object") {
@@ -6337,7 +6342,7 @@
       // Load this device's key (never make one) once the board names a
       // device, to see whether it is this one.
       if (!claimKeyPromise && gameState.boardClaim && hasStoredClaimKey()) deviceClaim();
-      const want = !!gameState.contest && playedBoardBest() && !claimPanel;
+      const want = !CONTEST_SHELVED && !!gameState.contest && playedBoardBest() && !claimPanel;
       if (want === shown) return;
       shown = want;
       if (want && !button) {
@@ -6354,7 +6359,7 @@
       button = null;
       closeClaimPanel();
     });
-    if (claimAsked()) openClaimPanel();
+    if (!CONTEST_SHELVED && claimAsked()) openClaimPanel();
     return { sync };
   }
 
@@ -13732,7 +13737,7 @@
       this.contestText = this.add.text(
         32,
         this.scoreTitleImg.y + 22 + 11 + (this.godBestText ? 11 : 0),
-        getContestText(),
+        CONTEST_SHELVED ? "" : getContestText(),
         {
           fontFamily: "Arial",
           fontSize: "8px",
@@ -14377,11 +14382,11 @@
         this.godBestText.setText(getGodBestText());
       }
       if (this.contestText) {
-        this.contestText.setText(daily ? "" : getContestText());
+        this.contestText.setText(daily || CONTEST_SHELVED ? "" : getContestText());
       }
       if (this.claimUi) this.claimUi.sync();
       if (this.contestBtn) {
-        var contestOn = !!gameState.contest && !this.transitioning;
+        var contestOn = !CONTEST_SHELVED && !!gameState.contest && !this.transitioning;
         if (contestOn !== this.contestBtn.visible) {
           this.contestBtn.setVisible(contestOn);
           if (contestOn) this.contestBtn.setInteractive({ useHandCursor: true });

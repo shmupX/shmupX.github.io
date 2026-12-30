@@ -9,7 +9,7 @@ https://shmupx.github.io/<path>/ or https://easierbycode.github.io/<repo>/. The 
 | File | Purpose |
 |------|---------|
 | index.html | Overview: the main Notion page content |
-| *.html | One page per wiki entry (36 pages) |
+| *.html | One page per wiki entry (35 pages) |
 | style.css, app.js | shmupX house style (house-style.css: black background, green accent, yellow selection, Orbitron + Share Tech Mono from assets/fonts/), mobile nav drawer, full-text search |
 | search-index.js / search-index.json | Client-side search index |
 | assets/ | All images, GIFs, audio and video copied from Notion (local copies, so nothing breaks when Notion's signed URLs expire) |
@@ -43,7 +43,7 @@ All links are relative, so no path changes are needed.
 
 ## Notes on the source content
 
-- The Notion page has about 200 additional child pages below its "subpages" list. They look like a saved-links/screenshots inbox, and several are unrelated or contain sign-in/password screenshots, so they were not published. The game-related ones among them (title_ui, Screenshots, the 2028 store page & controls, foo links, promo text, contest, and a few others) are included.
+- The Notion page has about 200 additional child pages below its "subpages" list. They look like a saved-links/screenshots inbox, and several are unrelated or contain sign-in/password screenshots, so they were not published. The game-related ones among them (title_ui, Screenshots, the 2028 store page & controls, foo links, promo text and a few others; the contest page was shelved to archive/contest-2026/ on 2026-12-30) are included.
 - 77 external thumbnail images hosted on spriters-resource.com (mostly on Inspiration and its subpages) returned HTTP 403 and could not be saved locally. They appear as collapsible "open originals" link lists instead of broken images.
 - Large animated GIFs were converted to looping MP4 videos, and large photos were converted to WebP, to keep the site small. Pixel-art sprites keep their original format.
 - Bonus Stage: Akuma vs Boss Poop (akuma-vs-boss-poop.html) is a bonus page added later: the 16-second Akuma vs Boss Poop clip cut from the MIXX SpriteX Edition music video, with sound. It is linked in the sidebar on every page and embedded on the Overview.

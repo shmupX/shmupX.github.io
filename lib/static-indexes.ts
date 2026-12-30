@@ -32,9 +32,6 @@ export const STATIC_INDEXES = [
   // Happy Birthday Baylee: a two-step pixel story (svelte-src/baylee), a
   // wish on a floating cake, then the stars spell it. Unlisted (no sitemap).
   "/baylee",
-  // Prize Claim Check: the host's half of a contest claim (the game's half is
-  // PRIZE CLAIM in static/games/2028-ai/game.bundle.js).
-  "/claim",
   // C2 by Team Sleep, the arcade music video, with ?text= drawn into it
   // (svelte-src/c2, lib/c2-page.ts). /C2 is the same page (PATH_ALIASES);
   // mv.codemonkey.games/c2 is it too, as every subdomain path is.
@@ -42,10 +39,6 @@ export const STATIC_INDEXES = [
   // 2028's commercial (svelte-src/commercial): the 27 s vertical spot, a
   // tap for sound, and the print ad under it.
   "/commercial",
-  // The 2026 contest page, Daniel's own index.html (from his gist). Its
-  // other names are PATH_ALIASES: /tournament, /2026-contest,
-  // /2026-tournament, /$100, /100, /buck, /$ and /challenge.
-  "/contest",
   // Daltonius's Computer Precinct: an attract-mode battle, and his death
   // scene. Its art and modules are relative, so the bare URL would 404 them.
   "/daltonius",
@@ -111,9 +104,6 @@ export const STATIC_INDEXES = [
   "/nora",
   "/pixel-composer",
   "/pixel-editor",
-  // The 2028 contest prize: who wins, the CLAIM PRIZE steps and how the $100
-  // Discord gift card is redeemed (no real code on it).
-  "/redeem",
   // The QuickJS launcher: PS2 game scripts in QuickJS compiled to WebAssembly,
   // each in a frame (packages/shmup-harbor/lib/quickjs).
   "/quickjs",
@@ -148,8 +138,7 @@ export const STATIC_INDEXES = [
  * /third-party-licenses and /opensource are the Third Party Notices (/license),
  * /staff-roll and /credits are 2028's STAFF ROLL (/staffroll), and /welcome
  * is the new-player flipbook (/start), /ad is Evil Invaders'
- * magazine ad (/magazine), /tournament, /2026-contest, /2026-tournament,
- * /$100, /100, /buck, /$ and /challenge are the 2026 contest (/contest), the
+ * magazine ad (/magazine), the
  * way their subdomains
  * are (lib/level-subdomain.ts PAGE_SUBDOMAINS).
  * Bare and trailing-slash forms both, and the query rides along.
@@ -187,28 +176,6 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/welcome/": "/start/",
   "/ad": "/magazine/",
   "/ad/": "/magazine/",
-  // The 2026 contest (/contest) under its other names. A client that
-  // percent-encodes the dollar sign sends /%24 and /%24100.
-  "/tournament": "/contest/",
-  "/tournament/": "/contest/",
-  "/2026-contest": "/contest/",
-  "/2026-contest/": "/contest/",
-  "/2026-tournament": "/contest/",
-  "/2026-tournament/": "/contest/",
-  "/$100": "/contest/",
-  "/$100/": "/contest/",
-  "/100": "/contest/",
-  "/100/": "/contest/",
-  "/buck": "/contest/",
-  "/buck/": "/contest/",
-  "/$": "/contest/",
-  "/$/": "/contest/",
-  "/challenge": "/contest/",
-  "/challenge/": "/contest/",
-  "/%24100": "/contest/",
-  "/%24100/": "/contest/",
-  "/%24": "/contest/",
-  "/%24/": "/contest/",
 };
 
 /**
