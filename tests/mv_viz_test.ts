@@ -1,7 +1,7 @@
 // SPRITEX VISUALIZER (svelte-src/mv/viz.js): the stand-in drums, the credit
 // lines, the sheet list, and that a frame draws from t alone.
 import { assert, assertEquals } from "@std/assert";
-import { creditLines, gridHits, prepareViz, themeNames } from "../svelte-src/mv/viz.js";
+import { creditLines, encodeWav, gridHits, prepareViz, standInBeat, themeNames } from "../svelte-src/mv/viz.js";
 import { whichDemo } from "../svelte-src/mv/demos.js";
 import { normalize } from "../svelte-src/mv/project.js";
 
@@ -53,4 +53,21 @@ Deno.test("?demo=dough opens the visualizer demo, and projects keep viz", () => 
   const p = normalize({ viz: { on: 1, title: "X" } });
   assertEquals(p.viz, { on: true, theme: "dough", title: "X", artist: "" });
   assertEquals(normalize({}).viz, null);
+});
+
+Deno.test("standInBeat is audible, follows the grid, and encodes as a WAV", () => {
+  const s = standInBeat(120, 2, 8000);
+  assertEquals(s.length, 16000);
+  let peak = 0;
+  for (const v of s) peak = Math.max(peak, Math.abs(v));
+  assert(peak > 0.85 && peak <= 0.9 + 1e-6, `peak ${peak}`);
+  // The first kick is at 0, the first snare at 0.5 s: sound starts right away.
+  let early = 0;
+  for (let i = 0; i < 400; i++) early = Math.max(early, Math.abs(s[i]));
+  assert(early > 0.2);
+  assertEquals(standInBeat(120, 2, 8000), s);
+  const wav = encodeWav(s, 8000);
+  assertEquals(new TextDecoder().decode(wav.slice(0, 4)), "RIFF");
+  assertEquals(new TextDecoder().decode(wav.slice(8, 12)), "WAVE");
+  assertEquals(wav.length, 44 + s.length * 2);
 });
