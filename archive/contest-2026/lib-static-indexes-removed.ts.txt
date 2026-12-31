@@ -1,0 +1,51 @@
+// Removed from lib/static-indexes.ts on 2026-12-30. Put the STATIC_INDEXES
+// lines back in order in STATIC_INDEXES, and the alias lines in PATH_ALIASES.
+
+// STATIC_INDEXES
+  // Prize Claim Check: the host's half of a contest claim (the game's half is
+  // PRIZE CLAIM in static/games/2028-ai/game.bundle.js).
+  "/claim",
+  // The 2026 contest page, Daniel's own index.html (from his gist). Its
+  // other names are PATH_ALIASES: /tournament, /2026-contest,
+  // /2026-tournament, /$100, /100, /buck, /$ and /challenge.
+  "/contest",
+  // The 2028 contest prize: who wins, the CLAIM PRIZE steps and how the $100
+  // Discord gift card is redeemed (no real code on it).
+  "/redeem",
+
+// PATH_ALIASES (after the /ad lines)
+  // The 2026 contest (/contest) under its other names. A client that
+  // percent-encodes the dollar sign sends /%24 and /%24100.
+  "/tournament": "/contest/",
+  "/tournament/": "/contest/",
+  "/2026-contest": "/contest/",
+  "/2026-contest/": "/contest/",
+  "/2026-tournament": "/contest/",
+  "/2026-tournament/": "/contest/",
+  "/$100": "/contest/",
+  "/$100/": "/contest/",
+  "/100": "/contest/",
+  "/100/": "/contest/",
+  "/buck": "/contest/",
+  "/buck/": "/contest/",
+  "/$": "/contest/",
+  "/$/": "/contest/",
+  "/challenge": "/contest/",
+  "/challenge/": "/contest/",
+  "/%24100": "/contest/",
+  "/%24100/": "/contest/",
+  "/%24": "/contest/",
+  "/%24/": "/contest/",
+
+// lib/project-links.ts PROJECT_LINKS (before // Elsewhere.), so
+// codemonkey.games/prize opens the redeem page again:
+  // Contest.
+  {
+    name: "prize",
+    to: "/redeem/",
+    title: "2028 contest: how the $100 prize is redeemed",
+    group: "Contest",
+  },
+
+// lib/project-links.ts REDIRECT_ONLY (kept out of the sitemap):
+  "/claim",

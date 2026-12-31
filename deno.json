@@ -149,6 +149,7 @@
   },
   "exclude": [
     "**/._*",
+    "archive/**",
     "dev-fixtures/.cache/**",
     "**/_fresh/*",
     ".claude/**",

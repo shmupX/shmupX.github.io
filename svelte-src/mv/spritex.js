@@ -87,10 +87,12 @@ export const peekSprite = (entry) => ready.get(entry.id);
 
 function image(src) {
   return new Promise((resolve, reject) => {
+    if (!src) return reject(new Error("image didn't load"));
     const im = new Image();
     im.decoding = "async";
-    im.onload = () => resolve(im);
-    im.onerror = () => reject(new Error("image didn't load"));
+    const timer = setTimeout(() => reject(new Error("image didn't load")), 12000);
+    im.onload = () => (clearTimeout(timer), resolve(im));
+    im.onerror = () => (clearTimeout(timer), reject(new Error("image didn't load")));
     im.src = src;
   });
 }

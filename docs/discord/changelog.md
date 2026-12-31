@@ -8,11 +8,7 @@
 • Bosses can play their own death animation, and a level can hold back a hidden stage until a link unlocks it.
 • Bosses ride in with a shimmering reflection under them.
 • Missing boss sounds load quietly instead of stopping the game with an error.
-
-**Contest**
-• The **$100 contest** is live (Dec 17 to Dec 31). The title screen shows the dates, and the device that sets WORLD BEST gets a **🏆 CLAIM PRIZE** button.
 • Runs with max weapons on no longer reach WORLD BEST.
-• How to redeem the prize: https://2028.codemonkey.games/redeem/
 
 <!-- message -->
 **New pages**

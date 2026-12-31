@@ -1860,6 +1860,12 @@
         if (levelData.hiddenStages && typeof levelData.hiddenStages === "object") {
           recipe.hiddenStages = levelData.hiddenStages;
         }
+        // A game's own secret bosses for its title's Easter egg (eggArm in
+        // game.bundle.js): id -> boss record, its frames in the level's atlas.
+        // rando's are Burnout and Ugly Sister.
+        if (levelData.secretBosses && typeof levelData.secretBosses === "object") {
+          recipe.secretBosses = levelData.secretBosses;
+        }
         const atlasFrames = (() => {
           try {
             const atlas = this.scene.textures.get(atlasKey);
@@ -3891,6 +3897,11 @@
   // on the device, off WORLD BEST (gameState.localBestOffBoard). It sits in
   // meta because a raise replaces the all-time record whole, and every
   // bundle stamps meta with update(), which keeps it.
+  // The 2026 end-of-year contest is shelved (2026-12-30), to rerun later:
+  // the title shows no contest line, CONTEST button, CLAIM PRIZE button or
+  // ?claim=1 / ?contest=1 panel while this is true. Scoring still follows the
+  // board's meta.contest. Its pages and docs are in archive/contest-2026/.
+  var CONTEST_SHELVED = true;
   function readContest(meta) {
     const c = meta && typeof meta === "object" ? meta.contest : null;
     if (!c || typeof c !== "object") {
@@ -6337,7 +6348,7 @@
       // Load this device's key (never make one) once the board names a
       // device, to see whether it is this one.
       if (!claimKeyPromise && gameState.boardClaim && hasStoredClaimKey()) deviceClaim();
-      const want = !!gameState.contest && playedBoardBest() && !claimPanel;
+      const want = !CONTEST_SHELVED && !!gameState.contest && playedBoardBest() && !claimPanel;
       if (want === shown) return;
       shown = want;
       if (want && !button) {
@@ -6354,7 +6365,7 @@
       button = null;
       closeClaimPanel();
     });
-    if (claimAsked()) openClaimPanel();
+    if (!CONTEST_SHELVED && claimAsked()) openClaimPanel();
     return { sync };
   }
 
@@ -12871,6 +12882,12 @@
   // board (scoreCountsAsRecord, submitHighScore). The title puts the game's
   // own recipe back (eggRestore), however the fight ended.
   //
+  // A game whose level names its own secret bosses (`secretBosses`, id ->
+  // boss record, its frames in the level's atlas and so in game_asset) has
+  // those on its title instead: rando's are Burnout and Ugly Sister, placed
+  // there from the shmupX catalog (scripts/eggs/publish_egg_bosses.py). A
+  // record's `egg` block says which stances it shows on the title.
+  //
   // ?egg=burnout|uglySister forces one to come (?egg=1 either, ?egg=0 none),
   // ?eggLook= and ?eggTrigger= say how, ?eggIn=<seconds> when.
   // globalThis.__cmgEgg says what this visit rolled and where it is.
@@ -12882,12 +12899,6 @@
   var EGG_IDS = ["burnout", "uglySister"];
   var EGG_LOOKS = ["peek", "stroll", "drop", "ghost", "flyby"];
   var EGG_TRIGGERS = ["none", "tap", "start", "still"];
-  // Which of a boss's stances it idles in on the title, moves in, haunts it
-  // in, and squares up in when it challenges.
-  var EGG_POSES = {
-    burnout: { idle: "idle", move: "idle", ghost: "warp", challenge: "attack", color: "#ffd23a" },
-    uglySister: { idle: "idle", move: "wait", ghost: "charge", challenge: "shoot", color: "#ff5f9e" }
-  };
   // A cameo is drawn over the title's own art (Ugly Sister's descent is at
   // 30) and under its chrome (raised to 100 there).
   var EGG_DEPTH = 40;
@@ -12899,8 +12910,9 @@
   function eggPick(list, asked) {
     return asked && list.indexOf(asked) >= 0 ? asked : list[Math.floor(Math.random() * list.length)];
   }
-  // This visit's roll, or null when nobody comes.
-  function eggPlan() {
+  // This visit's roll from `ids`, the bosses this title may turn up, or null
+  // when nobody comes.
+  function eggPlan(ids) {
     var p = null;
     try {
       p = new URLSearchParams(window.location.search);
@@ -12914,7 +12926,7 @@
     var inSec = Number(eggParam(p, "eggIn"));
     var lookAsked = eggParam(p, "eggLook");
     return {
-      boss: eggPick(EGG_IDS, asked),
+      boss: eggPick(ids, asked),
       look: eggPick(EGG_LOOKS, lookAsked),
       // A look named outright wins over Ugly Sister's own show.
       lookAsked: EGG_LOOKS.indexOf(lookAsked) >= 0,
@@ -12958,18 +12970,54 @@
     scene.load.once("complete", finish);
     scene.load.start();
   }
-  function eggFrames(boss, stance) {
-    var anim = eggData.bosses[boss].anim || {};
+  // The game's own secret bosses, where its level names any that have an
+  // idle stance to show: id -> record. Null for the runtime's pair.
+  function eggOwnBosses() {
+    var recipe = gameState._phaserRecipe;
+    var own = recipe && recipe.secretBosses;
+    if (!own || typeof own !== "object") return null;
+    var ok = {};
+    var any = false;
+    for (var id in own) {
+      var rec = own[id];
+      if (rec && rec.anim && Array.isArray(rec.anim.idle) && rec.anim.idle.length) {
+        ok[id] = rec;
+        any = true;
+      }
+    }
+    return any ? ok : null;
+  }
+  // The stances a boss shows on the title, as its record's `egg` block names
+  // them (which it idles in, moves in, haunts the title in and squares up in
+  // to challenge, and its name's colour), or the nearest stances it has.
+  function eggPose(egg) {
+    var rec = egg.records[egg.boss] || {};
+    var anim = rec.anim || {};
+    var mine = rec.egg || {};
+    var has = function(list) {
+      for (var i = 0; i < list.length; i++) if (Array.isArray(anim[list[i]]) && anim[list[i]].length) return list[i];
+      return "idle";
+    };
+    return {
+      idle: mine.idle || "idle",
+      move: mine.move || has(["wait", "idle"]),
+      ghost: mine.ghost || has(["warp", "charge", "idle"]),
+      challenge: mine.challenge || has(["attack", "shoot", "shootA", "idle"]),
+      color: mine.color || "#ffffff"
+    };
+  }
+  function eggFrames(egg, stance) {
+    var anim = egg.records[egg.boss].anim || {};
     var list = anim[stance];
     return Array.isArray(list) && list.length ? list : anim.idle;
   }
-  function eggAnim(scene, boss, stance, rate) {
-    var key = "egg_" + boss + "_" + stance;
+  function eggAnim(scene, egg, stance, rate) {
+    var key = "egg_" + egg.texture + "_" + egg.boss + "_" + stance;
     if (!scene.anims.exists(key)) {
       scene.anims.create({
         key: key,
-        frames: eggFrames(boss, stance).map(function(f) {
-          return { key: EGG_TEXTURE, frame: f };
+        frames: eggFrames(egg, stance).map(function(f) {
+          return { key: egg.texture, frame: f };
         }),
         frameRate: rate || 4,
         repeat: -1
@@ -12980,18 +13028,31 @@
   // The title's create(): roll, and if someone is coming, load the boss and set
   // the clock.
   function eggArm(scene) {
-    var plan = eggPlan();
+    var own = eggOwnBosses();
+    var plan = eggPlan(own ? Object.keys(own) : EGG_IDS);
     scene._egg = null;
     if (!plan) {
       eggPublish(null);
       return;
     }
-    var egg = Object.assign({ state: "waiting", disturbed: false, sprite: null, timers: [], leaveNow: null }, plan);
+    var egg = Object.assign({
+      state: "waiting",
+      disturbed: false,
+      sprite: null,
+      timers: [],
+      leaveNow: null,
+      own: !!own,
+      records: own,
+      texture: own ? "game_asset" : EGG_TEXTURE
+    }, plan);
     scene._egg = egg;
     eggPublish(egg);
-    eggLoad(scene, function(ok) {
+    var ready = function(ok) {
       if (scene._egg !== egg) return;
-      if (!ok) {
+      if (ok && !own) egg.records = eggData.bosses;
+      // A boss whose art the atlas does not carry is not shown at all.
+      var first = ok && egg.records[egg.boss] ? eggFrames(egg, "idle")[0] : null;
+      if (!first || !scene.textures.exists(egg.texture) || !scene.textures.get(egg.texture).has(first)) {
         egg.state = "none";
         eggPublish(egg);
         return;
@@ -12999,7 +13060,10 @@
       egg.timers.push(scene.time.delayedCall(egg.delay, function() {
         eggAppear(scene, egg);
       }));
-    });
+    };
+    // A game's own bosses are already in its atlas; the runtime pair loads.
+    if (own) ready(true);
+    else eggLoad(scene, ready);
     // Anything pressed while a boss is out disturbs it: under "still" it goes.
     // Where a press landed is kept for eggTappedOn.
     var disturb = function(pointer) {
@@ -13034,10 +13098,10 @@
       eggShowVisit(scene, egg, her);
       return;
     }
-    var pose = EGG_POSES[egg.boss];
+    var pose = eggPose(egg);
     var stance = egg.look === "ghost" ? pose.ghost : egg.look === "stroll" || egg.look === "flyby" ? pose.move : pose.idle;
-    var s = scene.add.sprite(0, 0, EGG_TEXTURE, eggFrames(egg.boss, stance)[0]);
-    s.play(eggAnim(scene, egg.boss, stance, egg.look === "stroll" ? 6 : 4));
+    var s = scene.add.sprite(0, 0, egg.texture, eggFrames(egg, stance)[0]);
+    s.play(eggAnim(scene, egg, stance, egg.look === "stroll" ? 6 : 4));
     if (egg.look !== "ghost") s.setDepth(EGG_DEPTH);
     egg.sprite = s;
     egg.state = "entering";
@@ -13191,7 +13255,7 @@
         loop: true,
         callback: function() {
           if (!s.active || egg.state === "challenging") return;
-          var g = scene.add.sprite(s.x, s.y, EGG_TEXTURE, s.frame.name);
+          var g = scene.add.sprite(s.x, s.y, egg.texture, s.frame.name);
           g.setAlpha(0.4);
           g.setTint(10135807);
           scene.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: function() {
@@ -13297,17 +13361,17 @@
       if (o && o.disableInteractive) o.disableInteractive();
     });
     if (scene.startText) scene.startText.setVisible(false);
-    var pose = EGG_POSES[egg.boss];
+    var pose = eggPose(egg);
     if (egg.her) {
       // Her show stops where she is, and the boss steps out of it.
       egg.endShow();
       var b = egg.her.getBounds();
-      egg.sprite = scene.add.sprite(b.centerX, b.centerY, EGG_TEXTURE, eggFrames(egg.boss, pose.challenge)[0]);
+      egg.sprite = scene.add.sprite(b.centerX, b.centerY, egg.texture, eggFrames(egg, pose.challenge)[0]);
       egg.her.setVisible(false);
       egg.her.setActive(false);
     }
     var s = egg.sprite;
-    var rec = eggData.bosses[egg.boss];
+    var rec = egg.records[egg.boss];
     scene.tweens.killTweensOf(s);
     s.setAlpha(1);
     s.clearTint();
@@ -13318,7 +13382,7 @@
       } catch (_e) {
       }
     }
-    s.play(eggAnim(scene, egg.boss, pose.challenge, 8));
+    s.play(eggAnim(scene, egg, pose.challenge, 8));
     scene.cameras.main.flash(250, 255, 255, 255);
     scene.cameras.main.shake(320, 0.01);
     scene.playSound("se_decision", 0.9);
@@ -13401,9 +13465,13 @@
   function eggTakeOver(scene) {
     var id = gameState._eggPending;
     gameState._eggPending = null;
-    var rec = id && eggData && eggData.bosses ? eggData.bosses[id] : null;
+    // The game's own boss by that id first, as its title showed it; its art
+    // is in game_asset already. Else the runtime's, merged in.
+    var own = eggOwnBosses();
+    var mine = id && own ? own[id] : null;
+    var rec = mine || (id && eggData && eggData.bosses ? eggData.bosses[id] : null);
     var recipe = gameState._phaserRecipe;
-    if (!rec || !recipe || !eggMerge(scene)) return false;
+    if (!rec || !recipe || !mine && !eggMerge(scene)) return false;
     var copy = Object.assign({}, recipe);
     copy.bossData = Object.assign({}, recipe.bossData || {});
     copy.bossData.boss0 = JSON.parse(JSON.stringify(rec));
@@ -13732,7 +13800,7 @@
       this.contestText = this.add.text(
         32,
         this.scoreTitleImg.y + 22 + 11 + (this.godBestText ? 11 : 0),
-        getContestText(),
+        CONTEST_SHELVED ? "" : getContestText(),
         {
           fontFamily: "Arial",
           fontSize: "8px",
@@ -14377,11 +14445,11 @@
         this.godBestText.setText(getGodBestText());
       }
       if (this.contestText) {
-        this.contestText.setText(daily ? "" : getContestText());
+        this.contestText.setText(daily || CONTEST_SHELVED ? "" : getContestText());
       }
       if (this.claimUi) this.claimUi.sync();
       if (this.contestBtn) {
-        var contestOn = !!gameState.contest && !this.transitioning;
+        var contestOn = !CONTEST_SHELVED && !!gameState.contest && !this.transitioning;
         if (contestOn !== this.contestBtn.visible) {
           this.contestBtn.setVisible(contestOn);
           if (contestOn) this.contestBtn.setInteractive({ useHandCursor: true });

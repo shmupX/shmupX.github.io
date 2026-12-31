@@ -195,13 +195,9 @@ they are written out in full.
     roads in (`mergeAtlas` and `mergeEditorAtlas`), since a `?level=` visit goes
     straight into the stage. `tests/stage_backgrounds_test.ts` checks the two
     copies carry it.
-  - **Prize contests** on the all-time board (`readContest`, `contestOpen`,
-    `boardScoreInContest`, the `afc2019_highScoreAt_<gameId>` stamp in
-    `keepLocalBest`, and the title's `contestText` line): see **A prize
-    contest on the all-time board** below. Not in `2019-es7` yet.
-  - **Prize claim** (`deviceClaim`, `makeClaim`, `claimTitleHook`, the
-    board's `claim` and `static/claim/index.html`): see **Who set it: the
-    prize claim** below. Not in `2019-es7` yet.
+  - **Prize contests and the prize claim** (`readContest`, `contestOpen`,
+    `boardScoreInContest`, `claimTitleHook`, `CONTEST_SHELVED`): the code stays
+    in the bundle, shelved; its docs are in `archive/contest-2026/`.
   - **Boss entrance shimmer.** While a boss rides in, its shadow is swapped
     for a rippling reflection: the boss's own frame, mirrored like the shadow,
     tinted water-blue and moved by a 64x64 `noisecell4d` normal map through a
@@ -2013,6 +2009,8 @@ going dark. `tests/boss_death_frames_test.ts`.
 
 **A stage can stay hidden until the URL asks for it.** A level record's `hiddenStages` names stages (`"stageN"`) and the URL parameter that brings each out: rando's is `{ "stage4": "emma" }`, so SquirrelNuts plays only with `?emma=1`, and a plain run goes from stage 3 straight to the smart plug. Without the parameter a run steps over the stage however it got there (a clear, `?stage=`, the Guide's Start Stage), and its story with it; with it the stage plays and no story comes before it, the way a secret level's boss cuts in. A game's last stage is never stepped over. `playableStageId` in game.bundle.js does it, called from `PhaserGameScene.create` and `PhaserAdvScene`; both copies of the level loader carry the field onto the recipe. `tests/hidden_stage_test.ts` pins it.
 
+**A game can keep secret bosses of its own.** A level record's `secretBosses` (id → boss record, its frames in the level's atlas) replaces the runtime's pair on that game's title: the Easter egg turns up one of those instead, drawn from `game_asset`, and its fight flies that record. rando's are Burnout and Ugly Sister, put there by `scripts/eggs/publish_egg_bosses.py --level rando`. Both copies of the level loader carry the field onto the recipe. See [Secret bosses on the title](#secret-bosses-on-the-title).
+
 **A boss can wear parts that come off as shots.** An `overlay` block on a boss
 record lays art over the boss's own, in a container that rides on the boss
 (position, zoom, spin, fade and the death shake, synced after each frame's
@@ -3514,64 +3512,12 @@ it. The one push-up left is at boot, for a local best above the board's (a run
 played offline, or while the board was out of reach), and it raises `allTime`
 and `meta` only, never today's board — the cookie keeps no date.
 
-**A prize contest on the all-time board.** `meta.contest` is
-`{startAt, endAt, timeZone, prize}`: `startAt` and `endAt` in epoch ms, the end
-excluded, the time zone the title shows its dates in and the prize it names.
-It sits in `meta` because a raise replaces the `allTime` record whole, while
-every bundle stamps `meta` with `update()`, which keeps it. While a board runs
-one, only runs played inside the window count: before it opens and after it
-closes no run raises `allTime` (today's board still takes them), and an
-`allTime` record last written before it opened reads as 0, so the first run
-inside the window replaces it. Each new local best also writes
-`afc2019_highScoreAt_<gameId>`, when it was played; the boot's push-up sends a
-local best only if that stamp falls inside the window, so a best from before it
-(or from before there were stamps) stays on the device and off WORLD BEST
-(`gameState.localBestOffBoard`), and a smaller run never writes over it. The
-title shows the contest on a line under the sync line while WORLD BEST is on
-show (`getContestText`): `$100 CONTEST OPENS DEC 17, ENDS DEC 31` before it,
-`... DEC 17 - DEC 31 · ON NOW` during it, `· OVER` after. foo's first one, the
-end-of-year prize, runs 2026-12-17 07:00 UTC to 2027-01-01 07:00 UTC (midnight
-to midnight, America/Phoenix); its board was zeroed on 2026-12-17, with the
-old boards backed up at `static/backups/firebase-leaderboards-2026-12-17.json`.
-An exported app built before this keeps the old push-up.
-
-**Who set it: the prize claim.** A contest pays whoever set the board's best,
-and the record held only the number. Now each device keeps an ECDSA P-256 key
-of its own, made with Web Crypto the first time it raises a board and kept in
-`localStorage` (`shmupx_claim_key_v1`, one per origin, shared by every game),
-and a raise of `allTime` writes the key's id beside the score as `claim`: the
-SHA-256 of the raw public key, base64url, 43 characters (`claimForRaise`,
-`createScorePayload`). The key never leaves the device; the id alone proves
-nothing, so it sits on the public board. Its short form, `XXXX-XXXX` (the first
-40 bits in Crockford base32, `claimCode`), is for reading aloud only. A best set
-before claims existed takes this device's id once, at the next online boot, when
-this device's local best (stamped inside the window) is still the board's number
-and the board names no device (`playedBoardBest`, `attachClaimToBoard`). A key
-`localStorage` won't keep (private browsing) is never written to a board.
-
-The title shows a **CLAIM PRIZE** button (DOM, over the canvas) to the device
-that played the contest's best, during the contest and after it
-(`claimTitleHook`); `?claim=1` opens the panel on any device. The winner types
-the code the host sent and where to be paid (Cash App `$tag` or Discord name),
-and the panel signs `shmupx-claim-v1 \n gameId \n code \n score \n payTo`
-(`makeClaim`) and shows it as a QR (Project Nayuki's QR Code generator, MIT,
-minified into the bundle so the apps get it with the channel) and a link to
-`codemonkey.games/claim/` with `g v c p k s` (game, score, code, pay-to, public
-key, signature). The host's page (`static/claim/index.html`, no framework)
-makes the codes (kept in that browser's `localStorage` to recognise them) and
-checks a claim: the signature against the key, the key's id against the board's
-`claim`, and the score against the board's, with a warning while the contest is
-still on and when the code isn't one it made. When all three hold it shows a
-read-back code, `claimCode(SHA-256("shmupx-ack-v1\n" + signature))`, which the
-player's panel showed too: the host sends it back, and the player knows their
-claim reached the person paying and was checked. The pay-to handle is inside
-the signature, so nobody who relays the link can change it.
-
-`database.rules.json` keeps the board's `claim` until a higher score replaces
-it (`allTime/.validate`): an equal score can't swap or drop it. That rule is in
-force only once the rules are published (`npx firebase-tools deploy --only
-database --project evil-invaders`); until then anyone can rewrite the record,
-as anyone could already write a score.
+**Prize contests (shelved).** The 2026 end-of-year contest was shelved on
+2026-12-30, to rerun later. The bundle keeps the contest and claim code, but
+`CONTEST_SHELVED` in `game.bundle.js` keeps the title's contest line, CONTEST
+button, CLAIM PRIZE button and `?claim=1` / `?contest=1` off. The docs, the
+pages (`/contest`, `/redeem`, `/claim`) and how to bring them back are in
+`archive/contest-2026/README.md`.
 
 **TODAY'S BEST is the UTC day's.** The board is `daily/<toISOString date>`, read
 once per game. A page left open past UTC midnight — the title, the desktop app,
@@ -7034,7 +6980,24 @@ The script writes the packed sheet to
 bosses' records under `bosses`, to `assets/egg_bosses.json`
 (`python3 scripts/eggs/build_egg_bosses.py`; deterministic; an out_dir
 argument writes there, every frame as its own PNG too). An export copies them
-with the rest of `assets/`.
+with the rest of `assets/`. Each record's `egg` block says what the boss shows
+on a title: the stance it idles in, moves in, haunts the title in and squares
+up in to challenge, and the colour of its name (`eggPose`).
+
+**In the catalog, and in a game of its own.**
+`scripts/eggs/publish_egg_bosses.py` puts both into the shared catalog, so
+spriteX and the level editor's library see them: each boss's own atlas at
+`shmupX/atlases/<name>` and its record at `shmupX/characters/<name>`, as
+`burnout` and `uglySister2028` (the catalog's `uglySister` is another
+character). With `--level <key>` it makes them that game's own secret bosses:
+their frames are stacked under the level's sheet, as `mcp/lib/place.ts` stacks
+a placed character, unless the level already holds those pixels, and their
+records go to the level's `secretBosses`, beside its boss slots, none of which
+is touched. On that game's title the egg turns up those instead of the
+runtime's pair (`eggOwnBosses`), drawn from `game_asset`, where the level's
+atlas already is, so nothing is loaded or merged for them. rando's are these
+two (`--level rando`). It is a dry run without `--apply`, and `--apply` first
+saves what it replaces to `--backup`.
 
 **Each visit to a title rolls** (`eggPlan`): whether one comes at all
 (`EGG_CHANCE`, 60%), after how long (`EGG_DELAY_MS`, 7–40 seconds), which of
