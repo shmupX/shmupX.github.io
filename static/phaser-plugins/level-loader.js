@@ -1847,6 +1847,12 @@ export function createLevelLoaderPlugin(Phaser = globalThis.Phaser) {
       if (levelData.hiddenStages && typeof levelData.hiddenStages === "object") {
         recipe.hiddenStages = levelData.hiddenStages;
       }
+      // A game's own secret bosses for its title's Easter egg (eggArm in
+      // game.bundle.js): id -> boss record, its frames in the level's atlas.
+      // rando's are Burnout and Ugly Sister.
+      if (levelData.secretBosses && typeof levelData.secretBosses === "object") {
+        recipe.secretBosses = levelData.secretBosses;
+      }
 
       const atlasFrames = (() => {
         try {

@@ -524,6 +524,9 @@ def records():
             "bulletDataB": {"damage": 1, "hp": 5, "score": 100, "speed": 1.4, "spgage": 3,
                             "texture": seq("burnout", ["ember0", "ember1"])},
             "dangerBalloon": {"frames": seq("burnout", ["quit0", "quit1", "quit2"]), "x": 62, "y": 34},
+            # The stances he shows on a title: idling, moving, haunting it,
+            # and squaring up to challenge; his name in that colour.
+            "egg": {"idle": "idle", "move": "idle", "ghost": "warp", "challenge": "attack", "color": "#ffd23a"},
         },
         "uglySister": {
             "name": "Ugly Sister",
@@ -548,6 +551,7 @@ def records():
             "bulletDataC": {"damage": 1, "hp": 5, "score": 100, "speed": 1.6, "spgage": 5,
                             "texture": seq("uglySister", ["gold0", "gold1"])},
             "dangerBalloon": {"frames": seq("uglySister", ["rude0", "rude1", "rude2"]), "x": 92, "y": 30},
+            "egg": {"idle": "idle", "move": "wait", "ghost": "charge", "challenge": "shoot", "color": "#ff5f9e"},
         },
     }
 
