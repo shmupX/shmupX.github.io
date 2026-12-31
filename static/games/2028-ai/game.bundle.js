@@ -20135,7 +20135,7 @@
   // grows to half its drawn width. The record is the one being fought — the
   // stage-2 record once the boss has turned (it inherits the flag).
   function bossSlideMargin(scene, boss) {
-    var rec = scene.bossStage2Done && scene.bossStage2 ? scene.bossStage2 : scene.bossRecord;
+    var rec = bossFightingRecord(scene);
     if (!rec || !rec.keepOnScreen || !boss) return 30;
     return Math.max(30, Math.ceil((boss.displayWidth || boss.width || 0) / 2));
   }
@@ -20379,7 +20379,7 @@
   function bossGrabs(scene) {
     if (scene.bossIsGoki) return true;
     if (scene.dezaBossState) return false;
-    var bossData = scene.bossStage2Done && scene.bossStage2 ? scene.bossStage2 : scene.recipe && scene.recipe.bossData ? scene.recipe.bossData["boss" + String(scene.bossStageId)] : null;
+    var bossData = bossFightingRecord(scene) || (scene.recipe && scene.recipe.bossData ? scene.recipe.bossData["boss" + String(scene.bossStageId)] : null);
     return bossPatternSlot(bossData, scene.bossStageId) === GOKI_PATTERN;
   }
   function _setBossAnim(scene, boss, frames) {
@@ -20990,26 +20990,89 @@
     merged.hpBelow = below > 0 && below < 1 ? below : BOSS_STAGE2_HP_BELOW;
     return merged;
   }
+  // A third stage, laid over the boss the same way as stage2. It only opens
+  // after stage 2 has begun, so a boss that names both turns twice.
+  var BOSS_STAGE3_HP_BELOW = 0.33;
+  function bossStage3Record(bossData) {
+    var stage3 = bossData && bossData.stage3;
+    if (!stage3 || typeof stage3 !== "object") return null;
+    var merged = Object.assign({}, bossData, stage3);
+    delete merged.stage2;
+    delete merged.stage3;
+    merged.anim = Object.assign({}, bossData.anim || {}, stage3.anim || {});
+    for (var i = 0; i < BOSS_WEAPON_SUFFIXES.length; i++) {
+      var bullet = "bulletData" + BOSS_WEAPON_SUFFIXES[i];
+      var projectile = "projectileData" + BOSS_WEAPON_SUFFIXES[i];
+      if (stage3[bullet] && !stage3[projectile]) delete merged[projectile];
+      if (stage3[projectile] && !stage3[bullet]) delete merged[bullet];
+    }
+    var below = Number(stage3.hpBelow);
+    merged.hpBelow = below > 0 && below < 1 ? below : BOSS_STAGE3_HP_BELOW;
+    return merged;
+  }
+  function bossFightingRecord(scene) {
+    if (!scene) return null;
+    if (scene.bossStage3Done && scene.bossStage3) return scene.bossStage3;
+    if (scene.bossStage2Done && scene.bossStage2) return scene.bossStage2;
+    return scene.bossRecord || null;
+  }
   function bossStage2Due(scene) {
     var stage2 = scene.bossStage2;
     if (!stage2 || scene.bossStage2Done || !(scene.bossMaxHp > 0)) return false;
     return scene.bossHp / scene.bossMaxHp < stage2.hpBelow;
+  }
+  function bossStage3Due(scene) {
+    var stage3 = scene.bossStage3;
+    if (!stage3 || scene.bossStage3Done || !(scene.bossMaxHp > 0)) return false;
+    if (scene.bossStage2 && !scene.bossStage2Done) return false;
+    return scene.bossHp / scene.bossMaxHp < stage3.hpBelow;
+  }
+  // A later stage can name its own stageBgEnd. Swap the backdrop already on
+  // screen so the playfield itself changes with the boss.
+  function applyBossStageBg(scene, rec) {
+    if (!scene || !scene.stageEndBg || !rec || !rec.stageBgEnd) return;
+    var spec = rec.stageBgEnd;
+    var frame = typeof spec === "string" ? spec : spec && (spec.frame || spec.texture);
+    if (!frame) return;
+    var y = scene.stageEndBg.y;
+    var visible = scene.stageEndBg.visible;
+    if (scene.textures.exists(frame)) {
+      scene.stageEndBg.setTexture(frame);
+    } else {
+      if (!scene.textures.exists("game_asset")) return;
+      var named = resolveFrame(scene, "game_asset", frame);
+      if (!scene.textures.get("game_asset").has(named)) return;
+      scene.stageEndBg.setTexture("game_asset", named);
+    }
+    scene.stageEndBg.setOrigin(0, 0);
+    scene.stageEndBg.y = y;
+    scene.stageEndBg.setVisible(visible);
+    if (typeof spec === "object") {
+      var a = typeof spec.alpha === "number" ? spec.alpha : spec.opacity;
+      if (typeof a === "number" && isFinite(a)) scene.stageEndBg.setAlpha(Math.max(0, Math.min(1, a)));
+    }
   }
   // Become stage 2. Called from bossShootStart, between two moves, so the
   // move in flight has finished and only one chain of moves ever runs: the
   // morph hands back to bossShootStart when it is done. The boss stays
   // hittable throughout.
   function bossStage2Start(scene) {
-    var stage2 = scene.bossStage2;
+    bossMorphStart(scene, scene.bossStage2, "bossStage2Done");
+  }
+  function bossStage3Start(scene) {
+    bossMorphStart(scene, scene.bossStage3, "bossStage3Done");
+  }
+  function bossMorphStart(scene, next, doneKey) {
     var boss = scene.bossSprite;
-    scene.bossStage2Done = true;
-    bossWeaponSlots(scene, stage2);
+    scene[doneKey] = true;
+    bossWeaponSlots(scene, next);
     boss.setData("projData", scene.bossProjData);
-    armBossStances(scene, stage2, bossPatternSlot(stage2, scene.bossStageId));
-    var idle = bulletFramesInAtlas(scene, stage2.anim.idle, null);
-    var morph = bulletFramesInAtlas(scene, stage2.anim.morph, null);
+    armBossStances(scene, next, bossPatternSlot(next, scene.bossStageId));
+    applyBossStageBg(scene, next);
+    var idle = bulletFramesInAtlas(scene, next.anim.idle, null);
+    var morph = bulletFramesInAtlas(scene, next.anim.morph, null);
     var frames = morph.length ? morph : idle;
-    // Stage 1's last pose fades out over the first frames of the morph, so
+    // The previous pose fades out over the first frames of the morph, so
     // one body reads as becoming the other rather than a cut.
     var ghost = scene.add.sprite(boss.x, boss.y, boss.texture.key, boss.frame.name);
     ghost.setOrigin(0.5);
@@ -21023,12 +21086,13 @@
       }
     });
     if (scene.cameras && scene.cameras.main) {
-      scene.cameras.main.flash(350, 255, 255, 255);
+      // Gold flash, #ffd24a, the HUD gold of 2028.Ai.
+      scene.cameras.main.flash(350, 255, 210, 74);
       scene.cameras.main.shake(300, 0.01);
     }
     scene.playSound("se_sp", 0.7);
     triggerHaptic("bossEnter");
-    // Stage 2 keeps the rest line's top edge: a taller body hangs lower
+    // The morph keeps the rest line's top edge: a taller body hangs lower
     // rather than climbing off the top of the screen.
     var restTop = (scene.bossBaseY || boss.y) - boss.height / 2;
     var fi = 0;
@@ -21094,6 +21158,8 @@
     bossWeaponSlots(scene, bossData);
     scene.bossStage2 = bossStage2Record(bossData);
     scene.bossStage2Done = false;
+    scene.bossStage3 = bossStage3Record(bossData);
+    scene.bossStage3Done = false;
     // A cart has nowhere to keep a boss's own weapon records. The writer
     // (shmup-engine game-to-save.js) folds bulletDataA/B/C into the save-wide
     // bullet bank and points the fire points at them, and the decoder hands
@@ -21117,7 +21183,12 @@
     triggerHaptic("bossEnter");
     // Same reasoning as the bullets: art named by a record that travelled here
     // without its pixels must not resolve to duke_0, the atlas's first frame.
-    var bossFrames = bulletFramesInAtlas(
+    var entranceFrames = bulletFramesInAtlas(
+      scene,
+      bossData.anim && bossData.anim.entrance,
+      null
+    );
+    var bossFrames = entranceFrames.length ? entranceFrames : bulletFramesInAtlas(
       scene,
       bossData.anim && bossData.anim.idle || bossData.texture,
       ["bison_idle0.gif", "bison_idle1.gif", "bison_idle2.gif", "bison_idle3.gif"]
@@ -21198,6 +21269,14 @@
       onComplete: function() {
         scene.bossEntering = false;
         fadeBossReflection(scene);
+        if (entranceFrames.length) {
+          var idleAfter = bulletFramesInAtlas(
+            scene,
+            bossData.anim && bossData.anim.idle || bossData.texture,
+            ["bison_idle0.gif", "bison_idle1.gif", "bison_idle2.gif", "bison_idle3.gif"]
+          );
+          _setBossAnim(scene, scene.bossSprite, idleAfter);
+        }
         scene.bossTimerCountDown = 99;
         scene.bossTimerFrameCnt = 0;
         if (scene.gokiFlg) {
@@ -21423,12 +21502,16 @@
       bossStage2Start(scene);
       return;
     }
+    if (bossStage3Due(scene)) {
+      bossStage3Start(scene);
+      return;
+    }
     var seed = Math.random();
     if (scene.bossIsGoki) {
       bossPatternGoki(scene, seed);
       return;
     }
-    var currentBossData = scene.bossStage2Done && scene.bossStage2 ? scene.bossStage2 : scene.recipe.bossData ? scene.recipe.bossData["boss" + String(scene.bossStageId)] : null;
+    var currentBossData = bossFightingRecord(scene) || (scene.recipe.bossData ? scene.recipe.bossData["boss" + String(scene.bossStageId)] : null);
     var patternId = bossPatternSlot(currentBossData, scene.bossStageId);
     switch (patternId) {
       case 0:
@@ -21651,7 +21734,7 @@
       // Past its second stage a boss flies the stage2 record: its own with the
       // block laid over, so it keeps the boss's balloon unless the block names
       // one of its own.
-      var fighting = scene.bossStage2Done && scene.bossStage2 ? scene.bossStage2 : scene.bossRecord;
+      var fighting = bossFightingRecord(scene);
       var balloon = bossDangerBalloon(scene, fighting, stockOffset);
       var balloonFrames = balloon.frames;
       var offsets = balloon.offset;
@@ -21914,7 +21997,7 @@
   var BOSS_DEATH_FRAME_MS = 90;
   var BOSS_DEATH_MS = 2600;
   function bossDeathFrames(scene) {
-    var rec = scene.bossStage2Done && scene.bossStage2 ? scene.bossStage2 : scene.bossRecord;
+    var rec = bossFightingRecord(scene);
     var list = rec && rec.anim ? rec.anim.death : null;
     return list && list.length ? bulletFramesInAtlas(scene, list, null) : [];
   }

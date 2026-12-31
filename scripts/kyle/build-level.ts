@@ -9,8 +9,11 @@
  *
  * Stage 0 is the hype message (💯👍🏼 through 💭, then Somnus). Stage 1 is the
  * New Year message (💦 through 🗓, the 2027 wall with one hidden 2028, then
- * Rimefire). Each run of about 100 identical emojis is one wave of a playable
- * handful, not 100 sprites at once. The text between runs is the wave banner.
+ * Rimefire). Stage 2 is the handheld letter sequence: GameBoy, ADVANCE, SP,
+ * the Nintendo banner and grid, then DS. Each run of about 100 identical
+ * emojis is one wave of a playable handful, not 100 sprites at once. The
+ * text between runs is the wave banner. Level 3 letters and the boss screen
+ * use 2028.Ai's HUD gold #ffd24a, with darker and lighter shades of it.
  *
  * Emoji art is Twemoji 14 (CC-BY 4.0), rasterized to PNG and packed into the
  * level sheet. Bosses are spriteX atlas frames from Firebase, packed the same
@@ -41,6 +44,14 @@ import {
   ROW_FOREVER,
 } from "../95-demo/entry-script.ts";
 import { resample } from "../95-demo/art.ts";
+import {
+  ADVANCE,
+  buildLevel3Art,
+  GOLD_2028,
+  LEVEL3_GOLD_BANNER,
+  LEVEL3_SILVER_BANNER,
+  NINTENDO,
+} from "./level3.ts";
 
 export const LEVEL = "kyle";
 export const TITLE = "KYLE";
@@ -668,6 +679,7 @@ export interface Build {
   record: Json;
   stage0: StageBuild;
   stage1: StageBuild;
+  stage2: StageBuild;
   frameCount: number;
   sheet: { w: number; h: number };
 }
@@ -720,6 +732,7 @@ export async function buildLevel(): Promise<Build> {
   const snowGuy = await atlasFrames("snowGuy");
   const firework = await atlasFrames("firework");
   const confetti = await atlasFrames("confetti");
+  const level3 = await buildLevel3Art();
 
   const brainFrames: string[] = [];
   for (const f of brain) {
@@ -812,6 +825,105 @@ export async function buildLevel(): Promise<Build> {
   registerWaves(0, LEVEL1_WAVES, [255, 230, 120]);
   registerWaves(1, LEVEL2_WAVES, [180, 230, 255]);
 
+  const letterFrames = new Map<string, string>();
+  for (const [key, raster] of Object.entries(level3.letters)) {
+    const name = `kyle_l3_${key}`;
+    add(name, raster, `letter:${key}`);
+    letterFrames.set(key, name);
+  }
+  const closedFrames: string[] = [];
+  level3.closed.forEach((raster, i) => {
+    const name = `kyle_auric_closed_${i}`;
+    add(name, raster, "atlases/goldBot");
+    closedFrames.push(name);
+  });
+  const openFrames: string[] = [];
+  level3.open.forEach((raster, i) => {
+    const name = `kyle_auric_open_${i}`;
+    add(name, raster, "atlases/game-screen-bling");
+    openFrames.push(name);
+  });
+  const dualFrames: string[] = [];
+  level3.dual.forEach((raster, i) => {
+    const name = `kyle_auric_dual_${i}`;
+    add(name, raster, "handheld:ds");
+    dualFrames.push(name);
+  });
+  const entranceFrames: string[] = [];
+  level3.entrance.forEach((raster, i) => {
+    const name = `kyle_auric_enter_${i}`;
+    add(name, raster, "atlases/starEntrance");
+    entranceFrames.push(name);
+  });
+  const auricDeath: string[] = [];
+  level3.death.forEach((raster, i) => {
+    const name = `kyle_auric_death_${i}`;
+    add(name, raster, "atlases/starEntrance");
+    auricDeath.push(name);
+  });
+  // The gold screens travel as stage backdrops, not atlas cells: three
+  // 256x256 screens would push the stacked sheet past the phone limit.
+
+  const goldLetter = (ch: string, motion: Motion, hp: number, fire: boolean) =>
+    letterFor(2, `g:${ch}:${motion}`, () => {
+      const tex = letterFrames.get(`g_${ch}`)!;
+      const shot = bullet([tex], 1.6);
+      return zako(
+        ch,
+        [tex],
+        hp,
+        hp * 100,
+        motionRows(motion, fire),
+        fire
+          ? { interval: 90, fire: true, projectileData: shot, bulletData: shot }
+          : {},
+      );
+    });
+  const dsLetter = (ch: string, motion: Motion, hp: number, fire: boolean) =>
+    letterFor(2, `d:${ch}:${motion}`, () => {
+      const tex = letterFrames.get(`d_${ch}`)!;
+      const shot = bullet([tex], 1.6);
+      return zako(
+        ch,
+        [tex],
+        hp,
+        hp * 100,
+        motionRows(motion, fire),
+        fire
+          ? { interval: 90, fire: true, projectileData: shot, bulletData: shot }
+          : {},
+      );
+    });
+  const banner3 = (text: string, ink: [number, number, number]) =>
+    letterFor(2, `banner:${text}`, () =>
+      zako(
+        "banner",
+        [bannerFrame(text, ink)],
+        "infinity",
+        50,
+        bannerRows(),
+        { blocksClear: false, noCollision: true },
+      ));
+
+  const advanceMotion: Motion[] = [
+    "fall",
+    "zigzag",
+    "vform",
+    "orbit",
+    "lock",
+    "swing",
+    "arc",
+  ];
+  banner3("GameBoy", LEVEL3_GOLD_BANNER);
+  ADVANCE.forEach((ch, i) => goldLetter(ch, advanceMotion[i], 3, i >= 4));
+  goldLetter("S", "wall", 3, true);
+  goldLetter("P", "panic", 3, true);
+  banner3("NiNtEnDo Of AmErIcAn Tm\njApAN + uNiTeD StAteS", LEVEL3_SILVER_BANNER);
+  NINTENDO.forEach((ch) => dsLetter(ch, "lock", 3, false));
+  dsLetter("D", "wall", 4, true);
+  dsLetter("S", "burst", 4, true);
+  banner3("AURIC SP", LEVEL3_GOLD_BANNER);
+
   letterFor(0, "banner:SOMNUS THE LA LA BRAIN", () =>
     zako(
       "banner",
@@ -894,6 +1006,77 @@ export async function buildLevel(): Promise<Build> {
     wallExtras,
   );
 
+  const stage2 = (() => {
+    const rows: { frame: number; cells: string[] }[] = [
+      { frame: 0, cells: emptyRow() },
+    ];
+    const place = (frame: number, column: number, id: string) => {
+      const lettersId = letters.get(`2:${id}`)!;
+      let row = rows.find((r) =>
+        r.frame === frame && r.cells.some((c) => c === "00")
+      );
+      if (!row) {
+        row = { frame, cells: emptyRow() };
+        rows.push(row);
+      }
+      let col = column % GRID_COLS;
+      for (let n = 0; n < GRID_COLS; n++) {
+        const c = (col + n) % GRID_COLS;
+        if (row.cells[c] === "00") {
+          row.cells[c] = `${lettersId}0`;
+          return;
+        }
+      }
+    };
+    let t = FIRST_SPAWN;
+    place(t, 7, "banner:GameBoy");
+    t += 28;
+    ADVANCE.forEach((ch, wi) => {
+      for (let i = 0; i < 7; i++) {
+        place(
+          t + Math.floor(i / 4) * 10,
+          2 + ((i * 2 + wi) % 12),
+          `g:${ch}:${advanceMotion[wi]}`,
+        );
+      }
+      t += 56;
+    });
+    for (let i = 0; i < 19; i++) {
+      place(t + Math.floor(i / 5) * 8, 1 + (i % 10), "g:S:wall");
+    }
+    t += 72;
+    for (let i = 0; i < 16; i++) {
+      place(t + Math.floor(i / 4) * 8, 2 + (i % 12), "g:P:panic");
+    }
+    t += 64;
+    place(t, 7, "banner:NiNtEnDo Of AmErIcAn Tm\njApAN + uNiTeD StAteS");
+    t += 32;
+    NINTENDO.forEach((ch, row) => {
+      for (let i = 0; i < 10; i++) {
+        place(t + row * 22, 3 + i, `d:${ch}:lock`);
+      }
+    });
+    t += NINTENDO.length * 22 + 36;
+    for (let i = 0; i < 10; i++) place(t, 3 + i, "d:D:wall");
+    t += 48;
+    for (let i = 0; i < 10; i++) place(t, 3 + i, "d:S:burst");
+    t += 56;
+    place(t, 7, "banner:AURIC SP");
+    const end = t + 48;
+    rows.push({ frame: end, cells: emptyRow() });
+    const ordered = rows.slice().reverse();
+    return {
+      enemylist: ordered.map((r) => r.cells),
+      waveRows: ordered.map((r) => ROW_BASE + r.frame),
+      endFrame: end,
+      banners: [
+        "GameBoy",
+        "NiNtEnDo Of AmErIcAn Tm",
+        "AURIC SP",
+      ],
+    };
+  })();
+
   const sleepShot = bullet(["kyle_zzz", "kyle_thought"]);
   const brainShot = bullet(["kyle_brain", "kyle_explode"]);
   const moonShot = bullet(["kyle_moon"]);
@@ -931,6 +1114,65 @@ export async function buildLevel(): Promise<Build> {
       projectileDataC: brainShot,
     },
   });
+
+  const letterShot = (keys: string[]) =>
+    bullet(keys.map((k) => letterFrames.get(k)!), 1.7);
+  const goldShot = letterShot(["g_A", "g_D", "g_V"]);
+  const spShot = letterShot(["g_S", "g_P"]);
+  const dsShot = letterShot(["d_N", "d_D", "d_S", "d_i"]);
+
+  const boss2 = bossRecord({
+    name: "Auric SP",
+    hp: 460,
+    idle: closedFrames,
+    shoot: closedFrames,
+    death: auricDeath,
+    pattern: "boss3",
+    a: goldShot,
+    b: spShot,
+    c: goldShot,
+    stage2: {
+      hpBelow: 0.66,
+      name: "Auric SP Open",
+      attackPattern: "boss4",
+      stageBgEnd: "stage_end3",
+      anim: {
+        idle: openFrames,
+        shoot: openFrames,
+        attack: openFrames,
+        morph: [...closedFrames, ...entranceFrames.slice(0, 2), ...openFrames],
+        death: auricDeath,
+      },
+      bulletDataA: spShot,
+      bulletDataB: goldShot,
+      bulletDataC: spShot,
+      projectileDataA: spShot,
+      projectileDataB: goldShot,
+      projectileDataC: spShot,
+    },
+  });
+  boss2.stageBgEnd = "stage_end2";
+  boss2.anim.entrance = entranceFrames;
+  boss2.anim.warp = entranceFrames;
+  boss2.stage3 = {
+    hpBelow: 0.33,
+    name: "Auric SP Dual",
+    attackPattern: "boss2",
+    stageBgEnd: "stage_end4",
+    anim: {
+      idle: dualFrames,
+      shoot: dualFrames,
+      attack: dualFrames,
+      morph: [...openFrames, ...entranceFrames.slice(0, 2), ...dualFrames],
+      death: [...auricDeath, ...boom],
+    },
+    bulletDataA: dsShot,
+    bulletDataB: dsShot,
+    bulletDataC: spShot,
+    projectileDataA: dsShot,
+    projectileDataB: dsShot,
+    projectileDataC: spShot,
+  };
 
   const boss1 = bossRecord({
     name: "Rimefire",
@@ -984,6 +1226,7 @@ export async function buildLevel(): Promise<Build> {
   const titleBg = starfield([8, 6, 24]);
   const bg0 = starfield([10, 8, 28]);
   const bg1 = starfield([18, 8, 10]);
+  const bg2 = starfield([28, 20, 6]);
 
   const stages = {
     stage0: {
@@ -994,6 +1237,11 @@ export async function buildLevel(): Promise<Build> {
     stage1: {
       enemylist: stage1.enemylist,
       waveRows: stage1.waveRows,
+      waveInterval: WAVE_INTERVAL,
+    },
+    stage2: {
+      enemylist: stage2.enemylist,
+      waveRows: stage2.waveRows,
       waveInterval: WAVE_INTERVAL,
     },
   };
@@ -1008,7 +1256,8 @@ export async function buildLevel(): Promise<Build> {
       origin: "Daniel emoji messages",
       emoji: "Twemoji 14, CC-BY 4.0, https://github.com/twitter/twemoji",
       bosses:
-        "spriteX atlases brain-orb, moon, fireGlobe, snowGuy, firework, confetti",
+        "spriteX atlases brain-orb, moon, fireGlobe, snowGuy, firework, confetti, goldBot, starEntrance, game-screen-bling",
+      gold: GOLD_2028,
     },
     noStory: true,
     ownItems: false,
@@ -1021,7 +1270,7 @@ export async function buildLevel(): Promise<Build> {
     waveInterval: WAVE_INTERVAL,
     stages,
     enemyData,
-    bossData: { boss0, boss1 },
+    bossData: { boss0, boss1, boss2 },
     playerData,
     atlasImageDataURL: await sheetDataUrl(packed.sheet),
     atlasFrames: encodeFrameMap(packed.json.frames),
@@ -1033,6 +1282,18 @@ export async function buildLevel(): Promise<Build> {
       stage1: {
         loop: await sheetDataUrl(bg1),
         end: await sheetDataUrl(bg1),
+      },
+      stage2: {
+        loop: await sheetDataUrl(bg2),
+        end: await sheetDataUrl(level3.lcdShell),
+      },
+      stage3: {
+        loop: await sheetDataUrl(bg2),
+        end: await sheetDataUrl(level3.lcdOpen),
+      },
+      stage4: {
+        loop: await sheetDataUrl(bg2),
+        end: await sheetDataUrl(level3.lcdDual),
       },
     },
     titleBgDataURL: await sheetDataUrl(titleBg),
@@ -1049,9 +1310,12 @@ export async function buildLevel(): Promise<Build> {
         if (k === "rows") continue;
         if (
           (k === "texture" || k === "idle" || k === "shoot" || k === "attack" ||
-            k === "morph" || k === "warp" || k === "charge") && Array.isArray(x)
+            k === "morph" || k === "warp" || k === "charge" ||
+            k === "entrance" || k === "death") && Array.isArray(x)
         ) {
           x.forEach((n) => named.add(n as string));
+        } else if (k === "stageBgEnd" && typeof x === "string") {
+          named.add(x);
         } else walk(x);
       }
     }
@@ -1072,7 +1336,7 @@ export async function buildLevel(): Promise<Build> {
   const schema = validateGameJson({
     ...stages,
     enemyData,
-    bossData: { boss0, boss1 },
+    bossData: { boss0, boss1, boss2 },
     playerData: { ...stock.playerData, ...playerData },
     meta: record.meta,
   });
@@ -1082,6 +1346,7 @@ export async function buildLevel(): Promise<Build> {
     record,
     stage0: stage0b,
     stage1,
+    stage2,
     frameCount: frames.length,
     sheet: { w: packed.sheet.width, h: packed.sheet.height },
   };
@@ -1095,10 +1360,13 @@ export function summary(b: Build): Json {
     sheet: b.sheet,
     stage0rows: b.stage0.enemylist.length,
     stage1rows: b.stage1.enemylist.length,
+    stage2rows: b.stage2.enemylist.length,
     bosses: {
       boss0: b.record.bossData.boss0.name,
       boss1: b.record.bossData.boss1.name,
+      boss2: b.record.bossData.boss2.name,
     },
+    gold: GOLD_2028,
     enemies: Object.keys(b.record.enemyData).length,
   };
 }
