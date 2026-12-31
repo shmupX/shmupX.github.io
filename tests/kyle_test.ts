@@ -183,9 +183,17 @@ Deno.test("kyle: a missing cloud record falls back to the committed game", async
 });
 
 Deno.test("kyle is listed, and BFG and Turbo default on for it", async () => {
+  const kyle = PROJECT_LINKS.find((l) =>
+    l.name === "kyle" && l.to === "/games/2028-ai?level=kyle"
+  );
+  assert(kyle);
   assert(
-    PROJECT_LINKS.some((l) =>
-      l.name === "kyle" && l.to === "/games/2028-ai?level=kyle"
+    kyle.formats?.some((f) => f.url === "https://easierbycode.com/kyle.apk"),
+  );
+  assert(
+    kyle.formats?.some((f) =>
+      f.url ===
+        "https://github.com/shmupX/shmupX.github.io/releases/download/kyle-builds/kyle-web.zip"
     ),
   );
   const main = await Deno.readTextFile(

@@ -40,6 +40,11 @@ export interface ProjectLink {
   title: string;
   /** The heading it is listed under in /directory.txt. */
   group: "Games" | "Tools" | "Stories & video" | "Contest" | "Elsewhere";
+  /**
+   * Extra formats of the same project, listed under this link in
+   * /directory.txt as the download URL itself (not a new short-link name).
+   */
+  formats?: readonly { title: string; url: string }[];
 }
 
 /** Every project link, in the order /directory.txt lists them. */
@@ -102,6 +107,17 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     to: "/games/2028-ai?level=kyle",
     title: "kyle · emoji shmup, 3 levels",
     group: "Games",
+    formats: [
+      {
+        title: "Android APK",
+        url: "https://easierbycode.com/kyle.apk",
+      },
+      {
+        title: "Web build (zip)",
+        url:
+          "https://github.com/shmupX/shmupX.github.io/releases/download/kyle-builds/kyle-web.zip",
+      },
+    ],
   },
   // kyle.apk is not a project-link name (NAME_RE is letters, digits, hyphens).
   {
@@ -582,6 +598,12 @@ export function directoryTxt(): string {
         `    ${pad(`${LINK_HOST}/${link.name}`, 44)}${link.title}`,
         `    ${" ".repeat(44)}-> ${absoluteTarget(link)}`,
       );
+      for (const format of link.formats ?? []) {
+        lines.push(
+          `    ${pad("", 44)}${format.title}`,
+          `    ${" ".repeat(44)}-> ${format.url}`,
+        );
+      }
     }
   }
   lines.push("", `DOWNLOADS  (${LINK_HOST}/<file>)`, "");

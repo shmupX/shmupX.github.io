@@ -6,6 +6,14 @@ cinematic boobies stories and games, with lip syncing
 > can: shout a sprite, a stage, a boss into your phone, and shmupX brings it
 > online. Uh-oh. Your game just logged on.
 
+## Games
+
+Each game and the formats it ships in. A dash means that format is not out yet.
+
+| Game | What it is | Web | Short link | Android APK | Web build | iOS | PS2 | Desktop |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| kyle | 3 emoji-pattern levels, handheld-themed bosses, BFG and Turbo on by default | [Play](https://codemonkey.games/games/2028-ai?level=kyle) | [link.codemonkey.games/kyle](https://link.codemonkey.games/kyle) | [kyle.apk](https://easierbycode.com/kyle.apk) ([mirror](https://github.com/shmupX/shmupX.github.io/releases/download/kyle-builds/kyle.apk)) | [kyle-web.zip](https://github.com/shmupX/shmupX.github.io/releases/download/kyle-builds/kyle-web.zip) | — | — | — |
+
 ## $100 Contest
 
 codemonkey.games is running a **$100 contest**, Dec 17–Dec 31. On now.

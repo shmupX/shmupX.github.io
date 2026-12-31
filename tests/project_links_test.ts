@@ -288,6 +288,11 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("link.codemonkey.games/kyle-apk "));
   assert(txt.includes("kyle · Android APK"));
   assert(txt.includes("https://easierbycode.com/kyle.apk"));
+  assert(
+    txt.includes(
+      "https://github.com/shmupX/shmupX.github.io/releases/download/kyle-builds/kyle-web.zip",
+    ),
+  );
   assert(DOWNLOADS.some((f) => f.path === "/midas.mp4"));
 });
 
