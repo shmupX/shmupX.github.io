@@ -121,6 +121,17 @@
       border: 1px solid var(--line);
     }
     .dl-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+    .gen { display: grid; gap: 8px; }
+    .gen input {
+      min-height: 44px;
+      min-width: min(100%, 220px);
+      padding: 8px 10px;
+      border: 1px solid var(--line-hi);
+      background: var(--surface);
+      color: var(--ink);
+      font: 15px var(--font-mono);
+    }
+    ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
     .btn {
       display: inline-flex;
       align-items: center;
@@ -220,8 +231,25 @@
 
   <section aria-labelledby="y2028-h">
     <h2 id="y2028-h">2028</h2>
-    <p class="hint">The main colors 2028.Ai paints, from the game bundle. Gold <code>#ffd24a</code> is also kyle level 3.</p>
+    <p class="hint">The main colors 2028.Ai paints, from the game bundle. Gold <code>#ffd24a</code> is also kyle level 3. <a href="/games/2028-ai?level=foo">Play 2028</a> · <a href="/palettes-2028">/palettes-2028</a></p>
     <div class="cards" id="y2028"></div>
+  </section>
+
+  <section aria-labelledby="games-h">
+    <h2 id="games-h">Per-game palettes</h2>
+    <p class="hint">Each game has its own swatches and JSON. 2028 uses the curated set above. Other games are generated on request from their sprites and hex constants.</p>
+    <ul>
+      <li><a href="/palettes-2028">/palettes-2028</a> — 2028.Ai · <a href="/games/2028-ai?level=foo">play</a> · <a href="/palettes-2028.json">JSON</a></li>
+      <li><a href="/palettes-kyle">/palettes-kyle</a> — kyle · <a href="/games/2028-ai?level=kyle">play</a> · <a href="/palettes-kyle.json">JSON</a></li>
+      <li><a href="/palettes-foo">/palettes-foo</a> — foo (2028) · <a href="/games/2028-ai?level=foo">play</a></li>
+    </ul>
+    <form class="gen" id="generate-form">
+      <label class="hint" for="game-slug">Generate a palette for a game slug</label>
+      <div class="dl-row">
+        <input id="game-slug" name="game" maxlength="31" pattern="[a-z0-9][a-z0-9-]{0,29}[a-z0-9]|[a-z0-9]" placeholder="kyle" required>
+        <button class="btn" type="submit">Generate palette</button>
+      </div>
+    </form>
   </section>
 
   <section class="data" aria-labelledby="data-h">
@@ -349,6 +377,13 @@
     row.appendChild(themes);
     house.appendChild(row);
   }
+
+  document.getElementById("generate-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const slug = String(new FormData(event.target).get("game") || "").trim().toLowerCase();
+    if (!slug) return;
+    location.href = "/palettes-" + encodeURIComponent(slug) + "?generate=1";
+  });
 
   const y2028 = document.getElementById("y2028");
   for (const color of palette2028) {

@@ -282,6 +282,8 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("link.codemonkey.games/palettes "));
   assert(txt.includes("Palettes · color legend"));
   assert(txt.includes("https://codemonkey.games/palettes/"));
+  assert(txt.includes("link.codemonkey.games/palettes-2028 "));
+  assert(txt.includes("https://codemonkey.games/palettes-2028"));
   assert(txt.includes("link.codemonkey.games/kyle "));
   assert(txt.includes("kyle · emoji shmup, 3 levels"));
   assert(txt.includes("https://codemonkey.games/games/2028-ai?level=kyle"));
@@ -297,6 +299,15 @@ Deno.test("directory.txt lists every link and where it goes", () => {
 });
 
 Deno.test("palettes, kyle and kyle-apk redirect from the link host", () => {
+  const palettes2028 = projectLinkResponse(
+    get("https://link.codemonkey.games/palettes-2028", "link.codemonkey.games"),
+  );
+  assertEquals(palettes2028?.status, 302);
+  assertEquals(
+    palettes2028?.headers.get("location"),
+    "https://codemonkey.games/palettes-2028",
+  );
+
   const palettes = projectLinkResponse(
     get("https://link.codemonkey.games/palettes", "link.codemonkey.games"),
   );

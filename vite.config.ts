@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import { fresh } from "@fresh/plugin-vite";
 import { TEST_FILE_PATTERN } from "fresh/internal-dev";
+import { gamePaletteResponse } from "./lib/game-palettes.ts";
 import { paletteDataResponse } from "./lib/palettes.ts";
 import { projectLinkResponse } from "./lib/project-links.ts";
 import { subdomainOf } from "./lib/level-subdomain.ts";
@@ -101,9 +102,12 @@ function palettesData(): Plugin {
       ) => {
         const host = req.headers.host ?? "localhost";
         const url = `http://${host}${req.url ?? "/"}`;
-        const response = paletteDataResponse(
-          new Request(url, { method: req.method }),
-        );
+        const request = new Request(url, {
+          method: req.method,
+          headers: host ? { host } : {},
+        });
+        const response = paletteDataResponse(request) ??
+          await gamePaletteResponse(request);
         if (!response) return next();
         res.statusCode = response.status;
         response.headers.forEach((value, key) => res.setHeader(key, value));

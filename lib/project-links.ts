@@ -201,6 +201,20 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "Palettes · color legend",
     group: "Tools",
   },
+  // Per-game palette pages. Other palettes-<game> names 302 the same way
+  // through gamePaletteLinkTarget in projectLinkResponse.
+  {
+    name: "palettes-2028",
+    to: "/palettes-2028",
+    title: "Palettes · 2028.Ai colors",
+    group: "Tools",
+  },
+  {
+    name: "palettes-kyle",
+    to: "/palettes-kyle",
+    title: "Palettes · kyle colors",
+    group: "Tools",
+  },
   // MV Creator MCP / music video timeline tools.
   {
     name: "mv-mcp",
@@ -418,6 +432,14 @@ export const DOWNLOADS: readonly { path: string; title: string }[] = [
     title:
       "Palettes · CSS custom properties for the house style and 2028 colors",
   },
+  {
+    path: "/palettes-2028.json",
+    title: "Palettes · 2028.Ai colors as JSON",
+  },
+  {
+    path: "/palettes-kyle.json",
+    title: "Palettes · kyle colors as JSON",
+  },
 ];
 
 const BY_NAME: ReadonlyMap<string, ProjectLink> = new Map(
@@ -427,6 +449,18 @@ const BY_NAME: ReadonlyMap<string, ProjectLink> = new Map(
 /** The project link called `name`, or null. */
 export function projectLink(name: string): ProjectLink | null {
   return BY_NAME.get(name) ?? null;
+}
+
+/** Any palettes-<game> short link, including ones not listed above. */
+function palettesGameLink(name: string): ProjectLink | null {
+  const m = /^palettes-([a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?)$/.exec(name);
+  if (!m) return null;
+  return {
+    name,
+    to: `/palettes-${m[1]}`,
+    title: `Palettes · ${m[1]} colors`,
+    group: "Tools",
+  };
 }
 
 /** The absolute URL a link goes to, on the canonical site. */
@@ -470,7 +504,7 @@ export function projectLinkResponse(req: Request): Response | null {
   } catch {
     return null;
   }
-  const link = projectLink(name);
+  const link = projectLink(name) ?? palettesGameLink(name);
   if (!link) return null;
   return new Response(null, {
     status: 302,
