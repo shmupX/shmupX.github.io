@@ -9364,7 +9364,11 @@
         const UI_LETTERING_BY_NAME = { foo: 'gold' };
         function uiLetteringFor(name) {
             if (gameData && gameData.uiLettering) return gameData.uiLettering;
-            return UI_LETTERING_BY_NAME[sanitizeLevelName(String(name || '')).toLowerCase()] || null;
+            // sanitizeLevelName answers null for an empty name, and the name
+            // box is empty after every import (a .SAV, a shelf cart, the
+            // launcher's ?play= hand-off): no name means no stock lettering.
+            const key = sanitizeLevelName(String(name || ''));
+            return (key && UI_LETTERING_BY_NAME[key.toLowerCase()]) || null;
         }
 
         function buildRuntimeRecipe() {

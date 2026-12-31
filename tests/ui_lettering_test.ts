@@ -149,3 +149,27 @@ Deno.test("editor PLAY of foo is gold even from an older recipe", async () => {
     assert(at > 0 && fill > at && ui > fill, `${path}: the editor recipe gets no lettering before its UI`);
   }
 });
+
+Deno.test("editor PLAY with an empty name box (any import) asks for no lettering and does not throw", async () => {
+  const html = await read("static/editor/index.html");
+  const a = html.indexOf("const UI_LETTERING_BY_NAME = {");
+  const b = html.indexOf("function buildRuntimeRecipe()");
+  assert(a > 0 && b > a, "no uiLetteringFor before buildRuntimeRecipe");
+  const loader = await read("static/phaser-plugins/level-loader.js");
+  const s = loader.indexOf("export function sanitizeLevelName(name) {");
+  const e = loader.indexOf("}", s) + 1;
+  const sanitize = loader.slice(s, e).replace("export ", "");
+  const uiLetteringFor = new Function(
+    "gameData",
+    sanitize + "\n" + html.slice(a, b) + "\nreturn uiLetteringFor;",
+  );
+  const forGame = (g: unknown) => uiLetteringFor(g) as (n: unknown) => unknown;
+  assertEquals(forGame(null)(""), null);
+  assertEquals(forGame({})(""), null);
+  assertEquals(forGame({})(undefined), null);
+  assertEquals(forGame({})("   "), null);
+  assertEquals(forGame({})("foo"), "gold");
+  assertEquals(forGame({})("FOO"), "gold");
+  assertEquals(forGame({ uiLettering: "gold" })(""), "gold");
+  assertEquals(forGame({})("elfin"), null);
+});
