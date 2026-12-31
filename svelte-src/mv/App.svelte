@@ -111,6 +111,7 @@
   let flash = $state(0);
   let metronome = $state(false);
   let saveState = $state("");
+  let exportBusy = $state(false);
   let menu = $state(""); // "", "open", "listen", "library"
   let saved = $state([]);
   let library = $state({ state: "idle", assets: [], filter: "" });
@@ -939,31 +940,53 @@
     }
   }
 
-  async function exportJSON() {
-    const inline = async (src) => {
-      const s = clipSrc(src);
-      if (!s) return "";
-      if (s.startsWith("idb:")) return mediaDataURL(s);
-      if (s.startsWith("sprite:")) return clipSrc(await spriteURL(s.slice(7)));
-      return s;
-    };
-    const snap = $state.snapshot(project);
-    const urls = {};
-    for (const lane of snap.lanes) for (const c of lane.clips) if (lane.kind === "image" && clipSrc(c.src)) urls[clipSrc(c.src)] = await inline(c.src);
-    // Trigger pictures are the site's own files: give them full addresses so
-    // the export plays from anywhere.
-    const extra = triggerEvents(snap, analysis, duration).map((e) =>
-      clipSrc(e.src).startsWith("/") ? { ...e, src: new URL(clipSrc(e.src), location.href).href } : e
-    );
-    const prod = toProduction(snap, { duration, resolve: (s) => urls[s] ?? s, extra });
-    const out = { ...prod, audio: snap.audio?.name ?? null, mv: snap };
-    const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+  // Android may read the blob after the tap, including from its "Download
+  // file again?" sheet, so the object URL stays up for a minute.
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = (snap.title || "mv").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mv.json";
+    a.href = url;
+    a.download = filename;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
     a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    say(snap.audio ? "Exported. The audio file isn't inside it; keep that beside it." : "Exported.");
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  async function exportJSON() {
+    if (exportBusy) return;
+    exportBusy = true;
+    try {
+      const inline = async (src) => {
+        const s = clipSrc(src);
+        if (!s) return "";
+        if (s.startsWith("idb:")) return mediaDataURL(s);
+        if (s.startsWith("sprite:")) return clipSrc(await spriteURL(s.slice(7)));
+        return s;
+      };
+      const snap = $state.snapshot(project);
+      snap.duration = round(duration);
+      if (snap.audio && audioDuration > 0) snap.audio = { ...snap.audio, duration: round(audioDuration) };
+      const urls = {};
+      for (const lane of snap.lanes) for (const c of lane.clips) if (lane.kind === "image" && clipSrc(c.src)) urls[clipSrc(c.src)] = await inline(c.src);
+      // Trigger pictures are the site's own files: give them full addresses so
+      // the export plays from anywhere.
+      const extra = triggerEvents(snap, analysis, duration).map((e) =>
+        clipSrc(e.src).startsWith("/") ? { ...e, src: new URL(clipSrc(e.src), location.href).href } : e
+      );
+      const prod = toProduction(snap, { duration, resolve: (s) => urls[s] ?? s, extra });
+      const out = { ...prod, audio: snap.audio?.name ?? null, mv: snap };
+      const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+      const filename = (snap.title || "mv").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mv.json";
+      downloadBlob(blob, filename);
+      say(snap.audio ? "Exported. The audio file isn't inside it; keep that beside it." : "Exported.");
+    } catch (err) {
+      say(String(err?.message ?? err));
+    } finally {
+      setTimeout(() => (exportBusy = false), 800);
+    }
   }
 
   // ----------------------------------------------------------------- audio
@@ -2277,12 +2300,12 @@ tl.play();
 <div class="mv" class:guest={guestMode}>
   <header class="bar">
     <div class="brand"><span class="logo">MV</span><span class="long">CREATOR</span></div>
-    <input class="title" aria-label="Project name" bind:value={project.title} onchange={commit} maxlength="60" />
+    <input class="title" aria-label="Project name" bind:value={project.title} onchange={commit} maxlength="60" autocomplete="off" />
     <nav class="menu">
       <button onclick={newProjectClick} title="New project">NEW</button>
       <button onclick={openMenu} class:on={menu === "open"} title="Open a project">OPEN</button>
       <button onclick={saveNow} title="Save in this browser">SAVE</button>
-      <button onclick={exportJSON} title="Download the project as JSON">EXPORT</button>
+      <button onclick={exportJSON} disabled={exportBusy} title="Download the project as JSON">EXPORT</button>
       <button onclick={undo} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
       <button onclick={redo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
       <button onclick={() => (menu = menu === "live" ? "" : "live")} class:on={menu === "live" || live || room} class:rec={live} title="Live sound, a track from an address, data, and remote screens">{live ? "● LIVE" : "LIVE"}</button>
