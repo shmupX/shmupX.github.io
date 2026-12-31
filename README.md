@@ -6,6 +6,15 @@ cinematic boobies stories and games, with lip syncing
 > can: shout a sprite, a stage, a boss into your phone, and shmupX brings it
 > online. Uh-oh. Your game just logged on.
 
+## $100 Contest
+
+codemonkey.games is running a **$100 contest**, Dec 17–Dec 31. On now.
+The game is about 6 minutes. [excluding Hacker Dawson]
+
+<p align="center">
+  <img src="docs/contest-hacker-dawson.jpg" width="360" alt="Retro promo on a Trinitron: $100 CONTEST, DEC 17 – DEC 31, ON NOW, LED panel reading [excluding Hacker Dawson], and a codemonkey.games chat saying it is an ~6 minute game" />
+</p>
+
 **Shout It Into Existence**, the tagline as a music video: a robot voice shouts
 every word and each one spawns a spriteX sprite.
 [Full video (1:24)](https://codemonkey.games/shout/shout-into-existence.mp4) ·
