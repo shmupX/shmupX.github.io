@@ -78,6 +78,7 @@
 // Pipeline:
 //   1. Fetch the level record (Firebase REST — shmupX/levels/<name> or the
 //      key shmupX/levelAliases names, never the root copy — or --level-file).
+//      kyle falls back to static/games/kyle/game.json when the cloud has none.
 //   2. Stage www/: cmg assets + patched game.bundle.js + foo.json + shell.
 //      (The custom atlas is merged at runtime by the level-loader plugin.)
 //   3. Download custom BGM into www/assets/custom-bgm/.
@@ -103,7 +104,9 @@ const {
 const { buildCordova } = require("./lib/run-cordova");
 const { buildDenoDesktop } = require("./lib/run-deno-desktop");
 const { downloadFile } = require("./lib/download-bgm");
-const { FIREBASE_SDK_BASE, FIREBASE_SDK_FILES } = require("./lib/shell-template");
+const { FIREBASE_SDK_BASE, FIREBASE_SDK_FILES } = require(
+  "./lib/shell-template",
+);
 
 // The checkout this tool builds out of. It used to be __dirname/../.. — true
 // while the tool sat at tools/build-level in the repo root, and wrong once the
@@ -149,7 +152,11 @@ const PHASER_GLOBAL_SHIM = path.join(
 );
 // Leaderboard credentials, shared verbatim with the hosted player so an
 // exported app scores to the same database.
-const FIREBASE_CONFIG_SCRIPT = path.join(CMG_ROOT, "static", "firebase-config.js");
+const FIREBASE_CONFIG_SCRIPT = path.join(
+  CMG_ROOT,
+  "static",
+  "firebase-config.js",
+);
 // EXTRACT MODE plugin — lets the exported app publish sprites to the shared
 // character library from its PAUSE panel.
 const EXTRACT_MODE_PLUGIN = path.join(
@@ -283,7 +290,9 @@ async function main() {
     }
   }
 
-  const webDir = args.flags["web-dir"] ? path.resolve(args.flags["web-dir"]) : null;
+  const webDir = args.flags["web-dir"]
+    ? path.resolve(args.flags["web-dir"])
+    : null;
   const padLayout = args.flags.pad === "twin" ? "twin" : "classic";
   if (args.flags.pad && !["twin", "classic"].includes(args.flags.pad)) {
     console.error("Unknown --pad: " + args.flags.pad + " (twin or classic)");
@@ -350,11 +359,30 @@ async function main() {
       levelData = hit.data;
       console.log(
         "  from the cloud: " + RTDB_ROOT + "/levels/" + hit.key +
-          (hit.alias ? " (\"" + hit.alias + "\" is an alias of it)" : ""),
+          (hit.alias ? ' ("' + hit.alias + '" is an alias of it)' : ""),
       );
     } catch (err) {
-      console.error("ERROR: " + err.message);
-      process.exit(err.code === "LEVEL_NOT_FOUND" ? 3 : 1);
+      // kyle is committed with the site and plays from /games/kyle/game.json
+      // when the cloud has no record. A build by name has to package that
+      // same file, or the APK never sees stages 0 through 2.
+      const committed = path.join(
+        CMG_ROOT,
+        "static",
+        "games",
+        String(levelName).toLowerCase(),
+        "game.json",
+      );
+      if (
+        err.code === "LEVEL_NOT_FOUND" &&
+        String(levelName).toLowerCase() === "kyle" &&
+        fs.existsSync(committed)
+      ) {
+        levelData = JSON.parse(fs.readFileSync(committed, "utf8"));
+        console.log("  from the committed game: " + committed);
+      } else {
+        console.error("ERROR: " + err.message);
+        process.exit(err.code === "LEVEL_NOT_FOUND" ? 3 : 1);
+      }
     }
   }
 
@@ -370,7 +398,9 @@ async function main() {
   // normally just a read; a record predating gameId falls back to a stable id
   // derived from its name, which is what the hosted player derives too.
   const gameId = gameIdForLevel(levelData);
-  console.log("  leaderboard: " + (gameId ? gameId : "(none — level has no name)"));
+  console.log(
+    "  leaderboard: " + (gameId ? gameId : "(none — level has no name)"),
+  );
 
   // The leaderboard's Firebase SDK, kept in the app rather than fetched from
   // gstatic at every launch. Best-effort: without it the shell loads the SDK
@@ -390,7 +420,9 @@ async function main() {
               setTimeout(() => reject(new Error("timed out")), 20000).unref()
             ),
           ]).catch((err) => {
-            try { fs.rmSync(dest, { force: true }); } catch (_e) { /* best-effort */ }
+            try {
+              fs.rmSync(dest, { force: true });
+            } catch (_e) { /* best-effort */ }
             throw err;
           });
         }
@@ -398,16 +430,28 @@ async function main() {
       firebaseSdkDir = dir;
       console.log("  firebase sdk: bundled in the app");
     } catch (err) {
-      console.warn("  firebase sdk: " + err.message + "; the app loads it from gstatic.");
+      console.warn(
+        "  firebase sdk: " + err.message + "; the app loads it from gstatic.",
+      );
     }
   }
 
-  const godFlag = args.flags["no-god"] ? false : args.flags.god ? true : undefined;
-  if (godFlag !== undefined) console.log("  god mode: " + (godFlag ? "on" : "off") + " (from the command line)");
+  const godFlag = args.flags["no-god"]
+    ? false
+    : args.flags.god
+    ? true
+    : undefined;
+  if (godFlag !== undefined) {
+    console.log(
+      "  god mode: " + (godFlag ? "on" : "off") + " (from the command line)",
+    );
+  }
   const updateChannel = typeof args.flags["update-channel"] === "string"
     ? args.flags["update-channel"]
     : null;
-  const apkFeed = typeof args.flags["apk-feed"] === "string" ? args.flags["apk-feed"] : null;
+  const apkFeed = typeof args.flags["apk-feed"] === "string"
+    ? args.flags["apk-feed"]
+    : null;
 
   stageWww({
     godMode: godFlag,
@@ -420,7 +464,8 @@ async function main() {
     phaserGlobalShim: PHASER_GLOBAL_SHIM,
     firebaseConfig: FIREBASE_CONFIG_SCRIPT,
     extractPlugin: EXTRACT_MODE_PLUGIN,
-    editorOrigin: args.flags["editor-origin"] || process.env.SHMUPX_EDITOR_ORIGIN ||
+    editorOrigin: args.flags["editor-origin"] ||
+      process.env.SHMUPX_EDITOR_ORIGIN ||
       null,
     // The tree the app's EXTRACT MODE publishes characters and atlases into,
     // baked into the shell (lib/shell-template.js says why it cannot ride
