@@ -41,6 +41,7 @@
   import { HIT_LABEL, HIT_TYPES, hitsToClips, stageCues } from "./hits.js";
   import { LiveEar, captureDeviceAudio, captureInput, listDevices, liveSupport, setOutput, stopStream } from "./live.js";
   import { cleanCode, hostRoom, joinRoom, stateTime } from "./remote.js";
+  import { VIDEO_SIZES, defaultVideoSize, exportStageVideo, videoFileExt } from "./export-video.js";
 
   // Automatic subtitles: Whisper in a worker. BETTER hears sung words more
   // often; FAST downloads about half as much.
@@ -112,6 +113,9 @@
   let metronome = $state(false);
   let saveState = $state("");
   let exportBusy = $state(false);
+  let videoSize = $state(VIDEO_SIZES[0].id);
+  let videoExport = $state(null); // { progress, label } while an MP4 is rendering
+  let videoAbort = null;
   let menu = $state(""); // "", "open", "listen", "library"
   let saved = $state([]);
   let library = $state({ state: "idle", assets: [], filter: "" });
@@ -982,10 +986,93 @@
       const filename = (snap.title || "mv").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mv.json";
       downloadBlob(blob, filename);
       say(snap.audio ? "Exported. The audio file isn't inside it; keep that beside it." : "Exported.");
+      menu = "";
     } catch (err) {
       say(String(err?.message ?? err));
     } finally {
       setTimeout(() => (exportBusy = false), 800);
+    }
+  }
+
+  function exportSlug() {
+    return (project.title || "mv").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "mv";
+  }
+
+  async function seekStage(time) {
+    tl?.pause();
+    tl?.seek(time);
+    t = time;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }
+
+  function cancelVideoExport() {
+    videoAbort?.abort();
+  }
+
+  async function exportMP4() {
+    if (videoExport) return;
+    if (!project.audio) return say("Load a track first, then export the video.");
+    const size = VIDEO_SIZES.find((s) => s.id === videoSize) || defaultVideoSize(project.aspect);
+    const abort = new AbortController();
+    videoAbort = abort;
+    videoExport = { progress: 0, label: "Preparing…" };
+    menu = "export";
+    const wasMuted = swarmMuted;
+    const media = swarmMedia();
+    // Start playback in the tap itself so the browser lets the track run.
+    if (media) {
+      media.muted = false;
+      media.play().catch(() => {});
+    }
+    try {
+      if (swarmMuted || swarmTap || swarmSilent) await swarmUnmute();
+      ensureAnalyser();
+      const ctx = audioCtx();
+      tl?.pause();
+      tl?.seek(0);
+      let captured = [];
+      try { captured = media?.captureStream?.().getAudioTracks?.() || []; } catch { captured = []; }
+      const blob = await exportStageVideo({
+        stage: stageEl,
+        audioBuffer: trackBuf,
+        width: size.width,
+        height: size.height,
+        fps: 30,
+        duration,
+        signal: abort.signal,
+        audioNode: analyser,
+        audioContext: analyser ? ctx : null,
+        audioTracks: captured,
+        readTime: () => Math.max(swarmMedia()?.currentTime || 0, t || 0),
+        seek: seekStage,
+        startPlayback: async () => {
+          const playing = swarmMedia();
+          if (playing) playing.muted = false;
+          ensureAnalyser();
+          tl.seek(0);
+          tl.play();
+          if (playing?.paused) await playing.play().catch(() => {});
+        },
+        stopPlayback: () => tl?.pause(),
+        onProgress: (progress, phase) => {
+          videoExport = {
+            progress,
+            label: phase === "audio" ? "Encoding audio…" : phase === "video" ? "Rendering frames…" : "Recording the stage…",
+          };
+        },
+      });
+      const ext = videoFileExt(blob.type);
+      downloadBlob(blob, `${exportSlug()}-${size.width}x${size.height}.${ext}`);
+      say(ext === "mp4" ? "Exported the video." : "Exported a WebM video; this browser could not write MP4.");
+      menu = "";
+    } catch (err) {
+      if (err?.name === "AbortError") say("Video export cancelled.");
+      else say(String(err?.message ?? err));
+    } finally {
+      videoAbort = null;
+      videoExport = null;
+      tl?.pause();
+      if (wasMuted && swarmMedia()) swarmMedia().muted = true;
     }
   }
 
@@ -2305,7 +2392,7 @@ tl.play();
       <button onclick={newProjectClick} title="New project">NEW</button>
       <button onclick={openMenu} class:on={menu === "open"} title="Open a project">OPEN</button>
       <button onclick={saveNow} title="Save in this browser">SAVE</button>
-      <button onclick={exportJSON} disabled={exportBusy} title="Download the project as JSON">EXPORT</button>
+      <button onclick={() => { if (menu !== "export") videoSize = defaultVideoSize(project.aspect).id; menu = menu === "export" ? "" : "export"; }} class:on={menu === "export"} disabled={exportBusy || !!videoExport} title="Download the project or an MP4 of the stage">EXPORT</button>
       <button onclick={undo} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
       <button onclick={redo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
       <button onclick={() => (menu = menu === "live" ? "" : "live")} class:on={menu === "live" || live || room} class:rec={live} title="Live sound, a track from an address, data, and remote screens">{live ? "● LIVE" : "LIVE"}</button>
@@ -2316,6 +2403,30 @@ tl.play();
   </header>
 
   {#if notice}<div class="notice" role="status">{notice}</div>{/if}
+
+  {#if menu === "export"}
+    <section class="panel">
+      <div class="panel-head">EXPORT <button class="x" onclick={() => (menu = "")} aria-label="Close" disabled={!!videoExport}>✕</button></div>
+      {#if videoExport}
+        <p> {videoExport.label} {Math.round(videoExport.progress * 100)}%</p>
+        <div class="export-bar" aria-hidden="true"><i style:width="{Math.round(videoExport.progress * 100)}%"></i></div>
+        <div class="row wrap"><button class="danger" onclick={cancelVideoExport}>CANCEL</button></div>
+      {:else}
+        <div class="row wrap">
+          <button onclick={exportJSON} title="Download the project as JSON">PROJECT · .mv.json</button>
+        </div>
+        <p class="dim">MP4 of the stage, with the loaded track. A long song takes about as long as it plays.</p>
+        <div class="row wrap">
+          {#each VIDEO_SIZES as size (size.id)}
+            <button class:on={videoSize === size.id} onclick={() => (videoSize = size.id)}>{size.label}</button>
+          {/each}
+        </div>
+        <div class="row wrap">
+          <button class="hot" onclick={exportMP4} disabled={!project.audio}>MP4 · VIDEO</button>
+        </div>
+      {/if}
+    </section>
+  {/if}
 
   {#if menu === "open"}
     <section class="panel">
@@ -3079,6 +3190,8 @@ tl.play();
   .saved { font-size: var(--t-micro-fixed); color: var(--ok); letter-spacing: .1em; min-width: 4em; }
   .saved.bad { color: var(--error); }
   .notice { background: var(--accent-deep); color: var(--ink-hi); padding: 6px 10px; font-size: var(--t-small-fixed); }
+  .export-bar { height: 8px; background: var(--shade); border: 1px solid var(--line); }
+  .export-bar i { display: block; height: 100%; background: var(--accent); }
 
   .panel { border-bottom: 1px solid var(--line); background: var(--surface); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow: auto; }
   .panel-head { font-family: var(--font-display); letter-spacing: .16em; font-size: var(--t-micro-fixed); color: var(--accent); display: flex; align-items: center; gap: 6px; }
