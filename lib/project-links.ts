@@ -95,6 +95,12 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     group: "Games",
   },
   {
+    name: "kyle",
+    to: "/games/2028-ai?level=kyle",
+    title: "kyle, the emoji waves",
+    group: "Games",
+  },
+  {
     name: "squad",
     to: "/games/squad/",
     title: "SQUAD, PlayStation 2",
