@@ -1,7 +1,7 @@
-// The cloud game kyle: Daniel's emoji messages as two stages, built by
-// scripts/kyle/build-level.ts. Emoji are Twemoji rasters, bosses are spriteX
-// atlas frames, and the committed static/games/kyle/game.json is what the
-// converter writes.
+// The cloud game kyle: Daniel's emoji messages and the handheld letter
+// sequence, built by scripts/kyle/build-level.ts. Emoji are Twemoji rasters,
+// bosses are spriteX atlas frames, and the committed
+// static/games/kyle/game.json is what the converter writes.
 
 import { assert, assertEquals } from "@std/assert";
 import { validateGameJson } from "@shmupx/shmup-engine/game-schema";
@@ -10,6 +10,7 @@ import {
   LEVEL1_WAVES,
   LEVEL2_WAVES,
 } from "../scripts/kyle/build-level.ts";
+import { ADVANCE, GOLD_2028, NINTENDO } from "../scripts/kyle/level3.ts";
 import { createLevelLoaderPlugin } from "../static/phaser-plugins/level-loader.js";
 import { PROJECT_LINKS } from "../lib/project-links.ts";
 
@@ -55,9 +56,61 @@ Deno.test("kyle: both stages carry the emoji waves and the year wall", () => {
   assertEquals(hidden, 1);
 });
 
-Deno.test("kyle: Somnus and Rimefire close the two stages", () => {
+Deno.test("kyle: level 3 spells the handheld sequence in gold and silver", () => {
+  assertEquals(GOLD_2028, "#ffd24a");
+  assertEquals(rec.meta.gold, "#ffd24a");
+  assert(rec.stages.stage2);
+  assertEquals(
+    rec.stages.stage2.enemylist.length,
+    build.stage2.enemylist.length,
+  );
+  const countTex = (frame: string) => {
+    let n = 0;
+    for (const row of rec.stages.stage2.enemylist) {
+      for (const cell of row) {
+        if (cell === "00") continue;
+        const enemy = rec.enemyData[`enemy${cell.slice(0, -1)}`];
+        if (enemy?.texture?.[0] === frame) n++;
+      }
+    }
+    return n;
+  };
+  for (const ch of new Set(ADVANCE)) {
+    const runs = ADVANCE.filter((c) => c === ch).length;
+    assertEquals(countTex(`kyle_l3_g_${ch}`), 7 * runs, ch);
+  }
+  assertEquals(countTex("kyle_l3_g_S"), 19);
+  assertEquals(countTex("kyle_l3_g_P"), 16);
+  for (const ch of NINTENDO) {
+    const want = ch === "n" ? 20 : 10;
+    assertEquals(countTex(`kyle_l3_d_${ch}`), want, ch);
+  }
+  assertEquals(countTex("kyle_l3_d_D"), 10);
+  assertEquals(countTex("kyle_l3_d_S"), 10);
+  const banners = Object.values(rec.enemyData) as {
+    name: string;
+    texture: string[];
+  }[];
+  assert(banners.some((e) => e.name === "banner"));
+  assert(rec.stageBackgrounds.stage2);
+  assert(rec.stageBackgrounds.stage3);
+  assert(rec.stageBackgrounds.stage4);
+});
+
+Deno.test("kyle: Somnus, Rimefire and the level 3 boss close the stages", () => {
   assertEquals(rec.bossData.boss0.name, "Somnus");
   assertEquals(rec.bossData.boss1.name, "Rimefire");
+  assertEquals(rec.bossData.boss2.name, "Auric SP");
+  assertEquals(rec.bossData.boss2.stage2.hpBelow, 0.66);
+  assertEquals(rec.bossData.boss2.stage3.hpBelow, 0.33);
+  assertEquals(rec.bossData.boss2.stageBgEnd, "stage_end2");
+  assertEquals(rec.bossData.boss2.stage2.stageBgEnd, "stage_end3");
+  assertEquals(rec.bossData.boss2.stage3.stageBgEnd, "stage_end4");
+  assert(rec.bossData.boss2.anim.entrance.length > 1);
+  assert(rec.bossData.boss2.stage3.anim.death.length > 1);
+  assert(
+    rec.bossData.boss2.projectileDataA.texture.includes("kyle_l3_g_A"),
+  );
   assertEquals(rec.bossData.boss0.attackPattern, "boss3");
   assertEquals(rec.bossData.boss0.stage2.attackPattern, "boss0");
   assertEquals(rec.bossData.boss1.attackPattern, "boss4");
@@ -143,6 +196,8 @@ Deno.test("kyle is listed, and BFG and Turbo default on for it", async () => {
     new URL("../static/games/2028-ai/game.bundle.js", import.meta.url),
   );
   assert(bundle.includes("function kyleCheatsDefault()"));
+  assert(bundle.includes("function bossStage3Record("));
+  assert(bundle.includes("function applyBossStageBg("));
   assert(
     bundle.includes(
       'cmgSetTurbo(readBooleanSearchParam("turbo", kyleCheatsDefault()));',
