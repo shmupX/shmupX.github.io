@@ -99,6 +99,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "netplay",
   "nintendoswitch",
   "nora",
+  "palettes",
   "phaser-plugins",
   "pixel-composer",
   "pixel-editor",

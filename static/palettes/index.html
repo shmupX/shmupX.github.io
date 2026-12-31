@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Palettes · color legend</title>
+  <meta name="description" content="The shmupX house-style tokens, the 2028.Ai paint colors, and the Dezaemon 2 palette, as tappable swatches.">
+  <link rel="stylesheet" href="/fonts/launcher.css">
+  <link rel="stylesheet" href="/house-style.css">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); }
+    body { color: var(--ink); font: 15px/1.55 var(--font-mono); }
+    a { color: var(--info); }
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding-block: 28px 72px;
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+      display: grid;
+      gap: 40px;
+    }
+    h1, h2, h3 { font-family: var(--font-display); text-transform: uppercase; margin: 0; text-wrap: balance; }
+    h1 { font-weight: 900; font-size: clamp(24px, 6vw, 42px); letter-spacing: .12em; color: var(--accent); text-shadow: 0 0 18px color-mix(in srgb, var(--accent-glow) 45%, transparent); }
+    h2 { font-weight: 800; font-size: clamp(15px, 3.4vw, 18px); letter-spacing: .18em; color: var(--ink); }
+    h3 { font-weight: 700; font-size: 13px; letter-spacing: .16em; color: var(--ink); }
+    p { margin: 0; max-width: 72ch; }
+    .eyebrow { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-dim); }
+    .eyebrow a { color: inherit; }
+    .dim { color: var(--ink-dim); }
+    code { font-family: var(--font-mono); color: var(--select); }
+    section { display: grid; gap: 16px; }
+    .head { display: grid; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 22px; }
+    .hint { font-size: 13px; color: var(--ink-dim); }
+
+    .token {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+    .token-top { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+    .tok { color: var(--select); font-size: 14px; }
+    .role { color: var(--ink-dim); font-size: 13px; }
+    .themes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .theme-h {
+      display: none;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+    }
+    .swatch {
+      display: grid;
+      grid-template-rows: minmax(64px, 18vw) auto;
+      gap: 6px;
+      width: 100%;
+      min-height: 108px;
+      padding: 0;
+      border: 1px solid var(--line-hi);
+      background: color-mix(in oklab, var(--surface-hi) 70%, transparent);
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .swatch:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+    .swatch:active { transform: scale(.98); }
+    .chip {
+      display: block;
+      min-height: 64px;
+      border-bottom: 1px solid var(--line);
+      background: var(--chip, #111);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
+    }
+    .chip.missing {
+      background: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in oklab, var(--ink-dim) 25%, transparent) 8px 9px);
+    }
+    .meta { display: grid; gap: 2px; padding: 0 8px 8px; }
+    .who { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); }
+    .hex { font-size: 12px; color: var(--ink); overflow-wrap: anywhere; }
+    .name { font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+    .use { font-size: 12px; color: var(--ink-dim); }
+
+    .legend-head {
+      display: none;
+      grid-template-columns: minmax(140px, .9fr) repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding: 0 12px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+      gap: 10px;
+    }
+    .cards .swatch { grid-template-rows: minmax(88px, 22vw) auto; min-height: 148px; }
+    .cards .chip { min-height: 88px; }
+
+    .dl {
+      display: grid;
+      gap: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 12px;
+    }
+    .dl img, .deza img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #0a0a0a;
+      border: 1px solid var(--line);
+    }
+    .dl-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 8px 14px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      background: var(--select);
+      color: var(--select-ink);
+      text-decoration: none;
+    }
+    .deza { display: grid; gap: 14px; }
+    .deza figure { margin: 0; display: grid; gap: 8px; }
+    .deza figcaption { font-size: 13px; color: var(--ink-dim); }
+    .strip {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      height: 28px;
+      width: 100%;
+      object-fit: fill;
+    }
+    .sheet {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      max-width: 384px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(120%);
+      background: var(--select);
+      color: var(--select-ink);
+      font: 13px var(--font-mono);
+      letter-spacing: .08em;
+      padding: 10px 14px;
+      z-index: 20;
+      pointer-events: none;
+      transition: transform .18s ease;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 13px; color: var(--ink-dim); display: grid; gap: 8px; }
+    .data { display: grid; gap: 12px; }
+    .data ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+    .data pre {
+      margin: 0;
+      padding: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: 13px/1.5 var(--font-mono);
+    }
+
+    @media (min-width: 760px) {
+      .theme-h { display: block; }
+      .legend-head { display: grid; }
+      .who { display: none; }
+      .token { grid-template-columns: minmax(140px, .9fr) repeat(3, minmax(0, 1fr)); align-items: stretch; }
+      .token-top { display: grid; gap: 4px; align-content: start; padding-top: 4px; }
+      .themes { display: contents; }
+      .swatch { grid-template-rows: 72px auto; min-height: 112px; }
+    }
+    @media (max-width: 420px) {
+      .themes { gap: 6px; }
+      .hex { font-size: 11px; }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div class="eyebrow"><a href="/launcher">codemonkey.games</a> · <a href="/style-guide/">house style</a></div>
+    <h1>Palettes</h1>
+    <p>A color legend for the launcher house style and for 2028.Ai. Tap a swatch to copy its hex. The house-style greens below are the default XBOX glow; the live tokens live in <a href="/house-style.css"><code>/house-style.css</code></a>.</p>
+  </header>
+
+  <section aria-labelledby="house-h">
+    <h2 id="house-h">House style</h2>
+    <p class="hint">Same token names in every theme. Columns: XBOX (default, green glow), XBOX 360, Nintendo. Cabinet gray is Nintendo only.</p>
+    <div class="legend-head" aria-hidden="true">
+      <span></span>
+      <span class="theme-h">XBOX</span>
+      <span class="theme-h">XBOX 360</span>
+      <span class="theme-h">Nintendo</span>
+    </div>
+    <div id="house"></div>
+  </section>
+
+  <section aria-labelledby="y2028-h">
+    <h2 id="y2028-h">2028</h2>
+    <p class="hint">The main colors 2028.Ai paints, from the game bundle. Gold <code>#ffd24a</code> is also kyle level 3.</p>
+    <div class="cards" id="y2028"></div>
+  </section>
+
+  <section class="data" aria-labelledby="data-h">
+    <h2 id="data-h">Pull the palettes as data</h2>
+    <p class="hint">The same values as this page, with <code>Access-Control-Allow-Origin: *</code>. JSON responses are <code>application/json</code>.</p>
+    <ul>
+      <li><a href="/palettes/shmupx.json"><code>/palettes/shmupx.json</code></a> — house-style tokens per theme (<code>xbox</code>, <code>xbox360</code>, <code>nintendo</code>); each token has <code>hex</code>, <code>role</code>, and <code>rgba</code> where alpha applies</li>
+      <li><a href="/palettes/2028.json"><code>/palettes/2028.json</code></a> — 2028.Ai colors with <code>name</code>, <code>hex</code>, and <code>usage</code></li>
+      <li><a href="/palettes/all.json"><code>/palettes/all.json</code></a> — both, as <code>{ shmupx, "2028" }</code></li>
+      <li><a href="/palettes/palettes.js"><code>/palettes/palettes.js</code></a> — ES module; types at <a href="/palettes/palettes.d.ts"><code>/palettes/palettes.d.ts</code></a></li>
+      <li><a href="/palettes/palettes.css"><code>/palettes/palettes.css</code></a> — CSS custom properties</li>
+    </ul>
+    <pre><code>import { shmupx, palette2028, palettes }
+  from "https://codemonkey.games/palettes/palettes.js";</code></pre>
+    <p class="hint">Named exports <code>shmupx</code>, <code>palette2028</code>, and <code>palettes</code> (the combined object). The default export is the same combined object. Works from a browser or Deno.</p>
+  </section>
+
+  <section aria-labelledby="png-h">
+    <h2 id="png-h">Download the legend</h2>
+    <p class="hint">One PNG of both palettes: house style on the left with the three theme columns, 2028 on the right, on <code>#0a0a0a</code>.</p>
+    <div class="dl">
+      <a href="/palettes/shmupx-palette-legend.png" download="shmupx-palette-legend.png">
+        <img src="/palettes/shmupx-palette-legend.png" width="1800" height="1480" alt="shmupX palette legend: house-style tokens in three theme columns beside the 2028.Ai colors">
+      </a>
+      <div class="dl-row">
+        <a class="btn" href="/palettes/shmupx-palette-legend.png" download="shmupx-palette-legend.png">Download PNG</a>
+        <a href="/palettes/shmupx-palette-legend.png">/palettes/shmupx-palette-legend.png</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="deza" aria-labelledby="deza-h">
+    <h2 id="deza-h">Dezaemon 2 palette</h2>
+    <p><a href="/palette.png">/palette.png</a> is the whole colour set the Saturn editor paints with — <code>DEZA2.PAL</code> off the disc, 18 rows × 16 entries of RGB555 — as a 1 × 288 PNG, one pixel per entry in file order. It is a data file that happens to be an image: fetch it, draw it, read the colours back. Index 0 is the transparent background. Rows 0–11 are the 192 system colours every save shares; rows 12–15 are the four user palettes; rows 16–17 are 32 editor-UI entries a CG pixel cannot address.</p>
+    <figure>
+      <img class="strip" src="/palette.png" width="288" height="1" alt="The 288 Dezaemon 2 palette colours as a one-pixel-tall strip">
+      <figcaption>The machine-readable strip at <a href="/palette.png">https://codemonkey.games/palette.png</a>, stretched so the 288 entries read as a bar.</figcaption>
+    </figure>
+    <figure>
+      <img class="sheet" src="/palette-sheet.png" width="192" height="216" alt="The same 288 colours laid out 16 across and 18 down">
+      <figcaption>The same 288 colours as a picture: <a href="/palette-sheet.png">/palette-sheet.png</a>, 16 across × 18 down.</figcaption>
+    </figure>
+  </section>
+
+  <footer>
+    <a href="/style-guide/">House style guide</a>
+    <a href="/launcher">Back to codemonkey.games</a>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+  import { shmupx, palette2028 } from "/palettes/palettes.js";
+
+  const THEME_KEYS = ["xbox", "xbox360", "nintendo"];
+  const THEMES = ["XBOX", "XBOX 360", "Nintendo"];
+
+  const toast = document.getElementById("toast");
+  let toastTimer = 0;
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 1400);
+  }
+  async function copyValue(value) {
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = value;
+      t.setAttribute("readonly", "");
+      t.style.position = "fixed";
+      t.style.left = "-9999px";
+      document.body.appendChild(t);
+      t.select();
+      document.execCommand("copy");
+      t.remove();
+    }
+    showToast("Copied " + value);
+  }
+  function esc(value) {
+    return String(value).replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    }[ch]));
+  }
+  function tokenCss(token) {
+    return token.rgba ?? token.hex;
+  }
+
+  function swatchButton(color, who, extra) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "swatch";
+    if (!color) {
+      btn.disabled = true;
+      btn.innerHTML = `<span class="chip missing"></span><span class="meta"><span class="who">${esc(who)}</span><span class="hex">—</span></span>`;
+      return btn;
+    }
+    btn.style.setProperty("--chip", color);
+    btn.setAttribute("aria-label", "Copy " + color);
+    btn.innerHTML = `<span class="chip"></span><span class="meta"><span class="who">${esc(who)}</span>${extra || ""}<span class="hex">${esc(color)}</span></span>`;
+    btn.addEventListener("click", () => copyValue(color));
+    return btn;
+  }
+
+  const house = document.getElementById("house");
+  house.style.display = "grid";
+  house.style.gap = "10px";
+  for (const tok of Object.keys(shmupx.nintendo)) {
+    const sample = shmupx.nintendo[tok] ?? shmupx.xbox[tok];
+    const row = document.createElement("article");
+    row.className = "token";
+    row.innerHTML = `<div class="token-top"><div class="tok">--${esc(tok)}</div><div class="role">${esc(sample.role)}</div></div>`;
+    const themes = document.createElement("div");
+    themes.className = "themes";
+    THEME_KEYS.forEach((key, i) => {
+      const token = shmupx[key][tok];
+      themes.appendChild(swatchButton(token ? tokenCss(token) : "", THEMES[i]));
+    });
+    row.appendChild(themes);
+    house.appendChild(row);
+  }
+
+  const y2028 = document.getElementById("y2028");
+  for (const color of palette2028) {
+    y2028.appendChild(swatchButton(
+      color.hex,
+      "2028",
+      `<span class="name">${esc(color.name)}</span><span class="use">${esc(color.usage)}</span>`,
+    ));
+  }
+</script>
+</body>
+</html>

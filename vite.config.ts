@@ -1,6 +1,9 @@
 import { defineConfig, type Plugin } from "vite";
 import { fresh } from "@fresh/plugin-vite";
 import { TEST_FILE_PATTERN } from "fresh/internal-dev";
+import { paletteDataResponse } from "./lib/palettes.ts";
+import { projectLinkResponse } from "./lib/project-links.ts";
+import { subdomainOf } from "./lib/level-subdomain.ts";
 import { dirIndexRedirect } from "./lib/static-indexes.ts";
 
 // On an exFAT volume (a USB checkout, say) macOS writes an AppleDouble sidecar
@@ -53,12 +56,76 @@ function staticIndexRedirects(): Plugin {
   };
 }
 
+// Dev parity for main.ts: on link.codemonkey.games a project link answers
+// ahead of a page of the same name, so /palettes 302s to the apex legend.
+function linkHostProjectLinks(): Plugin {
+  return {
+    name: "link-host-project-links",
+    enforce: "pre",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const host = req.headers["x-forwarded-host"] ?? req.headers.host ?? "";
+        const hostHeader = Array.isArray(host) ? host[0] : host;
+        if (subdomainOf(hostHeader) !== "link") return next();
+        const url = `http://${hostHeader}${req.url ?? "/"}`;
+        const headers = new Headers();
+        if (hostHeader) headers.set("host", hostHeader);
+        const redirected = projectLinkResponse(
+          new Request(url, { method: req.method, headers }),
+        );
+        if (!redirected) return next();
+        res.statusCode = redirected.status;
+        redirected.headers.forEach((value, key) => res.setHeader(key, value));
+        res.end();
+      });
+    },
+  };
+}
+
+// Vite's dev server never runs Fresh's middleware, so the palette JSON, module
+// and CSS would 404 locally while production serves them. Same helper as
+// main.ts.
+function palettesData(): Plugin {
+  return {
+    name: "palettes-data",
+    enforce: "pre",
+    configureServer(server) {
+      const handle = async (
+        req: { headers: { host?: string }; url?: string; method?: string },
+        res: {
+          statusCode: number;
+          setHeader: (key: string, value: string) => void;
+          end: (body?: string) => void;
+        },
+        next: () => void,
+      ) => {
+        const host = req.headers.host ?? "localhost";
+        const url = `http://${host}${req.url ?? "/"}`;
+        const response = paletteDataResponse(
+          new Request(url, { method: req.method }),
+        );
+        if (!response) return next();
+        res.statusCode = response.status;
+        response.headers.forEach((value, key) => res.setHeader(key, value));
+        res.end(req.method === "HEAD" ? undefined : await response.text());
+      };
+      // After Vite installs CORS, which otherwise answers OPTIONS itself
+      // without Access-Control-Allow-Origin: *.
+      return () => {
+        server.middlewares.stack.unshift({ route: "", handle });
+      };
+    },
+  };
+}
+
 // The Dezaemon tone bank is no longer served here: the cut bank is published
 // with the game (static/games/2028-ai/assets/tone-bank/, `deno task
 // deza:tonebank --web`), so dev and production load the same files.
 
 export default defineConfig({
   plugins: [
+    linkHostProjectLinks(),
+    palettesData(),
     staticIndexRedirects(),
     // `ignore` replaces the plugin's default list rather than extending it, so
     // the test-file pattern has to be carried over — dropping it would turn

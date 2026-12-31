@@ -13,7 +13,10 @@
 // 404, ahead of the database's links, so a project link never shadows a page,
 // a route or an alias, and the /links/ page's "does the site answer this?"
 // check refuses its name to a tester link. tests/project_links_test.ts fails
-// when a name here collides with a folder, a page alias or another link.
+// when a name here collides with a folder, a page alias or another link,
+// except a link whose destination is its own page (palettes -> /palettes/):
+// on link.codemonkey.games that name 302s to the apex page, and on the apex
+// the page itself answers.
 
 import {
   BUILTIN_ALIASES,
@@ -97,7 +100,14 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
   {
     name: "kyle",
     to: "/games/2028-ai?level=kyle",
-    title: "kyle, the emoji waves",
+    title: "kyle · emoji shmup, 3 levels",
+    group: "Games",
+  },
+  // kyle.apk is not a project-link name (NAME_RE is letters, digits, hyphens).
+  {
+    name: "kyle-apk",
+    to: "https://easierbycode.com/kyle.apk",
+    title: "kyle · Android APK",
     group: "Games",
   },
   {
@@ -165,6 +175,14 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     name: "download",
     to: "/desktop/",
     title: "CMG Desktop, the desktop app",
+    group: "Tools",
+  },
+  // The page lives at /palettes/; on the apex that page answers, and on
+  // link.codemonkey.games this short link 302s to it (main.ts).
+  {
+    name: "palettes",
+    to: "/palettes/",
+    title: "Palettes · color legend",
     group: "Tools",
   },
   // MV Creator MCP / music video timeline tools.
@@ -354,6 +372,35 @@ export const DOWNLOADS: readonly { path: string; title: string }[] = [
     path: "/shout/shout-into-existence-script.txt",
     title:
       "Shout It Into Existence: the script, with the sprite each word spawns",
+  },
+  {
+    path: "/palettes/shmupx-palette-legend.png",
+    title: "Palettes · color legend (PNG of the house style and 2028 colors)",
+  },
+  {
+    path: "/palettes/shmupx.json",
+    title: "Palettes · house style tokens as JSON",
+  },
+  {
+    path: "/palettes/2028.json",
+    title: "Palettes · 2028.Ai colors as JSON",
+  },
+  {
+    path: "/palettes/all.json",
+    title: "Palettes · house style and 2028 colors as JSON",
+  },
+  {
+    path: "/palettes/palettes.js",
+    title: "Palettes · ES module of the house style and 2028 colors",
+  },
+  {
+    path: "/palettes/palettes.d.ts",
+    title: "Palettes · TypeScript types for palettes.js",
+  },
+  {
+    path: "/palettes/palettes.css",
+    title:
+      "Palettes · CSS custom properties for the house style and 2028 colors",
   },
 ];
 

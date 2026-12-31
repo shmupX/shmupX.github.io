@@ -41,6 +41,7 @@ import {
 import { isStored, serveStored, sweepPartials } from "./lib/offline-store.ts";
 import { serveSpriteX } from "./lib/spritex-proxy.ts";
 import { shortLinkResponse } from "./lib/short-links.ts";
+import { paletteDataResponse } from "./lib/palettes.ts";
 import { projectLinkResponse, siteListResponse } from "./lib/project-links.ts";
 import { playlistResponse } from "./lib/playlists.ts";
 import {
@@ -97,6 +98,22 @@ app.use(async (ctx) => {
 // friendly name on the site and the pages they open, built from the same
 // tables that route them, so the lists can't drift from the site.
 app.use((ctx) => siteListResponse(ctx.req) ?? ctx.next());
+
+// Palette JSON, the ES module, its types and CSS (lib/palettes.ts). Ahead of
+// staticFiles() so /palettes/*.json is data, not a missing file under the page.
+app.use((ctx) => paletteDataResponse(ctx.req) ?? ctx.next());
+
+// On link.codemonkey.games a project link answers ahead of a page of the
+// same name, so /palettes 302s to the apex legend rather than serving it
+// here. Other hosts still let the page win; the 404 handler below catches
+// names that are only short links.
+app.use((ctx) => {
+  if (!LINKS_ON) return ctx.next();
+  const host = ctx.req.headers.get("x-forwarded-host") ??
+    ctx.req.headers.get("host") ?? new URL(ctx.req.url).host;
+  if (subdomainOf(host) !== "link") return ctx.next();
+  return projectLinkResponse(ctx.req) ?? ctx.next();
+});
 
 // Playlists (lib/playlists.ts): /<name>.m3u answers with the copy an admin
 // saved from /playlists/ when there is one (else staticFiles() serves git's),

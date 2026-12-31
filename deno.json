@@ -82,6 +82,7 @@
     "deza:tonebank": "deno run -A packages/shmup-harbor/scripts/build-tone-bank.ts",
     "deza:meshlib": "deno run -A scripts/build-mesh-library.ts",
     "deza:palette": "deno run -A scripts/build-palette.ts",
+    "palettes:legend": "python3 scripts/build-palette-legend.py",
     "tonebank:table": "deno run -A scripts/build-tone-bank-table.ts",
     "bgm:tables": "deno run -A scripts/build-bgm-tables.ts",
     "deza:samplesongs": "deno run -A scripts/build-sample-songs.ts",

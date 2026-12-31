@@ -42,7 +42,12 @@ Deno.test("no project link takes a folder, a page or a page's other name", () =>
     for (const e of Deno.readDirSync(root)) taken.add(e.name.toLowerCase());
   }
   for (const link of PROJECT_LINKS) {
-    assert(!taken.has(link.name), `${link.name} shadows the site`);
+    const ownPage = link.to === `/${link.name}` ||
+      link.to === `/${link.name}/`;
+    assert(
+      ownPage || !taken.has(link.name),
+      `${link.name} shadows the site`,
+    );
   }
 });
 
@@ -274,7 +279,52 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("link.codemonkey.games/pyramid "));
   assert(txt.includes("Pyramid Swarm · MV demo"));
   assert(txt.includes("https://codemonkey.games/mv/?demo=pyramid"));
+  assert(txt.includes("link.codemonkey.games/palettes "));
+  assert(txt.includes("Palettes · color legend"));
+  assert(txt.includes("https://codemonkey.games/palettes/"));
+  assert(txt.includes("link.codemonkey.games/kyle "));
+  assert(txt.includes("kyle · emoji shmup, 3 levels"));
+  assert(txt.includes("https://codemonkey.games/games/2028-ai?level=kyle"));
+  assert(txt.includes("link.codemonkey.games/kyle-apk "));
+  assert(txt.includes("kyle · Android APK"));
+  assert(txt.includes("https://easierbycode.com/kyle.apk"));
   assert(DOWNLOADS.some((f) => f.path === "/midas.mp4"));
+});
+
+Deno.test("palettes, kyle and kyle-apk redirect from the link host", () => {
+  const palettes = projectLinkResponse(
+    get("https://link.codemonkey.games/palettes", "link.codemonkey.games"),
+  );
+  assertEquals(palettes?.status, 302);
+  assertEquals(
+    palettes?.headers.get("location"),
+    "https://codemonkey.games/palettes/",
+  );
+
+  const kyle = projectLinkResponse(
+    get("https://link.codemonkey.games/kyle", "link.codemonkey.games"),
+  );
+  assertEquals(kyle?.status, 302);
+  assertEquals(
+    kyle?.headers.get("location"),
+    "https://codemonkey.games/games/2028-ai?level=kyle",
+  );
+
+  const apk = projectLinkResponse(
+    get("https://link.codemonkey.games/kyle-apk", "link.codemonkey.games"),
+  );
+  assertEquals(apk?.status, 302);
+  assertEquals(
+    apk?.headers.get("location"),
+    "https://easierbycode.com/kyle.apk",
+  );
+
+  assertEquals(
+    projectLinkResponse(
+      get("https://link.codemonkey.games/kyle.apk", "link.codemonkey.games"),
+    ),
+    null,
+  );
 });
 
 Deno.test("codemonkey.games/c2 and /C2 open the C2 page, query kept", () => {
