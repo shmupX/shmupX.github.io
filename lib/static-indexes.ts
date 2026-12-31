@@ -121,6 +121,9 @@ export const STATIC_INDEXES = [
   // The foo game story as a readable page: five stages, two cutscenes
   // each, plus the story JSON (static/suminpoint/story.json).
   "/suminpoint",
+  // Palettes · color legend: house-style tokens, 2028.Ai paint colors, and
+  // the Dezaemon 2 palette, as tappable swatches (static/palettes).
+  "/palettes",
   // The house style guide: a reference page for the launcher and editor tokens.
   "/style-guide",
   "/tilemap-editor",
