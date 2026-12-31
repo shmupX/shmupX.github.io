@@ -22,6 +22,8 @@
 // With no decoded track (no analysis.hits), the drums come from the beat
 // grid (gridHits): kick on 1 and the "and" of 2, snare on 2 and 4, hats on
 // every eighth, a flash every eight bars after the first.
+// standInBeat() makes that same pattern as sound, so a demo with no song
+// loaded still plays something you can hear (MV Creator plays it as the track).
 
 /**
  * Themes: which sprites play which part. Only sprites drawn for codemonkey
@@ -375,4 +377,96 @@ export function prepareViz(A, opts = {}) {
   }
 
   return { w: W, h: H, names, draw, bpm: grid.bpm, duration };
+}
+
+// ---------------------------------------------------------------- the stand-in beat
+
+/**
+ * The stand-in beat, as sound: the same boom-bap pattern gridHits draws (a
+ * low kick, a snare, hats, a crash on each flash, and a bass note on each
+ * bar's first kick), synthesized as mono samples. MV Creator plays it as the
+ * track until you load the song itself, so pressing play is never silent and
+ * the visualizer hears the drums it draws. Deterministic: the same BPM and
+ * length always make the same samples.
+ * @returns {Float32Array}
+ */
+export function standInBeat(bpm = 94, duration = 30, rate = 22050) {
+  const n = Math.max(1, Math.ceil(duration * rate));
+  const out = new Float32Array(n);
+  const hits = gridHits(bpm, 0, duration);
+  const noise = rng(0x5eed);
+  const add = (t0, len, fn) => {
+    const a = Math.floor(t0 * rate);
+    const b = Math.min(n, a + Math.floor(len * rate));
+    for (let i = Math.max(0, a); i < b; i++) out[i] += fn((i - a) / rate);
+  };
+  const beat = 60 / (bpm || 94);
+  for (const k of hits.kick) {
+    let ph = 0;
+    add(k.t, 0.4, (t) => {
+      ph += (2 * Math.PI * (45 + 95 * Math.exp(-t / 0.035))) / rate;
+      return Math.sin(ph) * Math.exp(-t / 0.16) * 0.9 * k.v;
+    });
+    // A bass note under each bar's downbeat: two bars on A, two on F.
+    const bar = Math.round(k.t / beat / 4 * 1000) / 1000;
+    if (Number.isInteger(bar)) {
+      const f = Math.floor(bar / 2) % 2 ? 43.65 : 55;
+      add(k.t, beat * 3.5, (t) => Math.sin(2 * Math.PI * f * t) * Math.exp(-t / 0.9) * 0.35 * Math.min(1, t / 0.01));
+    }
+  }
+  for (const s of hits.snare) {
+    let prev = 0;
+    add(s.t, 0.3, (t) => {
+      const w = noise() * 2 - 1;
+      const hp = w - prev;
+      prev = w;
+      return (hp * 0.35 * Math.exp(-t / 0.09) + Math.sin(2 * Math.PI * 185 * t) * 0.3 * Math.exp(-t / 0.05)) * s.v;
+    });
+  }
+  for (const h of hits.hat) {
+    let p1 = 0, p2 = 0;
+    add(h.t, 0.08, (t) => {
+      const w = noise() * 2 - 1;
+      const d1 = w - p1, d2 = d1 - p2;
+      p1 = w;
+      p2 = d1;
+      return d2 * 0.1 * Math.exp(-t / 0.018) * h.v;
+    });
+  }
+  for (const f of hits.flash) {
+    let prev = 0;
+    add(f.t, 2, (t) => {
+      const w = noise() * 2 - 1;
+      const hp = w - prev;
+      prev = w;
+      return hp * 0.16 * Math.exp(-t / 0.7);
+    });
+  }
+  let peak = 1e-9;
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
+  const g = 0.9 / peak;
+  for (let i = 0; i < n; i++) out[i] *= g;
+  return out;
+}
+
+/** Mono samples (-1..1) as a 16-bit PCM WAV file. */
+export function encodeWav(samples, rate = 22050) {
+  const bytes = new Uint8Array(44 + samples.length * 2);
+  const v = new DataView(bytes.buffer);
+  const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF");
+  v.setUint32(4, 36 + samples.length * 2, true);
+  str(8, "WAVE");
+  str(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); // PCM
+  v.setUint16(22, 1, true); // mono
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  str(36, "data");
+  v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) v.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, samples[i])) * 32767), true);
+  return bytes;
 }

@@ -120,7 +120,7 @@ Deno.test("it is read once like ?god=1, armed wherever a ship is seeded, and aga
   const js = await read(BUNDLE);
   assert(
     functionSource(js, "syncRuntimeFlagsFromLocation").includes(
-      'state.bfgFlg = readBooleanSearchParam("bfg", typeof state.bfgFlg === "boolean" ? state.bfgFlg : false);',
+      'state.bfgFlg = readBooleanSearchParam("bfg", typeof state.bfgFlg === "boolean" ? state.bfgFlg : kyleCheatsDefault());',
     ),
     "the boot never reads ?bfg=",
   );
@@ -174,7 +174,10 @@ Deno.test("a BFG run never reaches a board, like a god run", async () => {
   const gate = submit.indexOf("if (cheatRun && !isExportedLevelApp())");
   const noted = submit.indexOf("if (cheatRun) {");
   const write = submit.indexOf("getBoardPaths()");
-  assert(gate >= 0 && noted > gate && write > noted, "a BFG run can reach the boards");
+  assert(
+    gate >= 0 && noted > gate && write > noted,
+    "a BFG run can reach the boards",
+  );
 });
 
 Deno.test("the Guide's Cheats list it and the editor's PLAY passes it on", async () => {

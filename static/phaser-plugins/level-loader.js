@@ -1458,6 +1458,15 @@ export function createLevelLoaderPlugin(Phaser = globalThis.Phaser) {
           });
         }, () => null);
       }).then((data) => {
+        if (data && data.enemylist) return data;
+        // A level committed with the site can play before it is published.
+        // kyle ships as /games/kyle/game.json; every other missing name still
+        // fails the same way.
+        if (String(levelName).toLowerCase() === "kyle" && typeof fetch === "function") {
+          return fetch("/games/kyle/game.json").then((res) => res.ok ? res.json() : null, () => null);
+        }
+        return null;
+      }).then((data) => {
         if (!data || !data.enemylist) {
           throw new Error('Level "' + levelName + '" not found');
         }

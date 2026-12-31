@@ -18,7 +18,7 @@
   import Visualizer from "./Visualizer.svelte";
   import Swarm from "./Swarm.svelte";
   import { SWARM_ARTIST, SWARM_TITLE } from "./swarm.js";
-  import { DOUGH_ARTIST, DOUGH_TITLE } from "./viz.js";
+  import { DOUGH_ARTIST, DOUGH_TITLE, encodeWav, standInBeat } from "./viz.js";
   import WordCloud from "./WordCloud.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { openInbox } from "./inbox.js";
@@ -690,10 +690,13 @@
       p.aspect = matchMedia("(max-aspect-ratio: 3/4)").matches ? "9:16" : "16:9";
       p.bpm = 94;
       p.duration = 312; // 5:12
-      resetAudio();
+      // The stand-in beat plays as the track (made here, never stored), so
+      // play is never silent; loading the song replaces it.
+      p.audio = { name: "STAND-IN BEAT · 94 BPM", duration: 312, standIn: true, bpm: 94 };
+      resetAudio(false);
       menu = "";
       await setProject(p, { fresh: true });
-      say("I Love the Dough visualizer: ♪ LOAD TRACK with your copy of the song and it moves to the song's own drums. Until then it follows a 94 BPM stand-in beat.");
+      say("Playing a 94 BPM stand-in beat. Tap ♪ LOAD YOUR SONG to play your own copy of I Love the Dough, and the visualizer follows its drums.");
     } catch (err) {
       say(String(err?.message ?? err));
     }
@@ -1098,6 +1101,8 @@
     audioState = "loading";
     try {
       let blob = await getMedia("audio:" + project.id).catch(() => null);
+      // A stand-in beat (the visualizer demo) is made again, not stored.
+      if (!blob && track.standIn) blob = standInBlob(track.bpm, track.duration || project.duration);
       const url = clipSrc(track.url);
       // A demo's track is read in place from where it lives, never copied in.
       if (!blob && url) blob = await fetch(url).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
@@ -1112,6 +1117,11 @@
     } catch (err) {
       audioState = String(err?.message ?? err);
     }
+  }
+
+  /** The visualizer's stand-in beat (viz.js) as a WAV file to play as the track. */
+  function standInBlob(bpm, seconds) {
+    return new Blob([encodeWav(standInBeat(Number(bpm) || 94, Math.max(4, Number(seconds) || 30)))], { type: "audio/wav" });
   }
 
   async function useAudio(blob) {
@@ -2757,6 +2767,9 @@ tl.play();
         <Party analyser={rendering ? renderAnalyser : (liveParty ?? analyser)} clock={rendering ? t : null} backdrop={!project.kinetic && !project.cloud?.on && !project.arcade?.on && !project.viz?.on && !project.swarm?.on} active={partyOn} hot={tempoHot} bpm={partyOn ? (live ? liveBpm : analysis ? bpmNow : 0) : 0} {playing} />
         {#if project.arcade?.on}<Arcade {t} {project} {analysis} cues={arcadeCues} />{/if}
         {#if project.viz?.on}<Visualizer {t} {project} {analysis} />{/if}
+        {#if project.viz?.on && project.audio?.standIn && !playing && !rendering}
+          <label class="viz-load">♪ LOAD YOUR COPY OF THE SONG<input type="file" accept="audio/*" onchange={loadAudioFile} hidden /></label>
+        {/if}
         {#if project.swarm?.on}<Swarm {t} {project} {analysis} />{/if}
         {#each onStage as c (c.id)}
           {@const url = resolveSrc(c.src)}
@@ -2972,7 +2985,7 @@ tl.play();
       <button class="icon" onclick={() => zoom(1.5)} aria-label="Zoom in">+</button>
     </div>
     <div class="group">
-      <label class="btn" title="Load an audio file">♪ {project.audio ? "TRACK" : "LOAD TRACK"}<input type="file" accept="audio/*" onchange={loadAudioFile} hidden /></label>
+      <label class="btn" class:hot={project.audio?.standIn} title="Load an audio file">♪ {project.audio?.standIn ? "LOAD YOUR SONG" : project.audio ? "TRACK" : "LOAD TRACK"}<input type="file" accept="audio/*" onchange={loadAudioFile} hidden /></label>
       {#if project.audio}<button class="icon" onclick={removeAudio} aria-label="Remove track">✕</button>{/if}
       <button class:on={menu === "auto"} onclick={() => (menu = menu === "auto" ? "" : "auto")} title="Automatic subtitles and triggers">⚡ AUTO</button>
       <button class="hot" onclick={mark} title="Drop an event on the playhead (M)">● MARK</button>
@@ -3145,7 +3158,7 @@ tl.play();
   button:hover, .btn:hover { border-color: var(--line-hi); background: var(--surface-hi); }
   button:disabled { opacity: .35; cursor: default; }
   button.on { background: var(--accent-deep); border-color: var(--accent); color: var(--ink-hi); }
-  button.hot { border-color: var(--accent); color: var(--accent); }
+  button.hot, .btn.hot { border-color: var(--accent); color: var(--accent); }
   button.danger { border-color: var(--error); color: var(--error); }
   button.icon { min-width: 32px; justify-content: center; font-size: var(--t-small-fixed); }
   button.link { background: none; border: 0; padding: 0; text-align: left; letter-spacing: .08em; color: var(--accent); }
@@ -3253,6 +3266,13 @@ tl.play();
   .demo-gate b { font-family: var(--font-display); font-size: max(12px, min(7cqh, 9cqw)); letter-spacing: .14em; color: var(--accent); }
   .demo-gate span { font-size: max(9px, min(3.4cqh, 4.4cqw)); color: var(--ink); }
   .demo-gate.swarm-sound { inset: auto 0 0 0; height: auto; padding: 8px 6% 10px; background: rgba(0, 0, 0, .55); }
+  .viz-load {
+    position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); z-index: 5; cursor: pointer;
+    padding: 10px 14px; border: 2px solid #ffd34d; background: rgba(4, 20, 11, .88); color: #ffd34d;
+    font-family: var(--font-display); font-size: max(10px, 3.2cqh); letter-spacing: .12em; white-space: nowrap;
+    box-shadow: 0 0 18px rgba(255, 211, 77, .35);
+  }
+  .viz-load:hover { background: rgba(11, 58, 30, .95); }
   .hint { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-family: var(--font-display); font-size: max(8px, 4cqh); letter-spacing: .16em; color: var(--ink-dim); line-height: 1.8; padding: 8px; }
 
   .inspector { flex: 0 0 290px; background: var(--surface); border: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow: auto; }
