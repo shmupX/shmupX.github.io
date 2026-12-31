@@ -200,6 +200,13 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "MV Creator with 2002's top 10 songs and games as a word cloud",
     group: "Stories & video",
   },
+  // Pyramid Swarm (?demo=pyramid): the pyramid hero vs the swarm, track 6.
+  {
+    name: "pyramid",
+    to: "/mv/?demo=pyramid",
+    title: "Pyramid Swarm · MV demo",
+    group: "Stories & video",
+  },
   {
     name: "mv-ad",
     to: "/mv/magazine/",
