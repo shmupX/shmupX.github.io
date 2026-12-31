@@ -201,6 +201,30 @@ Deno.test("midas-video and 2002 open the filmed Midas video and the 2002 demo", 
   );
 });
 
+Deno.test("pyramid redirects to the Pyramid Swarm MV demo", () => {
+  const target = "https://codemonkey.games/mv/?demo=pyramid";
+  const res = projectLinkResponse(
+    get("https://link.codemonkey.games/pyramid", "link.codemonkey.games"),
+  );
+  assertEquals(res?.status, 302);
+  assertEquals(res?.headers.get("location"), target);
+
+  const slash = projectLinkResponse(
+    get("https://link.codemonkey.games/pyramid/", "link.codemonkey.games"),
+  );
+  assertEquals(slash?.headers.get("location"), target);
+
+  const mixed = projectLinkResponse(
+    get("https://link.codemonkey.games/Pyramid", "link.codemonkey.games"),
+  );
+  assertEquals(mixed?.headers.get("location"), target);
+
+  const apex = projectLinkResponse(
+    get("https://codemonkey.games/pyramid", "codemonkey.games"),
+  );
+  assertEquals(apex?.headers.get("location"), "/mv/?demo=pyramid");
+});
+
 Deno.test("names are case-blind; anything else is not a project link", () => {
   assert(projectLinkResponse(get("https://codemonkey.games/PsyOps")));
   assertEquals(projectLinkResponse(get("https://codemonkey.games/nope")), null);
@@ -247,6 +271,9 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("link.codemonkey.games/midas-video "));
   assert(txt.includes("link.codemonkey.games/midas.mp4 "));
   assert(txt.includes("link.codemonkey.games/2002 "));
+  assert(txt.includes("link.codemonkey.games/pyramid "));
+  assert(txt.includes("Pyramid Swarm · MV demo"));
+  assert(txt.includes("https://codemonkey.games/mv/?demo=pyramid"));
   assert(DOWNLOADS.some((f) => f.path === "/midas.mp4"));
 });
 
