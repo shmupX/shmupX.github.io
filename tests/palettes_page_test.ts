@@ -42,6 +42,10 @@ Deno.test("the palettes page is a directory index and documents the data endpoin
   assert(html.includes("/palette.png"));
   assert(html.includes("/palette-sheet.png"));
   assert(html.includes("Dezaemon 2"));
+  assert(html.includes("/games/2028-ai?level=foo"));
+  assert(html.includes("/palettes-2028"));
+  assert(html.includes("/palettes-kyle"));
+  assert(html.includes("Generate palette"));
   const main = await Deno.readTextFile(new URL("../main.ts", import.meta.url));
   assert(main.includes('subdomainOf(host) !== "link"'));
   assert(main.includes("paletteDataResponse"));

@@ -41,6 +41,7 @@ import {
 import { isStored, serveStored, sweepPartials } from "./lib/offline-store.ts";
 import { serveSpriteX } from "./lib/spritex-proxy.ts";
 import { shortLinkResponse } from "./lib/short-links.ts";
+import { gamePaletteResponse } from "./lib/game-palettes.ts";
 import { paletteDataResponse } from "./lib/palettes.ts";
 import { projectLinkResponse, siteListResponse } from "./lib/project-links.ts";
 import { playlistResponse } from "./lib/playlists.ts";
@@ -114,6 +115,11 @@ app.use((ctx) => {
   if (subdomainOf(host) !== "link") return ctx.next();
   return projectLinkResponse(ctx.req) ?? ctx.next();
 });
+
+// Per-game palettes: /palettes-2028, /palettes-kyle, and their .json
+// (lib/game-palettes.ts). After the link-host redirects, ahead of
+// staticFiles(), so the apex serves the page and link.codemonkey.games 302s.
+app.use(async (ctx) => (await gamePaletteResponse(ctx.req)) ?? ctx.next());
 
 // Playlists (lib/playlists.ts): /<name>.m3u answers with the copy an admin
 // saved from /playlists/ when there is one (else staticFiles() serves git's),
