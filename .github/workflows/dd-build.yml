@@ -1,5 +1,6 @@
 # Builds DD (dd/, the Electrobun desktop app) as a canary test build for
-# macOS (Apple Silicon) and Windows, and keeps the installers as workflow
+# macOS (Apple Silicon, macos-15: macos-26 arm64 runners sat queued for 15 min
+# with no capacity) and Windows, and keeps the installers as workflow
 # artifacts to download from the run's page. Nothing is released or published:
 # no GitHub Release, no update server. Signing is off, so macOS needs the
 # quarantine flag cleared once (dd/README.md says how).
@@ -30,7 +31,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-26
+          - runner: macos-15
             target: macos-arm64
           - runner: windows-2025
             target: win-x64
