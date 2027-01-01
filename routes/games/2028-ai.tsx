@@ -107,6 +107,15 @@ export default define.page(function Game2028() {
         <script dangerouslySetInnerHTML={{ __html: AUDIO_UNLOCK }} />
         <script dangerouslySetInnerHTML={{ __html: FONT_PRELOAD }} />
         <script dangerouslySetInnerHTML={{ __html: FIT_PORTRAIT }} />
+        {
+          /* FRIDGE MODE: odd devices (Samsung Family Hub fridge, TVs, cars,
+            consoles, e-readers) get a fridge-door layout with big touch
+            controls; the four-corner secret touch and ?fridge=1 / ?fridge=0
+            toggle it on any device. Synchronous and in <head> so the mode is
+            decided before the deferred bundle reads the query (?reflect=0).
+            2028.codemonkey.games/ redirects here, so it applies there too. */
+        }
+        <script src="/games/2028-ai/fridge-mode.js"></script>
       </Head>
 
       {
