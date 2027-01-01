@@ -5,6 +5,7 @@ import { dirIndexRedirect } from "./lib/static-indexes.ts";
 import { c2PageHtml, c2VariantResponse, isC2Page } from "./lib/c2-page.ts";
 import { handleGamemakers } from "./lib/gamemakers.ts";
 import { apexRoot } from "./lib/apex-root.ts";
+import { isVisualizerNamePath } from "./lib/visualizer-page.ts";
 import { youtubeCaptionsResponse } from "./lib/youtube-captions.ts";
 import {
   cloudLevelAliases,
@@ -604,6 +605,24 @@ app.use(async (ctx) => {
   if (!parts) return ctx.next();
   if (!rangedVideos.has(path)) rangedVideos.set(path, findStaticFile(...parts));
   const file = await rangedVideos.get(path)!;
+  if (!file) return ctx.next();
+  const res = await serveFile(ctx.req, file);
+  return res.status === 404 ? ctx.next() : res;
+});
+
+// /visualizer/<name>: same page as /visualizer/, personalised in the browser
+// (Happy New Year lower-third). Ahead of staticFiles(), which would 404 the
+// bare name segment; assets under /visualizer/ (style.css, sprites/, …) are
+// left alone (lib/visualizer-page.ts).
+let visualizerIndexFile: Promise<string | null> | undefined;
+app.use(async (ctx) => {
+  if (ctx.req.method !== "GET" && ctx.req.method !== "HEAD") return ctx.next();
+  const path = new URL(ctx.req.url).pathname;
+  if (!isVisualizerNamePath(path)) return ctx.next();
+  const file = await (visualizerIndexFile ??= findStaticFile(
+    "visualizer",
+    "index.html",
+  ));
   if (!file) return ctx.next();
   const res = await serveFile(ctx.req, file);
   return res.status === 404 ? ctx.next() : res;

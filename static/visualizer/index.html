@@ -9,6 +9,7 @@
   <meta property="og:title" content="SpriteX Visualizer">
   <meta property="og:description" content="A retro arcade music visualizer powered by SpriteX atlases.">
   <meta property="og:url" content="https://codemonkey.games/visualizer/">
+  <base href="/visualizer/">
   <link rel="stylesheet" href="/visualizer/style.css">
 </head>
 <body>
@@ -41,6 +42,18 @@
   </div>
 
   <div id="drop-hint" hidden>Drop audio to play</div>
+
+  <!-- Happy New Year lower-third: shown only when /visualizer/<name> or ?name= -->
+  <div id="nye" hidden aria-live="polite">
+    <canvas id="nye-fx" aria-hidden="true"></canvas>
+    <div class="nye-bar">
+      <div class="nye-badge" aria-hidden="true">2027</div>
+      <div class="nye-copy">
+        <p class="nye-line">HAPPY NEW YEAR</p>
+        <p class="nye-name" id="nye-name"></p>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="/visualizer/visualizer.js"></script>
 </body>

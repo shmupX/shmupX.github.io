@@ -31,8 +31,31 @@ const btnMic = document.getElementById("btn-mic");
 const btnFile = document.getElementById("btn-file");
 const btnFs = document.getElementById("btn-fs");
 const fileInput = document.getElementById("file-input");
+const nyeRoot = document.getElementById("nye");
+const nyeNameEl = document.getElementById("nye-name");
+const nyeFx = document.getElementById("nye-fx");
+const nyeFxCtx = nyeFx ? nyeFx.getContext("2d", { alpha: true }) : null;
 
 ctx.imageSmoothingEnabled = false;
+if (nyeFxCtx) nyeFxCtx.imageSmoothingEnabled = false;
+
+const NYE_NAME_MAX = 24;
+const NYE_COLORS = [
+  "#d7f06a",
+  "#ff6b6b",
+  "#7ad0ff",
+  "#ffd166",
+  "#f2f4ef",
+  "#c77dff",
+  "#90ee90",
+];
+
+/** @type {string} */
+let nyeName = "";
+/** @type {Array<{x:number,y:number,vx:number,vy:number,life:number,max:number,color:string,size:number,kind:string}>} */
+let nyeParticles = [];
+let nyePulseUntil = 0;
+let nyeFxDpr = 1;
 
 /** @type {{ atlases: Record<string, any>, sprites: Record<string, any> }} */
 let pack = { atlases: {}, sprites: {} };
@@ -65,6 +88,185 @@ let shuffleSeed = 1;
 
 function setStatus(text) {
   if (statusEl) statusEl.textContent = text || "";
+}
+
+/** Decode / clean a Happy New Year name (mirrors lib/visualizer-page.ts). */
+function parseVisualizerName(raw) {
+  let text = String(raw ?? "");
+  try {
+    text = decodeURIComponent(text.replace(/\+/g, "%20"));
+  } catch (_) {
+    /* keep raw */
+  }
+  text = text
+    .replace(/[-_]+/g, " ")
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const chars = [...text];
+  if (chars.length > NYE_NAME_MAX) {
+    text = chars.slice(0, NYE_NAME_MAX).join("").trimEnd();
+  }
+  return text;
+}
+
+function visualizerNameFromLocation() {
+  const path = location.pathname || "";
+  const m = /^\/visualizer\/([^/]+)\/?$/.exec(path);
+  if (m) {
+    const seg = m[1];
+    if (
+      seg &&
+      !seg.includes(".") &&
+      seg !== "sprites" &&
+      seg !== "index.html" &&
+      seg !== "style.css" &&
+      seg !== "visualizer.js"
+    ) {
+      const name = parseVisualizerName(seg);
+      if (name) return name;
+    }
+  }
+  const q = new URLSearchParams(location.search).get("name");
+  return q ? parseVisualizerName(q) : "";
+}
+
+function initNyeBanner() {
+  nyeName = visualizerNameFromLocation();
+  if (!nyeName || !nyeRoot || !nyeNameEl) return;
+  nyeNameEl.textContent = nyeName.toUpperCase();
+  nyeRoot.hidden = false;
+  // Slide in after first paint so the transition runs.
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => nyeRoot.classList.add("is-on"));
+  });
+  const titleName = nyeName.toUpperCase();
+  document.title = `Happy New Year ${titleName} · SpriteX`;
+  const og = document.querySelector('meta[property="og:title"]');
+  if (og) og.setAttribute("content", `Happy New Year ${titleName}`);
+  resizeNyeFx();
+  // A small idle burst so the lower-third feels alive before audio.
+  burstNye(0.55);
+}
+
+function resizeNyeFx() {
+  if (!nyeFx || !nyeFxCtx || !nyeRoot || nyeRoot.hidden) return;
+  nyeFxDpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.floor(nyeRoot.clientWidth));
+  const h = Math.max(1, Math.floor(nyeRoot.clientHeight));
+  nyeFx.style.width = w + "px";
+  nyeFx.style.height = h + "px";
+  nyeFx.width = Math.floor(w * nyeFxDpr);
+  nyeFx.height = Math.floor(h * nyeFxDpr);
+  nyeFxCtx.setTransform(nyeFxDpr, 0, 0, nyeFxDpr, 0, 0);
+  nyeFxCtx.imageSmoothingEnabled = false;
+}
+
+function burstNye(strength) {
+  if (!nyeFx || nyeRoot.hidden) return;
+  const w = nyeFx.clientWidth;
+  const h = nyeFx.clientHeight;
+  const count = Math.floor(14 + strength * 28);
+  const cx = w * (0.2 + Math.random() * 0.6);
+  const cy = h * (0.25 + Math.random() * 0.35);
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const speed = (40 + Math.random() * 140) * (0.55 + strength);
+    const kind = Math.random() < 0.35 ? "spark" : "pixel";
+    nyeParticles.push({
+      x: cx + (Math.random() - 0.5) * 12,
+      y: cy + (Math.random() - 0.5) * 8,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed - 30,
+      life: 0,
+      max: 0.45 + Math.random() * 0.55,
+      color: NYE_COLORS[(Math.random() * NYE_COLORS.length) | 0],
+      size: kind === "spark" ? 2 : 3 + ((Math.random() * 3) | 0),
+      kind,
+    });
+  }
+  // Secondary side pops for confetti feel
+  if (strength > 0.7) {
+    for (let side = 0; side < 2; side++) {
+      const sx = side === 0 ? w * 0.12 : w * 0.88;
+      const sy = h * 0.7;
+      for (let i = 0; i < 8; i++) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+        const speed = 50 + Math.random() * 90;
+        nyeParticles.push({
+          x: sx,
+          y: sy,
+          vx: Math.cos(a) * speed * (side === 0 ? 1 : -1) * 0.35 +
+            Math.cos(a) * speed * 0.65,
+          vy: Math.sin(a) * speed,
+          life: 0,
+          max: 0.5 + Math.random() * 0.4,
+          color: NYE_COLORS[(Math.random() * NYE_COLORS.length) | 0],
+          size: 2 + ((Math.random() * 2) | 0),
+          kind: "pixel",
+        });
+      }
+    }
+  }
+  if (nyeParticles.length > 420) {
+    nyeParticles.splice(0, nyeParticles.length - 420);
+  }
+}
+
+function updateNye(dt, bass, beat, beatPulse, time) {
+  if (!nyeRoot || nyeRoot.hidden || !nyeFxCtx || !nyeFx) return;
+
+  if (beat) {
+    burstNye(0.65 + bass * 0.55);
+    nyePulseUntil = time + 0.22;
+    nyeRoot.classList.remove("is-pulse");
+    // Retrigger CSS animation
+    void nyeRoot.offsetWidth;
+    nyeRoot.classList.add("is-pulse");
+  } else if (time > nyePulseUntil) {
+    nyeRoot.classList.remove("is-pulse");
+  }
+
+  const w = nyeFx.clientWidth;
+  const h = nyeFx.clientHeight;
+  nyeFxCtx.clearRect(0, 0, w, h);
+
+  // Soft floor glow under the bar, reactive to bass
+  const glow = 0.08 + bass * 0.22 + beatPulse * 0.12;
+  const grad = nyeFxCtx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "rgba(0,0,0,0)");
+  grad.addColorStop(0.45, "rgba(0,0,0,0)");
+  grad.addColorStop(1, `rgba(215, 240, 106, ${glow * 0.35})`);
+  nyeFxCtx.fillStyle = grad;
+  nyeFxCtx.fillRect(0, 0, w, h);
+
+  for (let i = nyeParticles.length - 1; i >= 0; i--) {
+    const p = nyeParticles[i];
+    p.life += dt;
+    if (p.life >= p.max) {
+      nyeParticles.splice(i, 1);
+      continue;
+    }
+    p.vy += 180 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= 0.985;
+    const t = p.life / p.max;
+    const alpha = 1 - t;
+    nyeFxCtx.globalAlpha = alpha;
+    nyeFxCtx.fillStyle = p.color;
+    if (p.kind === "spark") {
+      nyeFxCtx.fillRect(Math.round(p.x), Math.round(p.y), 1, p.size + 1);
+      nyeFxCtx.fillRect(Math.round(p.x - 1), Math.round(p.y + 1), p.size + 1, 1);
+    } else {
+      const s = p.size;
+      nyeFxCtx.fillRect(Math.round(p.x - s / 2), Math.round(p.y - s / 2), s, s);
+    }
+  }
+  nyeFxCtx.globalAlpha = 1;
+
+  // Idle ambience: occasional tiny sparkles when audio is quiet
+  if (!analyser && Math.random() < 0.02) burstNye(0.25);
 }
 
 function loadImage(src) {
@@ -209,10 +411,13 @@ function pickSprites(count, seed) {
 
 function layoutPanels() {
   const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  const portrait = h >= w * 0.95;
+  // When Happy New Year mode is on, keep the grid in the top ~2/3 so the
+  // broadcast lower-third owns the bottom third without covering panels.
+  const fullH = canvas.clientHeight;
+  const h = nyeName ? Math.floor(fullH * 0.67) : fullH;
+  const portrait = fullH >= w * 0.95;
   const cols = 3;
-  const rows = portrait ? (h / w > 1.55 ? 4 : 3) : 3;
+  const rows = portrait ? (fullH / w > 1.55 ? 4 : 3) : 3;
   const gap = Math.max(4, Math.round(Math.min(w, h) * 0.01));
   const pad = Math.max(8, Math.round(Math.min(w, h) * 0.02));
   const cellW = (w - pad * 2 - gap * (cols - 1)) / cols;
@@ -544,6 +749,7 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
   layoutPanels();
+  resizeNyeFx();
 }
 
 function frame(ts) {
@@ -652,13 +858,16 @@ function frame(ts) {
     );
   }
 
-  // Corner meter
+  // Corner meter — nudge up when the NYE lower-third is on so it stays readable
   if (analyser) {
+    const meterBase = nyeName ? h * 0.67 - 10 : h - 10;
     ctx.fillStyle = "rgba(215, 240, 106, 0.35)";
-    ctx.fillRect(10, h - 10 - mid * 40, 4, mid * 40);
+    ctx.fillRect(10, meterBase - mid * 40, 4, mid * 40);
     ctx.fillStyle = "rgba(120, 200, 255, 0.45)";
-    ctx.fillRect(16, h - 10 - bass * 48, 4, bass * 48);
+    ctx.fillRect(16, meterBase - bass * 48, 4, bass * 48);
   }
+
+  updateNye(dt, bass, beat, beatPulse, time);
 
   void flipUntil;
 }
@@ -747,6 +956,7 @@ function idlePreview() {
   if (!raf) raf = requestAnimationFrame(frame);
 }
 
+initNyeBanner();
 resize();
 loadPack()
   .then(() => {
