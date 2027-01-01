@@ -124,7 +124,8 @@ body {
 
 #gate[hidden],
 #hud[hidden],
-#drop-hint[hidden] {
+#drop-hint[hidden],
+#nye[hidden] {
   display: none !important;
 }
 
@@ -207,7 +208,7 @@ body {
 #drop-hint {
   position: fixed;
   inset: 0;
-  z-index: 6;
+  z-index: 7;
   display: grid;
   place-items: center;
   background: rgba(4, 8, 4, 0.72);
@@ -228,5 +229,162 @@ body.dragging #drop-hint {
     min-width: 46px;
     padding: 8px;
     font-size: 11px;
+  }
+}
+
+/* —— Happy New Year lower-third (broadcast bar + beat FX) —— */
+#nye {
+  position: fixed;
+  /* Above the start gate so a personalised URL shows the greeting immediately */
+  z-index: 6;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 33.333vh;
+  min-height: 140px;
+  max-height: 280px;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#nye-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.nye-bar {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  min-height: 72px;
+  background:
+    linear-gradient(180deg, rgba(18, 22, 12, 0.92), rgba(6, 8, 6, 0.96));
+  border: 2px solid rgba(215, 240, 106, 0.55);
+  border-left: 6px solid var(--accent);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.65),
+    0 -8px 28px rgba(0, 0, 0, 0.45);
+  transform: translateY(120%);
+  opacity: 0;
+  transition: transform 0.55s cubic-bezier(0.2, 0.85, 0.2, 1), opacity 0.35s ease;
+}
+
+#nye.is-on .nye-bar {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.nye-badge {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 10px 12px;
+  min-width: 64px;
+  font-family: var(--font-display);
+  font-size: clamp(18px, 5.5vw, 28px);
+  letter-spacing: 0.06em;
+  color: #101208;
+  background: linear-gradient(180deg, #e8ff7a, #b6d24a);
+  border-right: 2px solid rgba(215, 240, 106, 0.45);
+  text-shadow: none;
+}
+
+.nye-copy {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 14px 12px;
+  min-width: 0;
+}
+
+.nye-line,
+.nye-name {
+  margin: 0;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  text-shadow: 0 0 14px rgba(215, 240, 106, 0.35);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.nye-line {
+  font-size: clamp(11px, 3vw, 18px);
+  color: rgba(242, 244, 239, 0.88);
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nye-name {
+  font-size: clamp(15px, 4.6vw, 34px);
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  /* Wide pixel glyphs: wrap rather than ellipsize on phones */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+#nye.is-pulse .nye-line,
+#nye.is-pulse .nye-name {
+  animation: nye-bounce 0.22s ease-out;
+}
+
+@keyframes nye-bounce {
+  0% { transform: scale(1, 1) translateY(0); }
+  35% { transform: scale(1.06, 0.92) translateY(-4px); }
+  70% { transform: scale(0.98, 1.04) translateY(1px); }
+  100% { transform: scale(1, 1) translateY(0); }
+}
+
+@media (max-width: 420px) {
+  #nye {
+    min-height: 128px;
+    max-height: 260px;
+  }
+
+  .nye-bar {
+    min-height: 64px;
+  }
+
+  .nye-badge {
+    min-width: 48px;
+    padding: 8px 6px;
+    font-size: clamp(14px, 4.5vw, 20px);
+  }
+
+  .nye-copy {
+    padding: 8px 10px 10px;
+  }
+
+  .nye-name {
+    font-size: clamp(14px, 5.2vw, 22px);
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  #nye {
+    height: 38vh;
+    min-height: 96px;
+    max-height: 160px;
+  }
+
+  .nye-bar {
+    min-height: 56px;
   }
 }
