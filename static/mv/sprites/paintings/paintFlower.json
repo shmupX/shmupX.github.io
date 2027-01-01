@@ -1,0 +1,152 @@
+{
+ "frames": {
+  "flower_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 18,
+    "h": 18
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   }
+  },
+  "flower_1": {
+   "frame": {
+    "x": 20,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 18,
+    "h": 18
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   }
+  },
+  "flower_2": {
+   "frame": {
+    "x": 40,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 18,
+    "h": 18
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   }
+  },
+  "flower_3": {
+   "frame": {
+    "x": 60,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 18,
+    "h": 18
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   }
+  },
+  "flower_4": {
+   "frame": {
+    "x": 80,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 18,
+    "h": 18
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   }
+  },
+  "flower_5": {
+   "frame": {
+    "x": 100,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 18,
+    "h": 18
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   }
+  },
+  "flower_6": {
+   "frame": {
+    "x": 120,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 18,
+    "h": 18
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   }
+  }
+ },
+ "meta": {
+  "image": "paintFlower.png",
+  "size": {
+   "w": 140,
+   "h": 18
+  },
+  "scale": "1"
+ }
+}

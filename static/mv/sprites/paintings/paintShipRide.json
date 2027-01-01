@@ -1,0 +1,32 @@
+{
+ "frames": {
+  "paintShipRide": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 114,
+    "h": 43
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 114,
+    "h": 43
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 114,
+    "h": 43
+   }
+  }
+ },
+ "meta": {
+  "image": "paintShipRide.png",
+  "size": {
+   "w": 116,
+   "h": 43
+  },
+  "scale": "1"
+ }
+}

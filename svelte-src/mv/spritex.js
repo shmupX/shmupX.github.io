@@ -69,7 +69,7 @@ function limit(job, urgent) {
  */
 export function loadSprite(entry, urgent = false) {
   if (!loaded.has(entry.id)) {
-    const job = entry.kind === "store" ? loadStore : loadAtlas;
+    const job = entry.kind === "store" ? loadStore : entry.kind === "static" ? loadStatic : loadAtlas;
     loaded.set(
       entry.id,
       limit(() => job(entry), urgent)
@@ -105,7 +105,19 @@ async function loadAtlas(entry) {
   const rec = await res.json();
   if (!rec?.png) return null;
   const img = await image(asDataURL(rec.png));
-  let json = rec.json;
+  return fromSheet(entry, img, rec.json);
+}
+
+/** A sheet served with the site: `${entry.base}${entry.name}.png` + `.json` (Phaser hash or array). */
+async function loadStatic(entry) {
+  const res = await fetch(`${entry.base}${encodeURIComponent(entry.name)}.json`);
+  if (!res.ok) return null;
+  const json = await res.json();
+  const img = await image(`${entry.base}${encodeURIComponent(entry.name)}.png`);
+  return fromSheet(entry, img, json);
+}
+
+function fromSheet(entry, img, json) {
   if (typeof json === "string") {
     try {
       json = JSON.parse(json);

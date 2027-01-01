@@ -1,0 +1,92 @@
+{
+ "frames": {
+  "fireball_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 18,
+    "h": 18
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   }
+  },
+  "fireball_1": {
+   "frame": {
+    "x": 20,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 18,
+    "h": 18
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   }
+  },
+  "fireball_2": {
+   "frame": {
+    "x": 40,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 18,
+    "h": 18
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   }
+  },
+  "fireball_3": {
+   "frame": {
+    "x": 60,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 18,
+    "h": 18
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 18
+   }
+  }
+ },
+ "meta": {
+  "image": "fireball.png",
+  "size": {
+   "w": 80,
+   "h": 18
+  },
+  "scale": "1"
+ }
+}
