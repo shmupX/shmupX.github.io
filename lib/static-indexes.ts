@@ -42,6 +42,9 @@ export const STATIC_INDEXES = [
   // Daltonius's Computer Precinct: an attract-mode battle, and his death
   // scene. Its art and modules are relative, so the bare URL would 404 them.
   "/daltonius",
+  // Daniel's email-signature scene: athenaFont crown banner over the
+  // vendored AZ Legend visualizer (static/daniel). Relative scene.js.
+  "/daniel",
   "/desktop",
   // Digi Daniel's 32-bit recap: a tap-through story on Phaser 4.3.
   "/digi-story",

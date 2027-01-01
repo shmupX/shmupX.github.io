@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Daniel · codemonkey.games</title>
+  <meta name="description" content="Daniel Johnson — NavSeeker LLC. A game-style email signature scene on codemonkey.games.">
+  <meta name="theme-color" content="#050508">
+  <meta property="og:title" content="Daniel · codemonkey.games">
+  <meta property="og:description" content="Daniel Johnson — NavSeeker LLC. Email signature as a retro game scene.">
+  <meta property="og:url" content="https://codemonkey.games/daniel/">
+  <!-- Daniel's email-signature scene. Served from static/daniel/ by Fresh
+       staticFiles() (listed in lib/static-indexes.ts). The animated
+       full-bleed background is AZ Legend's AudioPartyVisualizer, already
+       vendored at /music-player/ (easierbycode/azlegend) — no audio, idle
+       bands only. Pixel face is the game's athenaFont. -->
+  <style>
+    @font-face {
+      font-family: athenaFont;
+      src: url("/games/2028-ai/assets/fonts/athenaFont.ttf") format("truetype");
+      font-display: block;
+    }
+
+    :root {
+      color-scheme: dark;
+      --ink: #f4f4f8;
+      --ink-dim: #b8b8c8;
+      --scrim: rgba(4, 4, 10, 0.62);
+      --banner: #101018;
+      --banner-edge: #2a2a38;
+      --shade: #c8c8d4;
+      --crown: #ffffff;
+      --name: #ffffff;
+      --spark: #ffe566;
+      --font: athenaFont, "Segoe UI Symbol", "Noto Sans Symbols", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      background: #050508;
+      color: var(--ink);
+    }
+    body {
+      min-height: 100dvh;
+      font: 16px/1.55 var(--font);
+      -webkit-font-smoothing: none;
+      image-rendering: pixelated;
+    }
+
+    #visualizer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      display: block;
+      background: #050508;
+    }
+
+    .scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 70% 55% at 50% 42%, rgba(0, 0, 0, 0.18), transparent 70%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.35), var(--scrim) 45%, rgba(0, 0, 0, 0.72));
+    }
+
+    .scene {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding:
+        max(28px, env(safe-area-inset-top, 0px))
+        max(18px, env(safe-area-inset-right, 0px))
+        max(28px, env(safe-area-inset-bottom, 0px))
+        max(18px, env(safe-area-inset-left, 0px));
+    }
+
+    .sig {
+      width: 100%;
+      max-width: 640px;
+      min-width: 0;
+      display: grid;
+      gap: 22px;
+      justify-items: stretch;
+      text-align: center;
+      user-select: text;
+    }
+
+    .banner {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      justify-self: center;
+      gap: 0.35em;
+      max-width: 100%;
+      min-width: 0;
+      padding: 0.65em 0.9em;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #181822, var(--banner));
+      border: 2px solid var(--banner-edge);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+        0 10px 28px rgba(0, 0, 0, 0.45);
+      font: clamp(14px, 3.8vw, 26px)/1 var(--font);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      color: var(--name);
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .banner:focus-visible {
+      outline: 2px solid var(--spark);
+      outline-offset: 4px;
+    }
+
+    .shade,
+    .crown,
+    .name {
+      display: inline-block;
+    }
+
+    .shade {
+      color: var(--shade);
+      letter-spacing: 0;
+      opacity: 0;
+      transform: translateX(var(--slide, 0));
+    }
+    .shade.left { --slide: -18px; }
+    .shade.right { --slide: 18px; }
+
+    .crown {
+      color: var(--crown);
+      text-shadow: 0 0 0 transparent;
+      opacity: 0;
+      transform: scale(0.7);
+    }
+
+    .name {
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .sig.ready .shade,
+    .sig.ready .crown,
+    .sig.ready .name {
+      opacity: 1;
+      transform: none;
+      transition:
+        opacity 520ms ease,
+        transform 620ms cubic-bezier(0.2, 0.9, 0.2, 1),
+        text-shadow 240ms ease;
+    }
+    .sig.ready .shade.left { transition-delay: 40ms; }
+    .sig.ready .crown.left { transition-delay: 220ms; }
+    .sig.ready .name { transition-delay: 360ms; }
+    .sig.ready .crown.right { transition-delay: 500ms; }
+    .sig.ready .shade.right { transition-delay: 640ms; }
+
+    .sig.sparkle .crown {
+      color: var(--spark);
+      text-shadow:
+        0 0 8px rgba(255, 229, 102, 0.85),
+        0 0 18px rgba(255, 229, 102, 0.45);
+      animation: crown-shimmer 900ms ease-in-out;
+    }
+
+    @keyframes crown-shimmer {
+      0%, 100% { filter: brightness(1); transform: scale(1); }
+      35% { filter: brightness(1.35); transform: scale(1.12); }
+      70% { filter: brightness(1.1); transform: scale(1.04); }
+    }
+
+    .contact {
+      margin: 0;
+      padding: 14px 12px 16px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      background: rgba(8, 8, 14, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      /* athenaFont advances wide; size so the email fits a 360px content box. */
+      font-size: clamp(10px, 2.55vw, 14px);
+      line-height: 1.7;
+      letter-spacing: 0;
+      color: var(--ink);
+      text-shadow: 1px 1px 0 #000;
+      text-align: center;
+    }
+
+    .contact a {
+      color: #9ad7ff;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .contact a:hover { color: #c8ebff; }
+    .contact a:focus-visible {
+      outline: 2px solid var(--spark);
+      outline-offset: 3px;
+    }
+
+    .line {
+      min-height: 1.7em;
+      max-width: 100%;
+      min-width: 0;
+      white-space: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+    }
+    .line::-webkit-scrollbar { display: none; }
+    .line:empty::after {
+      content: "\00a0";
+    }
+    .line .caret {
+      display: inline-block;
+      width: 0.55em;
+      margin-left: 1px;
+      border-right: 2px solid var(--spark);
+      animation: blink 1s steps(1) infinite;
+      vertical-align: baseline;
+    }
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .hint {
+      margin: 0;
+      max-width: 100%;
+      padding: 0 8px;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      text-shadow: 1px 1px 0 #000;
+      opacity: 0;
+      transition: opacity 400ms ease;
+      text-wrap: balance;
+    }
+    .sig.done .hint { opacity: 0.85; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sig.ready .shade,
+      .sig.ready .crown,
+      .sig.ready .name {
+        transition: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .sig.sparkle .crown { animation: none; }
+      .line .caret { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="visualizer" aria-hidden="true"></canvas>
+  <div class="scrim" aria-hidden="true"></div>
+
+  <main class="scene">
+    <article class="sig" id="sig" aria-label="Daniel Johnson email signature">
+      <div
+        class="banner"
+        id="banner"
+        role="button"
+        tabindex="0"
+        aria-label="Replay signature intro"
+        title="Tap or press Space to replay"
+      >
+        <span class="shade left">█▓▒░</span>
+        <span class="crown left">♛</span>
+        <span class="name">Daniel</span>
+        <span class="crown right">♛</span>
+        <span class="shade right">░▒▓█</span>
+      </div>
+
+      <!-- Exact signature body; typed in by scene.js into real text nodes. -->
+      <div class="contact" id="contact" aria-live="polite">
+        <div class="line" data-text="Daniel Johnson"></div>
+        <div class="line" data-text="NavSeeker LLC"></div>
+        <div class="line" data-text="daniel.johnson@navseeker.com" data-mailto="daniel.johnson@navseeker.com"></div>
+        <div class="line" data-text="mobile: +1 (623) 565-9564"></div>
+        <div class="line" data-text="Skype: djohnson438"></div>
+      </div>
+
+      <p class="hint">Space · tap · gamepad A — replay / sparkle</p>
+    </article>
+  </main>
+
+  <!-- Vendored AZ Legend visualizer (static/music-player). scene.js is
+       relative so /daniel must redirect to /daniel/ (STATIC_INDEXES). -->
+  <script src="/music-player/audio-visualizer.js"></script>
+  <script src="./scene.js"></script>
+</body>
+</html>
