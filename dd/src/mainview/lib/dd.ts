@@ -5,6 +5,12 @@ import { type DdCore, loadCore } from "../../shared/core";
 type Requests = {
   coreInfo(p: {}): Promise<{ version: number; bpmSelfTest: number; platform: string }>;
   openPage(p: { url: string; title: string }): Promise<{ ok: boolean }>;
+  listGames(p: {}): Promise<{ installed: string[] }>;
+  installGame(p: { id: string }): Promise<{ ok: boolean; error?: string }>;
+  removeGame(p: { id: string }): Promise<{ ok: boolean }>;
+  playGame(p: { id: string }): Promise<{ ok: boolean; error?: string }>;
+  getSettings(p: {}): Promise<{ favorites: string[] }>;
+  setFavorites(p: { favorites: string[] }): Promise<{ favorites: string[] }>;
 };
 
 type Sends = {
@@ -33,4 +39,22 @@ export async function openPage(url: string, title: string) {
     if (ok) return;
   }
   window.open(full, "_blank", "noopener");
+}
+
+const FAV_KEY = "dd-favorites";
+
+/** Starred card names: DD's settings file on desktop, localStorage in a browser. */
+export async function loadFavorites(): Promise<string[]> {
+  if (host) return (await host.request.getSettings({})).favorites;
+  try {
+    return JSON.parse(localStorage.getItem(FAV_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+export async function saveFavorites(favorites: string[]): Promise<string[]> {
+  if (host) return (await host.request.setFavorites({ favorites })).favorites;
+  localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
+  return favorites;
 }
