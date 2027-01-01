@@ -18,11 +18,11 @@
   import Visualizer from "./Visualizer.svelte";
   import Swarm from "./Swarm.svelte";
   import { SWARM_ARTIST, SWARM_TITLE } from "./swarm.js";
-  import { DOUGH_ARTIST, DOUGH_TITLE, encodeWav, standInBeat } from "./viz.js";
+  import { DOUGH_ARTIST, DOUGH_TITLE, LIGHTER_ARTIST, LIGHTER_TITLE, THEMES as VIZ_THEMES, encodeWav, standInBeat } from "./viz.js";
   import WordCloud from "./WordCloud.svelte";
   import { Timeline, parseVTT } from "/every-maker/timeline.js";
   import { openInbox } from "./inbox.js";
-  import { ON_MY_MIND_ID, ON_MY_MIND_JSON, BARAKA_ID, DOUGH_ID, SWARM_ID, whichDemo } from "./demos.js";
+  import { ON_MY_MIND_ID, ON_MY_MIND_JSON, BARAKA_ID, DOUGH_ID, LIGHTER_ID, SWARM_ID, whichDemo } from "./demos.js";
   import { wordCount, wordsToProject } from "./words.js";
   import { isScreenshot, kindOf, ocr, ocrDone, pdfText } from "./extract.js";
   import { listAssets, spriteURL } from "../every-maker/library.js";
@@ -364,6 +364,7 @@
     else if (demoName === "on-my-mind") opening = openOnMyMindDemo();
     else if (demoName === "baraka") opening = openBarakaDemo();
     else if (demoName === "dough") opening = openDoughDemo();
+    else if (demoName === "lighter") opening = openLighterDemo();
     else if (demoName === "swarm") opening = openSwarmDemo();
     else if (params.has("demo")) opening = openDemo();
     else if (stored) opening = setProject(normalize(stored), { fresh: true });
@@ -697,6 +698,32 @@
       menu = "";
       await setProject(p, { fresh: true });
       say("Playing a 94 BPM stand-in beat. Tap ♪ LOAD YOUR SONG to play your own copy of I Love the Dough, and the visualizer follows its drums.");
+    } catch (err) {
+      say(String(err?.message ?? err));
+    }
+  }
+
+  // The Lighter Boss demo (?demo=lighter): the SPRITEX VISUALIZER with the
+  // paintings theme (three canvas paintings and an original lighter boss that
+  // throws fireballs on the snares). Opens on a 120 BPM stand-in beat; load a
+  // track and it follows that track's drums instead.
+  async function openLighterDemo() {
+    demo = true;
+    demoGate = false;
+    calls = {};
+    lastCall = null;
+    try {
+      const p = newProject("LIGHTER BOSS · SPRITEX VISUALIZER (DEMO)");
+      p.id = LIGHTER_ID;
+      p.viz = { on: true, theme: "paintings", title: LIGHTER_TITLE, artist: LIGHTER_ARTIST };
+      p.aspect = matchMedia("(max-aspect-ratio: 3/4)").matches ? "9:16" : "16:9";
+      p.bpm = 120;
+      p.duration = 60;
+      p.audio = { name: "STAND-IN BEAT · 120 BPM", duration: 60, standIn: true, bpm: 120 };
+      resetAudio(false);
+      menu = "";
+      await setProject(p, { fresh: true });
+      say("Playing a 120 BPM stand-in beat. Tap ♪ LOAD YOUR SONG to play your own track, and the lighter boss fights to its drums.");
     } catch (err) {
       say(String(err?.message ?? err));
     }
@@ -2607,13 +2634,19 @@ tl.play();
       <p class="dim">
         A music visualizer made only of spriteX sprites: a hero sprite pumps on every kick, coin stacks rise like a spectrum (lows follow
         the kicks, mids the snares, highs the hats), sprites orbit once a bar and rain down on the snares, and the biggest hits flash and
-        burst. With no track it follows the BPM grid. 9:16 gets the tall stage. Watch it in <a href="?demo=dough">the I Love the Dough demo</a>.
+        burst. With no track it follows the BPM grid. 9:16 gets the tall stage. Watch it in <a href="?demo=dough">the I Love the Dough demo</a>
+        or <a href="?demo=lighter">the Lighter Boss demo</a> (PAINTINGS theme: a lighter boss throws fireballs on the snares).
       </p>
       <div class="row wrap">
         <button class:on={!project.viz?.on} onclick={() => { project.viz = { ...(project.viz || {}), on: false }; commit(); }}>OFF</button>
         <button class:on={project.viz?.on} onclick={() => { project.viz = { theme: "dough", title: project.title, artist: "", ...(project.viz || {}), on: true }; commit(); }}>ON</button>
       </div>
       {#if project.viz?.on}
+        <div class="row wrap">
+          {#each Object.entries(VIZ_THEMES) as [key, th] (key)}
+            <button class:on={(project.viz.theme || "dough") === key} onclick={() => { project.viz = { ...project.viz, theme: key }; commit(); }}>{th.label}</button>
+          {/each}
+        </div>
         <label class="wide">TITLE <input type="text" bind:value={project.viz.title} onchange={commit} /></label>
         <label class="wide">ARTIST <input type="text" bind:value={project.viz.artist} onchange={commit} /></label>
       {/if}

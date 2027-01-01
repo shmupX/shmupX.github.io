@@ -3,7 +3,9 @@
 // spinning coins rise like a spectrum (lows on the left follow the kicks,
 // mids the snares, highs the hats), sprites orbit the hero once a bar, more
 // sprites rain down on every snare, a car rolls past every eight bars, and
-// the track's biggest hits flash white and burst confetti.
+// the track's biggest hits flash white and burst confetti. A theme can name a
+// boss hero (the paintings theme's lighter boss): while it's on stage it
+// throws a fan of fireballs on every snare and licks of flame on every kick.
 //
 // Everything is worked out from the time t and the track's analysis
 // (triggers.js analyse), with no running state, so the stage in the browser,
@@ -47,6 +49,32 @@ export const THEMES = {
     ink: "#fff6c9",
     ray: "255, 211, 77",
   },
+  // Three canvas paintings and an original lighter boss with flame attacks.
+  paintings: {
+    label: "PAINTINGS",
+    // Sheets served from static/mv/sprites/paintings/ (not in spriteX);
+    // spriteX's own sparkle, confetti, twinkle and rainbowStar still come from spriteX.
+    local: "/mv/sprites/paintings/",
+    localSheets: ["paintMushroom", "paintCreature", "paintShip", "paintShipRide", "paintFlower", "paintDab",
+      "lighterBoss", "lighterBossRage", "lighterMinion", "fireball", "flameLick"],
+    hero: ["paintMushroom", "lighterBoss", "paintCreature", "lighterBoss", "paintShip", "lighterBoss"],
+    heroBeats: 8,
+    boss: "lighterBoss",
+    bossRage: "lighterBossRage",
+    attack: "fireball",
+    lick: "flameLick",
+    bars: "paintDab",
+    cap: "sparkle",
+    orbit: ["paintFlower", "rainbowStar", "fireball", "paintFlower", "twinkle", "flameLick"],
+    rain: ["paintFlower", "fireball", "paintFlower", "paintDab"],
+    burst: ["confetti", "flameLick", "sparkle", "paintFlower"],
+    ride: "paintShipRide",
+    dancer: "lighterMinion",
+    sky: ["#14062b", "#6e1a63"],
+    gold: "#ffe23a",
+    ink: "#fff6c9",
+    ray: "255, 120, 200",
+  },
 };
 
 export const DOUGH_TITLE = "I LOVE THE DOUGH";
@@ -59,10 +87,19 @@ export function creditLines(artist) {
   return m ? [m[1], m[2]] : s ? [s] : [];
 }
 
+export const LIGHTER_TITLE = "LIGHTER BOSS";
+export const LIGHTER_ARTIST = "A SPRITEX VISUALIZER";
+
+/** Where a theme's sheet is served from when it isn't in spriteX ("/mv/sprites/…/"), else null. */
+export function sheetBase(theme, name) {
+  const th = THEMES[theme] ?? THEMES.dough;
+  return th.local && th.localSheets?.includes(name) ? th.local : null;
+}
+
 /** Every sheet name a theme uses, once each. */
 export function themeNames(theme) {
   const th = THEMES[theme] ?? THEMES.dough;
-  const all = [...th.hero, th.bars, th.cap, ...th.orbit, ...th.rain, ...th.burst, th.ride, th.dancer];
+  const all = [...th.hero, th.bars, th.cap, ...th.orbit, ...th.rain, ...th.burst, th.ride, th.dancer, th.bossRage, th.attack, th.lick].filter(Boolean);
   return [...new Set(all.map((n) => n.split("#")[0]))];
 }
 
@@ -272,15 +309,38 @@ export function prepareViz(A, opts = {}) {
     put(frameOf(th.dancer, step + 1), TALL ? W - 40 : W - 70, dY - hop, dW, dW * 1.1);
 
     // --- the hero: pumps on kicks, tilts on snares, a new one every four bars
-    const heroN = Math.floor(bp / 16);
+    const HB = th.heroBeats || 16;
+    const heroN = Math.floor(bp / HB);
     const heroName = th.hero[((heroN % th.hero.length) + th.hero.length) % th.hero.length];
-    const intoHero = bp - heroN * 16; // beats since this hero arrived
+    const intoHero = bp - heroN * HB; // beats since this hero arrived
+    const isBoss = !!th.boss && heroName === th.boss;
     const pop = intoHero < 0.5 ? 0.4 + 1.2 * intoHero : 1;
     const base = TALL ? 120 : 132;
     const hs = base * pop * (1 + 0.2 * k);
     const tilt = Math.sin(bp * Math.PI) * 0.05 + (s > 0.4 ? (beatN % 2 ? 0.06 : -0.06) * s : 0);
-    put(frameOf(heroName, Math.floor(t * 8)), cx, cy, hs, hs * 0.8, tilt);
+    const heroSpec = isBoss && th.bossRage && s > 0.35 ? th.bossRage : heroName;
+    put(frameOf(heroSpec, Math.floor(t * 8)), cx, cy, hs, hs * (isBoss ? 1.05 : 0.8), tilt);
     drawOrbit(true);
+    // --- the boss's flame attacks: a fan of fireballs on every snare, licks of flame on kicks
+    if (isBoss) {
+      const since = grid.offset + heroN * HB * beat;
+      for (let j = lastAt(snare, t); j >= 0 && t - snare[j].t < 1.8; j--) {
+        if (snare[j].t < since) break;
+        const dt = t - snare[j].t;
+        const n = 5;
+        for (let q = 0; q < n; q++) {
+          const a = Math.PI * (0.08 + 0.84 * q / (n - 1)) + (hash(j, q) - 0.5) * 0.2 + (j % 2 ? 0.12 : -0.12);
+          const v = (TALL ? 120 : 150) * (0.85 + hash(j, q + 5) * 0.3);
+          const x = cx + Math.cos(a) * v * dt, y = cy + 8 + Math.sin(a) * v * dt;
+          put(frameOf(th.attack, Math.floor(t * 12) + q), x, y, 14 + dt * 8, 14 + dt * 8, dt * 6, clamp(1.8 - dt));
+        }
+      }
+      for (let j = lastAt(kick, t); j >= 0 && t - kick[j].t < 0.5; j--) {
+        if (kick[j].t < since) break;
+        const dt = t - kick[j].t;
+        for (const side of [-1, 1]) put(frameOf(th.lick, Math.floor(t * 14)), cx + side * (hs * 0.42 + dt * 60), cy - hs * 0.1 - dt * 30, 12, 16, side * 0.5, clamp(1 - dt * 2));
+      }
+    }
 
     // --- coin stacks: the spectrum along the bottom
     const floor = TALL ? H - 44 : H - 26;
@@ -364,6 +424,11 @@ export function prepareViz(A, opts = {}) {
       const top = TALL ? 36 : 13; // below the editor's bar.beat counter
       shadowText(title, cx, top, fitPx(title, W - 16, TALL ? 14 : 12), th.gold);
       if (TALL) credit.forEach((line, i) => shadowText(line, cx, top + 15 + i * 10, fitPx(line, W - 16, 7), th.ink));
+    }
+    if (isBoss && intoHero < 3 && t >= 4 && Math.floor(t * 6) % 2 === 0) {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+      ctx.fillRect(0, (TALL ? H * 0.62 : H * 0.78) - 9, W, 18);
+      shadowText("WARNING! BOSS APPROACHING", cx, TALL ? H * 0.62 : H * 0.78, fitPx("WARNING! BOSS APPROACHING", W - 16, 10), "#ff3b3b");
     }
     // the beat counter and progress line
     ctx.textAlign = "left";

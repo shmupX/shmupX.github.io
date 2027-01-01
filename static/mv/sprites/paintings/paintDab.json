@@ -1,0 +1,152 @@
+{
+ "frames": {
+  "dab_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 16,
+    "h": 12
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   }
+  },
+  "dab_1": {
+   "frame": {
+    "x": 18,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 16,
+    "h": 12
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   }
+  },
+  "dab_2": {
+   "frame": {
+    "x": 36,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 16,
+    "h": 12
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   }
+  },
+  "dab_3": {
+   "frame": {
+    "x": 54,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 16,
+    "h": 12
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   }
+  },
+  "dab_4": {
+   "frame": {
+    "x": 72,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 16,
+    "h": 12
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   }
+  },
+  "dab_5": {
+   "frame": {
+    "x": 90,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 16,
+    "h": 12
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   }
+  },
+  "dab_6": {
+   "frame": {
+    "x": 108,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 16,
+    "h": 12
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 12
+   }
+  }
+ },
+ "meta": {
+  "image": "paintDab.png",
+  "size": {
+   "w": 126,
+   "h": 12
+  },
+  "scale": "1"
+ }
+}

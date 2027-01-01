@@ -1,0 +1,92 @@
+{
+ "frames": {
+  "flame_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 12,
+    "h": 16
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 16
+   }
+  },
+  "flame_1": {
+   "frame": {
+    "x": 14,
+    "y": 0,
+    "w": 12,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 12,
+    "h": 16
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 16
+   }
+  },
+  "flame_2": {
+   "frame": {
+    "x": 28,
+    "y": 0,
+    "w": 12,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 12,
+    "h": 16
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 16
+   }
+  },
+  "flame_3": {
+   "frame": {
+    "x": 42,
+    "y": 0,
+    "w": 12,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 12,
+    "h": 16
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 16
+   }
+  }
+ },
+ "meta": {
+  "image": "flameLick.png",
+  "size": {
+   "w": 56,
+   "h": 16
+  },
+  "scale": "1"
+ }
+}

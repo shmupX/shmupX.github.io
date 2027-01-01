@@ -1,0 +1,92 @@
+{
+ "frames": {
+  "minion_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 22,
+    "h": 40
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 40
+   }
+  },
+  "minion_1": {
+   "frame": {
+    "x": 24,
+    "y": 0,
+    "w": 22,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 22,
+    "h": 40
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 40
+   }
+  },
+  "minion_2": {
+   "frame": {
+    "x": 48,
+    "y": 0,
+    "w": 22,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 22,
+    "h": 40
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 40
+   }
+  },
+  "minion_3": {
+   "frame": {
+    "x": 72,
+    "y": 0,
+    "w": 22,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 22,
+    "h": 40
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 22,
+    "h": 40
+   }
+  }
+ },
+ "meta": {
+  "image": "lighterMinion.png",
+  "size": {
+   "w": 96,
+   "h": 40
+  },
+  "scale": "1"
+ }
+}

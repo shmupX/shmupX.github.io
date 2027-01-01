@@ -15,7 +15,10 @@
 // The pyramid hero's swarm, with 6.mp3:
 //   node scripts/render-viz.mjs --stage swarm --audio 6.mp3 --out swarm.mp4 [--layout tall]
 // --sheets DIR reads sheets from DIR/<name>.png + DIR/<name>.json first (a
-// look at new art before it goes to spriteX).
+// look at new art before it goes to spriteX). A theme's own sheets (viz.js
+// sheetBase, e.g. --theme paintings) are read from static/ without it.
+// --hear FILE drums from FILE while --audio is the sound muxed in (a beat bed
+// the visualizer follows under a recording that has no steady drums).
 //
 // Needs ffmpeg on PATH and @napi-rs/canvas importable (not one of the repo's
 // dependencies: `npm i @napi-rs/canvas` somewhere and point NODE_PATH at it).
@@ -24,13 +27,13 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { gridHits, prepareViz } from "../svelte-src/mv/viz.js";
+import { gridHits, prepareViz, sheetBase } from "../svelte-src/mv/viz.js";
 import { prepareSwarm, swarmGrid } from "../svelte-src/mv/swarm.js";
 import { analyse } from "../svelte-src/mv/triggers.js";
 
 const { values: a } = parseArgs({
   options: {
-    audio: { type: "string" }, out: { type: "string" },
+    audio: { type: "string" }, hear: { type: "string" }, out: { type: "string" },
     layout: { type: "string", default: "wide" }, fps: { type: "string", default: "30" },
     from: { type: "string" }, to: { type: "string" }, still: { type: "string" }, crf: { type: "string", default: "20" },
     theme: { type: "string", default: "dough" }, title: { type: "string" }, artist: { type: "string" },
@@ -48,7 +51,7 @@ GlobalFonts.registerFromPath(fileURLToPath(new URL("../static/games/2028-ai/asse
 // --- the track (or a stand-in grid)
 let analysis;
 if (a.audio) {
-  const r = spawnSync("ffmpeg", ["-v", "error", "-i", a.audio, "-map", "0:a", "-f", "f32le", "-ac", "2", "-ar", "44100", "-"], { maxBuffer: 1 << 30 });
+  const r = spawnSync("ffmpeg", ["-v", "error", "-i", a.hear || a.audio, "-map", "0:a", "-f", "f32le", "-ac", "2", "-ar", "44100", "-"], { maxBuffer: 1 << 30 });
   if (r.status) throw new Error(String(r.stderr));
   const f = new Float32Array(r.stdout.buffer, r.stdout.byteOffset, r.stdout.length / 4);
   const n = f.length / 2;
@@ -72,8 +75,12 @@ if (viz.stats) console.error(`swarm: ${JSON.stringify(viz.stats)}, finale at ${v
 const sheets = new Map();
 await Promise.all(viz.names.map(async (name) => {
   try {
-    const local = a.sheets && existsSync(`${a.sheets}/${name}.png`)
-      ? { png: readFileSync(`${a.sheets}/${name}.png`).toString("base64"), json: readFileSync(`${a.sheets}/${name}.json`, "utf8") }
+    const base = a.stage === "swarm" ? null : sheetBase(a.theme, name);
+    const dir = a.sheets && existsSync(`${a.sheets}/${name}.png`)
+      ? a.sheets
+      : base ? fileURLToPath(new URL(`../static${base}`, import.meta.url)) : null;
+    const local = dir && existsSync(`${dir}/${name}.png`)
+      ? { png: readFileSync(`${dir}/${name}.png`).toString("base64"), json: readFileSync(`${dir}/${name}.json`, "utf8") }
       : null;
     const rec = local ?? await fetch(`${a.db}/atlases/${encodeURIComponent(name)}.json`).then((r) => (r.ok ? r.json() : null));
     if (!rec?.png) return sheets.set(name, null);

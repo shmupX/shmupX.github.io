@@ -1,0 +1,32 @@
+{
+ "frames": {
+  "paintMushroom": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 94
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 116,
+    "h": 94
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 116,
+    "h": 94
+   }
+  }
+ },
+ "meta": {
+  "image": "paintMushroom.png",
+  "size": {
+   "w": 118,
+   "h": 94
+  },
+  "scale": "1"
+ }
+}

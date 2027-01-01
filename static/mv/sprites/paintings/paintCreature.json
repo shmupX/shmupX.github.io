@@ -1,0 +1,32 @@
+{
+ "frames": {
+  "paintCreature": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 124
+   },
+   "rotated": false,
+   "trimmed": false,
+   "sourceSize": {
+    "w": 96,
+    "h": 124
+   },
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 124
+   }
+  }
+ },
+ "meta": {
+  "image": "paintCreature.png",
+  "size": {
+   "w": 98,
+   "h": 124
+  },
+  "scale": "1"
+ }
+}

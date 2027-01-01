@@ -1,7 +1,7 @@
 // SPRITEX VISUALIZER (svelte-src/mv/viz.js): the stand-in drums, the credit
 // lines, the sheet list, and that a frame draws from t alone.
 import { assert, assertEquals } from "@std/assert";
-import { creditLines, encodeWav, gridHits, prepareViz, standInBeat, themeNames } from "../svelte-src/mv/viz.js";
+import { creditLines, encodeWav, gridHits, prepareViz, sheetBase, standInBeat, themeNames, THEMES } from "../svelte-src/mv/viz.js";
 import { whichDemo } from "../svelte-src/mv/demos.js";
 import { normalize } from "../svelte-src/mv/project.js";
 
@@ -70,4 +70,45 @@ Deno.test("standInBeat is audible, follows the grid, and encodes as a WAV", () =
   assertEquals(new TextDecoder().decode(wav.slice(0, 4)), "RIFF");
   assertEquals(new TextDecoder().decode(wav.slice(8, 12)), "WAVE");
   assertEquals(wav.length, 44 + s.length * 2);
+});
+
+Deno.test("the paintings theme serves its own sheets, and ?demo=lighter opens it", async () => {
+  const names = themeNames("paintings");
+  assertEquals(new Set(names).size, names.length);
+  for (const n of ["lighterBoss", "lighterBossRage", "fireball", "flameLick", "paintMushroom", "sparkle"]) assert(names.includes(n), n);
+  // Every sheet the theme serves itself is in static/, as a PNG and a frame list.
+  const own = names.filter((n) => sheetBase("paintings", n));
+  assertEquals(own.sort(), [...THEMES.paintings.localSheets].sort());
+  for (const n of own) {
+    const json = JSON.parse(await Deno.readTextFile(new URL(`../static${THEMES.paintings.local}${n}.json`, import.meta.url)));
+    assert(Object.keys(json.frames).length > 0, n);
+    assert((await Deno.stat(new URL(`../static${THEMES.paintings.local}${n}.png`, import.meta.url))).size > 0, n);
+  }
+  assertEquals(sheetBase("paintings", "sparkle"), null); // still spriteX's
+  assertEquals(sheetBase("dough", "money"), null);
+  assertEquals(whichDemo("lighter"), "lighter");
+  assertEquals(whichDemo("Lighter Boss"), "lighter");
+  assertEquals(normalize({ viz: { on: 1, theme: "paintings" } }).viz.theme, "paintings");
+});
+
+Deno.test("the lighter boss attacks only while it's on stage", () => {
+  const A = { rate: 100, duration: 30, bpm: 120, offset: 0, grid: { bpm: 120, offset: 0 } };
+  const viz = prepareViz(A, { tall: true, theme: "paintings" });
+  const asked = (t: number) => {
+    const seen = new Set<string>();
+    const grad = { addColorStop() {} };
+    const ctx = new Proxy({}, {
+      get: (_o, k) => k === "createLinearGradient" ? () => grad : k === "measureText" ? () => ({ width: 50 }) : () => {},
+      set: () => true,
+    });
+    viz.draw(ctx as unknown as CanvasRenderingContext2D, t, (name: string) => (seen.add(name), null));
+    return seen;
+  };
+  // 8 beats a hero at 120 BPM: the mushroom painting 0-4 s, the boss 4-8 s.
+  assert(asked(2.2).has("paintMushroom"));
+  assert(!asked(2.2).has("lighterBoss"));
+  const boss = asked(5.6); // just after the snare at 5.5 s
+  assert(boss.has("lighterBossRage") || boss.has("lighterBoss"));
+  assert(boss.has("fireball"));
+  assertEquals(asked(7.25), asked(7.25));
 });

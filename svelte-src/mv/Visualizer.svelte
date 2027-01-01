@@ -8,7 +8,7 @@
   // the project's BPM grid.
   import { gridAnalysis } from "./arcade.js";
   import { loadSprite, peekSprite } from "./spritex.js";
-  import { prepareViz } from "./viz.js";
+  import { prepareViz, sheetBase } from "./viz.js";
 
   let { t = 0, project, analysis = null } = $props();
 
@@ -27,8 +27,12 @@
     return prepareViz(heard, { tall, theme: o.theme || "dough", title: o.title, artist: o.artist });
   });
 
-  // spriteX sheets by name, read in place (spritex.js caches them).
-  const entry = (name) => ({ id: `atlas:${name}`, name, kind: "atlas" });
+  // spriteX sheets by name, read in place (spritex.js caches them). A theme's
+  // own sheets (viz.js sheetBase) are served with the site instead.
+  const entry = (name) => {
+    const base = sheetBase(project.viz?.theme || "dough", name);
+    return base ? { id: `static:${base}${name}`, name, kind: "static", base } : { id: `atlas:${name}`, name, kind: "atlas" };
+  };
   $effect(() => {
     for (const name of viz.names) loadSprite(entry(name)).then(() => tick++);
   });
