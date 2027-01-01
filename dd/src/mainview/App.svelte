@@ -2,10 +2,25 @@
   import Home from "./Home.svelte";
   import Core from "./Core.svelte";
   import PorchPatrol from "./PorchPatrol.svelte";
-  import { host } from "./lib/dd";
+  import { onMount } from "svelte";
+  import { core, host } from "./lib/dd";
+  import { games, shelf, tools } from "./lib/catalog";
 
   const tabs = ["Home", "Core", "Porch Patrol"] as const;
   let tab = $state<(typeof tabs)[number]>("Home");
+
+  // Tell the Bun process the view is up and the core answers (DD_SMOKE runs
+  // in CI wait for this before they pass).
+  onMount(() => {
+    core().then((c) =>
+      host?.send.viewReady({
+        core: c.version,
+        tools: tools.length,
+        games: games.length,
+        shelf: shelf.length,
+      }),
+    );
+  });
 </script>
 
 <header>

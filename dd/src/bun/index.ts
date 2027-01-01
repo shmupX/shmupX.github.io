@@ -1,7 +1,7 @@
 // DD's main process (Bun). M1: one window holding the Svelte 5 home, the
 // WebAssembly core loaded here as well as in the view, and codemonkey.games
 // pages opened in windows of their own.
-import { ApplicationMenu, BrowserView, BrowserWindow } from "electrobun/main";
+import { ApplicationMenu, BrowserView, BrowserWindow, Utils } from "electrobun/main";
 import { clickTrack, loadCore } from "../shared/core";
 import { DD_CORE_WASM } from "../shared/dd-core-bytes";
 import type { DdRPC } from "../shared/rpc";
@@ -10,6 +10,18 @@ const SITE = "https://codemonkey.games";
 
 // The same dd-core.wasm the views fetch, carried inside this bundle.
 const core = await loadCore(DD_CORE_WASM);
+const SMOKE = process.env.DD_SMOKE === "1";
+{
+  const hits = core.onsets(clickTrack(120, 8, 44100), 44100);
+  console.log(`DD core v${core.version} (Bun) self-test: ${core.tempo(hits, 44100)} BPM`);
+}
+if (SMOKE) {
+  // A CI run: pass once the view reports in, fail if it never does.
+  setTimeout(() => {
+    console.log("DD_SMOKE timeout: the view never reported in");
+    Utils.quit(1);
+  }, 90_000);
+}
 
 /** Only codemonkey.games and its subdomains open from a view. */
 export function sitePage(url: string): URL | null {
@@ -48,7 +60,12 @@ const rpc = BrowserView.defineRPC<DdRPC>({
         return { ok: true };
       },
     },
-    messages: {},
+    messages: {
+      viewReady: ({ core: v, tools, games, shelf }) => {
+        console.log(`DD_SMOKE view-ready core=v${v} tools=${tools} games=${games} shelf=${shelf}`);
+        if (SMOKE) setTimeout(() => Utils.quit(0), 500);
+      },
+    },
   },
 });
 

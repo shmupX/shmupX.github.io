@@ -73,6 +73,13 @@ jobs:
       - name: Build DD (canary)
         run: hutch electrobun build --env=canary
 
+      - name: Show the build output
+        shell: bash
+        run: find build artifacts -maxdepth 3 | head -60
+
+      - name: Open DD and check its window loads
+        run: bun scripts/smoke.ts
+
       - name: Keep the installers
         uses: actions/upload-artifact@v6
         with:

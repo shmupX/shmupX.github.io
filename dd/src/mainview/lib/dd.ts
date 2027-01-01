@@ -7,9 +7,13 @@ type Requests = {
   openPage(p: { url: string; title: string }): Promise<{ ok: boolean }>;
 };
 
+type Sends = {
+  viewReady(p: { core: number; tools: number; games: number; shelf: number }): void;
+};
+
 /** The Bun process, when DD runs as the desktop app. */
-export const host: { request: Requests } | undefined =
-  (globalThis as unknown as { dd?: { request: Requests } }).dd;
+export const host: { request: Requests; send: Sends } | undefined =
+  (globalThis as unknown as { dd?: { request: Requests; send: Sends } }).dd;
 
 let corePromise: Promise<DdCore> | undefined;
 export function core(): Promise<DdCore> {

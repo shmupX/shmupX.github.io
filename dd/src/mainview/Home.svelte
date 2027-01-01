@@ -1,25 +1,7 @@
 <script lang="ts">
-  // M1's home: every shmupX tool and cloud game opens from here. The eShop
-  // shelf is read from shmupX's own static/games.manifest.json at build time.
-  import manifest from "../../../static/games.manifest.json";
+  // M1's home: every shmupX tool and cloud game opens from here.
+  import { games, shelf, tools } from "./lib/catalog";
   import { openPage } from "./lib/dd";
-
-  const tools = [
-    { name: "Launcher", sub: "dashboard, eShop, favorites", url: "/launcher" },
-    { name: "Level editor", sub: "2028 base game", url: "/editor/?game=2028-ai" },
-    { name: "MV Creator", sub: "BPM and word triggers, spriteX", url: "https://mv.codemonkey.games" },
-    { name: "Staff roll", sub: "2028 credits", url: "/staffroll" },
-    { name: "Genius Avenue", sub: "the street", url: "/genius" },
-    { name: "Short links", sub: "link.codemonkey.games", url: "https://link.codemonkey.games" },
-  ];
-  const games = [
-    { name: "2028", sub: "PsyOps.ai", url: "/games/2028-ai" },
-    { name: "foo", sub: "RC0 demo level", url: "https://foo.codemonkey.games" },
-    { name: "EVIL INVADERS '95", sub: "95-demo", url: "https://95.codemonkey.games" },
-    { name: "kyle", sub: "emoji levels", url: "/games/2028-ai?level=kyle" },
-    { name: "rando", sub: "beta demo", url: "/games/2028-ai?level=rando" },
-  ];
-  const shelf = manifest.eshop.map((e) => ({ name: e.name, sub: e.sub ?? "" }));
 </script>
 
 <h2>TOOLS</h2>
@@ -43,7 +25,7 @@
 <h2>ESHOP SHELF · {shelf.length} · installs come in M2</h2>
 <div class="grid">
   {#each shelf as s}
-    <button class="card" onclick={() => openPage("/launcher", "eShop")}>
+    <button class="card" onclick={() => openPage(s.url, "eShop")}>
       <b>{s.name}</b><small>{s.sub}</small>
     </button>
   {/each}

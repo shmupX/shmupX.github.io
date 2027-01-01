@@ -22,7 +22,10 @@ export type DdRPC = {
       /** Open a codemonkey.games page (a game, a tool) in its own window. */
       openPage: { params: { url: string; title: string }; response: { ok: boolean } };
     };
-    messages: {};
+    messages: {
+      /** The view mounted and reached the core; DD_SMOKE runs wait for it. */
+      viewReady: { core: number; tools: number; games: number; shelf: number };
+    };
   }>;
   webview: RPCSchema<{
     requests: {};
