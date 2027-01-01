@@ -102,6 +102,9 @@ export const STATIC_INDEXES = [
   // Labs): its page with the '90s TV spot and the Short. Beside /nora.txt,
   // the voice chat the cartridge came from, which stays a file.
   "/nora",
+  // Happy New Year 2027: Daniel's looping pixel animation (GIF + MP4).
+  // /2026 and /nye are the same page (PATH_ALIASES).
+  "/nye-2027",
   "/pixel-composer",
   "/pixel-editor",
   // The QuickJS launcher: PS2 game scripts in QuickJS compiled to WebAssembly,
@@ -141,7 +144,8 @@ export const STATIC_INDEXES = [
  * /third-party-licenses and /opensource are the Third Party Notices (/license),
  * /staff-roll and /credits are 2028's STAFF ROLL (/staffroll), and /welcome
  * is the new-player flipbook (/start), /ad is Evil Invaders'
- * magazine ad (/magazine), the
+ * magazine ad (/magazine), /2026 and /nye are Happy New Year 2027
+ * (/nye-2027), the
  * way their subdomains
  * are (lib/level-subdomain.ts PAGE_SUBDOMAINS).
  * Bare and trailing-slash forms both, and the query rides along.
@@ -179,6 +183,10 @@ export const PATH_ALIASES: Readonly<Record<string, string>> = {
   "/welcome/": "/start/",
   "/ad": "/magazine/",
   "/ad/": "/magazine/",
+  "/2026": "/nye-2027/",
+  "/2026/": "/nye-2027/",
+  "/nye": "/nye-2027/",
+  "/nye/": "/nye-2027/",
 };
 
 /**

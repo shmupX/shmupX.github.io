@@ -99,6 +99,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "netplay",
   "nintendoswitch",
   "nora",
+  "nye-2027",
   "palettes",
   "phaser-plugins",
   "pixel-composer",
@@ -122,8 +123,10 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "wiki",
   // a page under another name (lib/static-indexes.ts PATH_ALIASES)
   "100",
+  "2026",
   "2026-contest",
   "2026-tournament",
+  "nye",
   "buck",
   "challenge",
   "tournament",
