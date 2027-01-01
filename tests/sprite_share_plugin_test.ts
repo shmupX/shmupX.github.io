@@ -4,12 +4,14 @@
 // file:///android_asset/www/sprite-share/sprite-picker.html.
 //
 // Every APK through RC0.121526 shipped without that folder. The plugin laid
-// the picker down as <resource-file>s inside assets/www, and `cordova prepare`
-// rebuilds assets/www from www + platform_www and deletes everything else,
-// so the share stopped at "Failed to load the Sprite Share UI." These pin the
-// fix: the picker goes in as <asset>s, every file the page loads is one of
-// them, the activity loads the path they land on, and the build refuses an
-// android project without them.
+// the picker down as <resource-file>s whose targets started with
+// app/src/main/assets/www. cordova-android 14 already prefixes resource-file
+// targets with app/src/main, so those four files landed at
+// app/src/main/app/src/main/assets/www/sprite-share/ and never entered the
+// APK. The share then stopped at "Failed to load the Sprite Share UI."
+// These pin the fix: the picker goes in as <asset>s, every file the page
+// loads is one of them, the activity loads the path they land on, and the
+// build refuses an android project without them.
 
 import { assert, assertEquals, assertThrows } from "@std/assert";
 import { join } from "@std/path";
@@ -31,7 +33,7 @@ function assetTargets(): Map<string, string> {
   return out;
 }
 
-Deno.test("no resource-file aims into assets/www, which prepare wipes", () => {
+Deno.test("no resource-file aims into assets/www, which cordova-android 14 nests too deep", () => {
   assert(!/<resource-file[^>]*assets\/www/.test(android), android);
 });
 
@@ -54,6 +56,37 @@ Deno.test("the activity loads the page where the assets land", () => {
   assert(kt.includes('loadUrl("file:///android_asset/$PICKER_ASSET")'));
   // An install without the page says so instead of a bare "failed to load".
   assert(kt.includes("assets.open(PICKER_ASSET)"));
+});
+
+Deno.test("the share activity declares SEND and SEND_MULTIPLE for image/*", () => {
+  assert(android.includes('android.intent.action.SEND"'));
+  assert(android.includes('android.intent.action.SEND_MULTIPLE"'));
+  assert(android.includes('android:mimeType="image/*"'));
+  assert(android.includes('android:exported="true"'));
+});
+
+Deno.test("ACTION_SEND_MULTIPLE reads EXTRA_STREAM as a Uri list", () => {
+  const kt = Deno.readTextFileSync(
+    join(PLUGIN, "src", "android", "SpriteShareActivity.kt"),
+  );
+  assert(kt.includes("Intent.ACTION_SEND_MULTIPLE"));
+  assert(kt.includes("firstUriFromExtraList()"));
+  assert(kt.includes("getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)"));
+  // ClipData is the grant path a share sheet actually uses.
+  assert(kt.includes("intent.clipData"));
+});
+
+Deno.test("a failed share prints the underlying exception on the error screen", () => {
+  const kt = Deno.readTextFileSync(
+    join(PLUGIN, "src", "android", "SpriteShareActivity.kt"),
+  );
+  assert(kt.includes("lastShareError"));
+  assert(kt.includes("shown.message"));
+  assert(kt.includes("openAssetFileDescriptor"));
+  assert(kt.includes("Could not read the shared image."));
+  // WebView failures still name the error, not only the intent extras.
+  assert(kt.includes("WebView error"));
+  assert(kt.includes("SHARE_LOAD_ERROR"));
 });
 
 Deno.test("an android project without the picker does not build", () => {

@@ -5,10 +5,13 @@
 #
 #   scripts/sprite-share/android-check.sh <apk> <shots dir>
 #
-# Two shares:
+# Four shares:
 #  1. a file in the app's own storage (file:// URI), which needs no grant;
 #  2. a picture in Downloads by its MediaStore content:// URI with a read
-#     grant, the shape of a share from the Files app, Photos or Messages.
+#     grant, the shape of a share from the Files app, Photos or Messages;
+#  3. the same picture by its Gallery MediaStore URI
+#     (content://media/external/images/media/<id>), ACTION_SEND image/png;
+#  4. that Gallery URI again as ACTION_SEND_MULTIPLE.
 # Each must end on the picker's own status line ("Detected N sprites" or "No
 # sprites detected"), never on the activity's error screen.
 set -uo pipefail
@@ -126,6 +129,55 @@ else
     fail=1
   fi
   finish_case downloads
+fi
+
+# 3. Gallery-style MediaStore images URI, the shape Android Gallery / Photos
+#    puts on ACTION_SEND (content://media/external/images/media/<id>).
+adb push "$RUNNER_TEMP/sprite.png" /sdcard/Pictures/sprite-share-test.png >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+  -d file:///sdcard/Pictures/sprite-share-test.png >/dev/null
+sleep 3
+img=""
+for i in 1 2 3 4 5; do
+  img=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name \
+    | grep 'sprite-share-test.png' | grep -oE '_id=[0-9]+' | head -1 | cut -d= -f2)
+  [ -n "$img" ] && break
+  sleep 2
+done
+if [ -z "$img" ]; then
+  echo "::warning title=Sprite Share (Gallery)::the test picture never reached MediaStore images; skipped"
+else
+  uri="content://media/external/images/media/$img"
+  echo "Gallery URI $uri"
+  adb logcat -c
+  adb shell am start -W -n "$ACT" -a android.intent.action.SEND -t image/png \
+    --eu android.intent.extra.STREAM "$uri" -d "$uri" --grant-read-uri-permission
+  if out=$(wait_for_result gallery); then
+    echo "Gallery: picker up: $out"
+  else
+    echo "::error title=Sprite Share (Gallery)::$out"
+    fail=1
+  fi
+  finish_case gallery
+fi
+
+# 4. ACTION_SEND_MULTIPLE with the same Gallery URI as the first item.
+if [ -n "$img" ]; then
+  uri="content://media/external/images/media/$img"
+  adb logcat -c
+  # This emulator's `am` has --eu (one Uri) and no Uri-list flag. The
+  # activity reads ACTION_SEND_MULTIPLE as a list first, then falls back
+  # to a single Uri, ClipData, and the data URI, so this still opens the
+  # picker. A real share sheet sends the ArrayList.
+  adb shell am start -W -n "$ACT" -a android.intent.action.SEND_MULTIPLE -t image/png \
+    --eu android.intent.extra.STREAM "$uri" -d "$uri" --grant-read-uri-permission
+  if out=$(wait_for_result gallery-multiple); then
+    echo "Gallery SEND_MULTIPLE: picker up: $out"
+  else
+    echo "::error title=Sprite Share (Gallery SEND_MULTIPLE)::$out"
+    fail=1
+  fi
+  finish_case gallery-multiple
 fi
 
 exit $fail

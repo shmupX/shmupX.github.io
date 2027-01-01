@@ -49,6 +49,11 @@ class SpriteShareActivity : Activity() {
     private var webView: WebView? = null
     private var sharedImageFile: File? = null
     private var tempSourceFile: File? = null
+    // Last failure while reading EXTRA_STREAM / ClipData / the content URI.
+    // showFatalError prints this so a share that dies before the picker is
+    // diagnosable from the screen, not only from logcat.
+    private var lastShareError: Throwable? = null
+    private var lastShareDetail: String? = null
 
     // ── attachBaseContext runs before any other Activity lifecycle hook, before
     //    super.onCreate, before WebView class load. Earliest place we can install
@@ -79,8 +84,12 @@ class SpriteShareActivity : Activity() {
             sharedImageFile = saveSharedImageToFile()
             appendShareDiag("SHARE_IMG_LOADED ok=${sharedImageFile != null}")
             if (sharedImageFile == null) {
-                Log.e(TAG, "Failed to read shared image from intent")
-                showFatalError("Could not read the shared image.", null)
+                Log.e(TAG, "Failed to read shared image from intent", lastShareError)
+                showFatalError(
+                    "Could not read the shared image.",
+                    lastShareError,
+                    lastShareDetail
+                )
                 return
             }
 
@@ -195,7 +204,10 @@ class SpriteShareActivity : Activity() {
      * Save the shared image to a temp file and return the File handle.
      */
     private fun saveSharedImageToFile(): File? {
-        val imageUri: Uri = getImageUri() ?: return null
+        val imageUri: Uri = getImageUri() ?: run {
+            lastShareDetail = "No image URI on the share intent."
+            return null
+        }
 
         return try {
             val sourceFile = copySharedImageToTempFile(imageUri) ?: return null
@@ -213,11 +225,13 @@ class SpriteShareActivity : Activity() {
                 }
                 SaveResult.OUT_OF_MEMORY -> {
                     Log.e(TAG, "Shared image was too large to decode safely")
+                    lastShareDetail = "The shared image was too large to decode."
                     null
                 }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save shared image", e)
+            lastShareError = e
             null
         }
     }
@@ -268,8 +282,16 @@ class SpriteShareActivity : Activity() {
     }
 
     private fun copySharedImageToFile(imageUri: Uri, outputFile: File): Boolean {
+        lastShareError = null
+        lastShareDetail = null
         return try {
-            contentResolver.openInputStream(imageUri)?.use { input ->
+            val opened = openSharedImageStream(imageUri)
+            if (opened == null) {
+                lastShareDetail = "ContentResolver returned no stream for $imageUri"
+                Log.e(TAG, lastShareDetail!!)
+                return false
+            }
+            opened.use { input ->
                 FileOutputStream(outputFile).use { out ->
                     val chunk = ByteArray(8192)
                     var bytesRead: Int
@@ -277,11 +299,40 @@ class SpriteShareActivity : Activity() {
                         out.write(chunk, 0, bytesRead)
                     }
                 }
+            }
+            if (outputFile.length() <= 0L) {
+                lastShareDetail = "Shared image copy was empty for $imageUri"
+                Log.e(TAG, lastShareDetail!!)
+                false
+            } else {
                 true
-            } ?: false
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to copy shared image", e)
+            lastShareError = e
             false
+        }
+    }
+
+    /**
+     * Open the shared image. Gallery shares a content:// MediaStore URI and
+     * grants temporary read access on the intent; openInputStream is the
+     * normal path. openAssetFileDescriptor is the fallback some providers
+     * need when the URI is a MediaStore row rather than a plain file.
+     */
+    private fun openSharedImageStream(imageUri: Uri): java.io.InputStream? {
+        try {
+            contentResolver.openInputStream(imageUri)?.let { return it }
+        } catch (e: Exception) {
+            Log.w(TAG, "openInputStream failed for $imageUri", e)
+            lastShareError = e
+        }
+        return try {
+            contentResolver.openAssetFileDescriptor(imageUri, "r")?.createInputStream()
+        } catch (e: Exception) {
+            Log.w(TAG, "openAssetFileDescriptor failed for $imageUri", e)
+            lastShareError = e
+            null
         }
     }
 
@@ -353,11 +404,15 @@ class SpriteShareActivity : Activity() {
             append(intent?.type ?: "(none)")
             append("\nUri: ")
             append(getImageUri()?.toString() ?: "(none)")
-            if (error != null) {
+            val shown = error ?: lastShareError
+            if (shown != null) {
                 append("\n\n")
-                append(error::class.java.simpleName)
+                append(shown::class.java.simpleName)
                 append(": ")
-                append(error.message ?: "(no message)")
+                append(shown.message ?: "(no message)")
+            } else if (lastShareDetail != null && detail == null) {
+                append("\n\n")
+                append(lastShareDetail)
             }
         }
         showStatusView(details)
@@ -374,35 +429,59 @@ class SpriteShareActivity : Activity() {
             Log.w(TAG, "Unexpected share intent action: $shareAction")
         }
 
-        // 1. EXTRA_STREAM (standard share path)
-        val fromExtra: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        // ACTION_SEND puts a single Uri in EXTRA_STREAM. ACTION_SEND_MULTIPLE
+        // puts an ArrayList. Asking for the wrong type on API 33+ returns null
+        // rather than throwing, so try the shape that matches the action first
+        // and always fall through to the other shape, ClipData, and data.
+        if (shareAction == Intent.ACTION_SEND_MULTIPLE) {
+            firstUriFromExtraList()?.let { return it }
+            firstUriFromExtraStream()?.let { return it }
         } else {
-            @Suppress("DEPRECATION")
-            intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
-        }
-        if (fromExtra != null) return fromExtra
-
-        // 1b. EXTRA_STREAM as a list (some apps send ACTION_SEND_MULTIPLE)
-        val fromExtraList: List<Uri>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
-        }
-        if (!fromExtraList.isNullOrEmpty()) {
-            return fromExtraList.firstOrNull()
+            firstUriFromExtraStream()?.let { return it }
+            firstUriFromExtraList()?.let { return it }
         }
 
-        // 2. ClipData (some apps use this instead of EXTRA_STREAM)
+        // ClipData (share sheets copy EXTRA_STREAM here so the read grant
+        // covers the URI; some apps put the image only in ClipData)
         val clip = intent.clipData
         if (clip != null && clip.itemCount > 0) {
-            val uri = clip.getItemAt(0).uri
-            if (uri != null) return uri
+            for (i in 0 until clip.itemCount) {
+                val uri = clip.getItemAt(i).uri
+                if (uri != null) return uri
+            }
         }
 
-        // 3. Intent data URI
+        // Intent data URI
         return intent.data
+    }
+
+    private fun firstUriFromExtraStream(): Uri? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "EXTRA_STREAM was not a single Uri", e)
+            null
+        }
+    }
+
+    private fun firstUriFromExtraList(): Uri? {
+        return try {
+            val list: List<Uri>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+            }
+            list?.firstOrNull()
+        } catch (e: Exception) {
+            Log.w(TAG, "EXTRA_STREAM was not a Uri list", e)
+            null
+        }
     }
 
     /**
