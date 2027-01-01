@@ -133,6 +133,9 @@ export const STATIC_INDEXES = [
   "/style-guide",
   "/tilemap-editor",
   "/virtual-pad",
+  // SpriteX music visualizer: pixel-art atlas grid driven by Web Audio.
+  // Relative pack under /visualizer/sprites/, so the bare URL would 404 it.
+  "/visualizer",
   // The PЯΣ$†ϪεИT Σv†Ɫ wiki: a static 36-page site whose CSS, fonts and
   // media are relative URLs, so the bare /wiki would resolve them one
   // level too high.

@@ -1,0 +1,232 @@
+@font-face {
+  font-family: athenaFont;
+  src: url("/games/2028-ai/assets/fonts/athenaFont.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: ShareTechMono;
+  src: url("/fonts/share-tech-mono-latin.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #050508;
+  --ink: #f2f4ef;
+  --muted: #9aa39a;
+  --accent: #d7f06a;
+  --panel: rgba(8, 10, 12, 0.72);
+  --edge: rgba(215, 240, 106, 0.35);
+  --font-display: athenaFont, "Press Start 2P", "Courier New", monospace;
+  --font-body: ShareTechMono, ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: none;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+#viz {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #020204;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+#hud {
+  position: fixed;
+  z-index: 3;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  top: max(10px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+#hud .brand {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 4.2vw, 28px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: 0 0 12px rgba(215, 240, 106, 0.35);
+}
+
+.hud-actions {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud-actions button,
+.gate-alt button,
+.file-label,
+.start {
+  font-family: var(--font-body);
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.hud-actions button {
+  min-width: 52px;
+  padding: 8px 10px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hud-actions button:active,
+.start:active,
+.gate-alt button:active,
+.file-label:active {
+  transform: translateY(1px);
+}
+
+#gate {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding:
+    max(24px, env(safe-area-inset-top))
+    max(18px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom))
+    max(18px, env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 35%, rgba(80, 120, 40, 0.18), transparent 70%),
+    linear-gradient(180deg, rgba(2, 2, 6, 0.55), rgba(2, 2, 6, 0.88));
+}
+
+#gate[hidden],
+#hud[hidden],
+#drop-hint[hidden] {
+  display: none !important;
+}
+
+.gate-card {
+  width: min(420px, 100%);
+  text-align: center;
+}
+
+.gate-brand {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 8vw, 44px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: 0 0 18px rgba(215, 240, 106, 0.4);
+}
+
+.gate-card h1 {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: clamp(18px, 5vw, 26px);
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.gate-copy {
+  margin: 0 auto 22px;
+  max-width: 36ch;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.start {
+  width: 100%;
+  padding: 18px 16px;
+  font-size: clamp(16px, 4.5vw, 20px);
+  letter-spacing: 0.16em;
+  color: #101208;
+  background: linear-gradient(180deg, #e8ff7a, #b6d24a);
+  border-color: #f5ffb0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(180, 220, 60, 0.18);
+}
+
+.start[disabled] {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.gate-alt {
+  margin-top: 14px;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.gate-alt button,
+.file-label {
+  padding: 10px 12px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.status {
+  margin: 16px 0 0;
+  min-height: 1.2em;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+#drop-hint {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 8, 4, 0.72);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: clamp(18px, 5vw, 28px);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+body.dragging #drop-hint {
+  display: grid !important;
+}
+
+@media (max-width: 520px) {
+  .hud-actions button {
+    min-width: 46px;
+    padding: 8px;
+    font-size: 11px;
+  }
+}
