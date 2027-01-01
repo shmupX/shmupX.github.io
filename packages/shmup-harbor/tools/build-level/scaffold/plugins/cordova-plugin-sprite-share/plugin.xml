@@ -32,14 +32,16 @@
         </config-file>
 
         <!-- The picker UI, at file:///android_asset/www/sprite-share/.
-             <asset>, not <resource-file>: an asset goes into the platform's
-             www AND platform_www, and `cordova prepare` rebuilds assets/www
-             from www + platform_www, deleting anything else. As resource-files
-             these four landed in assets/www/sprite-share/ and the next prepare
-             (the one adding the second plugin runs) wiped them, so every APK
-             shipped without them and a share showed "Failed to load the
-             Sprite Share UI." lib/run-cordova.js now refuses to build an APK
-             without them. -->
+             <asset>, not <resource-file>. cordova-android 14 copies a
+             resource-file to app/src/main/<target>, so the old targets
+             "app/src/main/assets/www/sprite-share/..." landed one directory
+             too deep (app/src/main/app/src/main/assets/...) and never entered
+             the APK. The WebView then failed to load
+             file:///android_asset/www/sprite-share/sprite-picker.html and a
+             share showed "Failed to load the Sprite Share UI." An <asset>
+             goes into www and platform_www, and prepare copies those into
+             assets/www. lib/run-cordova.js refuses to build an APK without
+             these four files. -->
         <asset src="www/sprite-picker.html"   target="sprite-share/sprite-picker.html" />
         <asset src="www/sprite-picker.css"    target="sprite-share/sprite-picker.css" />
         <asset src="www/sprite-picker-app.js" target="sprite-share/sprite-picker-app.js" />
