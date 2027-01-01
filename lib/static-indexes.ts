@@ -115,6 +115,10 @@ export const STATIC_INDEXES = [
   // target for PNGs; sw.js keeps what is shared and the page posts each
   // Screenshot PNG to the Termux receiver on 127.0.0.1.
   "/share",
+  // Share to link (static/send): installable PWA at link.codemonkey.games
+  // that turns a shared URL or picture into a short link. Pictures are
+  // committed to easierbycode.com (lib/share-send.ts).
+  "/send",
   // The new-player flipbook: shmupX in eight pictures (svelte-src/start).
   // /welcome is the same page (PATH_ALIASES); /guide is its video.
   "/start",

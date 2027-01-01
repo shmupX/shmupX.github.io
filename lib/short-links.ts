@@ -108,6 +108,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "quickjs",
   "pic",
   "redeem",
+  "send",
   "share",
   "shout",
   "snes",
