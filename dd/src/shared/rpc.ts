@@ -21,6 +21,15 @@ export type DdRPC = {
       };
       /** Open a codemonkey.games page (a game, a tool) in its own window. */
       openPage: { params: { url: string; title: string }; response: { ok: boolean } };
+      /** eShop web games and which are installed. */
+      listGames: { params: {}; response: { installed: string[] } };
+      /** Download and unpack one; resolves when it's playable offline. */
+      installGame: { params: { id: string }; response: { ok: boolean; error?: string } };
+      removeGame: { params: { id: string }; response: { ok: boolean } };
+      /** Open an installed game from this computer in its own window. */
+      playGame: { params: { id: string }; response: { ok: boolean; error?: string } };
+      getSettings: { params: {}; response: { favorites: string[] } };
+      setFavorites: { params: { favorites: string[] }; response: { favorites: string[] } };
     };
     messages: {
       /** The view mounted and reached the core; DD_SMOKE runs wait for it. */

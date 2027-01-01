@@ -14,7 +14,8 @@
     "build:stable": "vite build && electrobun build --env=stable"
   },
   "dependencies": {
-    "electrobun": "2.0.8"
+    "electrobun": "2.0.8",
+    "fflate": "^0.8"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^6.0.0",

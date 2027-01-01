@@ -22,6 +22,32 @@ the built-in demo feed) spawns invaders, and a security-camera style clock is
 the score clock. Frames stay in the view's memory; nothing is recorded, saved
 or sent.
 
+## M2 so far
+
+- **Play offline:** the eShop web games (Sh'M↑ Party, 2019, EVIL INVADERS '95,
+  EVIL INVADERS, RONAGUN) install from their zips into DD's data folder and
+  play from a server on 127.0.0.1 only (`src/bun/games.ts`). Zip paths can't
+  climb out of the game's folder, and only codemonkey.games, easierbycode.com
+  and github.com downloads are accepted.
+- **Favorites:** star any card; stars live in DD's `settings.json`
+  (`src/bun/settings.ts`), or localStorage when the view runs in a browser.
+- **Gamepads:** d-pad or left stick moves between buttons, A presses, B jumps
+  back to the top (`src/mainview/lib/gamepad.svelte.ts`).
+
+## Test builds
+
+Every change to `dd/` runs the **DD test build** workflow
+(`.github/workflows/dd-build.yml`) on macOS (Apple Silicon) and Windows. It
+opens the built app (`scripts/smoke.ts`), checks the window's view reaches the
+core and that an eShop game installs and serves offline, and keeps the
+installers on the run's page for 14 days (Artifacts). Nothing is released.
+
+- **Mac:** open the DMG, drag DD-canary to Applications. It isn't signed yet:
+  right-click → Open the first time, or run
+  `xattr -dr com.apple.quarantine /Applications/DD-canary.app`.
+- **Windows:** unzip, run `DD-Setup-canary.exe`; at SmartScreen pick
+  More info → Run anyway.
+
 ## Running it
 
 Electrobun 2.x ships its toolchain through Hutch, so the first `dev` downloads
