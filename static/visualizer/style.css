@@ -313,25 +313,30 @@ body.dragging #drop-hint {
   margin: 0;
   font-family: var(--font-display);
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--accent);
   text-shadow: 0 0 14px rgba(215, 240, 106, 0.35);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   transform-origin: left center;
   will-change: transform;
 }
 
 .nye-line {
-  font-size: clamp(12px, 3.4vw, 18px);
+  font-size: clamp(11px, 3vw, 18px);
   color: rgba(242, 244, 239, 0.88);
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nye-name {
-  font-size: clamp(18px, 5.8vw, 34px);
-  line-height: 1.1;
+  font-size: clamp(15px, 4.6vw, 34px);
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  /* Wide pixel glyphs: wrap rather than ellipsize on phones */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 #nye.is-pulse .nye-line,
@@ -349,7 +354,7 @@ body.dragging #drop-hint {
 @media (max-width: 420px) {
   #nye {
     min-height: 128px;
-    max-height: 240px;
+    max-height: 260px;
   }
 
   .nye-bar {
@@ -357,13 +362,18 @@ body.dragging #drop-hint {
   }
 
   .nye-badge {
-    min-width: 54px;
-    padding: 8px 8px;
-    font-size: clamp(16px, 5vw, 22px);
+    min-width: 48px;
+    padding: 8px 6px;
+    font-size: clamp(14px, 4.5vw, 20px);
   }
 
   .nye-copy {
     padding: 8px 10px 10px;
+  }
+
+  .nye-name {
+    font-size: clamp(14px, 5.2vw, 22px);
+    letter-spacing: 0.02em;
   }
 }
 

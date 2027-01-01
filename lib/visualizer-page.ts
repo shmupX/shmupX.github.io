@@ -49,7 +49,9 @@ export function parseVisualizerName(raw: string): string {
     .trim();
   const chars = [...text];
   if (chars.length > NYE_NAME_MAX) {
-    text = chars.slice(0, NYE_NAME_MAX).join("").trimEnd();
+    const cut = chars.slice(0, NYE_NAME_MAX).join("");
+    const space = cut.lastIndexOf(" ");
+    text = (space > NYE_NAME_MAX / 2 ? cut.slice(0, space) : cut).trimEnd();
   }
   return text;
 }

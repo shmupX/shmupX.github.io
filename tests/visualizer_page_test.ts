@@ -52,6 +52,10 @@ Deno.test("parseVisualizerName decodes, spaces, caps, and cleans", () => {
     parseVisualizerName("a".repeat(NYE_NAME_MAX + 8)).length,
     NYE_NAME_MAX,
   );
+  assertEquals(
+    parseVisualizerName("super-long-celebration-name"),
+    "super long celebration",
+  );
   assertEquals(parseVisualizerName(""), "");
 });
 
