@@ -3,14 +3,13 @@
 // pages opened in windows of their own.
 import { ApplicationMenu, BrowserView, BrowserWindow } from "electrobun/main";
 import { clickTrack, loadCore } from "../shared/core";
+import { DD_CORE_WASM } from "../shared/dd-core-bytes";
 import type { DdRPC } from "../shared/rpc";
 
 const SITE = "https://codemonkey.games";
 
-// The same dd-core.wasm the views fetch, read from beside this file.
-const core = await loadCore(
-  await Bun.file(new URL("../shared/dd-core.wasm", import.meta.url)).arrayBuffer(),
-);
+// The same dd-core.wasm the views fetch, carried inside this bundle.
+const core = await loadCore(DD_CORE_WASM);
 
 /** Only codemonkey.games and its subdomains open from a view. */
 export function sitePage(url: string): URL | null {

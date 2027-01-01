@@ -51,3 +51,9 @@ describe("dd-core", () => {
     expect(core.motionGrid(a, b, w, h).total).toBe(w * h);
   });
 });
+
+test("the Bun-side embedded core matches dd-core.wasm", async () => {
+  const { DD_CORE_WASM } = await import("../src/shared/dd-core-bytes");
+  const file = await Bun.file(new URL("../src/shared/dd-core.wasm", import.meta.url)).bytes();
+  expect(Buffer.compare(Buffer.from(DD_CORE_WASM), Buffer.from(file))).toBe(0);
+});
