@@ -290,6 +290,17 @@ Deno.test("directory.txt lists every link and where it goes", () => {
   assert(txt.includes("link.codemonkey.games/kyle-apk "));
   assert(txt.includes("kyle · Android APK"));
   assert(txt.includes("https://easierbycode.com/kyle.apk"));
+  assert(txt.includes("link.codemonkey.games/grkbot.apk "));
+  assert(txt.includes("GrkBot Android companion app"));
+  assert(txt.includes("https://codemonkey.games/grkbot.apk"));
+  assert(txt.includes("link.codemonkey.games/phone-bridge "));
+  assert(txt.includes("Phone Bridge 1.0.0, Linux AppImage"));
+  assert(
+    txt.includes(
+      "https://github.com/shmupX/shmupX.github.io/releases/download/phone-bridge-v1.0.0/PhoneBridge-x86_64.AppImage",
+    ),
+  );
+  assert(DOWNLOADS.some((f) => f.path === "/grkbot.apk"));
   assert(
     txt.includes(
       "https://github.com/shmupX/shmupX.github.io/releases/download/kyle-builds/kyle-web.zip",
@@ -335,6 +346,15 @@ Deno.test("palettes, kyle and kyle-apk redirect from the link host", () => {
     "https://easierbycode.com/kyle.apk",
   );
 
+  const phoneBridge = projectLinkResponse(
+    get("https://link.codemonkey.games/phone-bridge", "link.codemonkey.games"),
+  );
+  assertEquals(phoneBridge?.status, 302);
+  assertEquals(
+    phoneBridge?.headers.get("location"),
+    "https://github.com/shmupX/shmupX.github.io/releases/download/phone-bridge-v1.0.0/PhoneBridge-x86_64.AppImage",
+  );
+
   assertEquals(
     projectLinkResponse(
       get("https://link.codemonkey.games/kyle.apk", "link.codemonkey.games"),
@@ -363,6 +383,7 @@ Deno.test("the guide page, its video and the press kit are in the sitemap", () =
   assert(urls.includes("https://codemonkey.games/shmupx-guide.mp4"));
   assert(urls.includes("https://codemonkey.games/midas.mp4"));
   assert(urls.includes("https://codemonkey.games/pr.zip"));
+  assert(urls.includes("https://codemonkey.games/grkbot.apk"));
   assert(
     urls.includes("https://codemonkey.games/squirrel-nuts-game-design-doc.txt"),
   );
@@ -419,4 +440,11 @@ Deno.test("the three lists answer GET and HEAD with the right types", async () =
   );
   assertEquals(h?.body, null);
   assertEquals(siteListResponse(get("https://codemonkey.games/x.txt")), null);
+});
+
+Deno.test("the GrkBot APK ships under static/ for /grkbot.apk", async () => {
+  const apk = new URL("../static/grkbot.apk", import.meta.url);
+  const stat = await Deno.stat(apk);
+  assert(stat.isFile);
+  assert(stat.size > 0);
 });
