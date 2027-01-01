@@ -393,8 +393,10 @@ Deno.test("sitemap.xml lists each page once, on the canonical site", () => {
   assert(urls.includes("https://codemonkey.games/mv/"));
   assert(!urls.includes("https://codemonkey.games/games/gs-ps2/"));
   assert(!urls.includes("https://codemonkey.games/links/"));
+  assert(!urls.includes("https://codemonkey.games/send/"));
   assert(!urls.includes("https://codemonkey.games/claim/"));
   assert(!directoryTxt().includes("/links/"));
+  assert(!directoryTxt().includes("/send/"));
   const xml = sitemapXml();
   assert(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
   assert(xml.includes("level=foo&amp;online=1"));

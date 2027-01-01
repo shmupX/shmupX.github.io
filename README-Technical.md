@@ -7708,10 +7708,11 @@ disagree.
 `codemonkey.games/links/` makes short links: paste a URL, optionally pick the
 name, get `codemonkey.games/<name>`. They are for handing test links (cheats
 and all) to trusted testers, so each keeps only its name, where it goes and how
-many times it was opened. `link.codemonkey.games` opens the same page (a
-PAGE_SUBDOMAINS label), and `link.codemonkey.games/<name>` opens the same link,
-so links made there read `link.codemonkey.games/<name>`. `go` is wired the
-same way, but go.codemonkey.games does not reach the site (Dec 2026). Plain JavaScript, no build step
+many times it was opened. `link.codemonkey.games` opens the Share to link PWA
+(`/send/`, a PAGE_SUBDOMAINS label), and `link.codemonkey.games/<name>` opens
+the same short link, so links made there read `link.codemonkey.games/<name>`.
+`go` still opens `/links/`, but go.codemonkey.games does not reach the site
+(Dec 2026). Plain JavaScript, no build step
 (`static/links/index.html`); the API is `routes/api/links.ts` and the store is
 `lib/short-links.ts`.
 
@@ -7765,6 +7766,17 @@ and `sw.js`), a file pick or a paste. It is shrunk on the phone (longest side
 sealed under `shmupX/linkImages/<key>` beside its link, and the page copies
 `link.codemonkey.games/<name>`, which shows the picture itself (up to 4 MB;
 PNG, JPEG, WebP, GIF, AVIF; never SVG).
+
+Share to link: `link.codemonkey.games` (`/send/`, `static/send/`) is an
+installable PWA and Android share target ("Send"). A shared URL, or text that
+holds one, becomes a short link through the same store. A shared picture
+(including GIF, up to 25 MB) is committed byte for byte to the root of
+`easierbycode/easierbycode.github.io` (`master`) through the GitHub Contents
+API and served at `https://easierbycode.com/<filename>`; a short link then
+points at that address. `POST /api/share` asks for `SHARE_PASSPHRASE`
+(`Authorization: Bearer …`); the GitHub token is `EASIERBYCODE_GITHUB_TOKEN`
+and never reaches the phone. GitHub Pages can take about a minute to publish
+a new file.
 
 ## The new-player flipbook
 

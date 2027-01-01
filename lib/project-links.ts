@@ -526,6 +526,7 @@ const REDIRECT_ONLY = new Set([
   "/games/gs-ps2",
   "/games/super-mario-sp",
   "/links",
+  "/send",
   "/baylee",
 ]);
 

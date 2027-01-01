@@ -756,11 +756,18 @@ Deno.test("guide.codemonkey.games opens the guide video's page", () => {
   );
 });
 
-Deno.test("link and go.codemonkey.games open Short links; other paths serve as the apex", () => {
-  for (const label of ["link", "go"]) {
-    assertEquals(subdomainTarget(label, KEYS), "/links/");
-    assertEquals(subdomainTarget(label, null), "/links/");
-  }
+Deno.test("link.codemonkey.games opens Share to link; go opens Short links", () => {
+  assertEquals(subdomainTarget("link", KEYS), "/send/");
+  assertEquals(subdomainTarget("link", null), "/send/");
+  assertEquals(subdomainTarget("go", KEYS), "/links/");
+  assertEquals(subdomainTarget("go", null), "/links/");
+  assertEquals(
+    subdomainRedirect(
+      new Request("http://x/", { headers: { host: "link.codemonkey.games" } }),
+      KEYS,
+    )!.headers.get("location"),
+    "/send/",
+  );
   assertEquals(
     subdomainRedirect(
       new Request("http://x/", { headers: { host: "go.codemonkey.games" } }),

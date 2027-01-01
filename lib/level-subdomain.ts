@@ -27,7 +27,7 @@
 //                                   MV Creator; ga and genius-avenue open
 //                                   Genius Avenue; third-party-licenses and
 //                                   opensource open the Third Party Notices;
-//                                   link and go open Short links; live
+//                                   link opens Share to link, go opens Short links; live
 //                                   opens 2028.Ai with online play on;
 //                                   staffroll, staff-roll and credits open
 //                                   2028's STAFF ROLL page; start, welcome
@@ -185,13 +185,12 @@ export const PAGE_SUBDOMAINS: Readonly<Record<string, string>> = {
   // /opensource are the same page by path (lib/static-indexes.ts).
   "third-party-licenses": "/license/",
   opensource: "/license/",
-  // Short links (static/links/): link.codemonkey.games opens the page that
-  // makes them, and link.codemonkey.games/<name> opens a link the way
-  // codemonkey.games/<name> does (main.ts), since every other path on a
-  // subdomain serves as the apex does. go is wired the same, but on Dec 17,
-  // 2026 go.codemonkey.games did not reach the site at all (every other label
-  // did), so link is the one in use.
-  link: "/links/",
+  // Share to link (static/send/): link.codemonkey.games opens the
+  // installable share-target PWA. link.codemonkey.games/<name> still opens
+  // a short link the way codemonkey.games/<name> does (main.ts). The
+  // paste-and-name maker stays at /links/. go still opens /links/, but on
+  // Dec 17, 2026 go.codemonkey.games did not reach the site at all.
+  link: "/send/",
   go: "/links/",
   // Online live runs: live.codemonkey.games opens 2028.Ai (the level foo, as
   // 2028. and psiop. do) with online two-player on (?online=1), so a visitor's
