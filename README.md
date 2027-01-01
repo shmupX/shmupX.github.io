@@ -106,6 +106,16 @@ notification._
   **UNKNOWN**. The other two won't drop until this full beta release on the
   23rd.
 
+**Monetization:**
+
+- **By RC0:** clean the 2028 promo set before earning from it (own wordmark in
+  place of MTV, redraw the bamboo-hat fighter, a made-up name in place of Elon,
+  own rating badge, FREE TO PLAY in the /commercial video) and check the music
+  rights for each clip.
+- **By the beta:** publish the 2028 itch.io page, post one Short per beta game
+  (over 1 minute, links in the description), keep 3 public uploads every 90
+  days, and decide on a Google Play account.
+
 **iPhone users:** play at
 [foo.codemonkey.games?turbo=1&bfg=1](https://foo.codemonkey.games?turbo=1&bfg=1)
 (until Sh'M↑ Maker beta hits App Store 01.23.27).
