@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Drops · codemonkey.games</title>
+  <meta name="description" content="Public image drops: a bandana soldier walk GIF and The Snoop Theory poster.">
+  <meta name="theme-color" content="#0b0b0d">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #0b0b0d; color: #ececf0; }
+    body {
+      font: 16px/1.5 system-ui, sans-serif;
+      padding-top: max(20px, env(safe-area-inset-top, 0px));
+      padding-bottom: max(40px, env(safe-area-inset-bottom, 0px));
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+    }
+    main { max-width: 1100px; margin: 0 auto; display: grid; gap: 28px; }
+    h1 { margin: 0; font-size: clamp(22px, 6vw, 32px); font-weight: 700; }
+    figure { margin: 0; display: grid; gap: 8px; }
+    a { color: inherit; }
+    img { display: block; width: auto; height: auto; max-width: 100%; }
+    img.pixel { image-rendering: pixelated; image-rendering: crisp-edges; }
+    figcaption { font-size: 14px; color: #a8a8b4; }
+    figcaption a { color: #8ec8ff; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Drops</h1>
+    <figure>
+      <a href="bandana-soldier-walk.gif">
+        <img class="pixel" src="bandana-soldier-walk.gif" width="714" height="696" alt="Pixel-art soldier in a blue bandana walking with a rifle">
+      </a>
+      <figcaption><a href="bandana-soldier-walk.gif">bandana-soldier-walk.gif</a></figcaption>
+    </figure>
+    <figure>
+      <a href="snoop-theory.jpg">
+        <img src="snoop-theory.jpg" width="1050" height="1024" alt="The Snoop Theory poster">
+      </a>
+      <figcaption><a href="snoop-theory.jpg">snoop-theory.jpg</a></figcaption>
+    </figure>
+  </main>
+</body>
+</html>

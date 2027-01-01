@@ -76,6 +76,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "contest",
   "daltonius",
   "desktop",
+  "drops",
   "deza-load",
   "digi-story",
   "editor",

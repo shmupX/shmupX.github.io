@@ -46,6 +46,8 @@ export const STATIC_INDEXES = [
   // vendored AZ Legend visualizer (static/daniel). Relative scene.js.
   "/daniel",
   "/desktop",
+  // Public image drops: a pixel-art walk GIF and The Snoop Theory poster.
+  "/drops",
   // Digi Daniel's 32-bit recap: a tap-through story on Phaser 4.3.
   "/digi-story",
   "/editor",
