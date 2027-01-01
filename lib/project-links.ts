@@ -521,12 +521,14 @@ export function projectLinkResponse(req: Request): Response | null {
  * one is a tool for the host, linked from nowhere on purpose: the tester link
  * maker (/links/, noindex).
  * /baylee/ is a birthday story for one family, shared by link only.
+ * /wifi/ is a guest Wi-Fi QR page, shared by link only (noindex).
  */
 const REDIRECT_ONLY = new Set([
   "/games/gs-ps2",
   "/games/super-mario-sp",
   "/links",
   "/baylee",
+  "/wifi",
 ]);
 
 /** Page subdomains left out of /directory.txt: they open those host tools. */

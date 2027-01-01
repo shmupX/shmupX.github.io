@@ -136,6 +136,9 @@ export const STATIC_INDEXES = [
   // SpriteX music visualizer: pixel-art atlas grid driven by Web Audio.
   // Relative pack under /visualizer/sprites/, so the bare URL would 404 it.
   "/visualizer",
+  // Guest Wi-Fi QR: the page's image is a relative URL, so the bare /wifi
+  // would resolve it one level too high. Unlisted (noindex).
+  "/wifi",
   // The PЯΣ$†ϪεИT Σv†Ɫ wiki: a static 36-page site whose CSS, fonts and
   // media are relative URLs, so the bare /wiki would resolve them one
   // level too high.
