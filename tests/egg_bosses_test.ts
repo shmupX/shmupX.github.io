@@ -566,7 +566,7 @@ Deno.test("the egg is wired into the title, the run and the boards", async () =>
   );
   assert(create.includes("eggArm(this);"));
   const start = title.slice(
-    title.indexOf("    titleStart() {"),
+    title.indexOf("    titleStart(skipSeen) {"),
     title.indexOf("    launchLevelEditor() {"),
   );
   assert(

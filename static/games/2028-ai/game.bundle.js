@@ -13931,6 +13931,32 @@
         this.soundtestBtn.setVisible(false);
         this.soundtestBtn.disableInteractive();
       }
+      // ONE-CLICK PLAY, under TAP TO START once this device has read the
+      // game's opening story (titleOffersPlay): straight into the stage,
+      // stepping over every story already read. Made after the tap zone so
+      // a press on it is its own and not the zone's.
+      this.playBtn = null;
+      if (!this.dezaTitle && titleOffersPlay(recipe)) {
+        this.playBtn = this.add.text(
+          GAME_DIMENSIONS.CENTER_X,
+          PLAY_BTN_Y,
+          "PLAY \u25B6 SKIP STORY",
+          { fontFamily: "athenaFont, Arial", fontSize: "10px", fill: "#ffd700", backgroundColor: "#202020", padding: { x: 8, y: 5 }, resolution: 1 }
+        );
+        this.playBtn.setOrigin(0.5, 0.5);
+        this.playBtn.setDepth(5);
+        this.playBtn.setScale(1, 0);
+        this.playBtn.setInteractive({ useHandCursor: true });
+        this.playBtn.on("pointerover", function() {
+          self.playBtn.setColor("#ffffff");
+        });
+        this.playBtn.on("pointerout", function() {
+          self.playBtn.setColor("#ffd700");
+        });
+        this.playBtn.on("pointerup", function() {
+          self.titleStart(true);
+        });
+      }
       // TWEET is gone from every build. It was already hidden for a cart, for
       // an imported level and inside an exported app — three conditions for a
       // button nothing here wants to offer — and the share it opened names a
@@ -14092,6 +14118,15 @@
           scaleY: 1,
           duration: 300,
           delay: 2900,
+          ease: "Elastic.easeOut"
+        });
+      }
+      if (this.playBtn) {
+        this.tweens.add({
+          targets: this.playBtn,
+          scaleY: 1,
+          duration: 300,
+          delay: 2400,
           ease: "Elastic.easeOut"
         });
       }
@@ -14344,7 +14379,7 @@
       } catch (e) {
       }
     }
-    titleStart() {
+    titleStart(skipSeen) {
       if (this.transitioning) {
         return;
       }
@@ -14360,6 +14395,9 @@
       // cmg: START while a secret boss is out may be his (eggClaim).
       if (eggClaim(this)) return;
       this.transitioning = true;
+      // PLAY (titleOffersPlay) starts a run that steps over the stories
+      // already read; TAP TO START, a key or a pad plays them all.
+      gameState.skipSeenStory = skipSeen === true;
       this.playSound("se_decision", 0.75);
       this.tweens.killTweensOf(this.startText);
       this.startText.disableInteractive();
@@ -14368,6 +14406,7 @@
       if (this.contestBtn) this.contestBtn.disableInteractive();
       this.staffrollBtn.disableInteractive();
       if (this.soundtestBtn) this.soundtestBtn.disableInteractive();
+      if (this.playBtn) this.playBtn.disableInteractive();
       this.tapZone.disableInteractive();
       var self = this;
       this.cameras.main.fade(1e3, 0, 0, 0, false, function(cam, progress) {
@@ -14696,6 +14735,70 @@
     }
     return false;
   }
+  // ONE-CLICK PLAY. A story the player has read to its last part is noted on
+  // this device, per game (gameState.gameId), by the stage key it played
+  // under. Once the opening story is noted the title shows PLAY next to
+  // TAP TO START: TAP TO START plays every story as before, PLAY starts the
+  // run with gameState.skipSeenStory set, and the story scene then steps
+  // over each story this device has already read (a story not read yet
+  // still plays, and is noted in turn).
+  var STORY_SEEN_KEY = "cmg-story-seen";
+  // PLAY's line on the title: under TAP TO START (330), above the black belt.
+  var PLAY_BTN_Y = 350;
+  function storySeenList() {
+    try {
+      var all = JSON.parse(localStorage.getItem(STORY_SEEN_KEY) || "{}");
+      var list = all && typeof all === "object" ? all[gameState.gameId || "_"] : null;
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function storySeen(stageKey) {
+    return !!stageKey && storySeenList().indexOf(stageKey) >= 0;
+  }
+  function markStorySeen(stageKey) {
+    if (!stageKey || storySeen(stageKey)) return;
+    try {
+      var all = null;
+      try {
+        all = JSON.parse(localStorage.getItem(STORY_SEEN_KEY) || "{}");
+      } catch (_e) {
+      }
+      // A record that does not read starts over.
+      if (!all || typeof all !== "object" || Array.isArray(all)) all = {};
+      var id = gameState.gameId || "_";
+      var list = Array.isArray(all[id]) ? all[id] : [];
+      list.push(stageKey);
+      all[id] = list;
+      localStorage.setItem(STORY_SEEN_KEY, JSON.stringify(all));
+    } catch (e) {
+    }
+  }
+  // The stage key a story plays under: "stage<N>" where the scenario has it,
+  // else the scenario's stages taken in turn (a game with fewer stories than
+  // stages reuses them).
+  function advStoryKey(scenario, stageId) {
+    var key = "stage" + String(stageId);
+    if (scenario && scenario[key]) return key;
+    var keys = Object.keys(scenario || {}).filter(function(k) {
+      return /^stage\d+$/.test(k);
+    });
+    return keys.length ? keys[stageId % keys.length] : keys[0];
+  }
+  // The scenario the story scene would read for this recipe.
+  function advScenarioOf(recipe) {
+    if (recipe && recipe.storyData) return recipe.storyData;
+    return LANG === "ja" ? ADV_SCENARIO_JA : ADV_SCENARIO_EN;
+  }
+  // Whether the title offers PLAY: a game whose opening story plays, and that
+  // this device has read to its end.
+  function titleOffersPlay(recipe) {
+    if (DEZA_FIELD || !recipe) return false;
+    if (storyOff(recipe)) return false;
+    if (isImportedLevel() && !recipe.storyData) return false;
+    return storySeen(advStoryKey(advScenarioOf(recipe), 0));
+  }
   // Where the story scene hands the run once a game is beaten: its ending, or
   // first its secret level (secretSpan), by whichever road the ending came.
   // 2028.Ai's hidden stage is one of its own five, so a run that earned it
@@ -14799,12 +14902,18 @@
       }
       this.customImages = this.scenario.customImages || {};
       this.partNum = 0;
-      this.stageKey = "stage" + String(gameState.stageId);
-      if (!this.scenario[this.stageKey]) {
-        var scenarioKeys = Object.keys(this.scenario).filter(function(k) {
-          return /^stage\d+$/.test(k);
-        });
-        this.stageKey = scenarioKeys.length ? scenarioKeys[gameState.stageId % scenarioKeys.length] : scenarioKeys[0];
+      this.stageKey = advStoryKey(this.scenario, gameState.stageId);
+      // ONE-CLICK PLAY: a run started with PLAY steps over a story this
+      // device has already read, as a story that is off would.
+      if (gameState.skipSeenStory && storySeen(this.stageKey)) {
+        this.endingFlg = decideEnding(recipe);
+        var afterSeen = sceneAfterStory(this);
+        var gameSeen = this.game;
+        setTimeout(function() {
+          gameSeen.scene.stop("PhaserAdvScene");
+          gameSeen.scene.start(afterSeen);
+        }, 50);
+        return;
       }
       this.partText = this.scenario[this.stageKey].part[this.partNum].text;
       this.partTextCursor = 0;
@@ -15061,6 +15170,8 @@
       }
     }
     goToNextScene() {
+      // Read to its last part: PLAY may step over it from now on.
+      markStorySeen(this.stageKey);
       this.playSound("se_correct", 0.9);
       if (!gameState.bgmContinuityActive) {
         this.stopSound("adventure_bgm");
@@ -20073,7 +20184,8 @@
     // One shot sound per frame however many ships fired in it.
     if (scene._shootSfxTick !== scene.worldTime) {
       scene._shootSfxTick = scene.worldTime;
-      scene.playSound("se_shoot", 0.3);
+      // 0.24: the cannon's shot, 20% under the 0.3 it had (GDD, RC0).
+      scene.playSound("se_shoot", 0.24);
     }
   }
   function updatePlayerBullets(scene, step) {
@@ -27390,11 +27502,11 @@
       super.create();
       runSceneScriptStart("title", this, this._ssOpts());
     }
-    titleStart() {
+    titleStart(skipSeen) {
       if (!this.transitioning && !this._cardUp()) {
         if (runSceneScriptEnd("title", this, this._ssOpts())) return;
       }
-      super.titleStart();
+      super.titleStart(skipSeen);
     }
     update(time, delta) {
       runSceneScriptUpdate("title", this, time, delta);
