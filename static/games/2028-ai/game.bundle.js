@@ -15778,6 +15778,49 @@
   var BOSS_RIPPLE_SIZE = 64;
   var BOSS_RIPPLE_PX = 3;
   var bossRippleSeq = 0;
+  // Adaptive quality. Full keeps the original effect; lite reduces the noise
+  // and filter work; ultra draws only a tinted, wobbling sprite with no filter
+  // or render target. ?reflect=full, ?reflect=lite and ?reflect=ultra lock a
+  // tier for testing; ?reflect=0 disables the effect.
+  var bossReflectionLearnedTier = 0; // 0 full, 1 lite, 2 ultra
+  function bossReflectionParam() {
+    try {
+      return new URLSearchParams(window.location.search).get("reflect");
+    } catch (e) {
+      return null;
+    }
+  }
+  function bossReflectionNow(scene) {
+    return typeof performance !== "undefined" && performance.now ? performance.now() : scene.time.now;
+  }
+  function bossReflectionInitialTier(scene, param) {
+    if (param === "full") return 0;
+    if (param === "lite") return 1;
+    if (param === "ultra") return 2;
+    var tier = bossReflectionLearnedTier;
+    try {
+      var nav = typeof navigator !== "undefined" ? navigator : {};
+      var cores = Number(nav.hardwareConcurrency) || 0;
+      var mem = Number(nav.deviceMemory) || 0;
+      if (cores > 0 && cores <= 4 && mem > 0 && mem <= 2) return 2;
+      if (cores > 0 && cores <= 4 || mem > 0 && mem <= 4) tier = Math.max(tier, 1);
+      var renderer = scene.sys.renderer;
+      var gl = renderer.gl;
+      var maxTexture = renderer.getMaxTextureSize ? renderer.getMaxTextureSize() : gl ? gl.getParameter(gl.MAX_TEXTURE_SIZE) : 0;
+      if (maxTexture > 0 && maxTexture <= 2048) return 2;
+      if (gl) {
+        var units = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS);
+        var precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+        if (units > 0 && units <= 4 || precision && precision.precision === 0) return 2;
+        var debug = gl.getExtension("WEBGL_debug_renderer_info");
+        var gpu = String(gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || "");
+        if (/mali-?(?:4\d\d|t[678]\d\d|g31)|adreno[^0-9]*(?:2\d\d|3\d\d|4\d\d)|powervr sgx|videocore/i.test(gpu)) return 2;
+      }
+    } catch (e) {
+      // Older WebViews may not expose every capability; use what is known.
+    }
+    return tier;
+  }
   function bossReflectionWanted(scene) {
     try {
       if (new URLSearchParams(window.location.search).get("reflect") === "0") return false;
@@ -15833,22 +15876,120 @@
     refl.setScale(Math.abs(shadow.scaleX), Math.abs(shadow.scaleY));
     refl.setFlip(shadow.scaleX < 0, shadow.scaleY < 0);
     refl.setVisible(shadow.visible);
+    var loop = scene.sys.game && scene.sys.game.loop;
+    var frame = loop ? loop.frame : scene.time.now;
+    var newFrame = frame !== r.lastFrame;
+    r.lastFrame = frame;
+    var now = bossReflectionNow(scene);
     var t = scene.time.now / 1e3;
-    r.noise.noiseOffset = [t * 0.15, -t * 0.6, Math.cos(t * 0.4), Math.sin(t * 0.4)];
+
+    // The game runs fixed simulation steps, so sample rendered frames only.
+    if (newFrame && !r.forced && !r.fading) {
+      if (r.lastSample >= 0) {
+        var dt = now - r.lastSample;
+        if (dt > 0 && dt < 1e3) {
+          r.samples++;
+          r.sampleTime += dt;
+          var threshold = r.tier === 0 ? 20 : r.tier === 1 ? 25 : 40;
+          if (dt > threshold) r.slowFrames++;
+        }
+      }
+      r.lastSample = now;
+      // Up to 30 frames; decide sooner on very slow devices so the entrance
+      // (about two seconds) still benefits from the cheaper tier.
+      var limit = r.tier === 0 && !r.checked ? 30 : 12;
+      if (r.samples >= limit || r.samples >= 5 && r.sampleTime >= 500) {
+        var avg = r.sampleTime / r.samples;
+        // Ignore isolated hitches: most frames must be slow before degrading.
+        var sustained = r.slowFrames * 2 > r.samples;
+        r.samples = 0;
+        r.sampleTime = 0;
+        r.slowFrames = 0;
+        r.checked = true;
+        var next = r.tier;
+        if (sustained && r.tier === 0 && avg > 20) next = avg > 40 ? 2 : 1;
+        else if (sustained && r.tier === 1 && avg > 25) next = 2;
+        else if (sustained && r.tier === 2 && avg > 40) {
+          fadeBossReflection(scene);
+          return;
+        }
+        if (next !== r.tier) {
+          bossReflectionLearnedTier = Math.max(bossReflectionLearnedTier, next);
+          var alpha = refl.alpha;
+          scene.tweens.killTweensOf(refl);
+          var replacement = armBossReflection(scene, r.boss, shadow, next);
+          if (replacement) {
+            scene.tweens.killTweensOf(replacement.sprite);
+            replacement.sprite.setAlpha(alpha);
+            if (alpha < BOSS_REFLECTION_ALPHA) {
+              scene.tweens.add({ targets: replacement.sprite, alpha: BOSS_REFLECTION_ALPHA, duration: 400 * (1 - alpha / BOSS_REFLECTION_ALPHA) });
+            }
+            replacement.startedAt = scene.time.now - 400 * Math.min(1, alpha / BOSS_REFLECTION_ALPHA);
+          }
+          return;
+        }
+      }
+    }
+
+    if (r.tier === 2) {
+      // Ultra-lite: a normal sprite. Animate it without disturbing the fades.
+      var wave = Math.sin(t * 8);
+      refl.setScale(Math.abs(shadow.scaleX) * (1 + 0.06 * wave), Math.abs(shadow.scaleY));
+      if (!r.fading && scene.time.now - r.startedAt > 400) {
+        // The fade-in has finished; pulse the opacity.
+        refl.setAlpha(BOSS_REFLECTION_ALPHA * (0.84 + 0.16 * Math.sin(t * 6)));
+      }
+      return;
+    }
+    if (r.tier === 1) {
+      if (!newFrame) return;
+      if (r.lastNoise >= 0 && now - r.lastNoise < 1e3 / 30 - 2) {
+        // Leave the previous noise texture in place and skip this noise pass.
+        r.noise.setVisible(false);
+        return;
+      }
+      r.noise.setVisible(true);
+    }
+    r.lastNoise = now;
+    var offset = r.offset;
+    offset[0] = t * 0.15;
+    offset[1] = -t * 0.6;
+    offset[2] = Math.cos(t * 0.4);
+    offset[3] = Math.sin(t * 0.4);
+    r.noise.noiseOffset = offset;
   }
-  function armBossReflection(scene, boss, shadow) {
+  function armBossReflection(scene, boss, shadow, overrideTier) {
     endBossReflection(scene);
     if (!boss || !shadow || !shadow.active || !bossReflectionWanted(scene)) return null;
+    var param = bossReflectionParam();
+    var forced = param === "full" || param === "lite" || param === "ultra";
+    var tier = overrideTier != null ? overrideTier : bossReflectionInitialTier(scene, param);
     var key = "bossRipple" + ++bossRippleSeq;
     var noise = null;
     var refl = null;
     try {
-      noise = scene.add.noisecell4d({
-        noiseCells: [4, 16, 4, 4],
-        noiseIterations: 3,
-        noiseNormalMap: true,
-        noiseNormalScale: 1
-      }, 0, 0, BOSS_RIPPLE_SIZE, BOSS_RIPPLE_SIZE).setRenderToTexture(key);
+      if (tier !== 2) {
+        var size = tier === 1 ? 32 : BOSS_RIPPLE_SIZE;
+        try {
+          noise = scene.add.noisecell4d({
+            noiseCells: [4, 16, 4, 4],
+            noiseIterations: tier === 1 ? 1 : 3,
+            noiseNormalMap: true,
+            noiseNormalScale: 1
+          }, 0, 0, size, size).setRenderToTexture(key);
+        } catch (noiseError) {
+          // A forced full view keeps the original behavior; otherwise fall
+          // back to the unfiltered shimmer if shader creation fails.
+          if (param === "full") throw noiseError;
+          try {
+            if (noise) noise.destroy();
+          } catch (e2) {
+          }
+          noise = null;
+          if (scene.textures.exists(key)) scene.textures.remove(key);
+          tier = 2;
+        }
+      }
       refl = scene.add.sprite(shadow.x, shadow.y, shadow.texture.key, shadow.frame.name);
       refl.setOrigin(0.5);
       refl.setTint(BOSS_REFLECTION_TINT);
@@ -15856,12 +15997,28 @@
       refl.setDepth(shadow.depth);
       var w = Math.max(16, boss.width || 64);
       var h = Math.max(16, boss.height || 64);
-      var fx = refl.enableFilters().filters.external.addDisplacement(
-        key,
-        BOSS_RIPPLE_PX / (0.5 * w),
-        BOSS_RIPPLE_PX / (0.5 * h)
-      );
-      if (fx && fx.setPaddingOverride) fx.setPaddingOverride(null);
+      if (tier !== 2) {
+        try {
+          var fx = refl.enableFilters().filters.external.addDisplacement(
+            key,
+            BOSS_RIPPLE_PX / (0.5 * w),
+            BOSS_RIPPLE_PX / (0.5 * h)
+          );
+          if (fx && fx.setPaddingOverride) fx.setPaddingOverride(null);
+        } catch (filterError) {
+          if (param === "full") throw filterError;
+          // Old WebGL drivers may fail to create the displacement filter.
+          refl.setRenderFilters && refl.setRenderFilters(false);
+          if (refl.filters) refl.filters.external.clear();
+          try {
+            if (noise) noise.destroy();
+          } catch (e2) {
+          }
+          noise = null;
+          if (scene.textures.exists(key)) scene.textures.remove(key);
+          tier = 2;
+        }
+      }
     } catch (e) {
       try {
         if (refl) refl.destroy();
@@ -15877,7 +16034,12 @@
       }
       return null;
     }
-    scene.bossReflection = { sprite: refl, noise: noise, key: key, shadow: shadow, fading: false };
+    scene.bossReflection = {
+      sprite: refl, noise: noise, key: key, shadow: shadow, fading: false,
+      boss: boss, tier: tier, forced: forced, offset: [0, 0, 0, 0],
+      startedAt: scene.time.now, lastFrame: -1, lastNoise: -1, lastSample: -1,
+      samples: 0, sampleTime: 0, slowFrames: 0, checked: false
+    };
     shadow.setAlpha(0);
     syncBossReflection(scene);
     scene.tweens.add({ targets: refl, alpha: BOSS_REFLECTION_ALPHA, duration: 400 });
@@ -15887,6 +16049,10 @@
     var r = scene && scene.bossReflection;
     if (!r || r.fading) return;
     r.fading = true;
+    // An adaptive fallback can begin before the fade-in has finished.
+    if (!r.forced && scene.time.now - r.startedAt <= 450) {
+      scene.tweens.killTweensOf(r.sprite);
+    }
     if (r.shadow && r.shadow.active) {
       scene.tweens.add({ targets: r.shadow, alpha: BOSS_SHADOW_ALPHA, duration: 600 });
     }
