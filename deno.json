@@ -158,6 +158,7 @@
     "build/**",
     "node_modules/**",
     "spacetimedb/**",
+    "dd/**",
     "static/**",
     "tools/shmupx-watch/**",
     "tools/watchamp/**",

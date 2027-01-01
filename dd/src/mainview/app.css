@@ -1,0 +1,27 @@
+:root {
+  color-scheme: dark;
+  --bg: #07060c;
+  --panel: #14121f;
+  --line: #2b2742;
+  --ink: #f2efff;
+  --dim: #9a94b8;
+  --hot: #ff3d7f;
+  --go: #39f3bb;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  background: var(--bg);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--hot); }
+button.on { border-color: var(--go); color: var(--go); }
+h2 { font-size: 13px; letter-spacing: 0.2em; color: var(--dim); margin: 24px 0 8px; }

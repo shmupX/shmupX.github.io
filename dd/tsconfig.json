@@ -1,0 +1,14 @@
+{
+  // The view and the shared code. src/bun and src/bridge extend Electrobun's
+  // devkit tsconfig instead (projected into .hutch/devkit by `electrobun dev`).
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  },
+  "include": ["src/mainview", "src/shared", "test"]
+}

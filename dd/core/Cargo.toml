@@ -1,0 +1,18 @@
+[package]
+name = "dd-core"
+version = "0.1.0"
+edition = "2021"
+description = "DD's WebAssembly core: the per-pixel and per-sample work shared by DD's Bun process and its views."
+license = "UNLICENSED"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+panic = "abort"
+codegen-units = 1
+strip = true
