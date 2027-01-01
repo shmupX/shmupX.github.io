@@ -158,6 +158,14 @@ Deno.test("the staff roll page's cut markers are in 2028's bundle", async () => 
   );
 });
 
+Deno.test("/wifi is the guest Wi-Fi QR directory index", () => {
+  assertEquals(dirIndexRedirect("/wifi"), "/wifi/");
+  assertEquals(dirIndexRedirect("/wifi?x=1"), "/wifi/?x=1");
+  assertEquals(dirIndexRedirect("/wifi/"), null);
+  assertEquals(dirIndexRedirect("/wifi/wifi-qr.png"), null);
+  assertEquals(dirIndexRedirect("/wifi/index.html"), null);
+});
+
 Deno.test("/wiki is the PЯΣ$†ϪεИT Σv†Ɫ wiki directory index", () => {
   assertEquals(dirIndexRedirect("/wiki"), "/wiki/");
   assertEquals(dirIndexRedirect("/wiki?q=akuma"), "/wiki/?q=akuma");

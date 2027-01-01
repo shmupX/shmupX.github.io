@@ -120,6 +120,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "tilemap-editor",
   "ui",
   "virtual-pad",
+  "wifi",
   "wiki",
   // a page under another name (lib/static-indexes.ts PATH_ALIASES)
   "100",
