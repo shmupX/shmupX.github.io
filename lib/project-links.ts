@@ -193,6 +193,14 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "CMG Desktop, the desktop app",
     group: "Tools",
   },
+  // Phone Bridge is a GitHub Release asset, not a file on this origin.
+  {
+    name: "phone-bridge",
+    to:
+      "https://github.com/shmupX/shmupX.github.io/releases/download/phone-bridge-v1.0.0/PhoneBridge-x86_64.AppImage",
+    title: "Phone Bridge 1.0.0, Linux AppImage",
+    group: "Tools",
+  },
   // The page lives at /palettes/; on the apex that page answers, and on
   // link.codemonkey.games this short link 302s to it (main.ts).
   {
@@ -365,6 +373,10 @@ export const DOWNLOADS: readonly { path: string; title: string }[] = [
     path: "/pr.zip",
     title:
       "Press kit: the guide video, the 2028 commercial, stills, ads, a README",
+  },
+  {
+    path: "/grkbot.apk",
+    title: "GrkBot Android companion app",
   },
   {
     // A copy of easierbycode.com/squirrel_nuts_game_design_doc.txt, so the
