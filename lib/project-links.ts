@@ -280,6 +280,13 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "Digi Daniel, Alien Story",
     group: "Stories & video",
   },
+  // Code Wizard promo + B-roll (static/wizard).
+  {
+    name: "code-wizard",
+    to: "/wizard/",
+    title: "Never fear, the Code Wizard is here: promo and B-roll",
+    group: "Stories & video",
+  },
   // Daltonius's boss battle, filmed to boss.mp3 (static/daltonius).
   {
     name: "daltonius-video",

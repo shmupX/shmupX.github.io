@@ -549,6 +549,17 @@ const RANGED_VIDEOS: Record<string, string[]> = {
   "/midas.mp4": ["midas.mp4"],
   "/nora/squirrel-nuts-ad.mp4": ["nora", "squirrel-nuts-ad.mp4"],
   "/nora/squirrel-nuts-short.mp4": ["nora", "squirrel-nuts-short.mp4"],
+  // Code Wizard promo + B-roll (static/wizard): 9:16 promo, 16:9 cut, and
+  // four vertical B-roll clips.
+  "/wizard/code-wizard-promo.mp4": ["wizard", "code-wizard-promo.mp4"],
+  "/wizard/code-wizard-promo-wide.mp4": [
+    "wizard",
+    "code-wizard-promo-wide.mp4",
+  ],
+  "/wizard/broll-summon.mp4": ["wizard", "broll-summon.mp4"],
+  "/wizard/broll-spell.mp4": ["wizard", "broll-spell.mp4"],
+  "/wizard/broll-parade.mp4": ["wizard", "broll-parade.mp4"],
+  "/wizard/broll-portal.mp4": ["wizard", "broll-portal.mp4"],
   // Daltonius's boss battle to boss.mp3: 1:27 at 1080p and a 0:51 vertical
   // Short (static/daltonius, script beside them).
   "/daltonius/daltonius-boss-battle.mp4": [

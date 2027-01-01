@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Never fear, the Code Wizard is here · codemonkey.games</title>
+  <meta name="description" content="The Code Wizard summons the codemonkey.games crew out of spriteX. Promo and B-roll clips, free to play in your browser and on Android.">
+  <meta name="theme-color" content="#0a0518">
+  <meta property="og:type" content="video.other">
+  <meta property="og:title" content="Never fear, the Code Wizard is here">
+  <meta property="og:description" content="The Code Wizard summons the codemonkey.games crew out of spriteX. Free to play, browser + Android.">
+  <meta property="og:url" content="https://codemonkey.games/wizard/">
+  <meta property="og:image" content="https://codemonkey.games/wizard/poster.jpg">
+  <meta property="og:video" content="https://codemonkey.games/wizard/code-wizard-promo.mp4">
+  <meta property="og:video:type" content="video/mp4">
+  <meta property="og:video:width" content="1080">
+  <meta property="og:video:height" content="1920">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- Code Wizard promo + B-roll (Jan 1, 2027). An original character drawn
+       from scratch (pixel wizard, code beard, cursor orb), with Daniel's own
+       spriteX sprites (Genius Avenue, Pyramid Swarm, Squirrel Nuts, the
+       Code Monkey boss, the megaphone kid), Rando footage and his FREE TO PLAY
+       card. Music and voice were made new for these clips. main.ts serves the
+       MP4s with byte ranges (RANGED_VIDEOS) so iOS Safari plays them; the
+       short link codemonkey.games/code-wizard lands here (lib/project-links.ts).
+       No framework, like /nora/. -->
+  <link rel="stylesheet" href="/fonts/launcher.css">
+  <link rel="stylesheet" href="/house-style.css">
+  <style>
+    :root { color-scheme: dark; --teal: #19e3c8; --mag: #ff3fb4; --gold: #ffd23f; --violet: #7a44d6; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #0a0518; }
+    body { color: var(--ink); font: 15px/1.6 var(--font-mono); }
+    .wrap { max-width: 960px; margin: 0 auto; padding-block: max(24px, env(safe-area-inset-top)) max(64px, env(safe-area-inset-bottom)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 26px; }
+    h1, h2, p { margin: 0; }
+    a { color: var(--teal); }
+    .eyebrow { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink-dim); }
+    .eyebrow a { color: inherit; }
+    .mark { font: 900 italic clamp(34px, 10vw, 80px)/.98 var(--font-display); color: #fff; text-shadow: 4px 4px 0 #000; }
+    .mark span { display: block; color: var(--gold); text-shadow: 4px 4px 0 #6b3a00, 0 0 24px rgba(255, 210, 63, .4); }
+    h2 { font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: .16em; text-transform: uppercase; color: var(--mag); }
+    section { display: grid; gap: 14px; border: 1px solid #19e3c855; background: linear-gradient(180deg, rgba(122, 68, 214, .14), transparent 60%), #07050f; padding: 18px 16px; }
+    video { display: block; width: 100%; height: auto; background: #000; border: 2px solid #000; box-shadow: 0 0 0 1px #19e3c866, 0 10px 40px rgba(0, 0, 0, .6); }
+    .tall { max-width: 380px; justify-self: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .grid figure { margin: 0; display: grid; gap: 6px; }
+    .grid figcaption { font-size: 12px; color: var(--ink-dim); text-align: center; }
+    .dim { color: var(--ink-dim); }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn { display: inline-block; font: 800 13px var(--font-display); letter-spacing: .14em; text-transform: uppercase; text-decoration: none; color: #07050f; background: var(--teal); padding: 12px 14px; }
+    .btn.ghost { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
+    footer { font-size: 12px; color: var(--ink-dim); display: grid; gap: 6px; text-align: center; }
+    :focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header style="display:grid;gap:12px;justify-items:start">
+    <div class="eyebrow"><a href="/launcher">codemonkey.games</a> · promo</div>
+    <h1 class="mark">Never fear, <span>the Code Wizard is here!</span></h1>
+  </header>
+
+  <section aria-labelledby="promo-h">
+    <h2 id="promo-h">The promo</h2>
+    <video class="tall" controls playsinline preload="metadata" poster="/wizard/poster.jpg" width="1080" height="1920">
+      <source src="/wizard/code-wizard-promo.mp4" type="video/mp4">
+      Your browser can't play this video. <a href="/wizard/code-wizard-promo.mp4">Download the MP4</a>.
+    </video>
+    <p class="dim" style="text-align:center">23 seconds, 9:16. Sound on: new chiptune and the wizard's line.</p>
+    <div class="row" style="justify-content:center">
+      <a class="btn" href="/wizard/code-wizard-promo.mp4" download>Download 9:16</a>
+      <a class="btn ghost" href="/wizard/code-wizard-promo-wide.mp4" download>Download 16:9</a>
+    </div>
+  </section>
+
+  <section aria-labelledby="broll-h">
+    <h2 id="broll-h">B-roll</h2>
+    <div class="grid">
+      <figure><video controls playsinline preload="metadata" width="1080" height="1920"><source src="/wizard/broll-summon.mp4" type="video/mp4"></video><figcaption>Summon · 6.5 s</figcaption></figure>
+      <figure><video controls playsinline preload="metadata" width="1080" height="1920"><source src="/wizard/broll-spell.mp4" type="video/mp4"></video><figcaption>Spell · 6 s</figcaption></figure>
+      <figure><video controls playsinline preload="metadata" width="1080" height="1920"><source src="/wizard/broll-parade.mp4" type="video/mp4"></video><figcaption>spriteX parade · 6 s</figcaption></figure>
+      <figure><video controls playsinline preload="metadata" width="1080" height="1920"><source src="/wizard/broll-portal.mp4" type="video/mp4"></video><figcaption>Portal · 5 s</figcaption></figure>
+    </div>
+  </section>
+
+  <div class="row">
+    <a class="btn" href="/launcher">Play free</a>
+    <a class="btn ghost" href="/staffroll">Staff roll</a>
+  </div>
+
+  <footer>
+    <p>codemonkey.games/wizard · codemonkey.games/code-wizard</p>
+    <p><a href="/launcher">shmupX launcher</a> · <a href="/directory.txt">every link on the site</a></p>
+  </footer>
+</main>
+</body>
+</html>
