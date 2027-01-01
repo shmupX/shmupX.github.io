@@ -223,20 +223,18 @@ jobs:
         with:
           path: files
           merge-multiple: true
-      - name: Attach to the <level>-builds prerelease
+      - name: Attach to a draft RC0 candidate release (foo-builds untouched)
         run: |
           set -euo pipefail
-          tag="$OUT_NAME-builds"
+          # Candidate builds of PR 213 (one-click PLAY, quieter cannon) for
+          # Daniel to look at before anything replaces the <level>-builds
+          # files that installed copies check for updates. A draft release:
+          # not public, notifies no one.
+          tag="$OUT_NAME-rc0-play-candidate"
           ls -lh files
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --prerelease --target "$TARGET" \
-              --title "$OUT_NAME: APK and offline web build" \
-              --notes "Test builds of $OUT_NAME, rebuilt by the level-release workflow. $OUT_NAME.apk is a build to sideload on Android; $OUT_NAME.apk.json is what installed copies check for updates. $OUT_NAME-web.zip plays offline: unzip and open index.html from a local web server."
-          fi
-          # The feed goes last, so it never names an APK that is not up yet.
-          others=$(find files -maxdepth 1 -type f ! -name '*.apk.json' | sort)
-          gh release upload "$tag" $others --clobber
-          for f in files/*.apk.json; do
-            if [ -e "$f" ]; then gh release upload "$tag" "$f" --clobber; fi
-          done
-          gh release view "$tag" --json assets --jq '.assets[] | "\(.name) \(.size) \(.url)"'
+          old=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.draft and .tag_name == \"$tag\") | .id" || true)
+          for id in $old; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+          gh release create "$tag" --draft --prerelease --target "$TARGET" \
+            --title "$OUT_NAME: RC0 candidate with one-click PLAY (draft)" \
+            --notes "Candidate builds of $OUT_NAME from PR 213, for review before they replace $OUT_NAME-builds." \
+            files/*
