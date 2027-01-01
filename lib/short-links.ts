@@ -62,6 +62,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "characters",
   "games",
   // static/
+  "actions",
   "alien-story",
   "android",
   "app-icons",

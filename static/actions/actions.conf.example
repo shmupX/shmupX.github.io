@@ -1,0 +1,18 @@
+# GrkBot Termux actions — copy is created at ~/.config/grkbot-actions.conf
+# Edit that file; re-running the installer never overwrites it.
+#
+# TARGETS: space-separated rsync/scp destinations over Tailscale.
+#   user@host:path/
+# Termux sshd users (u0_aXXX) use port 8022; other users use port 22.
+TARGETS="daniel@legion:S8-Screenshots/ u0_aXXX@pixel9:S8-Screenshots/"
+
+# GitHub account for Clip to Gist. Empty = the current `gh` login.
+GIST_ACCOUNT=""
+
+# Existing Send to Legion receiver.
+LEGION_URL="http://legion:8766"
+LEGION_TOKEN=""
+
+# Nearby share page. Open Nearby adds ?text= (clipboard) and optional room.
+NEARBY_URL="https://codemonkey.games/nearby/"
+NEARBY_ROOM=""

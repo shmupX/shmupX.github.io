@@ -24,6 +24,8 @@
 // It is build output but committed all the same: Deploy serves only what git
 // carries, and `deno task build` does not make it.
 export const STATIC_INDEXES = [
+  // GrkBot Termux home-screen actions: install one-liner, scripts, setup page.
+  "/actions",
   // The alien story: Digi Daniel's tap-through story of 256x480 pixel frames.
   "/alien-story",
   // 2028 for Android: the public APK download (foo.apk on the foo-builds

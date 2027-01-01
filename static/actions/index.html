@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>GrkBot actions · codemonkey.games</title>
+  <meta name="description" content="One-tap Termux:Widget home-screen actions for Daniel: screenshots, clipboard, Legion, Nearby.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:title" content="GrkBot actions · codemonkey.games">
+  <meta property="og:description" content="One-tap Android home-screen actions, installed from Termux.">
+  <link rel="stylesheet" href="/fonts/launcher.css">
+  <link rel="stylesheet" href="/house-style.css">
+  <style>
+    :root { color-scheme: dark; --gold: #ffd24a; --gold-dim: #ffd24a99; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); }
+    body { color: var(--ink); font: 15px/1.6 var(--font-mono); }
+    .wrap { max-width: 640px; margin: 0 auto; padding-block: max(28px, env(safe-area-inset-top)) max(64px, env(safe-area-inset-bottom)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 24px; }
+    h1, h2, p { margin: 0; }
+    a { color: var(--gold); }
+    .eyebrow { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink-dim); }
+    .eyebrow a { color: inherit; }
+    .mark { font: 900 clamp(28px, 10vw, 52px)/1.05 var(--font-mono); letter-spacing: .04em; color: #fff; text-shadow: 3px 3px 0 #c0392b, 0 0 18px rgba(255, 210, 74, .35); }
+    .sub { font-size: clamp(15px, 4.2vw, 18px); color: var(--ink-hi); }
+    h2 { font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+    section { display: grid; gap: 12px; border: 1px solid var(--gold-dim); background: linear-gradient(180deg, rgba(255, 210, 74, .06), transparent 60%), #07070a; padding: 18px 16px; }
+    ol, ul { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+    li::marker { color: var(--gold); }
+    .dim { color: var(--ink-dim); font-size: 13px; }
+    code, pre { font-family: var(--font-mono); }
+    pre { margin: 0; padding: 12px; overflow-x: auto; background: #000; border: 1px solid #333; color: #ffe9a3; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
+    .row { display: flex; gap: 8px; align-items: stretch; }
+    .row pre { flex: 1; min-width: 0; }
+    button.copy { font-family: var(--font-display); font-weight: 800; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #0e0e02; background: var(--gold); border: 0; padding: 12px 14px; cursor: pointer; white-space: nowrap; }
+    button.copy:active { transform: translateY(1px); }
+    .act { display: block; }
+    .act b { display: block; color: var(--gold); }
+    footer { font-size: 12px; color: var(--ink-dim); text-align: center; }
+    :focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header style="display:grid;gap:12px">
+    <div class="eyebrow"><a href="/launcher">codemonkey.games</a> · Termux · home screen</div>
+    <h1 class="mark">GrkBot actions</h1>
+    <p class="sub">One-tap Android shortcuts for Daniel: screenshots, clipboard, Legion, Nearby. Built for Termux on a Galaxy S8 (Android 9) and newer Pixel 9 / Galaxy A19.</p>
+  </header>
+
+  <section>
+    <h2>Install</h2>
+    <p>In Termux (F-Droid build), paste:</p>
+    <div class="row">
+      <pre id="install-line">curl -fsSL https://codemonkey.games/actions/install.sh | bash</pre>
+      <button class="copy" type="button" id="copy-install">Copy</button>
+    </div>
+    <p class="dim">Re-running updates the scripts and never overwrites <code>~/.config/grkbot-actions.conf</code>.</p>
+  </section>
+
+  <section>
+    <h2>Actions</h2>
+    <ul>
+      <li class="act"><b>Backup Screenshots</b> rsync <code>--ignore-existing</code> from Screenshots to each TARGET over Tailscale. Termux users (<code>u0_*</code>) use SSH port 8022.</li>
+      <li class="act"><b>Clip to Gist</b> clipboard → <code>gh gist create</code>, gist URL copied back, toast + notification.</li>
+      <li class="act"><b>Clip QR</b> QR PNG in <code>~/storage/pictures/GrkBot/</code>, then opens it.</li>
+      <li class="act"><b>Send Clip to Legion</b> POST the clipboard to <code>LEGION_URL</code> with <code>LEGION_TOKEN</code>.</li>
+      <li class="act"><b>Share Clip</b> Android share sheet (Quick Share included).</li>
+      <li class="act"><b>Open Nearby</b> opens <code>NEARBY_URL</code> with <code>?text=</code> the clipboard.</li>
+      <li class="act"><b>Send Latest Screenshot</b> scp the newest screenshot to the first TARGET.</li>
+      <li class="act"><b>Phone Status</b> battery %, Wi-Fi SSID, ping each TARGET host.</li>
+      <li class="act"><b>GrkBot Menu</b> one widget button that lists every action.</li>
+    </ul>
+    <p class="dim">Each action toasts its result. If something is missing (Termux:API, config, Tailscale), the toast says what to fix.</p>
+  </section>
+
+  <section>
+    <h2>Setup</h2>
+    <ol>
+      <li>Install <b>Termux</b>, <b>Termux:Widget</b>, and <b>Termux:API</b> from <a href="https://f-droid.org/packages/com.termux/">F-Droid</a> (not the Play Store builds).</li>
+      <li>Open Termux once so it can bootstrap, then run the install line above. Allow the storage prompt.</li>
+      <li>Install Tailscale and sign in on this phone and on Legion / the other phones.</li>
+      <li>Make a key and copy it to each host:
+        <pre>ssh-keygen -t ed25519
+ssh-copy-id daniel@legion
+ssh-copy-id -p 8022 u0_aXXX@pixel9</pre>
+        On a Termux host, start sshd with <code>sshd</code> (port 8022). The username is the Termux user, like <code>u0_a123</code> — see <code>whoami</code>.</li>
+      <li>Add the Termux:Widget widget to the home screen and tap refresh. Grant Draw over apps if Android asks, so background tasks can open the share sheet.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Config</h2>
+    <p>Edit <code>~/.config/grkbot-actions.conf</code>:</p>
+    <pre>nano ~/.config/grkbot-actions.conf</pre>
+    <ul>
+      <li><code>TARGETS</code> — space-separated <code>user@host:path/</code> rsync destinations.</li>
+      <li><code>GIST_ACCOUNT</code> — empty uses the current <code>gh</code> login; otherwise <code>gh auth token -u</code> that account.</li>
+      <li><code>LEGION_URL</code> / <code>LEGION_TOKEN</code> — Send to Legion receiver, default <code>http://legion:8766</code>.</li>
+      <li><code>NEARBY_URL</code> / <code>NEARBY_ROOM</code> — Nearby page, default <code>https://codemonkey.games/nearby/</code>.</li>
+    </ul>
+    <p class="dim">Template: <a href="actions.conf.example">actions.conf.example</a>. Clip to Gist needs <code>gh auth login</code> once.</p>
+  </section>
+
+  <footer>codemonkey.games/actions · Termux:Widget · F-Droid</footer>
+</main>
+<script>
+  const btn = document.getElementById("copy-install");
+  const line = document.getElementById("install-line");
+  btn.addEventListener("click", async () => {
+    const text = line.textContent.trim();
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = "Copied";
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      btn.textContent = "Select";
+    }
+    setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+  });
+</script>
+</body>
+</html>
