@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>SpriteX Visualizer · codemonkey.games</title>
+  <meta name="description" content="SpriteX music visualizer — pixel-art sprites react to the beat.">
+  <meta name="theme-color" content="#050508">
+  <meta property="og:title" content="SpriteX Visualizer">
+  <meta property="og:description" content="A retro arcade music visualizer powered by SpriteX atlases.">
+  <meta property="og:url" content="https://codemonkey.games/visualizer/">
+  <link rel="stylesheet" href="/visualizer/style.css">
+</head>
+<body>
+  <canvas id="viz" aria-label="SpriteX music visualizer"></canvas>
+
+  <div id="hud" hidden>
+    <div class="brand">SpriteX</div>
+    <div class="hud-actions">
+      <button type="button" id="btn-file" title="Open audio file">File</button>
+      <button type="button" id="btn-mic" title="Use microphone">Mic</button>
+      <button type="button" id="btn-fs" title="Fullscreen">Full</button>
+    </div>
+  </div>
+
+  <div id="gate">
+    <div class="gate-card">
+      <p class="gate-brand">SpriteX</p>
+      <h1>Visualizer</h1>
+      <p class="gate-copy">Pixel sprites on the beat. Tap to start the default track, drop a file, or use the mic.</p>
+      <button type="button" id="btn-start" class="start">TAP TO START</button>
+      <div class="gate-alt">
+        <label class="file-label">
+          Choose audio
+          <input id="file-input" type="file" accept="audio/*,video/*" hidden>
+        </label>
+        <button type="button" id="btn-mic-gate">Microphone</button>
+      </div>
+      <p id="status" class="status">Loading sprites…</p>
+    </div>
+  </div>
+
+  <div id="drop-hint" hidden>Drop audio to play</div>
+
+  <script type="module" src="/visualizer/visualizer.js"></script>
+</body>
+</html>
