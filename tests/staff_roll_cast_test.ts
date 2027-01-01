@@ -243,15 +243,17 @@ Deno.test("the list stops short of the parade's tallest walker", () => {
   assert(bundle.includes("var room = this.rollFloorY - STAFF_PARADE_HEADROOM - y;"));
 });
 
-Deno.test("JC Bustillos's face is the straw hat fighter, 1x, from the roll's own sheet", async () => {
+Deno.test("JC Bustillos's face is the hype man, 4x pixels, from the roll's own sheet", async () => {
   const { staff } = load();
-  assertEquals(staff.people.find((p) => p.id === "bustillos")!.face, "strawHat");
+  assertEquals(staff.people.find((p) => p.id === "bustillos")!.face, "hypeMan");
   const sheet = JSON.parse(
     await Deno.readTextFile(
       new URL("../static/games/2028-ai/assets/staff/faces.json", import.meta.url),
     ),
   );
+  // The straw hat fighter stays in the sheet, unused, so going back is one word.
   assertEquals(sheet.frames.strawHat.frame, { x: 48, y: 0, w: 115, h: 112 });
+  assertEquals(sheet.frames.hypeMan.frame, { x: 163, y: 0, w: 112, h: 112 });
 });
 
 Deno.test("Agents Bass and Smith, with no character of their own, wear the badge Clevin shoots", async () => {

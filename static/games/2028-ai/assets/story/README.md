@@ -7,4 +7,4 @@ for AdvScene) or a story page under `static/<name>-story/art`.
 
 | File | What it is |
 | --- | --- |
-| `digital-president-secret-boss.png` | Title card, 1920×1080: "The Digital President & The Secret Boss — A world ruled by code, shadows, and Elon." Pixel-art handheld-console boss behind the title block. Has a small "Made with Napkin" mark bottom right. |
+| `digital-president-secret-boss.png` | Title card, 1920×1080: "The Digital President & The Secret Boss — A world ruled by code, shadows, and MeTron Man." Pixel-art handheld-console boss behind the title block. Has a small "Made with Napkin" mark bottom right. |
