@@ -223,6 +223,14 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     group: "Tools",
   },
   // Stories & video.
+  // The page lives at /thrembo/; on the apex that page answers, and on
+  // link.codemonkey.games this short link 302s to it (main.ts).
+  {
+    name: "thrembo",
+    to: "/thrembo/",
+    title: "State of the Thrembo, a SpriteX music visualizer",
+    group: "Stories & video",
+  },
   {
     name: "midas",
     to: "/mv/?demo=midas",

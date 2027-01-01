@@ -126,6 +126,10 @@ export const STATIC_INDEXES = [
   "/palettes",
   // The house style guide: a reference page for the launcher and editor tokens.
   "/style-guide",
+  // State of the Thrembo: a standalone SpriteX music visualizer prototype
+  // (static/thrembo). One HTML file, no relative assets; the trailing slash
+  // is still the canonical URL, as for every other directory index.
+  "/thrembo",
   "/tilemap-editor",
   "/virtual-pad",
   // The PЯΣ$†ϪεИT Σv†Ɫ wiki: a static 36-page site whose CSS, fonts and

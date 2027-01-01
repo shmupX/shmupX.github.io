@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State of the Thrembo — SpriteX Visualizer</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#080800;color:#e7e7e7;font-family:"Courier New",monospace;display:flex;justify-content:center;padding:20px}
+main{width:min(100%,1080px)}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+h1{margin:0;color:#42ff42;font-size:clamp(20px,3vw,30px);letter-spacing:.06em}
+.sub{color:#a5a5a5;font-size:13px;margin-top:4px}
+.brand{color:#f7ce42;letter-spacing:.12em;font-size:14px}
+.stage{border:2px solid #424242;background:#000;box-shadow:0 0 0 4px #181808,0 14px 50px #000}
+canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;cursor:pointer}
+.controls,.scenes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+.scenes{margin-top:10px}
+button,.file{appearance:none;border:1px solid #525252;background:#181808;color:#e7e7e7;font:bold 13px "Courier New",monospace;padding:9px 12px;cursor:pointer;border-radius:0}
+button:hover,.file:hover{border-color:#42ff42;color:#84ff84}
+button:focus-visible,.file:focus-within{outline:2px solid #f7f700;outline-offset:2px}
+button.active{background:#004200;border-color:#42ff42;color:#c6ffc6}
+button.primary{border-color:#42ff42;color:#84ff84}
+.file{position:relative}
+.file input{position:absolute;width:1px;height:1px;opacity:0}
+.vol{display:flex;align-items:center;gap:7px;margin-left:auto;font-size:13px;color:#b5b5b5}
+input[type=range]{accent-color:#42ff42;width:90px}
+#status{min-height:20px;margin-top:12px;font-size:13px;color:#a5a5a5}
+footer{border-top:1px solid #313131;padding-top:12px;margin-top:8px;color:#848484;font-size:12px;line-height:1.6}
+@media(max-width:600px){body{padding:10px}button,.file{padding:8px}.vol{margin-left:0}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>STATE OF THE THREMBO</h1><div class="sub">President Meta Xi is addressing the nation. The music is rewriting the broadcast.</div></div>
+<div class="brand">SPRITEX × PRESIDENT EVIL</div>
+</header>
+<div class="stage" id="stage"><canvas id="screen" width="480" height="270" aria-label="Pixel-art music visualizer showing a cyborg handheld broadcasting President Meta Xi"></canvas></div>
+<div class="controls">
+<button id="demo" class="primary">▶ Play demo beat</button>
+<button id="mic">Use microphone</button>
+<label class="file">Open audio file<input id="file" type="file" accept="audio/*"></label>
+<button id="stop">Stop audio</button>
+<label class="vol">Volume<input id="volume" type="range" min="0" max="1" step=".01" value=".55"></label>
+</div>
+<div class="scenes" aria-label="Broadcast scenes">
+<button data-scene="-1" class="active">Auto</button>
+<button data-scene="0">1 · The Address</button>
+<button data-scene="1">2 · Somnus</button>
+<button data-scene="2">3 · Rimefire</button>
+<button data-scene="3">4 · Free Signal</button>
+<button id="snapshot" style="margin-left:auto">Save PNG</button>
+</div>
+<div id="status" role="status" aria-live="polite">Silent demo running. Play the demo beat, use a microphone, or open or drop an audio file.</div>
+<footer>
+Bass fires the thrusters · Mids move the president's speech and the X monument · Treble lights up the code rain and sparks<br>
+Keys: 1–4 choose a scene, A for auto, Escape to stop audio. Click the picture for the next scene. Audio stays on this device.
+</footer>
+</main>
+<script>
+(() => {
+"use strict";
+const W=480,H=270,canvas=document.getElementById("screen");
+const ctx=canvas.getContext("2d",{willReadFrequently:true});
+const $=id=>document.getElementById(id);
+const PAL=["#000000","#f7f7a5","#f7f77b","#f7f700","#f7ce42","#f7a531","#f77b21","#f75210","#f72900","#f70000","#ce0000","#a50000","#7b0000","#520000","#310000","#180000","#e7ffe7","#c6ffc6","#a5ffa5","#84ff84","#63ff63","#42ff42","#21ff21","#00ff00","#00d600","#00bd00","#00a500","#008c00","#007300","#005a00","#004200","#002900","#a5ffff","#29ffff","#21e7f7","#18d6e7","#10c6d6","#08b5c6","#00a5b5","#0094a5","#008494","#007384","#006373","#005263","#004252","#003142","#002131","#001021","#e7ffff","#cee7ff","#bdceff","#a5b5ff","#8c9cff","#7b8cff","#6373ff","#525aff","#3942ff","#2129ff","#0810ff","#0000ff","#0000ce","#0000a5","#00007b","#000052","#ffffff","#f7f7f7","#e7e7e7","#d6d6d6","#c6c6c6","#b5b5b5","#a5a5a5","#949494","#848484","#737373","#636363","#525252","#424242","#313131","#212121","#101010","#deb584","#cea573","#bd9463","#ad8452","#a57342","#946331","#8c5a31","#845231","#7b4a29","#734229","#6b4229","#5a3921","#523110","#422110","#311810","#211008","#d69400","#b57300","#945200","#733100","#521000","#e7e742","#cece39","#b5b531","#9c9c29","#848421","#6b6b18","#525210","#393908","#212100","#f700f7","#d600d6","#b500b5","#940094","#730073","#520052","#310031","#a500ff","#8400ff","#7300e7","#6300c6","#5200a5","#420084","#310063","#210042","#100021","#ffe7e7","#f7c6c6","#efb5b5","#e79494","#de7373","#d65252","#ce3131","#9494ad","#84849c","#73738c","#63637b","#52526b","#42425a","#31314a","#212139","#101029","#f7efce","#d6cea5","#c6b58c","#a5946b","#846b31","#634a08","#422100","#ffce84","#efbd73","#deb573","#d6ad73","#ce9c63","#bd945a","#ad8c52","#8c6b39","#524229","#ffffe7","#f7f7d6","#e7e7c6","#d6d6b5","#c6c6a5","#b5b594","#a5a584","#949473","#848463","#737352","#636342","#525231","#424221","#313110","#101000","#ffffef","#efefde","#dedece","#cecebd","#bdbdad","#adad9c","#9c9c8c","#8c8c7b","#7b7b6b","#6b6b5a","#5a5a4a","#4a4a39","#393929","#292918","#181808","#080800","#ce0800","#004273","#004a42","#001084","#084a42","#bd4a73","#005242","#084a73","#000884","#080884","#004a6b"];
+const rgb=PAL.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
+const TAU=Math.PI*2;
+const BPM=112, BEAT=60/BPM;
+
+const scenes=[
+{name:"THE ADDRESS",caption:"METRON MAN: HALF MAN, HALF MACHINE, ALL EVIL",sky:["#000000","#002900","#004200"],dark:"#004200",mid:"#008c00",main:"#42ff42",bright:"#c6ffc6",accent:"#f72900"},
+{name:"SOMNUS THE LA LA BRAIN",caption:"OFF TO LA LA LAND",sky:["#000000","#100021","#210042"],dark:"#310063",mid:"#7300e7",main:"#d600d6",bright:"#ffe7e7",accent:"#29ffff"},
+{name:"RIMEFIRE OF THE UNCOOLED YEAR",caption:"WAY TOO HOT / ADD ICE",sky:["#000000","#180000","#310000"],dark:"#520000",mid:"#ce0000",main:"#f77b21",bright:"#f7ce42",accent:"#29ffff"},
+{name:"FREE SIGNAL",caption:"DEFEAT THE PRESIDENT. SET THE PEOPLE FREE.",sky:["#000000","#001021","#002131"],dark:"#003142",mid:"#008494",main:"#29ffff",bright:"#f7f7a5",accent:"#f7ce42"}
+];
+
+function rect(x,y,w,h,c,g=ctx){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+function poly(pts,c,g=ctx){g.fillStyle=c;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(Math.round(p[0]),Math.round(p[1])):g.moveTo(Math.round(p[0]),Math.round(p[1])));g.closePath();g.fill();}
+function circle(x,y,r,c,g=ctx){ellipse(x,y,r,r,c,g);}
+function ellipse(x,y,rx,ry,c,g=ctx){
+ x=Math.round(x);y=Math.round(y);rx=Math.max(0,rx);ry=Math.round(ry);g.fillStyle=c;
+ if(ry<=0){g.fillRect(x-Math.round(rx),y,Math.round(rx)*2+1,1);return;}
+ for(let j=-ry;j<=ry;j++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-j*j/(ry*ry))));g.fillRect(x-w,y+j,w*2+1,1);}
+}
+function line(x0,y0,x1,y1,c,width=1,g=ctx){
+ x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);
+ const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);g.fillStyle=c;
+ for(let i=0;i<=n;i++)g.fillRect(Math.round(lerp(x0,x1,i/n)),Math.round(lerp(y0,y1,i/n)),width,width);
+}
+function ring(x,y,r,c,g=ctx){const n=Math.max(24,Math.ceil(r*TAU));g.fillStyle=c;for(let i=0;i<n;i++){const a=i/n*TAU;g.fillRect(Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r),1,1);}}
+
+const G={
+A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",F:"111100110100100",
+G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",K:"101101110101101",L:"100100100100111",
+M:"101111111101101",N:"101111111111101",O:"010101101101010",P:"110101110100100",Q:"010101101111011",R:"110101110101101",
+S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"101101111111101",X:"101101010101101",
+Y:"101101010010010",Z:"111001010100111",
+"0":"111101101101111","1":"010110010010111","2":"110001010100111","3":"110001010001110","4":"101101111001001",
+"5":"111100110001110","6":"011100111101111","7":"111001010010010","8":"111101111101111","9":"111101111001110",
+":":"000010000010000",".":"000000000000010",",":"000000000010100","/":"001001010100100","-":"000000111000000",
+"!":"010010010000010","?":"110001010000010","+":"000010111010000","'":"010010000000000"," ":"000000000000000"
+};
+function text(str,x,y,c="#ffffff",s=1,align="left",g=ctx){
+ str=String(str).toUpperCase();const w=str.length*4*s-s;
+ if(align==="center")x-=w/2;else if(align==="right")x-=w;
+ x=Math.round(x);y=Math.round(y);g.fillStyle=c;
+ for(let i=0;i<str.length;i++){const bits=G[str[i]]||G[" "];for(let j=0;j<15;j++)if(bits[j]==="1")g.fillRect(x+i*4*s+(j%3)*s,y+Math.floor(j/3)*s,s,s);}
+}
+function shadowText(str,x,y,c,s=1,align="left"){text(str,x+s,y+s,"#000000",s,align);text(str,x,y,c,s,align);}
+
+// ---------- Audio ----------
+let ac=null,analyser=null,output=null,bus=null,mode="silent",token=0;
+let freq=new Uint8Array(1024),wave=new Uint8Array(2048);
+let stream=null,media=null,mediaSource=null,objectURL=null,demoTimer=null;
+let activeNodes=new Set(),noiseBuffer=null;
+const spectrum=new Float32Array(48);
+const peaks=new Float32Array(48);
+const A={bass:0,mid:0,high:0,level:0,pulse:0,snare:0,hat:0};
+let prevBass=0,avgBass=0,prevHigh=0,lastBeat=-10,lastSnare=-10,beats=0;
+let t=0,scene=0,auto=true,sceneStart=0,transition=0;
+let particles=[],rings=[],liberation=0;
+
+function status(s){$("status").textContent=s;}
+function setActive(id){
+ for(const k of ["demo","mic"])$(k).classList.toggle("active",k===id);
+}
+async function ensureAudio(){
+ if(!ac){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)throw new Error("Web Audio is not supported in this browser.");
+  ac=new AC();
+  analyser=ac.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.65;
+  analyser.minDecibels=-90;analyser.maxDecibels=-15;
+  freq=new Uint8Array(analyser.frequencyBinCount);wave=new Uint8Array(analyser.fftSize);
+  output=ac.createGain();output.gain.value=Number($("volume").value);output.connect(ac.destination);
+  noiseBuffer=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
+  const d=noiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ }
+ if(ac.state!=="running")await ac.resume();
+}
+function clearSource(){
+ if(demoTimer){clearInterval(demoTimer);demoTimer=null;}
+ for(const n of activeNodes){try{n.stop();}catch(e){}}
+ activeNodes.clear();
+ if(bus){try{bus.disconnect();}catch(e){}bus=null;}
+ if(media){media.pause();try{mediaSource.disconnect();}catch(e){}}
+ if(stream){stream.getTracks().forEach(tr=>tr.stop());stream=null;}
+ if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}
+ mode="silent";setActive("");
+}
+function newBus(audible=true){
+ bus=ac.createGain();bus.connect(analyser);
+ if(audible)bus.connect(output);
+ return bus;
+}
+function track(n){activeNodes.add(n);n.onended=()=>{activeNodes.delete(n);try{n.disconnect();}catch(e){}};return n;}
+function tone(type,f,when,dur,vol,dest,endF=null){
+ const o=ac.createOscillator(),g=ac.createGain();
+ o.type=type;o.frequency.setValueAtTime(f,when);
+ if(endF)o.frequency.exponentialRampToValueAtTime(endF,when+dur);
+ g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(vol,when+.006);
+ g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+ o.connect(g);g.connect(dest);track(o);o.start(when);o.stop(when+dur+.02);
+ const done=o.onended;o.onended=()=>{done();g.disconnect();};
+}
+function noise(when,dur,vol,dest,type="highpass",cutoff=6000){
+ const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+ n.buffer=noiseBuffer;f.type=type;f.frequency.value=cutoff;
+ g.gain.setValueAtTime(vol,when);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+ n.connect(f);f.connect(g);g.connect(dest);track(n);n.start(when);n.stop(when+dur+.02);
+ const done=n.onended;n.onended=()=>{done();f.disconnect();g.disconnect();};
+}
+const midi=n=>440*Math.pow(2,(n-69)/12);
+let demoStart=0;
+function startDemoAudio(){
+ const dest=newBus();mode="demo";setActive("demo");
+ demoStart=ac.currentTime+.06;let step=0,next=demoStart;
+ const roots=[45,41,48,43], minor=[0,3,7,12,7,3,10,7],major=[0,4,7,12,7,4,11,7];
+ function schedule(){
+  while(next<ac.currentTime+.12){
+   const s=step%16,bar=Math.floor(step/16),ch=Math.floor(bar/2)%4,root=roots[ch];
+   if(s===0||s===6||s===8||s===11)tone("sine",145,next,.22,.85,dest,42);
+   if(s===4||s===12){noise(next,.15,.32,dest,"bandpass",1800);tone("triangle",190,next,.1,.16,dest,120);}
+   if(s%2===0||s===15)noise(next,s%4===2?.075:.035,s%4===2?.14:.08,dest,"highpass",7000);
+   if(s===0||s===3||s===6||s===8||s===10||s===14)tone("sawtooth",midi(root+(s===10?12:0)-12),next,.16,.12,dest);
+   if(s%2===0||s===7||s===15){
+    const arp=(ch===1||ch===2)?major:minor;
+    tone("square",midi(root+24+arp[(step>>1)%8]),next,.12,.045,dest);
+   }
+   if(s===14&&bar%4===3)tone("triangle",midi(root+36),next,.25,.12,dest);
+   next+=BEAT/4;step++;
+  }
+ }
+ schedule();demoTimer=setInterval(schedule,25);
+ status("Demo beat · 112 BPM · synthesized with Web Audio.");
+}
+async function playDemo(){
+ const my=++token;clearSource();
+ try{await ensureAudio();if(my!==token)return;startDemoAudio();}
+ catch(e){if(my===token)status("Could not start the demo: "+e.message);}
+}
+async function playMic(){
+ const my=++token;clearSource();
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Microphone access needs HTTPS or localhost and a supported browser.");
+  await ensureAudio();if(my!==token)return;
+  status("Waiting for microphone permission…");
+  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  if(my!==token){st.getTracks().forEach(tr=>tr.stop());return;}
+  stream=st;
+  // Microphone is analysed only; it is never routed to the speakers.
+  ac.createMediaStreamSource(st).connect(newBus(false));
+  mode="mic";setActive("mic");status("Listening to the microphone. Nothing is recorded.");
+ }catch(e){if(my===token){clearSource();status("Could not use the microphone: "+e.message+" Silent demo resumed.");}}
+}
+async function playFile(file){
+ if(!file)return;
+ const my=++token;clearSource();
+ try{
+  await ensureAudio();if(my!==token)return;
+  if(!media){media=new Audio();media.loop=true;mediaSource=ac.createMediaElementSource(media);}
+  objectURL=URL.createObjectURL(file);media.src=objectURL;mediaSource.connect(newBus(true));
+  await media.play();if(my!==token)return;
+  mode="file";setActive("");status("Playing file: "+file.name+" (looping)");
+ }catch(e){if(my===token){clearSource();status("Could not play that file: "+e.message+" Silent demo resumed.");}}
+}
+function stopAudio(){++token;clearSource();status("Audio stopped. Silent demo running.");}
+function connectExternal(node){
+ // Integration hook for the MV player: pass an existing AnalyserNode.
+ if(!(window.AnalyserNode&&node instanceof AnalyserNode))throw new TypeError("Expected an AnalyserNode");
+ ++token;clearSource();
+ external=node;mode="external";
+ status("Connected to the music video player.");
+}
+let external=null;
+const originalClear=clearSource;
+function detachExternal(){external=null;}
+
+// ---------- Pre-rendered scenery ----------
+const backgrounds=scenes.map((sc,si)=>{
+ const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+ const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x+=1){
+   let v=clamp(y/235,0,1)*2;
+   let k=Math.floor(v),f=v-k;
+   if(f>(bayer[(y%4)*4+x%4]+.5)/16)k++;
+   let col=sc.sky[Math.min(2,k)];
+   if(si===2&&x>W/2)col=["#000000","#001021","#002131"][Math.min(2,k)];
+   g.fillStyle=col;g.fillRect(x,y,1,1);
+ }
+ for(let i=0;i<95;i++){
+   const x=Math.floor(hash(i+si*100)*W),y=Math.floor(22+hash(i*3.3+9)*150);
+   rect(x,y,1,1,i%5===0?sc.main:sc.mid,g);
+ }
+ // Distant ruined presidential skyline.
+ for(let layer=0;layer<2;layer++){
+   let x=-5,i=0;
+   while(x<W){
+    const w=12+Math.floor(hash(i+layer*80)*25),h=20+Math.floor(hash(i*2.1+layer*31)* (layer?45:65));
+    const base=238,col=layer?"#101010":(si===1?"#210042":si===2?"#310000":si===3?"#002131":"#002900");
+    rect(x,base-h,w,h,col,g);
+    if(i%4===0)rect(x+Math.floor(w/2),base-h-8,1,8,col,g);
+    for(let yy=base-h+5;yy<base-4;yy+=7)for(let xx=x+3;xx<x+w-2;xx+=5){
+      if(hash(xx*7+yy*13+layer)>0.72)rect(xx,yy,2,2,layer?sc.dark:sc.mid,g);
+    }
+    x+=w+2;i++;
+   }
+ }
+ // Capitol dome behind the handheld.
+ const dc=si===1?"#310063":si===2?"#310000":si===3?"#003142":"#004200";
+ rect(183,183,114,55,dc,g);
+ for(let j=0;j<=30;j++){const w=Math.round(34*Math.sqrt(1-(j/31)*(j/31)));rect(240-w,180-j,w*2,1,dc,g);}
+ rect(204,178,72,8,dc,g);rect(238,140,4,14,dc,g);
+ return c;
+});
+
+function burst(x,y,count,colors,power=1){
+ for(let i=0;i<count;i++){
+  if(particles.length>420)particles.shift();
+  const a=hash(t*17+i*3.7+particles.length)*TAU;
+  const sp=(18+hash(i*9.1+t*31)*65)*power;
+  particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-15,life:.4+hash(i+t*13)*.8,max:1.2,c:colors[i%colors.length],size:i%4===0?2:1});
+ }
+}
+function onBeat(strength=1){
+ A.pulse=Math.max(A.pulse,clamp(strength,.4,1));
+ beats++;
+ rings.push({life:0,strength});
+ if(rings.length>5)rings.shift();
+ liberation=Math.min(1,liberation+.012*strength);
+}
+function setScene(n){
+ const next=((n%4)+4)%4;
+ if(next!==scene){scene=next;transition=1;}
+ sceneStart=t;
+}
+function choose(n){
+ if(n<0){auto=true;sceneStart=t;}else{auto=false;setScene(n);}
+ document.querySelectorAll("[data-scene]").forEach(b=>b.classList.toggle("active",Number(b.dataset.scene)===(auto?-1:scene)));
+}
+
+function analyse(dt){
+ let bass=0,mid=0,high=0,level=0;
+ if(mode==="silent"){
+   const bp=t/BEAT,phase=bp%1,bi=Math.floor(bp),sp=(bp*4)%4;
+   const kick=Math.exp(-phase*5.5);
+   const sn= (bi%2===1)?Math.exp(-phase*6):0;
+   const hat=Math.exp(-((bp*2)%1)*5);
+   bass=.12+.78*kick;mid=.2+.38*(.5+.5*Math.sin(t*5.3))+.25*sn;
+   high=.12+.6*hat;
+   level=.2+.35*kick+.15*mid;
+   for(let i=0;i<48;i++){
+    const f=i/47;
+    const v=(f<.22?bass:f<.65?mid:high)*(.55+.45*hash(i+Math.floor(t*12)*53));
+    spectrum[i]=lerp(spectrum[i],clamp(v*(1-.25*f)),1-Math.exp(-dt*18));
+   }
+ }else{
+   const an=mode==="external"?external:analyser;
+   if(freq.length!==an.frequencyBinCount){freq=new Uint8Array(an.frequencyBinCount);wave=new Uint8Array(an.fftSize);}
+   an.getByteFrequencyData(freq);an.getByteTimeDomainData(wave);
+   const rate=an.context.sampleRate,ny=rate/2;
+   const band=(lo,hi)=>{
+    const a=Math.max(1,Math.floor(lo/ny*freq.length)),b=Math.min(freq.length-1,Math.ceil(hi/ny*freq.length));
+    let sum=0,count=0,peak=0;
+    for(let i=a;i<=b;i++){const v=freq[i]/255;sum+=v;peak=Math.max(peak,v);count++;}
+    if(!count)return 0;
+    const avg=sum/count;
+    return hi-lo>140 ? avg*.4+peak*.6 : avg*.65+peak*.35;
+   };
+   bass=clamp((band(30,180)-.12)*1.65);
+   mid=clamp((band(180,2200)-.18)*1.65);
+   high=clamp((band(2200,12000)-.16)*1.8);
+   let sq=0;for(let i=0;i<wave.length;i++){const v=(wave[i]-128)/128;sq+=v*v;}
+   level=clamp(Math.sqrt(sq/wave.length)*3.5);
+   for(let i=0;i<48;i++){
+    const lo=35*Math.pow(14000/35,i/48),hi=35*Math.pow(14000/35,(i+1)/48);
+    const v=clamp((band(lo,hi)-.08)*(1.25+i/48*.65));
+    spectrum[i]=v>spectrum[i]?v:lerp(spectrum[i],v,1-Math.exp(-dt*10));
+   }
+ }
+ const sm=1-Math.exp(-dt*16);
+ const prevMid=A.mid;
+ A.bass=lerp(A.bass,bass,sm);A.mid=lerp(A.mid,mid,sm);A.high=lerp(A.high,high,sm);A.level=lerp(A.level,level,sm);
+ if((bass>.34&&bass>avgBass+.10&&bass>=prevBass&&t-lastBeat>.27)){
+   lastBeat=t;onBeat(.55+bass*.45);
+ }
+ if(mode!=="silent"&&mid>.3&&mid-prevMid>.07&&t-lastSnare>.25){lastSnare=t;A.snare=1;}
+ if(mode==="silent"){
+   const before=(t-dt)/BEAT,now=t/BEAT;
+   if(Math.floor(now)!==Math.floor(before)&&Math.floor(now)%2===1)A.snare=1;
+ }
+ if(high>.38&&high>prevHigh+.12)A.hat=1;
+ prevBass=bass;prevHigh=high;avgBass=lerp(avgBass,bass,1-Math.exp(-dt*2.5));
+ A.pulse=Math.max(0,A.pulse-dt*3.8);
+ A.snare=Math.max(0,A.snare-dt*3);
+ A.hat=Math.max(0,A.hat-dt*5);
+ for(let i=0;i<48;i++)peaks[i]=Math.max(spectrum[i],peaks[i]-dt*.65);
+}
+
+// ---------- Artwork ----------
+function drawFace(cx,cy,broken=false){
+ // Split portrait: human on the left, MeTron Man on the right.
+ const bob=Math.round(-A.pulse*1.5);cy+=bob;
+ rect(cx-10,cy+20,20,17,"#525252");
+ poly([[cx-40,cy+43],[cx-32,cy+31],[cx-10,cy+27],[cx,cy+33],[cx+11,cy+27],[cx+34,cy+31],[cx+41,cy+43]],"#3942ff");
+ poly([[cx-40,cy+43],[cx-32,cy+31],[cx-10,cy+27],[cx,cy+33],[cx,cy+43]],"#00007b");
+ poly([[cx+5,cy+29],[cx+34,cy+31],[cx+41,cy+43],[cx+5,cy+43]],"#737373");
+ poly([[cx-3,cy+32],[cx+3,cy+32],[cx+5,cy+43],[cx-4,cy+43]],"#ce0000");
+ const left=[[0,-31],[-17,-30],[-24,-23],[-26,-9],[-25,7],[-20,20],[-11,28],[0,31]];
+ poly([...left,[0,31],[12,28],[21,19],[26,6],[26,-22],[17,-30]].map(p=>[cx+p[0],cy+p[1]]),"#101010");
+ poly([[0,-28],[-16,-27],[-22,-21],[-23,-8],[-22,7],[-17,18],[-9,25],[0,28]].map(p=>[cx+p[0],cy+p[1]]),"#deb584");
+ poly([[0,-28],[16,-27],[22,-21],[23,-8],[22,7],[17,18],[9,25],[0,28]].map(p=>[cx+p[0],cy+p[1]]),"#a5a5a5");
+ poly([[4,-25],[15,-24],[20,-18],[19,-8],[7,-6]].map(p=>[cx+p[0],cy+p[1]]),"#d6d6d6");
+ poly([[12,8],[20,5],[17,17],[8,24],[5,18]].map(p=>[cx+p[0],cy+p[1]]),"#525252");
+ rect(cx-26,cy-5,3,12,"#bd9463");rect(cx+23,cy-6,4,13,"#737373");
+ // Swept presidential hair, replaced by circuitry on the metal half.
+ poly([[cx-25,cy-10],[cx-26,cy-24],[cx-18,cy-33],[cx+3,cy-35],[cx+20,cy-31],[cx+20,cy-26],[cx-4,cy-23],[cx-18,cy-17],[cx-21,cy-5]],"#a57342");
+ poly([[cx-23,cy-23],[cx-15,cy-31],[cx+3,cy-33],[cx+15,cy-30],[cx-5,cy-28]],"#ce9c63");
+ line(cx+2,cy-26,cx+21,cy-17,"#313131",2);
+ line(cx+18,cy-25,cx+18,cy-12,"#424242");
+ rect(cx+20,cy-29,4,3,"#f70000");
+ // Eyes
+ rect(cx-18,cy-10,13,3,"#311810");
+ rect(cx-17,cy-6,11,5,"#f7efce");
+ const look=Math.round(Math.sin(t*.8)*1.5);
+ rect(cx-12+look,cy-6,3,5,"#212100");
+ rect(cx-18,cy-1,12,2,"#bd9463");
+ circle(cx+11,cy-4,8,"#212121");circle(cx+11,cy-4,6,"#525252");
+ circle(cx+11,cy-4,4+(A.pulse>.55?1:0),broken?"#00a5b5":"#a50000");
+ circle(cx+11,cy-4,2+(A.bass>.5?1:0),broken?"#29ffff":"#f70000");
+ rect(cx+10,cy-5,2,2,"#f7f7a5");
+ line(cx+3,cy-13,cx+20,cy-15,"#313131",2);
+ // Nose and metal seams
+ poly([[cx,cy-6],[cx-5,cy+8],[cx+1,cy+10],[cx+5,cy+7]],"#946331");
+ line(cx+1,cy-5,cx+4,cy+7,"#e7e7e7",2);
+ for(let j=-22;j<27;j+=5)rect(cx+(j%2?0:-1),cy+j,1,2,"#313131");
+ for(const [sx,sy] of [[19,-20],[19,3],[14,20]]){rect(cx+sx,cy+sy,2,2,"#313131");}
+ // Speech
+ const open=Math.round(clamp(A.mid*1.25+A.level*.35,0,1)*10);
+ rect(cx-12,cy+15,24,Math.max(2,open),"#180000");
+ if(open>2){rect(cx-11,cy+15,22,2,"#f7f7f7");rect(cx-8,cy+13+open,16,1,"#ce3131");}
+ else rect(cx-12,cy+16,24,1,"#523110");
+ for(let i=0;i<4;i++)rect(cx+2+i*3,cy+14,1,Math.max(3,open+1),"#737373");
+ if(broken){
+   line(cx-25,cy-27,cx+23,cy+26,"#29ffff",2);
+   line(cx+22,cy-25,cx-20,cy+24,"#29ffff",2);
+ }
+}
+function drawSomnus(cx,cy){
+ const moonPhase=t-sceneStart;
+ const moon=Math.floor(Math.max(0,moonPhase)/(BEAT*8))%2===1;
+ circle(cx+3,cy-4,30,"#210042");
+ circle(cx+24,cy-17,14,"#f7f7d6");
+ circle(cx+29,cy-21,12,"#100021");
+ if(!moon){
+  rect(cx-7,cy+16,14,15,"#a500ff");
+  for(let i=-2;i<=2;i++)line(cx+i*3,cy+23,cx+i*8,cy+34,"#7300e7",2);
+  const p=Math.round(A.pulse*2);
+  const lobes=[[-17,-8,13],[-9,-19,14],[5,-20,14],[17,-10,13],[20,3,12],[10,13,13],[-4,14,14],[-17,8,13],[0,-3,19]];
+  for(const [x,y,r] of lobes)circle(cx+x,cy+y,r+2+p,"#520052");
+  for(const [x,y,r] of lobes)circle(cx+x,cy+y,r+p,"#d65252");
+  for(const [x,y,r] of lobes){circle(cx+x-2,cy+y-3,Math.max(3,r-6+p),"#e79494");}
+  line(cx,cy-29,cx-2,cy-13,"#730073");line(cx-2,cy-13,cx+2,cy-2,"#730073");line(cx+2,cy-2,cx,cy+23,"#730073");
+  const folds=[[-24,-10,-16,-14,-13,-6],[-22,1,-13,-2,-9,6],[-16,15,-12,9,-6,13],[-13,-23,-7,-20,-9,-13],[6,-24,12,-17,7,-12],[12,-6,23,-8,25,-1],[6,4,15,1,20,9],[6,17,12,12,17,16]];
+  for(const f of folds){line(cx+f[0],cy+f[1],cx+f[2],cy+f[3],"#bd4a73");line(cx+f[2],cy+f[3],cx+f[4],cy+f[5],"#bd4a73");}
+  circle(cx,cy,6,"#101010");circle(cx,cy,4,"#29ffff");circle(cx,cy,1+Math.round(A.mid*2),"#000000");
+  for(const side of [-1,1]){
+   line(cx+side*4,cy+3,cx+side*29,cy+3,"#29ffff");
+   line(cx+side*29,cy+3,cx+side*34,cy-5,"#29ffff");
+   rect(cx+side*34-1,cy-6,3,3,"#a5ffff");
+  }
+ }else{
+  circle(cx,cy,29+Math.round(A.pulse*2),"#c6c6c6");
+  circle(cx-3,cy-3,25,"#f7f7d6");
+  circle(cx-13,cy-12,5,"#c6c6a5");circle(cx+15,cy+13,7,"#c6c6a5");circle(cx+14,cy-15,4,"#d6d6b5");
+  line(cx-17,cy,cx-12,cy+3,"#310063",2);line(cx-12,cy+3,cx-6,cy,"#310063",2);
+  line(cx+6,cy,cx+12,cy+3,"#310063",2);line(cx+12,cy+3,cx+17,cy,"#310063",2);
+  ellipse(cx,cy+13,4,2+Math.round(A.mid*5),"#310063");
+ }
+ for(let i=0;i<4;i++){
+  const q=(t*.35+i/4)%1;
+  text("Z",cx+30+i%2*5+Math.sin(t+i)*2,cy+25-q*58,i%2?"#29ffff":"#ffe7e7",i%2?1:2);
+ }
+}
+function snowflake(x,y,r,c){
+ for(let i=0;i<3;i++){const a=i*Math.PI/3+Math.PI/2;line(x-Math.cos(a)*r,y-Math.sin(a)*r,x+Math.cos(a)*r,y+Math.sin(a)*r,c);}
+}
+function drawRimefire(cx,cy){
+ // Half fire, half ice: the two phases of Rimefire side by side.
+ rect(cx+1,cy-40,50,82,"#001021");
+ rect(cx-50,cy-40,50,82,"#180000");
+ const pulse=A.pulse*3;
+ for(let i=0;i<7;i++){
+  const x=cx-30+i*5,h=20+hash(i+Math.floor(t*10))*25+A.bass*20;
+  poly([[x-9,cy+22],[x-7,cy-2],[x+Math.sin(t*7+i)*4,cy-h],[x+8,cy-3],[x+10,cy+22]],i%2?"#f72900":"#f77b21");
+ }
+ circle(cx,cy,25+pulse,"#f75210");
+ circle(cx-2,cy+2,18+pulse/2,"#f7a531");
+ circle(cx-3,cy+5,10,"#f7f77b");
+ // Freeze the right half.
+ ctx.save();ctx.beginPath();ctx.rect(cx,cy-40,50,82);ctx.clip();
+ poly([[cx,cy-35],[cx+17,cy-20],[cx+28,cy],[cx+18,cy+23],[cx,cy+34]],"#29ffff");
+ poly([[cx,cy-35],[cx+8,cy-3],[cx,cy+34]],"#cee7ff");
+ poly([[cx+8,cy-3],[cx+28,cy],[cx+18,cy+23]],"#008494");
+ poly([[cx+17,cy-20],[cx+8,cy-3],[cx+28,cy]],"#a5ffff");
+ ctx.restore();
+ poly([[cx-18,cy-7],[cx-5,cy-3],[cx-7,cy+3],[cx-16,cy+1]],"#180000");
+ poly([[cx+18,cy-7],[cx+5,cy-3],[cx+7,cy+3],[cx+16,cy+1]],"#001021");
+ rect(cx-12,cy-3,2,2,"#ffffff");rect(cx+10,cy-3,2,2,"#00007b");
+ const o=3+Math.round(A.mid*8);
+ poly([[cx-13,cy+10],[cx+13,cy+10],[cx+8,cy+10+o],[cx-8,cy+10+o]],"#101010");
+ for(let i=-10;i<=10;i+=5)poly([[cx+i,cy+10],[cx+i+3,cy+10],[cx+i+1,cy+14]],"#ffffff");
+}
+function ship(x,y,c="#ffffff"){
+ poly([[x,y-8],[x+3,y-1],[x+10,y+5],[x+4,y+5],[x+3,y+8],[x-3,y+8],[x-4,y+5],[x-10,y+5],[x-3,y-1]],c);
+ rect(x-1,y-3,3,6,"#008494");
+ const f=3+Math.round(A.bass*7);
+ poly([[x-2,y+9],[x+2,y+9],[x,y+9+f]],"#f7a531");
+}
+function drawFreedom(cx,cy){
+ // A wall of 2027 plates conceals one cyan 2028.
+ for(let row=0;row<3;row++)for(let col=0;col<4;col++){
+  const hidden=row===1&&col===2;
+  const x=cx-43+col*23,y=cy-30+row*14;
+  const drift=Math.sin(t*1.5+row+col)*A.mid*2;
+  if(hidden){
+   rect(x-2,y-3+drift,22,12,"#008494");text("2028",x,y+drift,"#29ffff",1);
+  }else{
+   rect(x-2,y-3+drift,22,12,"#002131");text("2027",x,y+drift,"#73738c",1);
+  }
+ }
+ const sx=cx+Math.sin(t*1.3)*25;
+ ship(sx,cy+22, "#ffffff");
+ for(let i=0;i<3;i++){
+  const q=(t*1.8+i/3)%1;
+  if(A.level>.03)rect(sx,cy+11-q*37,1,4,"#f7f700");
+ }
+}
+function drawBody(cx,top){
+ // Hulking cabinet enforcer peering over the handheld.
+ const y=top-30-Math.round(A.pulse*3);
+ ellipse(cx,y+27,43,17,"#211008");
+ ellipse(cx,y+26,40,15,"#7b4a29");
+ circle(cx-34,y+29,14,"#a57342");circle(cx+34,y+29,14,"#a57342");
+ circle(cx-37,y+26,9,"#bd9463");circle(cx+31,y+26,9,"#bd9463");
+ rect(cx-12,y+15,24,18,"#8c5a31");
+ ellipse(cx,y+9,16,19,"#311810");
+ ellipse(cx,y+8,14,17,"#bd9463");
+ ellipse(cx-4,y+3,7,10,"#cea573");
+ rect(cx-23,y+13,9,14,"#523110");rect(cx+14,y+13,9,14,"#523110");
+ rect(cx-22,y+14,7,10,"#5a3921");rect(cx+15,y+14,7,10,"#5a3921");
+ line(cx-11,y+3,cx-3,y+6,"#211008",2);line(cx+3,y+6,cx+11,y+3,"#211008",2);
+ rect(cx-10,y+7,4,2,"#f7f7a5");rect(cx+6,y+7,4,2,"#f7f7a5");
+ rect(cx-1,y+6,3,7,"#8c5a31");
+ rect(cx-8,y+16,16,4+Math.round(A.mid*3),"#211008");
+ for(let i=-6;i<=6;i+=4)rect(cx+i,y+16,2,2,"#f7efce");
+ line(cx-26,y+31,cx-5,y+36,"#cea573",2);line(cx+5,y+36,cx+26,y+31,"#cea573",2);
+}
+function drawMarble(x,y){
+ const shake=Math.round((hash(Math.floor(t*30))-.5)*A.pulse*3);
+ x+=shake;
+ const lift=Math.round(A.mid*3);
+ // Cracked marble plaque.
+ poly([[x+5,y],[x+88,y],[x+94,y+6],[x+94,y+108],[x,y+108],[x,y+6]],"#101010");
+ poly([[x+6,y+2],[x+87,y+2],[x+91,y+7],[x+91,y+105],[x+3,y+105],[x+3,y+7]],"#313131");
+ rect(x+8,y+7,78,78,"#d6d6d6");
+ // marble veins
+ const veins=[[8,18,23,25,36,22,52,39,69,37,85,51],[8,70,20,61,34,66,47,78,61,73,85,84],[65,8,61,19,70,27,85,25]];
+ for(const v of veins)for(let i=2;i<v.length;i+=2)line(x+v[i-2],y+v[i-1],x+v[i],y+v[i+1],"#a5a5a5");
+ const cx=x+47,cy=y+46-Math.round(lift/2);
+ const X=[[-29,-29],[-10,-29],[-12,-25],[0,-9],[12,-25],[10,-29],[29,-29],[29,-26],[24,-24],[7,0],[24,24],[29,26],[29,29],[10,29],[12,25],[0,9],[-12,25],[-10,29],[-29,29],[-29,26],[-24,24],[-7,0],[-24,-24],[-29,-26]];
+ poly(X.map(p=>[cx+p[0]+2,cy+p[1]+2]),"#737373");
+ const crack=scene===3;
+ if(!crack){
+  poly(X.map(p=>[cx+p[0],cy+p[1]]),"#212121");
+  line(cx-1,cy-8,cx+4,cy-2,"#737373");line(cx+4,cy-2,cx-2,cy+5,"#737373");line(cx-2,cy+5,cx+7,cy+15,"#525252");
+ }else{
+  for(const side of [-1,1]){
+   const off=side*(3+Math.round(A.pulse*3));
+   line(cx-24+off,cy-24*side,cx+24+off,cy+24*side,"#313131",7);
+  }
+ }
+ text("THREMBO",x+47,y+92,"#e7e7e7",1,"center");
+ // Historic cartridge artwork underneath the renamed plaque.
+ rect(x-3,y+106,101,4,"#525252");
+}
+function drawPyramid(x,y){
+ poly([[x-49,y+44],[x,y-43],[x+49,y+44]],"#523110");
+ poly([[x-46,y+42],[x,y-39],[x,y+42]],"#d69400");
+ poly([[x,y-39],[x+46,y+42],[x,y+42]],"#945200");
+ for(let j=0;j<6;j++){
+  const yy=y-7+j*9,half=(yy-(y-39))*46/81;
+  line(x-half,yy,x+half,yy,"#733100");
+  for(let k=-3;k<=3;k++){
+   const xx=x+k*13+(j%2)*5;
+   if(Math.abs(xx-x)<half-2)line(xx,yy,xx,Math.min(y+42,yy+8),"#733100");
+  }
+ }
+ // Burning eye.
+ const ey=y-20;
+ for(let i=0;i<8;i++){
+  const a=i/8*TAU+t*.3,r=17+A.high*9+hash(i+Math.floor(t*8))*5;
+  line(x+Math.cos(a)*11,ey+Math.sin(a)*8,x+Math.cos(a)*r,ey+Math.sin(a)*r*.75,i%2?"#f77b21":"#f7ce42",2);
+ }
+ poly([[x-19,ey],[x-10,ey-8],[x,ey-11],[x+10,ey-8],[x+19,ey],[x+10,ey+8],[x,ey+11],[x-10,ey+8]],"#180000");
+ poly([[x-16,ey],[x-8,ey-6],[x,ey-8],[x+8,ey-6],[x+16,ey],[x+8,ey+6],[x,ey+8],[x-8,ey+6]],"#f7efce");
+ circle(x+Math.sin(t)*3,ey,6,"#ce0000");circle(x+Math.sin(t)*3,ey,3+Math.round(A.pulse),"#f77b21");
+ rect(x+Math.sin(t)*3-1,ey-3,2,6,"#000000");
+ rect(x-52,y+43,105,5,"#313131");rect(x-55,y+48,111,4,"#525252");
+}
+function drawHandheld(sc){
+ const cx=240;
+ const cy=0;
+ const x=180+Math.round(Math.sin(t*.7)*2), y=76+Math.round(Math.sin(t*1.8)*2-A.pulse*3);
+ drawBody(x+60,y);
+
+ // Side cannons and joysticks.
+ for(const side of [-1,1]){
+  const sx=side<0?x-24:x+144;
+  rect(side<0?x-20:x+116,y+76,24,22,"#101010");
+  rect(side<0?x-20:x+116,y+79,24,14,"#525252");
+  // joystick
+  const joy=Math.round(Math.sin(t*3+side)*A.mid*4);
+  line(sx,y+52,sx+joy,y+29,"#101010",5);
+  line(sx+1,y+51,sx+1+joy,y+30,"#a5a5a5",2);
+  rect(sx-3+joy,y+24,9,7,"#c6c6c6");rect(sx-3+joy,y+24,9,2,"#ffffff");
+  poly([[sx-13,y+48],[sx+13,y+44],[sx+16,y+51],[sx+8,y+59],[sx-12,y+58]],"#737373");
+  line(sx-12,y+48,sx+12,y+45,"#c6c6c6",2);
+  // engine pod
+  circle(sx,y+88,20,"#000000");
+  circle(sx,y+88,18,sc.main);
+  circle(sx,y+88,16,"#313131");
+  circle(sx,y+88,12,"#737373");
+  circle(sx,y+88,9,"#521000");
+  circle(sx,y+88,5+Math.round(A.bass*3),A.bass>.45?"#f7a531":"#f75210");
+  circle(sx,y+88,2+Math.round(A.pulse*2),"#f7f7a5");
+  rect(sx-8,y+106,17,7,"#424242");
+  const flame=5+Math.round(A.bass*18+hash(Math.floor(t*24)+side)*4);
+  poly([[sx-7,y+113],[sx+8,y+113],[sx+4,y+113+flame*.65],[sx,y+113+flame],[sx-4,y+113+flame*.6]],"#f75210");
+  poly([[sx-3,y+113],[sx+4,y+113],[sx,y+113+flame*.6]],"#f7ce42");
+ }
+ // Shell
+ function shell(o,c){
+  poly([[x+6-o,y-o],[x+114+o,y-o],[x+120+o,y+6-o],[x+120+o,y+119],[x+101,y+143+o],[x+6-o,y+143+o],[x-o,y+137+o],[x-o,y+6-o]],c);
+ }
+ shell(3,"#000000");shell(2,sc.main);shell(0,"#525252");
+ shell(-2,"#b5b5b5");
+ rect(x+4,y+4,111,3,"#e7e7e7");rect(x+4,y+6,3,130,"#d6d6d6");
+ line(x+117,y+119,x+99,y+139,"#737373",2);
+ // Bezel
+ poly([[x+9,y+9],[x+111,y+9],[x+111,y+94],[x+105,y+99],[x+9,y+99]],"#424242");
+ rect(x+10,y+9,100,2,"#636363");
+ const sx=x+16,sy=y+14,sw=88,sh=76;
+ ctx.save();ctx.beginPath();ctx.rect(sx,sy,sw,sh);ctx.clip();
+ rect(sx,sy,sw,sh,scene===0?"#212139":sc.sky[1]);
+ for(let j=0;j<6;j++)rect(sx,sy+j*14,sw,1,sc.dark);
+ if(scene===0)drawFace(x+60,sy+35);
+ else if(scene===1)drawSomnus(x+60,sy+37);
+ else if(scene===2)drawRimefire(x+60,sy+38);
+ else drawFreedom(x+60,sy+38);
+ // Scanlines only darken selected pixels slightly; keep them sparse.
+ for(let yy=sy+2;yy<sy+sh;yy+=4){
+   // Use a few edge marks rather than obscuring the face.
+   rect(sx,yy,2,1,"#101010");rect(sx+sw-2,yy,2,1,"#101010");
+ }
+ if(transition>0|| (A.pulse>.93&&scene===0&&beats%8===0)){
+   for(let j=0;j<5;j++){
+    const yy=sy+Math.floor(hash(j+Math.floor(t*20))*sh);
+    rect(sx+Math.floor(hash(j+t)*30),yy,20+Math.floor(hash(j+2+Math.floor(t*9))*38),2,j%2?sc.main:"#101010");
+   }
+ }
+ ctx.restore();
+ circle(x+14,y+94,1,A.level>.05?"#f70000":"#7b0000");
+ text("METRON MAN",x+61,y+92,"#c6c6c6",1,"center");
+
+ // D-pad
+ const dx=x+27,dy=y+117;
+ rect(dx-5,dy-14,10,29,"#212121");rect(dx-14,dy-5,29,10,"#212121");
+ rect(dx-2,dy-2,5,5,"#424242");
+ if(A.pulse>.5)rect(dx-3,dy-13,7,3,"#636363");
+ // A/B buttons
+ circle(x+84,y+121,7,"#525252");circle(x+101,y+113,7,"#525252");
+ circle(x+84,y+120-(A.snare>.4?1:0),5,A.snare>.4?"#f700f7":"#a50000");
+ circle(x+101,y+112-(A.pulse>.4?1:0),5,A.pulse>.4?"#f700f7":"#ce0000");
+ rect(x+83,y+117,2,2,"#e79494");rect(x+100,y+109,2,2,"#e79494");
+ // select/start
+ line(x+43,y+132,x+51,y+128,"#525252",3);
+ line(x+57,y+132,x+65,y+128,"#525252",3);
+ for(let i=0;i<4;i++)line(x+85+i*4,y+138,x+91+i*4,y+132,"#737373",2);
+ // Hands gripping the top edge.
+ for(const hx of [x+12,x+91]){
+  rect(hx,y-4,17,10,"#311810");rect(hx+1,y-4,15,8,"#bd9463");
+  for(let i=1;i<4;i++)rect(hx+i*4,y,1,5,"#523110");
+ }
+ return {x,y};
+}
+
+// Exact nearest-colour quantization against the embedded shmupX palette.
+const exact=new Map();
+PAL.forEach((h,i)=>exact.set(parseInt(h.slice(1),16),i));
+const lut=new Int16Array(32768).fill(-1);
+function quantize(){
+ const im=ctx.getImageData(0,0,W,H),d=im.data;
+ for(let i=0;i<d.length;i+=4){
+  const r=d[i],g=d[i+1],b=d[i+2];
+  let k=exact.get((r<<16)|(g<<8)|b);
+  if(k===undefined){
+   const q=((r>>3)<<10)|((g>>3)<<5)|(b>>3);
+   k=lut[q];
+   if(k<0){
+    let best=Infinity;
+    for(let j=0;j<rgb.length;j++){
+      const p=rgb[j],dr=r-p[0],dg=g-p[1],db=b-p[2],dist=2*dr*dr+4*dg*dg+3*db*db;
+      if(dist<best){best=dist;k=j;}
+    }
+    lut[q]=k;
+   }
+   const p=rgb[k];d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2];
+  }
+  d[i+3]=255;
+ }
+ ctx.putImageData(im,0,0);
+}
+
+let previousBeatCount=0,previousSnare=0;
+function update(dt){
+ t+=dt;analyse(dt);
+ if(auto&&t-sceneStart>=BEAT*32)setScene(scene+1); // eight bars
+ transition=Math.max(0,transition-dt*3);
+ const sc=scenes[scene];
+ if(beats!==previousBeatCount){
+   previousBeatCount=beats;
+   const colors=scene===3?["#29ffff","#f7ce42","#ffffff","#f700f7"]:[sc.main,sc.bright,sc.accent];
+   burst(beats%2?154:326,112,scene===3?22:9,colors,scene===3?1.3:.7);
+   if(scene===3&&beats%2===0){
+     const fx=beats%4===0?130:350;
+     burst(fx+Math.sin(beats)*20,65+hash(beats)*35,30,colors,1.2);
+   }
+ }
+ if(A.snare>.99&&previousSnare<=.99||A.snare===1)burst(340,160,5,[sc.bright,sc.accent],.6);
+ previousSnare=A.snare;
+ for(const p of particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=38*dt;}
+ particles=particles.filter(p=>p.life>0);
+ for(const r of rings)r.life+=dt;
+ rings=rings.filter(r=>r.life<1.1);
+}
+
+function draw(){
+ const sc=scenes[scene];
+ ctx.drawImage(backgrounds[scene],0,0);
+ // Radiating presidential-seal spokes.
+ for(let i=0;i<16;i++){
+  const a=i/16*TAU+t*.08;
+  const r0=65,r1=100+A.bass*35+(i%2?12:0);
+  line(240+Math.cos(a)*r0,132+Math.sin(a)*r0,240+Math.cos(a)*r1,132+Math.sin(a)*r1,i%2?sc.dark:sc.mid);
+ }
+ circle(240,132,76+Math.round(A.bass*5),sc.dark);
+ circle(240,132,72+Math.round(A.bass*4),sc.sky[1]);
+ for(const r of rings){
+  const radius=72+r.life*115;
+  if(r.life<.8)ring(240,132,radius,r.life<.25?sc.main:sc.mid);
+ }
+ // Binary rain; treble makes individual glyphs flare.
+ for(let col=0;col<40;col++){
+  const x=col*12+3,speed=18+hash(col)*35;
+  const head=(t*speed+hash(col+50)*300)%310;
+  for(let j=0;j<9;j++){
+   const y=head-j*8;
+   if(y<25||y>220)continue;
+   const bright=j===0&&A.high>.3;
+   const c=bright?sc.bright:j<3?sc.mid:sc.dark;
+   text(hash(col*31+j+Math.floor(t*3))>.5?"1":"0",x,y,c);
+  }
+ }
+
+ // A secret wall appears behind Rimefire's bridge to the next scene.
+ drawMarble(20,108);
+ drawPyramid(407,165);
+
+ // Small cloned aides orbit outside the central machine.
+ for(let i=0;i<6;i++){
+  const a=t*.45+i/6*TAU;
+  const ox=240+Math.cos(a)*(119+A.mid*8),oy=139+Math.sin(a)*77;
+  if(scene===0){
+   rect(ox-3,oy-4,7,7,"#101010");rect(ox-2,oy-3,5,5,"#b5b5b5");
+   rect(ox+1,oy-2,2,2,"#f70000");rect(ox-4,oy+3,9,3,"#525252");
+  }else if(scene===1){
+   ring(ox,oy,3+(i%3),i%2?"#29ffff":"#d600d6");
+  }else if(scene===2){
+   if(ox<240){rect(ox-1,oy-2,3,4,"#f77b21");rect(ox,oy-3,1,2,"#f7ce42");}
+   else snowflake(ox,oy,3,"#a5ffff");
+  }else{
+   rect(ox-1,oy-1,3,3,"#f7ce42");rect(ox-3,oy,7,1,"#f7ce42");rect(ox,oy-3,1,7,"#f7ce42");
+  }
+ }
+ drawHandheld(sc);
+
+ // Side labels and live speech waveform.
+ text(scene===3?"THE OLD ORDER":"NATIONAL MONUMENT",67,99,sc.bright,1,"center");
+ text(scene===3?"EYE OF THE CABINET":"CABINET EYE",407,99,sc.bright,1,"center");
+
+ // Left and right waveform traces above the monuments.
+ for(const side of [0,1]){
+  const start=side?354:20;
+  let prev=74;
+  for(let i=0;i<106;i++){
+   let v;
+   if(mode==="silent")v=(Math.sin(i*.16-t*9)+.45*Math.sin(i*.37+t*13))*.3*A.level;
+   else v=(wave[Math.floor(i/106*wave.length)]-128)/128*1.8;
+   const yy=75+clamp(v,-1,1)*13;
+   if(i)line(start+i-1,prev,start+i,yy,i%12<8?sc.main:sc.bright);
+   prev=yy;
+  }
+ }
+
+ for(const p of particles)rect(p.x,p.y,p.size,p.size,p.c);
+
+ // HUD
+ rect(0,0,W,25,"#000000");rect(0,24,W,1,sc.mid);
+ text("SPRITEX",8,5,sc.bright,1);
+ text(sc.name,8,14,"#ffffff",2>0?1:1);
+ // Use a larger title while keeping the HUD compact.
+ rect(7,3,350,20,"#000000");
+ text(sc.name,8,7,sc.bright,2);
+ const source=mode==="silent"?"SILENT DEMO":mode==="demo"?"DEMO 112 BPM":mode==="mic"?"MICROPHONE":mode==="file"?"AUDIO FILE":"MV PLAYER";
+ text(source,W-8,5,sc.main,1,"right");
+ text("CH "+(scene+1)+"/4 "+(auto?"AUTO":"HOLD"),W-8,15,"#a5a5a5",1,"right");
+ // The longest titles need checking; HUD is adjusted by using smaller text if needed.
+ const titleWidth=sc.name.length*8-2;
+ if(titleWidth>370){
+   rect(7,3,390,20,"#000000");text(sc.name,8,10,sc.bright,1);
+ }
+
+ rect(0,220,W,50,"#000000");
+ rect(0,220,W,1,sc.mid);
+ text(sc.caption,W/2,224,"#e7e7e7",1,"center");
+ const base=267;
+ for(let i=0;i<48;i++){
+  const x=12+i*9.5,v=spectrum[i],h=Math.max(1,Math.round(v*32));
+  for(let j=0;j<h;j+=3){
+   const c=j>24?sc.bright:j>15?sc.main:sc.mid;
+   rect(x,base-j-1,7,2,c);
+  }
+  rect(x,base-Math.round(peaks[i]*32)-1,7,1,sc.bright);
+ }
+ quantize();
+}
+
+// ---------- Controls ----------
+function freshStart(){detachExternal();}
+$("demo").addEventListener("click",()=>{freshStart();playDemo();});
+$("mic").addEventListener("click",()=>{freshStart();playMic();});
+$("file").addEventListener("change",e=>{const f=e.target.files[0];if(f){freshStart();playFile(f);}e.target.value="";});
+$("stop").addEventListener("click",()=>{freshStart();stopAudio();});
+$("volume").addEventListener("input",e=>{if(output)output.gain.setValueAtTime(Number(e.target.value),ac.currentTime);});
+document.querySelectorAll("[data-scene]").forEach(b=>b.addEventListener("click",()=>choose(Number(b.dataset.scene))));
+canvas.addEventListener("click",()=>choose((scene+1)%4));
+window.addEventListener("dragover",e=>e.preventDefault());
+window.addEventListener("drop",e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f){freshStart();playFile(f);}});
+window.addEventListener("keydown",e=>{
+ if(e.target instanceof HTMLInputElement||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key>="1"&&e.key<="4")choose(Number(e.key)-1);
+ else if(e.key.toLowerCase()==="a")choose(-1);
+ else if(e.key==="Escape"){freshStart();stopAudio();}
+});
+function savePNG(){
+ const c=document.createElement("canvas");c.width=W*2;c.height=H*2;
+ const g=c.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(canvas,0,0,c.width,c.height);
+ const a=document.createElement("a");a.download="state-of-the-thrembo.png";a.href=c.toDataURL("image/png");a.click();
+}
+$("snapshot").addEventListener("click",savePNG);
+
+// The existing MV timeline mirrors events onto document with the em: prefix.
+document.addEventListener("em:scene",e=>{const n=Number(e.detail&&e.detail.scene);if(Number.isInteger(n)&&n>=0&&n<4)choose(n);});
+window.thremboVisualizer={
+ connect:connectExternal,
+ setScene:choose,
+ get state(){return {mode,scene,auto,time:t,beats,bass:A.bass,mid:A.mid,high:A.high,level:A.level,audioState:ac?ac.state:null};}
+};
+
+const params=new URLSearchParams(location.search);
+if(params.has("scene")){const n=Number(params.get("scene"));if(Number.isInteger(n)&&n>=0&&n<4)choose(n);}
+let last=performance.now();
+function frame(now){
+ const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+ // Audio-driven scenes continue even when the frame rate varies.
+ if(!window.__thremboManual){update(dt);draw();}
+ requestAnimationFrame(frame);
+}
+window.thremboVisualizer.advance=(seconds=1)=>{for(let i=0;i<Math.round(seconds*60);i++)update(1/60);draw();};
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

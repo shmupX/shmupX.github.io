@@ -116,6 +116,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "suminpoint",
   "style-guide",
   "switch",
+  "thrembo",
   "tilemap-editor",
   "ui",
   "virtual-pad",
