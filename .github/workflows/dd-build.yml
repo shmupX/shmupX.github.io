@@ -1,0 +1,94 @@
+# Builds DD (dd/, the Electrobun desktop app) as a canary test build for
+# macOS (Apple Silicon and Intel; arm64 runners have sat queued for lack of
+# capacity) and Windows, and keeps the installers as workflow
+# artifacts to download from the run's page. Nothing is released or published:
+# no GitHub Release, no update server. Signing is off, so macOS needs the
+# quarantine flag cleared once (dd/README.md says how).
+name: DD test build
+
+on:
+  pull_request:
+    paths:
+      - "dd/**"
+      - ".github/workflows/dd-build.yml"
+  push:
+    branches: [main]
+    paths:
+      - "dd/**"
+      - ".github/workflows/dd-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dd-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: macos-arm64
+          # Intel too: it runs on Apple Silicon Macs under Rosetta, and its
+          # runners have been free when the arm64 ones were not.
+          - runner: macos-15-intel
+            target: macos-x64
+          - runner: windows-2025
+            target: win-x64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: dd
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install Hutch (macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          installer="$RUNNER_TEMP/install-hutch.sh"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+            https://hutch.blackboard.sh/hutch/install.sh --output "$installer"
+          sh "$installer" --channel production --no-modify-path
+          echo "$HOME/.hutch/bin" >> "$GITHUB_PATH"
+
+      - name: Install Hutch (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $script = irm https://hutch.blackboard.sh/hutch/install.ps1
+          & ([scriptblock]::Create($script)) -Channel production
+          "$HOME\.hutch\bin" | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Install view dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Test the core
+        run: bun test
+
+      - name: Build the Svelte 5 view
+        run: bunx vite build
+
+      - name: Build DD (canary)
+        run: hutch electrobun build --env=canary
+
+      - name: Show the build output
+        shell: bash
+        run: find build artifacts -maxdepth 3 | head -60
+
+      - name: Open DD and check its window loads
+        run: bun scripts/smoke.ts
+
+      - name: Keep the installers
+        uses: actions/upload-artifact@v6
+        with:
+          name: DD-canary-${{ matrix.target }}
+          path: dd/artifacts/*
+          if-no-files-found: error
+          retention-days: 14

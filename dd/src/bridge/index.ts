@@ -11,4 +11,4 @@ const rpc = Electroview.defineRPC<DdRPC>({
 });
 new Electroview({ rpc });
 
-(window as unknown as { dd: unknown }).dd = { request: rpc.request };
+(window as unknown as { dd: unknown }).dd = { request: rpc.request, send: rpc.send };

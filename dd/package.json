@@ -5,7 +5,7 @@
   "description": "DD: codemonkey.games, the launcher and shmupX in one Electrobun desktop app.",
   "type": "module",
   "scripts": {
-    "core": "cargo build --release --manifest-path core/Cargo.toml --target wasm32-unknown-unknown && cp core/target/wasm32-unknown-unknown/release/dd_core.wasm src/shared/dd-core.wasm",
+    "core": "cargo build --release --manifest-path core/Cargo.toml --target wasm32-unknown-unknown && cp core/target/wasm32-unknown-unknown/release/dd_core.wasm src/shared/dd-core.wasm && bun scripts/embed-core.ts",
     "view": "vite build",
     "test": "bun test",
     "dev": "vite build && electrobun dev",
