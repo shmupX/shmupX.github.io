@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { zipSync, strToU8 } from "fflate";
 import { Games, safeJoin } from "../src/bun/games";
 import { SettingsFile } from "../src/bun/settings";
@@ -34,11 +34,13 @@ describe("installed games", () => {
   });
 
   test("zip paths can't climb out", () => {
-    expect(safeJoin("/data/g", "a/b.js")).toBe("/data/g/a/b.js");
+    const g = resolve("/data/g");
+    expect(safeJoin("/data/g", "a/b.js")).toBe(join(g, "a", "b.js"));
+    expect(safeJoin("/data/g", "a\\b.js")).toBe(join(g, "a", "b.js"));
     expect(safeJoin("/data/g", "../x")).toBeNull();
     expect(safeJoin("/data/g", "a/../../x")).toBeNull();
     expect(safeJoin("/data/g", "dir/")).toBeNull();
-    expect(safeJoin("/data/g", "/etc/passwd")).toBe("/data/g/etc/passwd");
+    expect(safeJoin("/data/g", "/etc/passwd")).toBe(join(g, "etc", "passwd"));
   });
 
   test("install unpacks, records, serves and removes", async () => {

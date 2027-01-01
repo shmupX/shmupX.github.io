@@ -3,7 +3,7 @@
 // with no connection. One folder per game id; an install.json beside the
 // files records what was installed and when.
 import { mkdir, readdir, rm, stat } from "node:fs/promises";
-import { dirname, join, normalize, sep } from "node:path";
+import { dirname, join, normalize, resolve, sep } from "node:path";
 import { unzipSync } from "fflate";
 import { type Installable, installable, trustedZipHost } from "../shared/installable";
 
@@ -22,8 +22,11 @@ export function safeJoin(root: string, name: string): string | null {
   if (!name || name.endsWith("/") || name.includes("\0")) return null;
   const clean = normalize(name.replaceAll("\\", "/")).replace(/^([/\\])+/, "");
   if (clean.split(/[/\\]/).includes("..")) return null;
-  const full = join(root, clean);
-  return full.startsWith(root.endsWith(sep) ? root : root + sep) ? full : null;
+  // resolve() gives both sides the platform's own separators and drive, so the
+  // prefix test holds on Windows as well as macOS and Linux.
+  const base = resolve(root);
+  const full = resolve(base, clean);
+  return full.startsWith(base.endsWith(sep) ? base : base + sep) ? full : null;
 }
 
 export class Games {
