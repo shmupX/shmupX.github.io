@@ -107,6 +107,9 @@ export const STATIC_INDEXES = [
   // Labs): its page with the '90s TV spot and the Short. Beside /nora.txt,
   // the voice chat the cartridge came from, which stays a file.
   "/nora",
+  // Nearby: paste or receive a link and send it anywhere in one tap
+  // (static/nearby). Installable share target; My devices uses /api/nearby.
+  "/nearby",
   "/pixel-composer",
   "/pixel-editor",
   // The QuickJS launcher: PS2 game scripts in QuickJS compiled to WebAssembly,

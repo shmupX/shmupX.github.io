@@ -75,6 +75,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "commercial",
   "contest",
   "daltonius",
+  "daniel",
   "desktop",
   "drops",
   "deza-load",
@@ -99,6 +100,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "n64dd",
   "netplay",
   "nintendoswitch",
+  "nearby",
   "nora",
   "palettes",
   "phaser-plugins",
@@ -120,6 +122,7 @@ export const RESERVED_NAMES: ReadonlySet<string> = new Set([
   "tilemap-editor",
   "ui",
   "virtual-pad",
+  "visualizer",
   "wifi",
   "wiki",
   // a page under another name (lib/static-indexes.ts PATH_ALIASES)
