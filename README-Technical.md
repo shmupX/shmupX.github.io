@@ -7753,6 +7753,10 @@ The same tables publish the lists, so they can't drift from the routing:
 - `/sitemap.xml`: the pages, sitemaps.org format, on the canonical site only
   (redirects stay out).
 - `/robots.txt`: everything open, and the sitemap's address.
+- `/videos.json`: the music videos, backgrounds and ads at
+  easierbycode.com/mv/ and the 2028.Sprites album, as JSON with CORS open.
+  `lib/videos-manifest.ts` holds the table, and the directory's Videos short
+  links are made from it, so add a video there rather than to `PROJECT_LINKS`.
 
 To add a link, add an entry to `PROJECT_LINKS`; `tests/project_links_test.ts`
 fails when its name collides with a folder, a page or a page's other name.

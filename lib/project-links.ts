@@ -25,6 +25,7 @@ import {
   subdomainOf,
 } from "./level-subdomain.ts";
 import { PATH_ALIASES, STATIC_INDEXES } from "./static-indexes.ts";
+import { videoLinks } from "./videos-manifest.ts";
 
 /** The canonical site. */
 export const SITE = "https://codemonkey.games";
@@ -39,7 +40,13 @@ export interface ProjectLink {
   /** What it is, for /directory.txt. */
   title: string;
   /** The heading it is listed under in /directory.txt. */
-  group: "Games" | "Tools" | "Stories & video" | "Contest" | "Elsewhere";
+  group:
+    | "Games"
+    | "Tools"
+    | "Stories & video"
+    | "Videos"
+    | "Contest"
+    | "Elsewhere";
   /**
    * Extra formats of the same project, listed under this link in
    * /directory.txt as the download URL itself (not a new short-link name).
@@ -306,6 +313,15 @@ export const PROJECT_LINKS: readonly ProjectLink[] = [
     title: "Shout It Into Existence, 0:52 vertical Short",
     group: "Stories & video",
   },
+  // Videos: the files at easierbycode.com/mv/ and the sprites album, from the
+  // table /videos.json is built from (lib/videos-manifest.ts).
+  {
+    name: "videos",
+    to: "/videos.json",
+    title: "Every video below as JSON (CORS open)",
+    group: "Videos",
+  },
+  ...videoLinks().map((l): ProjectLink => ({ ...l, group: "Videos" })),
   // Elsewhere.
   {
     name: "sprints",
@@ -402,6 +418,10 @@ export const DOWNLOADS: readonly { path: string; title: string }[] = [
     path: "/shout/shout-into-existence-script.txt",
     title:
       "Shout It Into Existence: the script, with the sprite each word spawns",
+  },
+  {
+    path: "/videos.json",
+    title: "Videos · music videos, backgrounds, ads and albums as JSON",
   },
   {
     path: "/palettes/shmupx-palette-legend.png",

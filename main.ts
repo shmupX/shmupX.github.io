@@ -45,6 +45,7 @@ import { shortLinkResponse } from "./lib/short-links.ts";
 import { gamePaletteResponse } from "./lib/game-palettes.ts";
 import { paletteDataResponse } from "./lib/palettes.ts";
 import { projectLinkResponse, siteListResponse } from "./lib/project-links.ts";
+import { videosManifestResponse } from "./lib/videos-manifest.ts";
 import { playlistResponse } from "./lib/playlists.ts";
 import {
   arcadeRecipePath,
@@ -104,6 +105,10 @@ app.use((ctx) => siteListResponse(ctx.req) ?? ctx.next());
 // Palette JSON, the ES module, its types and CSS (lib/palettes.ts). Ahead of
 // staticFiles() so /palettes/*.json is data, not a missing file under the page.
 app.use((ctx) => paletteDataResponse(ctx.req) ?? ctx.next());
+
+// /videos.json (lib/videos-manifest.ts): the public videos, readable by any
+// origin.
+app.use((ctx) => videosManifestResponse(ctx.req) ?? ctx.next());
 
 // On link.codemonkey.games a project link answers ahead of a page of the
 // same name, so /palettes 302s to the apex legend rather than serving it

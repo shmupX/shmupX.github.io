@@ -8,6 +8,11 @@ import {
   sitemapUrls,
   sitemapXml,
 } from "../lib/project-links.ts";
+import {
+  VIDEO_ALBUMS,
+  VIDEO_FAMILIES,
+  videosManifestResponse,
+} from "../lib/videos-manifest.ts";
 import { NAME_RE, RESERVED_NAMES } from "../lib/short-links.ts";
 import {
   dirIndexRedirect,
@@ -420,4 +425,84 @@ Deno.test("the three lists answer GET and HEAD with the right types", async () =
   );
   assertEquals(h?.body, null);
   assertEquals(siteListResponse(get("https://codemonkey.games/x.txt")), null);
+});
+
+Deno.test("the Videos short links open the files, and mkmv the full MK ad", () => {
+  const mv = "https://easierbycode.com/mv";
+  const expected: Record<string, string> = {
+    "midas-bg": `${mv}/midas-bg.mp4`,
+    "midas-bg-portrait": `${mv}/midas-bg-portrait.mp4`,
+    "2002-word-cloud": `${mv}/2002-top10-word-cloud.mp4`,
+    "c2-bg": `${mv}/c2-bg.mp4`,
+    "c2-bg-portrait": `${mv}/c2-bg-portrait.mp4`,
+    "c2-music-video": `${mv}/c2-music-video.mp4`,
+    "c2-mv-short": `${mv}/c2-short.mp4`,
+    "c2-short-360": `${mv}/c2-short-360x640.mp4`,
+    "c2-full-360": `${mv}/c2-full-360x640.mp4`,
+    "squirrel-nuts-ad": `${mv}/squirrel-nuts-ad.mp4`,
+    "squirrel-nuts-short": `${mv}/squirrel-nuts-short.mp4`,
+    "baraka-fight": `${mv}/baraka-vs-liu-kang/mk2-baraka-liu-kang.mp4`,
+    "baraka-remix": `${mv}/baraka-vs-liu-kang-remix/mk2-remix.mp4`,
+    "mkmv": `${mv}/mk-movie-ad.mp4`,
+    "mk-movie-ad": `${mv}/mk-movie-ad.mp4`,
+    "mk-movie-ad-7s": `${mv}/mk-movie-ad-7s.mp4`,
+    "sprites-2028": "https://photos.app.goo.gl/xnyG7hAr8wHEz5ow6",
+    "videos": "https://codemonkey.games/videos.json",
+  };
+  const txt = directoryTxt();
+  const section = txt.slice(
+    txt.indexOf("\n  Videos\n"),
+    txt.indexOf("\n  Elsewhere\n"),
+  );
+  for (const [name, to] of Object.entries(expected)) {
+    const res = projectLinkResponse(
+      get(`https://link.codemonkey.games/${name}`, "link.codemonkey.games"),
+    );
+    assertEquals(res?.status, 302, name);
+    assertEquals(res?.headers.get("location"), to);
+    assert(section.includes(`link.codemonkey.games/${name} `), name);
+  }
+  assertEquals(
+    PROJECT_LINKS.filter((l) => l.group === "Videos").map((l) => l.name).sort(),
+    Object.keys(expected).sort(),
+  );
+});
+
+Deno.test("videos.json lists every video and album, with CORS", async () => {
+  const url = "https://codemonkey.games/videos.json";
+  const res = videosManifestResponse(get(url));
+  assertEquals(res?.status, 200);
+  assertEquals(
+    res?.headers.get("content-type"),
+    "application/json; charset=utf-8",
+  );
+  assertEquals(res?.headers.get("access-control-allow-origin"), "*");
+  assertEquals(res?.headers.get("cache-control"), "public, max-age=300");
+  const data = await res!.json();
+  assertEquals(data.families.length, VIDEO_FAMILIES.length);
+  assertEquals(data.albums.length, VIDEO_ALBUMS.length);
+  assertEquals(
+    data.albums[0].albumUrl,
+    "https://photos.app.goo.gl/xnyG7hAr8wHEz5ow6",
+  );
+  const mk = data.families.find((f: { id: string }) => f.id === "mk-movie");
+  assertEquals(mk.videos[0].shortLinks, [
+    "https://link.codemonkey.games/mkmv",
+    "https://link.codemonkey.games/mk-movie-ad",
+  ]);
+
+  const options = videosManifestResponse(get(url, undefined, "OPTIONS"));
+  assertEquals(options?.status, 204);
+  assertEquals(options?.headers.get("access-control-allow-origin"), "*");
+  assertEquals(
+    videosManifestResponse(get(url, undefined, "HEAD"))?.body,
+    null,
+  );
+  assertEquals(videosManifestResponse(get(url, undefined, "POST")), null);
+  assertEquals(
+    videosManifestResponse(get("https://codemonkey.games/videos")),
+    null,
+  );
+  assert(directoryTxt().includes("link.codemonkey.games/videos.json "));
+  assert(sitemapUrls().includes(url));
 });

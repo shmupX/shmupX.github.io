@@ -4,6 +4,7 @@ import { TEST_FILE_PATTERN } from "fresh/internal-dev";
 import { gamePaletteResponse } from "./lib/game-palettes.ts";
 import { paletteDataResponse } from "./lib/palettes.ts";
 import { projectLinkResponse } from "./lib/project-links.ts";
+import { videosManifestResponse } from "./lib/videos-manifest.ts";
 import { subdomainOf } from "./lib/level-subdomain.ts";
 import { dirIndexRedirect } from "./lib/static-indexes.ts";
 
@@ -107,6 +108,7 @@ function palettesData(): Plugin {
           headers: host ? { host } : {},
         });
         const response = paletteDataResponse(request) ??
+          videosManifestResponse(request) ??
           await gamePaletteResponse(request);
         if (!response) return next();
         res.statusCode = response.status;
