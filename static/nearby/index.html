@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>Nearby · codemonkey.games</title>
+    <meta name="description" content="Paste or receive a link or a note and send it anywhere in one tap: Quick Share, AirDrop, a QR code, or your other devices.">
+    <meta property="og:title" content="Nearby · codemonkey.games">
+    <meta property="og:description" content="Share a link or a note anywhere in one tap.">
+    <meta property="og:image" content="https://codemonkey.games/app-icons/icon-512.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/app-icons/icon-32.png">
+    <link rel="manifest" href="/nearby/manifest.webmanifest">
+    <link rel="stylesheet" href="/fonts/launcher.css">
+    <link rel="stylesheet" href="/house-style.css">
+    <link rel="stylesheet" href="/nearby/nearby.css">
+  </head>
+  <body>
+    <!-- Nearby: paste a link or a note, or receive one from the Android share
+         sheet (this page installed as "Nearby"). Share uses the system sheet
+         (Quick Share / Nearby Share, AirDrop). My devices is a pairing-code
+         room on /api/nearby; the code is the only secret. -->
+    <main>
+      <header>
+        <h1>
+          <svg viewBox="0 0 300 36" role="img" aria-label="Nearby">
+            <text x="150" y="28" text-anchor="middle" textLength="292" lengthAdjust="spacingAndGlyphs">NEAR<tspan class="arrow">▸</tspan>BY</text>
+          </svg>
+        </h1>
+        <p>Paste or receive a link · send it anywhere in one tap</p>
+        <p class="hint">Android: Chrome menu › Install app, then Nearby shows in the share sheet.</p>
+      </header>
+
+      <p id="error" class="error" hidden></p>
+      <p id="status" class="ok" hidden></p>
+
+      <section class="card" id="install" hidden>
+        <p class="hint">Install Nearby and it shows in the Android share sheet. Shared links and notes land in the box below.</p>
+        <button type="button" class="go small" id="install-btn">INSTALL</button>
+      </section>
+
+      <label class="hint" for="payload">Link or text</label>
+      <textarea id="payload" spellcheck="false" placeholder="Paste a link or a note, or share one here from another app."></textarea>
+
+      <button type="button" class="go" id="share-btn">SHARE…</button>
+      <div class="row">
+        <button type="button" class="go alt" id="qr-btn">QR</button>
+        <button type="button" class="go alt" id="copy-btn">COPY</button>
+      </div>
+
+      <h2>OPEN IN</h2>
+      <div class="chips">
+        <a class="chip" id="open-mail" href="#">EMAIL</a>
+        <a class="chip" id="open-sms" href="#">SMS</a>
+        <a class="chip" id="open-wa" href="#">WHATSAPP</a>
+        <a class="chip" id="open-tg" href="#">TELEGRAM</a>
+        <a class="chip" id="open-x" href="#">X</a>
+        <a class="chip" id="open-chrome" href="#">CHROME</a>
+      </div>
+
+      <section class="card qr-box" id="qr-panel" hidden>
+        <div id="qr-svg"></div>
+        <div class="row">
+          <button type="button" class="ghost" id="qr-full-btn">FULLSCREEN</button>
+          <button type="button" class="ghost" id="qr-png-btn">DOWNLOAD PNG</button>
+        </div>
+      </section>
+
+      <h2>MY DEVICES</h2>
+      <section class="card">
+        <p class="hint">Every device that opens Nearby with this room code sees what you send. The room code is the only secret: 12 random characters from crypto, no accounts. Anyone who has the code can read the inbox.</p>
+        <p class="room" id="room-code">············</p>
+        <div class="qr-box">
+          <div id="room-qr"></div>
+          <p class="hint">Scan to pair a new device</p>
+        </div>
+        <div class="row">
+          <button type="button" class="go small" id="send-devices">SEND TO MY DEVICES</button>
+        </div>
+        <div class="row">
+          <button type="button" class="ghost" id="copy-room">COPY CODE</button>
+          <button type="button" class="ghost" id="new-room">NEW ROOM</button>
+        </div>
+        <label class="hint" for="join-code">Join a room</label>
+        <div class="row">
+          <input type="text" id="join-code" maxlength="16" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ROOM CODE">
+          <button type="button" class="ghost" id="join-btn">JOIN</button>
+        </div>
+      </section>
+
+      <h2>INBOX</h2>
+      <ul class="items" id="inbox"></ul>
+      <p class="hint" id="inbox-empty">Nothing yet. Send from another device in this room.</p>
+
+      <footer>A CODEMONKEY.GAMES TOOL</footer>
+    </main>
+
+    <div id="qr-full" role="dialog" aria-label="QR code fullscreen">
+      <div id="qr-full-svg"></div>
+    </div>
+
+    <script type="module" src="/nearby/app.js"></script>
+  </body>
+</html>
