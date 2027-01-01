@@ -184,3 +184,16 @@ Deno.test("/start is the new-player flipbook; /welcome is the same page; /guide 
   assertEquals(dirIndexRedirect("/guide/"), null);
   assertEquals(dirIndexRedirect("/start/app.js"), null);
 });
+
+Deno.test("/nye-2027 is Happy New Year 2027; /2026 and /nye are the same page", () => {
+  assertEquals(dirIndexRedirect("/nye-2027"), "/nye-2027/");
+  assertEquals(dirIndexRedirect("/nye-2027?from=card"), "/nye-2027/?from=card");
+  assertEquals(dirIndexRedirect("/nye-2027/"), null);
+  assertEquals(dirIndexRedirect("/nye-2027/nye2027.gif"), null);
+  assertEquals(dirIndexRedirect("/nye-2027/nye2027.mp4"), null);
+  for (const name of ["2026", "nye"]) {
+    assertEquals(dirIndexRedirect(`/${name}`), "/nye-2027/");
+    assertEquals(dirIndexRedirect(`/${name}/`), "/nye-2027/");
+  }
+  assertEquals(dirIndexRedirect("/nye?from=card"), "/nye-2027/?from=card");
+});
