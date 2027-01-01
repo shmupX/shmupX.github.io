@@ -1,7 +1,7 @@
 // DD's Electrobun config (Electrobun 2.x, built by Hutch).
 //
 // Two kinds of view code end up under views://:
-//   * views://bridge/index.js — bundled by Hutch from src/bridge/index.ts. It is
+//   * views://bridge/index.js (loaded by that absolute address) — bundled by Hutch from src/bridge/index.ts. It is
 //     the only file that imports `electrobun/view`, so the Svelte 5 app never
 //     needs Electrobun's SDK aliases and also runs in a plain browser.
 //   * views://mainview/ — the Svelte 5 app, built by Vite into dist/mainview
