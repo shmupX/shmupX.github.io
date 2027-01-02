@@ -300,7 +300,11 @@ Deno.test("directory.txt lists every link and where it goes", () => {
       "https://github.com/shmupX/shmupX.github.io/releases/download/kyle-builds/kyle-web.zip",
     ),
   );
+  assert(txt.includes("link.codemonkey.games/brooke.png "));
+  assert(txt.includes("Brooke, 16x32 transparent PNG sprite"));
+  assert(txt.includes("https://codemonkey.games/brooke.png"));
   assert(DOWNLOADS.some((f) => f.path === "/midas.mp4"));
+  assert(DOWNLOADS.some((f) => f.path === "/brooke.png"));
 });
 
 Deno.test("palettes, kyle and kyle-apk redirect from the link host", () => {
@@ -389,6 +393,7 @@ Deno.test("the guide page, its video and the press kit are in the sitemap", () =
       "https://codemonkey.games/shout/shout-into-existence-short.mp4",
     ),
   );
+  assert(urls.includes("https://codemonkey.games/brooke.png"));
 });
 
 Deno.test("sitemap.xml lists each page once, on the canonical site", () => {
@@ -405,6 +410,19 @@ Deno.test("sitemap.xml lists each page once, on the canonical site", () => {
   assert(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
   assert(xml.includes("level=foo&amp;online=1"));
   assert(!xml.includes("level=foo&online=1"));
+});
+
+Deno.test("brooke.png is the 16x32 sprite committed under static/", async () => {
+  const bytes = await Deno.readFile(
+    new URL("../static/brooke.png", import.meta.url),
+  );
+  assertEquals(bytes[0], 0x89);
+  assertEquals(String.fromCharCode(...bytes.slice(1, 4)), "PNG");
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  assertEquals(view.getUint32(16), 16);
+  assertEquals(view.getUint32(20), 32);
+  // IHDR colour type 6 is RGBA, so the sprite can keep a transparent ground.
+  assertEquals(bytes[25], 6);
 });
 
 Deno.test("the three lists answer GET and HEAD with the right types", async () => {

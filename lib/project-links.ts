@@ -467,6 +467,10 @@ export const DOWNLOADS: readonly { path: string; title: string }[] = [
     path: "/palettes-kyle.json",
     title: "Palettes · kyle colors as JSON",
   },
+  {
+    path: "/brooke.png",
+    title: "Brooke, 16x32 transparent PNG sprite",
+  },
 ];
 
 const BY_NAME: ReadonlyMap<string, ProjectLink> = new Map(
